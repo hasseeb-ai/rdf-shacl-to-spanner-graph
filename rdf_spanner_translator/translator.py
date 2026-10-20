@@ -371,27 +371,53 @@ def extract_validation_score(report_text: str) -> tuple[str, str]:
     """
     status = "UNKNOWN"
     score = "N/A"
-    
-    # Check overall status
-    if "PASS" in report_text or "VALIDATED" in report_text or "🟢" in report_text:
-        status = "PASS"
-    if "WARN" in report_text or "🟡" in report_text:
-        status = "WARN"
-    if "FAIL" in report_text and "0 Failed" not in report_text and "failed: 0" not in report_text.lower() and "0 schema warnings" not in report_text.lower():
-        status = "FAIL"
-    
+
+    # Restrict status scanning to the report header/body before Raw Artifacts injection
+    # so domain identifiers like `CAN_FAIL` in DDL/OWL don't trigger false FAIL matches.
+    header_text = report_text.split("Raw Artifacts &amp; DDL Inspector")[0]
+
+    badge_match = re.search(
+        r'<div[^>]*class=["\'][^"\']*status-badge([^"\']*)["\'][^>]*>(.*?)</div>',
+        header_text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if badge_match:
+        badge_classes = badge_match.group(1).lower()
+        badge_content = badge_match.group(2)
+        if "fail" in badge_classes or "FAIL" in badge_content or "🔴" in badge_content:
+            status = "FAIL"
+        elif "warn" in badge_classes or "WARN" in badge_content or "🟡" in badge_content:
+            status = "WARN"
+        elif "PASS" in badge_content or "VALIDATED" in badge_content or "🟢" in badge_content:
+            status = "PASS"
+    else:
+        # Fallback for Markdown or non-badge reports
+        if "PASS" in header_text or "VALIDATED" in header_text or "🟢" in header_text:
+            status = "PASS"
+        if "WARN" in header_text or "🟡" in header_text:
+            status = "WARN"
+        if (
+            "FAIL" in header_text
+            and "CAN_FAIL" not in header_text
+            and "0 Failed" not in header_text
+            and "failed: 0" not in header_text.lower()
+            and "0 schema warnings" not in header_text.lower()
+        ):
+            status = "FAIL"
+
     # Extract percentage score
-    score_match = re.search(r"(\d{1,3}%)\s*(?:VALIDATED|Score|PASS|WARN|FAIL)", report_text, re.IGNORECASE)
+    score_match = re.search(r"(\d{1,3}%)\s*(?:VALIDATED|Score|PASS|WARN|FAIL)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"status-badge[^\n<]*?(\d{1,3}%)", report_text, re.IGNORECASE)
+        score_match = re.search(r"status-badge[^\n<]*?(\d{1,3}%)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"\|\s*Total[^\n]+\|\s*(\d{1,3}%)\s*\|", report_text, re.IGNORECASE)
+        score_match = re.search(r"\|\s*Total[^\n]+\|\s*(\d{1,3}%)\s*\|", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"(?:<td>|Score\s*:?\s*)(\d{1,3}%)", report_text, re.IGNORECASE)
+        score_match = re.search(r"(?:<td>|Score\s*:?\s*)(\d{1,3}%)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"(\d{1,3}%)", report_text)
-        
+        score_match = re.search(r"(\d{1,3}%)", header_text)
+
     if score_match:
         score = score_match.group(1)
-        
+
     return status, score
+
