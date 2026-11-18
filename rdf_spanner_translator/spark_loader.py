@@ -594,15 +594,17 @@ def run_spark_triple_loader(
             "database_id": sp_db,
         }
         db_exists, existing_stmts, _ = get_database_ddl_on_spanner_rest(database)
-        if db_exists and not existing_stmts:
+        if not db_exists or not existing_stmts:
+            action_desc = "does not exist yet — creating database and applying" if not db_exists else "has 0 tables — applying"
             console.print(
-                f"[yellow]• Target database '{database}' has 0 tables. Applying DDL schema "
+                f"[yellow]• Target database '{database}' {action_desc} DDL schema "
                 f"({'with PK/FK widened to STRING(' + str(key_width) + ')' if key_width else 'as-is'})...[/yellow]"
             )
             ok_ddl, ddl_msg = apply_ddl_on_spanner_rest(effective_ddl, database)
             if not ok_ddl:
                 return False, [], {}, f"Failed to apply DDL schema to Spanner: {ddl_msg}"
             console.print(f"[bold green]✓ DDL schema applied to Cloud Spanner ({database})![/bold green]")
+            parsed_ddl = parse_spanner_ddl(effective_ddl)
         elif db_exists and existing_stmts:
             # Sync column max_length constraints with the live Spanner database schema so writes never overflow
             live_ddl_str = ";\n".join(existing_stmts) + ";"

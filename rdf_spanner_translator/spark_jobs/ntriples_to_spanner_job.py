@@ -364,22 +364,28 @@ def _cast_expr_for_spanner(col_expr: Any, col_spec: dict[str, Any], F: Any, T: A
         return col_expr.cast(T.ArrayType(T.StringType()))
 
     sql_t = str(col_spec.get("sql_type", "STRING")).upper()
+    is_nn = bool(col_spec.get("not_null"))
     if sql_t in ("INT64", "INT", "INTEGER"):
-        return col_expr.cast(T.DoubleType()).cast(T.LongType())
+        casted = col_expr.cast(T.DoubleType()).cast(T.LongType())
+        return F.coalesce(casted, F.lit(0).cast(T.LongType())) if is_nn else casted
     if sql_t in ("FLOAT64", "FLOAT", "DOUBLE"):
-        return col_expr.cast(T.DoubleType())
+        casted = col_expr.cast(T.DoubleType())
+        return F.coalesce(casted, F.lit(0.0).cast(T.DoubleType())) if is_nn else casted
     if sql_t in ("NUMERIC", "BIGNUMERIC", "DECIMAL"):
-        return col_expr.cast(T.DecimalType(38, 9))
+        casted = col_expr.cast(T.DecimalType(38, 9))
+        return F.coalesce(casted, F.lit(0).cast(T.DecimalType(38, 9))) if is_nn else casted
     if sql_t in ("BOOL", "BOOLEAN"):
         return (
-            F.when(col_expr.isNull(), F.lit(None).cast(T.BooleanType()))
-            .when(F.lower(F.trim(col_expr.cast(T.StringType()))).isin("true", "1", "yes"), F.lit(True))
+            F.when(col_expr.isNull(), F.lit(False) if is_nn else F.lit(None).cast(T.BooleanType()))
+            .when(F.lower(F.trim(col_expr.cast(T.StringType()))).isin("true", "1", "yes", "y", "t"), F.lit(True))
             .otherwise(F.lit(False))
         )
     if sql_t == "DATE":
-        return F.to_date(F.substring(col_expr.cast(T.StringType()), 1, 10), "yyyy-MM-dd")
+        casted = F.to_date(F.substring(col_expr.cast(T.StringType()), 1, 10), "yyyy-MM-dd")
+        return F.coalesce(casted, F.to_date(F.lit("2025-01-01"), "yyyy-MM-dd")) if is_nn else casted
     if sql_t == "TIMESTAMP":
-        return F.to_timestamp(col_expr.cast(T.StringType()))
+        casted = F.to_timestamp(col_expr.cast(T.StringType()))
+        return F.coalesce(casted, F.to_timestamp(F.lit("2025-01-01T00:00:00Z"))) if is_nn else casted
 
     max_len = col_spec.get("max_length")
     str_expr = col_expr.cast(T.StringType())
@@ -419,6 +425,7 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
         SparkSession.builder.appName("rdf-spanner-translator-ntriples-loader")
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.sql.adaptive.coalescePartitions.enabled", "true")
+        .config("spark.sql.ansi.enabled", "false")
         .config("spark.sql.mapKeyDedupPolicy", "LAST_WIN")
         .getOrCreate()
     )
@@ -669,8 +676,7 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
     # 5. Resolve Concrete Table per Subject URI (Typed + Untyped Fallback)
     type_triples = (
         abox_df.filter(
-            (~F.col("s_is_bnode"))
-            & (F.col("o_kind") == "TYPE")
+            (F.col("o_kind") == "TYPE")
             & (F.col("o_val") != F.lit(OWL_NAMED_INDIVIDUAL_URI))
         )
         .withColumn(
@@ -702,8 +708,10 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
         )
     )
 
-    # Extract 1-hop and 2-hop blank-node literals
-    direct_lits = abox_df.filter((~F.col("s_is_bnode")) & (F.col("o_kind") == "LIT")).select(
+    typed_bnode_ids = typed_entities.filter(F.col("s").startswith("_:")).select(F.col("s").alias("bnode_id"))
+
+    # Extract 1-hop literals (including typed blank-node entities) and 2-hop untyped blank-node struct literals
+    direct_lits = abox_df.filter(F.col("o_kind") == "LIT").select(
         F.col("s"),
         F.col("p_norm"),
         F.lit("").alias("n_norm"),
@@ -714,17 +722,21 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
         F.col("p_norm"),
         F.col("o_val").alias("bnode_id"),
     )
-    bnode_children = abox_df.filter(F.col("s_is_bnode") & (F.col("o_kind") == "LIT")).select(
-        F.col("s").alias("bnode_id"),
-        F.col("p_norm").alias("n_norm"),
-        F.col("o_val").alias("lit_val"),
+    bnode_children = (
+        abox_df.filter(F.col("s_is_bnode") & (F.col("o_kind") == "LIT"))
+        .select(
+            F.col("s").alias("bnode_id"),
+            F.col("p_norm").alias("n_norm"),
+            F.col("o_val").alias("lit_val"),
+        )
+        .join(typed_bnode_ids, on="bnode_id", how="left_anti")
     )
     nested_lits = bnode_parents.join(bnode_children, on="bnode_id", how="inner").select(
         "s", "p_norm", "n_norm", "lit_val"
     )
     all_lits_df = direct_lits.unionByName(nested_lits)
 
-    obj_triples_df = abox_df.filter((~F.col("s_is_bnode")) & (F.col("o_kind") == "URI")).select(
+    obj_triples_df = abox_df.filter(F.col("o_kind").isin("URI", "BNODE")).select(
         F.col("s"), F.col("p_norm"), F.col("o_val").alias("o")
     )
 
@@ -733,6 +745,7 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
         all_lits_df.select(F.col("s").alias("u"))
         .union(obj_triples_df.select(F.col("s").alias("u")))
         .union(obj_triples_df.select(F.col("o").alias("u")))
+        .filter(~F.col("u").startswith("_:"))
         .distinct()
         .join(typed_entities.select(F.col("s").alias("u")), on="u", how="left_anti")
     )
@@ -808,7 +821,7 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
         ]),
     )
 
-    nat_pk_candidates = (
+    raw_nat_pks = (
         all_lits_df.filter(F.col("n_norm") == "")
         .join(
             entity_table_df.join(F.broadcast(pk_meta_df), on="table_name"),
@@ -816,12 +829,27 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
             how="inner",
         )
         .filter((F.col("pk_prop_norm") != "") & (F.col("p_norm") == F.col("pk_prop_norm")))
-        .groupBy("s")
+        .groupBy("s", "table_name")
         .agg(F.first("lit_val").alias("nat_pk"))
     )
 
-    s_local_expr = F.regexp_extract(F.col("s"), r"([^/#>:]+)[/#>]*$", 1)
-    md5_hex = F.md5(s_local_expr)
+    # Only use nat_pk as Primary Key when it is 1-to-1 unique across entities in that table
+    # (prevents relative IDs like cardId="FModule" or portId="101" from collapsing distinct entities)
+    nat_pk_candidates = (
+        raw_nat_pks.groupBy("table_name", "nat_pk")
+        .agg(F.count("s").alias("_subj_cnt"), F.first("s").alias("s"))
+        .filter(F.col("_subj_cnt") == 1)
+        .select("s", "nat_pk")
+    )
+
+    raw_local_expr = F.regexp_extract(F.col("s"), r"([^/#>:]+)[/#>]*$", 1)
+    ns_module_expr = F.regexp_extract(F.col("s"), r"/ind/([^/#]+)#", 1)
+    s_local_expr = F.when(
+        (F.length(ns_module_expr) > 0) & (ns_module_expr != F.lit("ref")),
+        F.concat_ws("_", ns_module_expr, raw_local_expr),
+    ).otherwise(raw_local_expr)
+
+    md5_hex = F.md5(F.col("s"))
     uuid_md5_expr = F.concat_ws(
         "-",
         F.substring(md5_hex, 1, 8),
@@ -845,7 +873,7 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
                 (F.col("pk_max_len") < 0) | (F.length(s_local_expr) <= F.col("pk_max_len")),
                 s_local_expr,
             )
-            .otherwise(F.expr("substring(uuid_md5, 1, pk_max_len)").alias("tmp") if False else F.substring(uuid_md5_expr, 1, 36)),
+            .otherwise(F.substring(uuid_md5_expr, 1, 36)),
         )
     )
     def _checkpoint_df(df: Any) -> Any:
