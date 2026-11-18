@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation - N-ary Relations &amp; Attributed Edge Mapping</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - N-ary Relations &amp; Attributed Edge Properties</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -141,10 +141,10 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation Report</h1>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>nary-employment.ttl</code></div>
-          <div>SHACL: <code>nary-employment-shapes.ttl</code></div>
+          <div>SHACL: <code>nary-employment-shacl.ttl</code></div>
           <div>Target DDL: <code>schema.sql</code></div>
         </div>
       </div>
@@ -171,28 +171,25 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef edgeTable fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Person["<b>Persons</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PersonId: STRING(MAX) [PK]<br>+ FullName: STRING(MAX)"]:::concrete
-    Company["<b>Companies</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CompanyId: STRING(MAX) [PK]<br>+ CompanyName: STRING(MAX)"]:::concrete
-    Employment["<b>Employments</b><br><i>&laquo;Attributed Edge Table&raquo;</i><br>+ EmploymentId: STRING(MAX) [PK]<br>+ JobTitle: STRING(MAX)<br>+ SalaryAmount: NUMERIC<br>+ StartDate: DATE<br>+ EndDate: DATE<br>+ IsFullTime: BOOL"]:::edgeTable
+    Persons["<b>Persons</b><br><i>&laquo;Node Table: Person&raquo;</i><br>+ PersonId: STRING(MAX) [PK]<br>+ FullName: STRING(MAX)"]:::concrete
+    Companies["<b>Companies</b><br><i>&laquo;Node Table: Company&raquo;</i><br>+ CompanyId: STRING(MAX) [PK]<br>+ CompanyName: STRING(MAX)"]:::concrete
 
-    Person -->|WORKS_FOR<br>SOURCE: PersonId<br>DEST: CompanyId| Company
-    Company -->|EMPLOYS<br>SOURCE: CompanyId<br>DEST: PersonId| Person
-    Employment -.->|Attributed Edge Table| Person
-    Employment -.->|Attributed Edge Table| Company
+    Persons -->|WORKS_FOR / Employment<br>+JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime| Companies
+    Companies -->|EMPLOYS<br>+JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime| Persons
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Graph Node Table</strong></div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:2px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Attributed Edge Table (N-ary Relationship)</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
+      <div><span style="display:inline-block; width:12px; height:2px; background:#0284c7; vertical-align:middle; margin-right:5px;"></span><strong>Attributed Edge Table Mapping</strong> (Bi-directional Traversal)</div>
     </div>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -200,7 +197,7 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Physical Columns &amp; Data Types</th>
+          <th>Physical Columns &amp; Constraints</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -208,7 +205,7 @@ flowchart TD
         <tr>
           <td>
             <code>ex:Person</code><br>
-            <small style="color:var(--muted)">Target of <code>ex:PersonShape</code></small>
+            <small style="color:var(--muted)">Targeted by <code>ex:PersonShape</code></small>
           </td>
           <td><code>Persons</code></td>
           <td>
@@ -218,12 +215,12 @@ flowchart TD
             <code>PersonId STRING(MAX) NOT NULL [PK]</code><br>
             <code>FullName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Direct physical table mapping. SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code>. Primary key surrogate generated from <code>ex:personId</code>.</td>
+          <td>Standard Table-Per-Concrete-Class realization. Direct identifier surrogate from <code>ex:personId</code>. Strict nullability verified via SHACL <code>minCount 1</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:Company</code><br>
-            <small style="color:var(--muted)">Target of <code>ex:CompanyShape</code></small>
+            <small style="color:var(--muted)">Targeted by <code>ex:CompanyShape</code></small>
           </td>
           <td><code>Companies</code></td>
           <td>
@@ -233,7 +230,7 @@ flowchart TD
             <code>CompanyId STRING(MAX) NOT NULL [PK]</code><br>
             <code>CompanyName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Direct physical table mapping. SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code>. Primary key surrogate generated from <code>ex:companyId</code>.</td>
+          <td>Standard Table-Per-Concrete-Class realization. Direct identifier surrogate from <code>ex:companyId</code>. Strict nullability verified via SHACL <code>minCount 1</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -243,7 +240,7 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>Object Property &amp; Reified Pattern</th>
+          <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
           <th>Edge Table / Alias</th>
           <th>Exposed GQL Edge Labels</th>
@@ -253,21 +250,23 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:Employment</code><br>
-            <small style="color:var(--muted)">W3C N-ary Association Class via <code>ex:hasEmployee</code> &amp; <code>ex:hasEmployer</code></small>
+            <code>ex:Employment</code> (W3C N-ary Association Class)<br>
+            <small style="color:var(--muted)">Connects <code>ex:hasEmployee</code> &amp; <code>ex:hasEmployer</code> with metadata</small>
           </td>
           <td><code>Persons</code> &rarr; <code>Companies</code></td>
           <td><code>Employments</code></td>
           <td>
             <span class="label-pill">:WORKS_FOR</span>
+            <span class="label-pill">:Employment</span>
           </td>
           <td>
-            <strong>N-ary Relationship De-reification:</strong> The intermediate RDF association class <code>ex:Employment</code> is transformed into a direct Spanner Property Graph attributed edge table. Foreign keys (<code>PersonId</code>, <code>CompanyId</code>) establish graph topology while relationship attributes (<code>JobTitle</code>, <code>SalaryAmount</code>, <code>StartDate</code>, <code>EndDate</code>, <code>IsFullTime</code>) are directly exposed as edge properties under label <code>WORKS_FOR</code>.
+            <strong>Attributed Forward Edge:</strong> Reifies the association class directly as a Spanner Edge Table carrying relationship attributes (<code>JobTitle</code>, <code>SalaryAmount</code>, <code>StartDate</code>, <code>EndDate</code>, <code>IsFullTime</code>).
           </td>
         </tr>
         <tr>
           <td>
-            <code>ex:Employment</code> (Inverse Mapping)
+            <code>ex:Employment</code> (Inverse Direction)<br>
+            <small style="color:var(--muted)">Logical Inverse of Employment Relation</small>
           </td>
           <td><code>Companies</code> &rarr; <code>Persons</code></td>
           <td><code>Employments AS CompanyEmployees</code></td>
@@ -275,7 +274,7 @@ flowchart TD
             <span class="label-pill">:EMPLOYS</span>
           </td>
           <td>
-            <strong>Edge Re-aliasing for Directed Traversal:</strong> Re-uses physical <code>Employments</code> table using alias <code>CompanyEmployees</code> with swapped <code>SOURCE KEY (CompanyId)</code> and <code>DESTINATION KEY (PersonId)</code>. Enables bi-directional traversal (Company to Person) while preserving a single physical storage model.
+            <strong>Physical Storage Reuse:</strong> Reuses the underlying <code>Employments</code> table via aliased edge definition (<code>AS CompanyEmployees</code>) with inverted <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> clauses without data duplication.
           </td>
         </tr>
       </tbody>
@@ -292,23 +291,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Attributed Edge Traversal:</strong><br>Query relationships with edge property filtering (e.g., salary &amp; employment type)</td>
+          <td><strong>Attributed Forward Traversal:</strong><br>Query employment contract details from Person to Company</td>
           <td>
             <div class="query-box">
-GRAPH NaryEmploymentGraph
+GRAPH EmploymentGraph
 MATCH (p:Person)-[e:WORKS_FOR]->(c:Company)
-WHERE e.SalaryAmount > 80000 AND e.IsFullTime = true
-RETURN p.FullName AS Employee, c.CompanyName AS Employer, e.JobTitle AS Role, e.SalaryAmount AS Salary;</div>
+WHERE e.IsFullTime = TRUE AND e.SalaryAmount >= 100000
+RETURN p.FullName, c.CompanyName, e.JobTitle, e.SalaryAmount, e.StartDate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse Traversal (Company to Employees):</strong><br>Query employees belonging to a specific company using the alias label</td>
+          <td><strong>Inverse Traversal:</strong><br>Query organization roster and employee headcount</td>
           <td>
             <div class="query-box">
-GRAPH NaryEmploymentGraph
-MATCH (c:Company)-[e:EMPLOYS]->(p:Person)
-WHERE c.CompanyName = 'Acme Corp'
-RETURN c.CompanyName, p.FullName, e.JobTitle, e.StartDate;</div>
+GRAPH EmploymentGraph
+MATCH (c:Company)-[emp:EMPLOYS]->(p:Person)
+WHERE c.CompanyName = 'Alphabet Inc.'
+RETURN p.FullName, emp.JobTitle, emp.StartDate;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Multi-Label Association Query:</strong><br>Query edge via ontological association class label</td>
+          <td>
+            <div class="query-box">
+GRAPH EmploymentGraph
+MATCH (p:Person)-[e:Employment]->(c:Company)
+RETURN p.FullName, e.EmploymentId, c.CompanyName;</div>
           </td>
         </tr>
       </tbody>
@@ -318,14 +326,12 @@ RETURN c.CompanyName, p.FullName, e.JobTitle, e.StartDate;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> Edge labels <code>WORKS_FOR</code> and <code>EMPLOYS</code> expose identical property signatures (<code>EmploymentId</code>, <code>JobTitle</code>, <code>SalaryAmount</code>, <code>StartDate</code>, <code>EndDate</code>, <code>IsFullTime</code>) with matching Spanner data types (<code>STRING(MAX)</code>, <code>NUMERIC</code>, <code>DATE</code>, <code>BOOL</code>).</li>
-        <li><strong>Referential Integrity:</strong> Primary keys (<code>PersonId</code>, <code>CompanyId</code>, <code>EmploymentId</code>) and Foreign Keys (<code>FK_Employments_Person</code>, <code>FK_Employments_Company</code>) enforce exact structural alignment.</li>
-        <li><strong>Datatype Precision:</strong> XSD <code>xsd:decimal</code> is accurately mapped to Spanner <code>NUMERIC</code> to ensure financial precision for <code>SalaryAmount</code>.</li>
-        <li><strong>Nullability Rules:</strong> Mandatory SHACL property constraints (<code>minCount 1</code>) correctly yield <code>NOT NULL</code> columns; optional attributes (<code>EndDate</code>, <code>IsFullTime</code>) remain nullable.</li>
+        <li><strong>Duplicate Label Invariant:</strong> Table names are plural (<code>Persons</code>, <code>Companies</code>, <code>Employments</code>) and edge aliases are unique (<code>CompanyEmployees</code>), cleanly avoiding collision with singular GQL labels (<code>LABEL Person</code>, <code>LABEL Company</code>, <code>LABEL WORKS_FOR</code>, <code>LABEL EMPLOYS</code>) under <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Metadata Purity:</strong> All descriptions and single-word synonyms (e.g., <code>["individual", "worker", "employee"]</code>) are isolated within <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code> without polluting exposed data properties.</li>
+        <li><strong>Datatype &amp; Nullability Fidelity:</strong> <code>xsd:decimal</code> maps to <code>NUMERIC</code>, <code>xsd:date</code> maps to <code>DATE</code>, and SHACL <code>sh:minCount 1</code> is strictly enforced as <code>NOT NULL</code> on mandatory attributes.</li>
+        <li><strong>Referential Integrity:</strong> Physical foreign keys (<code>FK_Employments_Person</code>, <code>FK_Employments_Company</code>) enforce relational integrity matching GQL edge source and destination key specifications.</li>
       </ul>
     </div>
-
-    <!-- Section 5 (Raw Artifacts & DDL Inspector) will be injected automatically -->
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
@@ -489,8 +495,8 @@ ex:EmploymentShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational DDL
--- Table-Per-Concrete-Class Pattern &amp; N-ary Relationship Representation
+-- Google Cloud Spanner Physical Relational Schema
+-- Architecture: Table-Per-Concrete-Class Pattern with Flattened Inheritance
 -- =============================================================================
 
 CREATE TABLE Persons (
@@ -517,27 +523,50 @@ CREATE TABLE Employments (
 ) PRIMARY KEY (EmploymentId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- Attributed Edge Table Mapping for N-ary Relationship Pattern
+-- Google Cloud Spanner Logical Property Graph Schema
+-- Mapping W3C N-ary Association Class &#x27;Employment&#x27; to Attributed Edge Tables
 -- =============================================================================
 
-CREATE PROPERTY GRAPH NaryEmploymentGraph
+CREATE PROPERTY GRAPH EmploymentGraph
   NODE TABLES (
     Persons
+      KEY (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual person who can be an employee.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;worker&quot;, &quot;employee&quot;, &quot;human&quot;, &quot;candidate&quot;]
+      ) NO PROPERTIES
       LABEL Person PROPERTIES (PersonId, FullName),
+
     Companies
+      KEY (CompanyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a corporate entity or organization acting as an employer.&quot;,
+        synonyms = [&quot;organization&quot;, &quot;employer&quot;, &quot;enterprise&quot;, &quot;business&quot;, &quot;firm&quot;]
+      ) NO PROPERTIES
       LABEL Company PROPERTIES (CompanyId, CompanyName)
   )
   EDGE TABLES (
     -- Forward Edge: Person -&gt; WORKS_FOR -&gt; Company
     Employments
+      KEY (EmploymentId)
       SOURCE KEY (PersonId) REFERENCES Persons (PersonId)
       DESTINATION KEY (CompanyId) REFERENCES Companies (CompanyId)
-      LABEL WORKS_FOR PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime),
-    -- Inverse Directional Mapping: Company -&gt; EMPLOYS -&gt; Person
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an employment contract linking an employee to their employing organization.&quot;,
+        synonyms = [&quot;works&quot;, &quot;employed&quot;, &quot;contracted&quot;, &quot;serves&quot;]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime)
+      LABEL Employment PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime),
+
+    -- Inverse Edge: Company -&gt; EMPLOYS -&gt; Person
     Employments AS CompanyEmployees
+      KEY (EmploymentId)
       SOURCE KEY (CompanyId) REFERENCES Companies (CompanyId)
       DESTINATION KEY (PersonId) REFERENCES Persons (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents the employer relationship from a company to its hired personnel.&quot;,
+        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;staffs&quot;, &quot;engages&quot;]
+      ) NO PROPERTIES
       LABEL EMPLOYS PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime)
   );</code></pre>
       </div>

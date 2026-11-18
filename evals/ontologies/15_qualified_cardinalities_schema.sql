@@ -1,12 +1,11 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational & Property Graph Schema
--- Translation of Qualified Cardinality Restrictions Ontology & SHACL Shapes
--- Pattern: Table-Per-Concrete-Class with Flattened Top-Down Inheritance
+-- Google Cloud Spanner Schema Definition
+-- Ontology: Qualified Cardinality Restrictions Ontology (QCR)
+-- Pattern: Table-Per-Concrete-Class with Flattened Superclass Properties
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. Concrete Vehicle Leaf Tables (Table-Per-Concrete-Class)
--- Top-down inheritance flattens ex:vehicleId and ex:modelName from ex:Vehicle
+-- Concrete Entity Tables: Vehicles
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Bicycles (
@@ -20,8 +19,7 @@ CREATE TABLE Cars (
 ) PRIMARY KEY (VehicleId);
 
 -- -----------------------------------------------------------------------------
--- 2. Concrete VehiclePart Leaf Tables (Table-Per-Concrete-Class)
--- Top-down inheritance flattens ex:partId and ex:partSerialNum from ex:VehiclePart
+-- Concrete Entity Tables: Vehicle Parts
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Wheels (
@@ -35,8 +33,7 @@ CREATE TABLE Engines (
 ) PRIMARY KEY (PartId);
 
 -- -----------------------------------------------------------------------------
--- 3. Relationship Tables (ex:hasPart Concrete Edges)
--- Explicit link tables connecting concrete vehicles to concrete component parts
+-- Relationship Tables: ex:hasPart (Qualified Vehicle-to-Part Associations)
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE BicycleWheels (
@@ -60,37 +57,76 @@ CREATE TABLE CarEngines (
   CONSTRAINT FK_CarEngines_Engine FOREIGN KEY (PartId) REFERENCES Engines (PartId)
 ) PRIMARY KEY (VehicleId, PartId);
 
--- -----------------------------------------------------------------------------
--- 4. Google Cloud Spanner Property Graph Definition
--- Implements multi-label taxonomy hierarchy and uniform edge labels
--- -----------------------------------------------------------------------------
+-- =============================================================================
+-- Property Graph Schema: VehicleGraph
+-- =============================================================================
 
-CREATE PROPERTY GRAPH VehiclePartsGraph
+CREATE OR REPLACE PROPERTY GRAPH VehicleGraph
   NODE TABLES (
     Bicycles
+      KEY (VehicleId)
+      DEFAULT LABEL OPTIONS (
+        description = "A two-wheeled non-motorized vehicle propelled by pedaling.",
+        synonyms = ["bicycle", "bike", "cycle"]
+      ) NO PROPERTIES
       LABEL Bicycle PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
+
     Cars
+      KEY (VehicleId)
+      DEFAULT LABEL OPTIONS (
+        description = "A road vehicle typically with four wheels powered by an internal combustion engine or electric motor.",
+        synonyms = ["car", "automobile", "auto", "vehicle"]
+      ) NO PROPERTIES
       LABEL Car PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
+
     Wheels
+      KEY (PartId)
+      DEFAULT LABEL OPTIONS (
+        description = "A circular component that revolves around an axle and facilitates vehicle movement.",
+        synonyms = ["wheel", "tire", "rim"]
+      ) NO PROPERTIES
       LABEL Wheel PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum),
+
     Engines
+      KEY (PartId)
+      DEFAULT LABEL OPTIONS (
+        description = "A machine with moving parts that converts power into motion.",
+        synonyms = ["engine", "motor", "powertrain"]
+      ) NO PROPERTIES
       LABEL Engine PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum)
   )
   EDGE TABLES (
     BicycleWheels
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Bicycles (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
-      LABEL HAS_PART,
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a bicycle to its constituent wheel parts.",
+        synonyms = ["has", "contains", "equipped", "includes"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
     CarWheels
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
-      LABEL HAS_PART,
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a car to its constituent wheel parts.",
+        synonyms = ["has", "contains", "equipped", "includes"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
     CarEngines
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Engines (PartId)
-      LABEL HAS_PART
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a car to its constituent engine.",
+        synonyms = ["has", "contains", "equipped", "includes"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES
   );

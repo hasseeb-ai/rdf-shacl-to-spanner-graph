@@ -1,22 +1,13 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL
--- Translating: Transitive & Symmetric Properties Test Ontology
--- Patterns Applied:
---  - Table-Per-Concrete-Class with Flattened Superclass Properties
---  - Interleaved Tables with Primary Key Alignment (owl:TransitiveProperty)
---  - Single-row storage with dual-edge mapping (owl:SymmetricProperty)
+-- Google Cloud Spanner Physical Relational Schema
 -- =============================================================================
 
--- Base / Parent Class: ex:Department
 CREATE TABLE Departments (
   DepartmentId STRING(36) NOT NULL,
   DepartmentName STRING(MAX),
   BudgetCode STRING(MAX)
 ) PRIMARY KEY (DepartmentId);
 
--- Subclass & Interleaved Child: ex:Division (rdfs:subClassOf ex:Department)
--- Inherits Department properties (DepartmentName, BudgetCode)
--- Interleaved in Departments table with PK beginning with parent PK (DepartmentId)
 CREATE TABLE Divisions (
   DepartmentId STRING(36) NOT NULL,
   DivisionId STRING(36) NOT NULL,
@@ -25,33 +16,26 @@ CREATE TABLE Divisions (
 ) PRIMARY KEY (DepartmentId, DivisionId),
   INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
 
--- Transitive Hierarchy Link: ex:subDepartmentOf (owl:TransitiveProperty)
--- Models transitive parent-child sub-department relationships
-CREATE TABLE SubDepartments (
-  DepartmentId STRING(36) NOT NULL,
-  SubDepartmentId STRING(36) NOT NULL,
-  CONSTRAINT FK_SubDept_Child FOREIGN KEY (SubDepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (DepartmentId, SubDepartmentId),
-  INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
-
--- Concrete Class: ex:Researcher
 CREATE TABLE Researchers (
   ResearcherId STRING(36) NOT NULL,
   ResearcherName STRING(MAX),
   OrcidId STRING(MAX)
 ) PRIMARY KEY (ResearcherId);
 
--- Symmetric Relationship: ex:collaboratesWith (owl:SymmetricProperty)
--- Physically stored in a single direction to eliminate relational duplication.
+CREATE TABLE DepartmentSubDepartments (
+  ChildDepartmentId STRING(36) NOT NULL,
+  ParentDepartmentId STRING(36) NOT NULL,
+  CONSTRAINT FK_DepartmentSub_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId),
+  CONSTRAINT FK_DepartmentSub_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+) PRIMARY KEY (ChildDepartmentId, ParentDepartmentId);
+
 CREATE TABLE ResearcherCollaborations (
   ResearcherId STRING(36) NOT NULL,
-  CollaboratorResearcherId STRING(36) NOT NULL,
-  CONSTRAINT CK_No_Self_Collab CHECK (ResearcherId != CollaboratorResearcherId),
+  CollaboratorId STRING(36) NOT NULL,
   CONSTRAINT FK_Collab_Researcher FOREIGN KEY (ResearcherId) REFERENCES Researchers (ResearcherId),
-  CONSTRAINT FK_Collab_Target FOREIGN KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-) PRIMARY KEY (ResearcherId, CollaboratorResearcherId);
+  CONSTRAINT FK_Collab_Collaborator FOREIGN KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
+) PRIMARY KEY (ResearcherId, CollaboratorId);
 
--- Object Property: ex:memberOfDepartment (Researcher -> Department)
 CREATE TABLE ResearcherDepartmentMemberships (
   ResearcherId STRING(36) NOT NULL,
   DepartmentId STRING(36) NOT NULL,
@@ -60,46 +44,63 @@ CREATE TABLE ResearcherDepartmentMemberships (
 ) PRIMARY KEY (ResearcherId, DepartmentId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- Google Cloud Spanner Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH ResearchGraph
+CREATE OR REPLACE PROPERTY GRAPH TransitiveAndSymmetricGraph
   NODE TABLES (
-    -- Node: Departments
     Departments
+      KEY (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents hierarchical departmental structure.",
+        synonyms = ["department", "unit", "faculty", "division"]
+      ) NO PROPERTIES
       LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
 
-    -- Node: Divisions (Multi-label with uniform Department property signature)
     Divisions
-      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode)
-      LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
+      KEY (DepartmentId, DivisionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Interleaved child entity of Department.",
+        synonyms = ["division", "subdivision", "section", "branch"]
+      ) NO PROPERTIES
+      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode),
 
-    -- Node: Researchers
     Researchers
+      KEY (ResearcherId)
+      DEFAULT LABEL OPTIONS (
+        description = "Entity participating in symmetric collaboration networks.",
+        synonyms = ["researcher", "scholar", "scientist", "investigator", "academic"]
+      ) NO PROPERTIES
       LABEL Researcher PROPERTIES (ResearcherId, ResearcherName, OrcidId)
   )
   EDGE TABLES (
-    -- Edge: Transitive Sub-Department Relationship (evaluate depth via GQL + / * paths)
-    SubDepartments
-      SOURCE KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (SubDepartmentId) REFERENCES Departments (DepartmentId)
-      LABEL SUB_DEPARTMENT_OF,
+    DepartmentSubDepartments
+      KEY (ChildDepartmentId, ParentDepartmentId)
+      SOURCE KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = "Transitive parent-child link between departments.",
+        synonyms = ["parent", "subdepartment", "hierarchy", "branch"]
+      ) NO PROPERTIES
+      LABEL SUB_DEPARTMENT_OF NO PROPERTIES,
 
-    -- Edge: Symmetric Collaboration (Forward Mapping)
     ResearcherCollaborations
+      KEY (ResearcherId, CollaboratorId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-      LABEL COLLABORATES_WITH,
+      DESTINATION KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
+      DEFAULT LABEL OPTIONS (
+        description = "Symmetric collaboration link between researchers.",
+        synonyms = ["collaborates", "partners", "coauthors", "works"]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_WITH NO PROPERTIES,
 
-    -- Edge: Symmetric Collaboration (Inverse Alias Mapping for Bidirectional Traversal)
-    ResearcherCollaborations AS ResearcherCollaborationsInverse
-      SOURCE KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      LABEL COLLABORATES_WITH,
-
-    -- Edge: Researcher Department Membership
     ResearcherDepartmentMemberships
+      KEY (ResearcherId, DepartmentId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
       DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-      LABEL MEMBER_OF_DEPARTMENT
+      DEFAULT LABEL OPTIONS (
+        description = "Associates a researcher with their parent department.",
+        synonyms = ["member", "affiliated", "belongs", "joins"]
+      ) NO PROPERTIES
+      LABEL MEMBER_OF_DEPARTMENT NO PROPERTIES
   );

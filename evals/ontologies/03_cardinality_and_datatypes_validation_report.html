@@ -140,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:CardinalityAndDatatypesOntology</code></div>
-          <div>SHACL: <code>FinancialTransactionShape, UserProfileShape</code></div>
-          <div>Target DDL: <code>CardinalityAndDatatypesGraph</code></div>
+          <div>Ontology: <code>cardinality_and_datatypes.ttl</code></div>
+          <div>SHACL: <code>cardinality_and_datatypes_shacl.ttl</code></div>
+          <div>Target DDL: <code>schema.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -160,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">12</div>
-        <div class="label">Datatype Fields</div>
+        <div class="label">Validated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,37 +168,37 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
 
-    FinancialTransactions["<b>FinancialTransactions</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ TransactionId: STRING(36) [PK]<br>+ Amount: NUMERIC<br>+ ExchangeRate: FLOAT64<br>+ IsSettled: BOOL<br>+ TransactionTimestamp: TIMESTAMP<br>+ SettlementDate: DATE<br>+ RetryCount: INT64<br>+ RiskScore: FLOAT64<br>+ AuditTags: ARRAY&lt;STRING(MAX)&gt;"]:::concrete
+    FinancialTransactions["<b>FinancialTransactions</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ TransactionId: STRING(36) [PK, NOT NULL]<br>+ Amount: NUMERIC [NOT NULL]<br>+ ExchangeRate: FLOAT64<br>+ IsSettled: BOOL [NOT NULL]<br>+ TransactionTimestamp: TIMESTAMP [NOT NULL]<br>+ SettlementDate: DATE<br>+ RetryCount: INT64 [NOT NULL]<br>+ RiskScore: FLOAT64<br>+ AuditTags: ARRAY&lt;STRING(MAX)&gt;"]:::concrete
 
-    UserProfiles["<b>UserProfiles</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ UserProfileId: STRING(36) [PK]<br>+ EmailAddress: STRING(255)<br>+ IsActive: BOOL<br>+ VerificationCodes: ARRAY&lt;STRING(MAX)&gt;"]:::concrete
+    UserProfiles["<b>UserProfiles</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ UserProfileId: STRING(36) [PK, NOT NULL]<br>+ EmailAddress: STRING(255) [NOT NULL]<br>+ IsActive: BOOL [NOT NULL]<br>+ VerificationCodes: ARRAY&lt;STRING(MAX)&gt;"]:::concrete
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table with Typed Columns)</div>
     </div>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / SHACL Shape</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Mapped Physical Columns &amp; Datatypes</th>
-          <th>Cardinality &amp; Constraint Strategy</th>
+          <th>Mapped Columns &amp; Datatypes</th>
+          <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>
             <code>ex:FinancialTransaction</code><br>
-            <small style="color:var(--muted)"><code>ex:FinancialTransactionShape</code></small>
+            <code>ex:FinancialTransactionShape</code>
           </td>
           <td><code>FinancialTransactions</code></td>
           <td>
@@ -216,17 +216,14 @@ flowchart TD
             <code>AuditTags ARRAY&lt;STRING(MAX)&gt;</code>
           </td>
           <td>
-            <strong>Complete Fidelity:</strong><br>
-            • <code>sh:minCount 1</code> mapped to <code>NOT NULL</code> for required fields (<code>TransactionId</code>, <code>Amount</code>, <code>IsSettled</code>, <code>TransactionTimestamp</code>, <code>RetryCount</code>).<br>
-            • Optional fields (<code>ExchangeRate</code>, <code>SettlementDate</code>, <code>RiskScore</code>) mapped as nullable scalar columns.<br>
-            • Multi-valued property <code>ex:auditTag</code> mapped to <code>ARRAY&lt;STRING(MAX)&gt;</code>.<br>
-            • Length constraint <code>sh:maxLength 36</code> mapped to <code>STRING(36)</code>.
+            <strong>Table-Per-Concrete-Class with Strict Types:</strong>
+            Maps <code>xsd:decimal</code> &rarr; <code>NUMERIC</code>, <code>xsd:dateTime</code> &rarr; <code>TIMESTAMP</code>, <code>xsd:date</code> &rarr; <code>DATE</code>, <code>xsd:integer</code> &rarr; <code>INT64</code>, <code>xsd:double</code> &rarr; <code>FLOAT64</code>, and multi-valued <code>ex:auditTag</code> &rarr; <code>ARRAY&lt;STRING(MAX)&gt;</code>. Mandatory SHACL cardinalities (<code>sh:minCount 1</code>) correctly enforced with <code>NOT NULL</code>.
           </td>
         </tr>
         <tr>
           <td>
             <code>ex:UserProfile</code><br>
-            <small style="color:var(--muted)"><code>ex:UserProfileShape</code></small>
+            <code>ex:UserProfileShape</code>
           </td>
           <td><code>UserProfiles</code></td>
           <td>
@@ -239,10 +236,8 @@ flowchart TD
             <code>VerificationCodes ARRAY&lt;STRING(MAX)&gt;</code>
           </td>
           <td>
-            <strong>Surrogate Key &amp; Array Mapping:</strong><br>
-            • Generated surrogate primary key <code>UserProfileId STRING(36) NOT NULL</code>.<br>
-            • <code>ex:emailAddress</code> (<code>sh:maxLength 255</code>, <code>sh:minCount 1</code>) mapped to <code>STRING(255) NOT NULL</code>.<br>
-            • Multi-valued <code>ex:verificationCode</code> mapped to <code>ARRAY&lt;STRING(MAX)&gt;</code>.
+            <strong>Bounded String &amp; Repeated Literal Mapping:</strong>
+            Enforces <code>sh:maxLength 255</code> &rarr; <code>STRING(255)</code> for email, maps <code>xsd:boolean</code> &rarr; <code>BOOL NOT NULL</code>, and maps non-functional <code>ex:verificationCode</code> &rarr; <code>ARRAY&lt;STRING(MAX)&gt;</code>.
           </td>
         </tr>
       </tbody>
@@ -262,8 +257,8 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td colspan="5" style="text-align: center; color: var(--muted); padding: 18px;">
-            <em>No OWL Object Properties defined in source ontology. Pure Entity &amp; Datatype model.</em>
+          <td colspan="5" style="text-align: center; color: var(--muted); font-style: italic; padding: 18px;">
+            No OWL Object Properties defined in this benchmark ontology. The schema purely evaluates entity scalar datatypes, nullability constraints, and array representations.
           </td>
         </tr>
       </tbody>
@@ -274,39 +269,31 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>Query Pattern / Capability</th>
-          <th>Cloud Spanner GQL Query Example</th>
+          <th>Pattern / Capability</th>
+          <th>Spanner GQL Query Example</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Scalar &amp; Temporal Filtering:</strong><br>Query transactions by date range and settlement status</td>
+          <td><strong>High-Precision Financial Match:</strong><br>Query numeric range, temporal filter, and boolean predicate</td>
           <td>
             <div class="query-box">
 GRAPH CardinalityAndDatatypesGraph
 MATCH (tx:FinancialTransaction)
-WHERE tx.IsSettled = TRUE 
+WHERE tx.Amount >= NUMERIC '1000.00'
+  AND tx.IsSettled = TRUE
   AND tx.TransactionTimestamp >= TIMESTAMP '2025-01-01T00:00:00Z'
-RETURN tx.TransactionId, tx.Amount, tx.SettlementDate;</div>
+RETURN tx.TransactionId, tx.Amount, tx.ExchangeRate, tx.SettlementDate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Array / Multi-Valued Unnesting:</strong><br>Match user profiles containing specific verification codes</td>
+          <td><strong>Array Property Traversal &amp; Unnesting:</strong><br>Query array attributes on nodes</td>
           <td>
             <div class="query-box">
 GRAPH CardinalityAndDatatypesGraph
 MATCH (u:UserProfile)
-WHERE 'MFA-SMS' IN UNNEST(u.VerificationCodes)
-RETURN u.UserProfileId, u.EmailAddress, u.IsActive;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Numeric / Precision Aggregations:</strong><br>Query total financial amount across transaction entities</td>
-          <td>
-            <div class="query-box">
-GRAPH CardinalityAndDatatypesGraph
-MATCH (tx:FinancialTransaction)
-RETURN SUM(tx.Amount) AS TotalSettledVolume;</div>
+WHERE u.IsActive = TRUE
+RETURN u.EmailAddress, u.VerificationCodes;</div>
           </td>
         </tr>
       </tbody>
@@ -316,14 +303,13 @@ RETURN SUM(tx.Amount) AS TotalSettledVolume;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Full Type Coverage:</strong> Validated exact GoogleSQL mappings: <code>xsd:decimal &rarr; NUMERIC</code>, <code>xsd:double &rarr; FLOAT64</code>, <code>xsd:dateTime &rarr; TIMESTAMP</code>, <code>xsd:date &rarr; DATE</code>, <code>xsd:integer &rarr; INT64</code>, <code>xsd:boolean &rarr; BOOL</code>.</li>
-        <li><strong>Array Cardinality Semantics:</strong> Repeated datatype properties (<code>ex:auditTag</code>, <code>ex:verificationCode</code>) accurately modeled as GoogleSQL native <code>ARRAY&lt;STRING(MAX)&gt;</code> within node properties.</li>
-        <li><strong>Nullability Integrity:</strong> Mandatory properties governed by <code>sh:minCount 1</code> are enforced strictly as <code>NOT NULL</code>.</li>
+        <li><strong>Label / Table Collision Avoidance:</strong> Element tables use plural SQL names (<code>FinancialTransactions</code>, <code>UserProfiles</code>) while class labels use singular names (<code>FinancialTransaction</code>, <code>UserProfile</code>), completely avoiding duplicate label name collisions.</li>
+        <li><strong>Default Label Metadata:</strong> <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code> cleanly isolates metadata descriptions and single-word synonyms without polluting node property namespaces.</li>
+        <li><strong>Datatype Fidelity:</strong> Full coverage of Spanner primitive types (<code>INT64</code>, <code>NUMERIC</code>, <code>FLOAT64</code>, <code>BOOL</code>, <code>TIMESTAMP</code>, <code>DATE</code>, <code>STRING</code>, and <code>ARRAY</code>).</li>
+        <li><strong>Referential &amp; Nullability Integrity:</strong> Mandatory properties (<code>sh:minCount 1</code>) are enforced with <code>NOT NULL</code> constraints; primary keys are non-null and uniquely indexed.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts Inspector Placeholder -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -543,9 +529,9 @@ ex:UserProfileShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational DDL
--- Generated from OWL Ontology and SHACL Shapes
--- Pattern: Table-Per-Concrete-Class with Flattened Datatypes &amp; Scalar/Array Constraints
+-- Google Cloud Spanner Relational Schema DDL
+-- Generated from: Cardinality &amp; Datatypes Test Ontology + SHACL Shapes
+-- Pattern: Table-Per-Concrete-Class (with Flattened Datatypes and Arrays)
 -- =============================================================================
 
 CREATE TABLE FinancialTransactions (
@@ -568,13 +554,16 @@ CREATE TABLE UserProfiles (
 ) PRIMARY KEY (UserProfileId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph DDL
--- Schema: GQL-Compliant Property Graph definition
+-- Google Cloud Spanner Logical Property Graph Schema DDL
 -- =============================================================================
 
 CREATE PROPERTY GRAPH CardinalityAndDatatypesGraph
   NODE TABLES (
     FinancialTransactions
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Entity demonstrating various scalar and array attributes with strict datatypes.&quot;,
+        synonyms = [&quot;transaction&quot;, &quot;payment&quot;, &quot;transfer&quot;, &quot;record&quot;]
+      ) NO PROPERTIES
       LABEL FinancialTransaction PROPERTIES (
         TransactionId,
         Amount,
@@ -587,6 +576,10 @@ CREATE PROPERTY GRAPH CardinalityAndDatatypesGraph
         AuditTags
       ),
     UserProfiles
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Entity testing strings, dates, booleans, and multi-valued tags.&quot;,
+        synonyms = [&quot;profile&quot;, &quot;user&quot;, &quot;account&quot;, &quot;member&quot;]
+      ) NO PROPERTIES
       LABEL UserProfile PROPERTIES (
         UserProfileId,
         EmailAddress,

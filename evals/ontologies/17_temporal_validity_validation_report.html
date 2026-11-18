@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Temporal Validity &amp; Prescription Interval Domain</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Temporal Validity &amp; Prescription Domain</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,8 +59,9 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -77,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -141,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>temporal.ttl</code></div>
-          <div>SHACL: <code>temporal-shapes.ttl</code></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>Ontology: <code>temporal-prescription.ttl</code></div>
+          <div>SHACL: <code>temporal-prescription-shacl.ttl</code></div>
+          <div>Target DDL: <code>prescription_spanner.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -161,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">9</div>
-        <div class="label">Propagated Properties</div>
+        <div class="label">Mapped Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -175,16 +174,15 @@
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
 
-    Prescriptions["<b>Prescriptions</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PrescriptionId: STRING(64) [PK]<br>+ DosageMg: NUMERIC<br>+ ValidFrom: TIMESTAMP<br>+ ValidTo: TIMESTAMP<br>+ IsActive: BOOL"]:::concrete
-    Patients["<b>Patients</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PatientId: STRING(64) [PK]<br>+ PatientName: STRING(MAX)"]:::concrete
-    Medications["<b>Medications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ MedicationId: STRING(64) [PK]<br>+ MedicationName: STRING(MAX)"]:::concrete
+    Prescriptions["<b>Prescriptions</b><br><i>&laquo;Spanner Node &amp; Edge Source&raquo;</i><br>+PrescriptionId STRING(100) [PK]<br>+DosageMg NUMERIC<br>+ValidFrom TIMESTAMP<br>+ValidTo TIMESTAMP<br>+IsActive BOOL"]:::concrete
+    Patients["<b>Patients</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+PatientId STRING(100) [PK]<br>+PatientName STRING(MAX)"]:::concrete
+    Medications["<b>Medications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+MedicationId STRING(100) [PK]<br>+MedicationName STRING(MAX)"]:::concrete
 
     Prescriptions -->|PRESCRIBED_FOR| Patients
     Prescriptions -->|DISPENSES_MEDICATION| Medications
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table)</div>
-      <div><span style="display:inline-block; width:18px; height:2px; background:#0284c7; vertical-align:middle; margin-right:5px;"></span><strong>Edge Table / Alias Navigation</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node &amp; Edge Storage Table</strong></div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -192,10 +190,10 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Shape</th>
+          <th>OWL Class / SHACL Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
+          <th>Physical Columns &amp; Constraints</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -207,10 +205,10 @@ flowchart TD
             <span class="label-pill">:Patient</span>
           </td>
           <td>
-            <code>PatientId STRING(64) [PK] NOT NULL</code><br>
+            <code>PatientId STRING(100) NOT NULL [PK]</code><br>
             <code>PatientName STRING(MAX)</code>
           </td>
-          <td>Concrete leaf class mapped directly to root physical table and LPG node table.</td>
+          <td>Direct concrete mapping. Pluralized physical table name avoiding duplicate label collision with singular label <code>Patient</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Medication</code></td>
@@ -219,10 +217,10 @@ flowchart TD
             <span class="label-pill">:Medication</span>
           </td>
           <td>
-            <code>MedicationId STRING(64) [PK] NOT NULL</code><br>
+            <code>MedicationId STRING(100) NOT NULL [PK]</code><br>
             <code>MedicationName STRING(MAX)</code>
           </td>
-          <td>Concrete leaf class mapped directly to root physical table and LPG node table.</td>
+          <td>Direct concrete entity mapping. Clean separation of metadata options and propertied label definition.</td>
         </tr>
         <tr>
           <td>
@@ -234,13 +232,16 @@ flowchart TD
             <span class="label-pill">:Prescription</span>
           </td>
           <td>
-            <code>PrescriptionId STRING(64) [PK] NOT NULL</code><br>
+            <code>PrescriptionId STRING(100) NOT NULL [PK]</code><br>
+            <code>PatientId STRING(100) NOT NULL [FK]</code><br>
+            <code>MedicationId STRING(100) NOT NULL [FK]</code><br>
             <code>DosageMg NUMERIC NOT NULL</code><br>
             <code>ValidFrom TIMESTAMP NOT NULL</code><br>
             <code>ValidTo TIMESTAMP</code><br>
-            <code>IsActive BOOL</code>
+            <code>IsActive BOOL</code><br>
+            <code>CONSTRAINT CK_Prescription_TimeInterval CHECK (ValidTo IS NULL OR ValidTo &gt;= ValidFrom)</code>
           </td>
-          <td>Event/interval entity mapped to concrete node table. Foreign keys (<code>PatientId</code>, <code>MedicationId</code>) are embedded in relational schema and exposed as LPG edge endpoints. Check constraint enforces time interval ordering (<code>ValidTo IS NULL OR ValidTo >= ValidFrom</code>).</td>
+          <td>Reified interval entity serving as both a concrete Node table and the physical storage table for outgoing functional edges. Enforces W3C time-interval validity via Spanner check constraint. Foreign keys are excluded from exposed LPG node properties to preserve graph abstraction.</td>
         </tr>
       </tbody>
     </table>
@@ -261,26 +262,26 @@ flowchart TD
         <tr>
           <td>
             <code>ex:prescribedFor</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty, sh:minCount 1</small>
+            <small style="color:var(--muted)">owl:FunctionalProperty</small>
           </td>
           <td><code>Prescriptions</code> &rarr; <code>Patients</code></td>
-          <td><code>Prescriptions AS PrescribedForEdges</code></td>
+          <td><code>Prescriptions AS PrescriptionForPatient</code></td>
           <td>
             <span class="label-pill">:PRESCRIBED_FOR</span>
           </td>
-          <td>Embedded foreign key <code>PatientId</code> referencing <code>Patients(PatientId)</code>. Exposed in Spanner Graph via table aliasing with source key <code>PrescriptionId</code> and destination key <code>PatientId</code>.</td>
+          <td>1:N Functional relationship physically stored via foreign key <code>PatientId</code> in <code>Prescriptions</code>. Aliased as <code>PrescriptionForPatient</code> to allow the table to project multiple independent edge semantics.</td>
         </tr>
         <tr>
           <td>
             <code>ex:dispensesMedication</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty, sh:minCount 1</small>
+            <small style="color:var(--muted)">owl:FunctionalProperty</small>
           </td>
           <td><code>Prescriptions</code> &rarr; <code>Medications</code></td>
-          <td><code>Prescriptions AS DispensesMedicationEdges</code></td>
+          <td><code>Prescriptions AS PrescriptionDispensesMedication</code></td>
           <td>
             <span class="label-pill">:DISPENSES_MEDICATION</span>
           </td>
-          <td>Embedded foreign key <code>MedicationId</code> referencing <code>Medications(MedicationId)</code>. Exposed in Spanner Graph via table aliasing with source key <code>PrescriptionId</code> and destination key <code>MedicationId</code>.</td>
+          <td>1:N Functional relationship physically stored via foreign key <code>MedicationId</code> in <code>Prescriptions</code>. Aliased as <code>PrescriptionDispensesMedication</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -296,25 +297,25 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Active Prescriptions Traversal:</strong><br>Find active medications prescribed for a specific patient within a time window</td>
+          <td><strong>Active Prescriptions Query:</strong><br>Find active medications prescribed for a specific patient within a time window</td>
           <td>
             <div class="query-box">
-GRAPH TemporalPrescriptionGraph
-MATCH (p:Patient {PatientId: 'PAT-1001'})&lt;-[:PRESCRIBED_FOR]-(rx:Prescription)-[:DISPENSES_MEDICATION]->(m:Medication)
-WHERE rx.IsActive = TRUE
+GRAPH PrescriptionTemporalGraph
+MATCH (p:Patient {PatientId: 'P1001'})&lt;-[:PRESCRIBED_FOR]-(rx:Prescription)-[:DISPENSES_MEDICATION]->(m:Medication)
+WHERE rx.IsActive = TRUE 
   AND rx.ValidFrom &lt;= CURRENT_TIMESTAMP()
-  AND (rx.ValidTo IS NULL OR rx.ValidTo >= CURRENT_TIMESTAMP())
+  AND (rx.ValidTo IS NULL OR rx.ValidTo &gt;= CURRENT_TIMESTAMP())
 RETURN p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom, rx.ValidTo;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Patient History:</strong><br>Query all historical prescriptions and dispensed drugs for all patients</td>
+          <td><strong>Temporal Interval Audit:</strong><br>Traverse prescriptions with closed intervals to audit historical dosages</td>
           <td>
             <div class="query-box">
-GRAPH TemporalPrescriptionGraph
-MATCH (rx:Prescription)-[:PRESCRIBED_FOR]->(p:Patient),
-      (rx)-[:DISPENSES_MEDICATION]->(m:Medication)
-RETURN p.PatientId, p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom, rx.ValidTo
+GRAPH PrescriptionTemporalGraph
+MATCH (rx:Prescription)-[:DISPENSES_MEDICATION]->(m:Medication)
+WHERE rx.ValidTo IS NOT NULL
+RETURN m.MedicationName, rx.DosageMg, rx.ValidFrom, rx.ValidTo
 ORDER BY rx.ValidFrom DESC;</div>
           </td>
         </tr>
@@ -325,9 +326,10 @@ ORDER BY rx.ValidFrom DESC;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Signature Uniformity:</strong> All exposed property lists (<code>Patient</code>, <code>Medication</code>, <code>Prescription</code>) strictly match their underlying column definitions and data types.</li>
-        <li><strong>Check Constraint Compliance:</strong> Temporal interval logic <code>CK_Prescription_TemporalValidity CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom)</code> correctly enforces valid start/end bounds.</li>
-        <li><strong>Referential Integrity:</strong> Embedded foreign keys (<code>FK_Prescriptions_Patient</code> and <code>FK_Prescriptions_Medication</code>) guarantee referential consistency before edge traversal.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Patients</code>, <code>Medications</code>, <code>Prescriptions</code>) while labels use singular nouns (<code>Patient</code>, <code>Medication</code>, <code>Prescription</code>) with distinct edge aliases (<code>PrescriptionForPatient</code>, <code>PrescriptionDispensesMedication</code>).</li>
+        <li><strong>Annotation Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid single-word synonyms and human-readable descriptions without polluting the propertied label definitions.</li>
+        <li><strong>Data Type Fidelity:</strong> <code>xsd:decimal</code> mapped accurately to Spanner <code>NUMERIC</code>; <code>xsd:dateTime</code> mapped to <code>TIMESTAMP</code>; mandatory SHACL constraints mapped to <code>NOT NULL</code>.</li>
+        <li><strong>Check Constraint Compliance:</strong> Valid interval invariant <code>ValidTo IS NULL OR ValidTo &gt;= ValidFrom</code> implemented via standard GoogleSQL check constraint.</li>
       </ul>
     </div>
   
@@ -462,50 +464,78 @@ ex:PrescriptionShape a sh:NodeShape ;
 -- =============================================================================
 
 CREATE TABLE Patients (
-  PatientId STRING(64) NOT NULL,
+  PatientId STRING(100) NOT NULL,
   PatientName STRING(MAX)
 ) PRIMARY KEY (PatientId);
 
 CREATE TABLE Medications (
-  MedicationId STRING(64) NOT NULL,
+  MedicationId STRING(100) NOT NULL,
   MedicationName STRING(MAX)
 ) PRIMARY KEY (MedicationId);
 
 CREATE TABLE Prescriptions (
-  PrescriptionId STRING(64) NOT NULL,
-  PatientId STRING(64) NOT NULL,
-  MedicationId STRING(64) NOT NULL,
+  PrescriptionId STRING(100) NOT NULL,
+  PatientId STRING(100) NOT NULL,
+  MedicationId STRING(100) NOT NULL,
   DosageMg NUMERIC NOT NULL,
   ValidFrom TIMESTAMP NOT NULL,
   ValidTo TIMESTAMP,
   IsActive BOOL,
+  CONSTRAINT CK_Prescription_TimeInterval CHECK (ValidTo IS NULL OR ValidTo &gt;= ValidFrom),
   CONSTRAINT FK_Prescriptions_Patient FOREIGN KEY (PatientId) REFERENCES Patients (PatientId),
-  CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId),
-  CONSTRAINT CK_Prescription_TemporalValidity CHECK (ValidTo IS NULL OR ValidTo &gt;= ValidFrom)
+  CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId)
 ) PRIMARY KEY (PrescriptionId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- Google Cloud Spanner Logical Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH TemporalPrescriptionGraph
+CREATE PROPERTY GRAPH PrescriptionTemporalGraph
   NODE TABLES (
     Patients
+      KEY (PatientId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual receiving healthcare services and medical prescriptions.&quot;,
+        synonyms = [&quot;patient&quot;, &quot;individual&quot;, &quot;person&quot;, &quot;client&quot;]
+      ) NO PROPERTIES
       LABEL Patient PROPERTIES (PatientId, PatientName),
+
     Medications
+      KEY (MedicationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a pharmaceutical drug or substance prescribed for treatment.&quot;,
+        synonyms = [&quot;medication&quot;, &quot;drug&quot;, &quot;medicine&quot;, &quot;pharmaceutical&quot;]
+      ) NO PROPERTIES
       LABEL Medication PROPERTIES (MedicationId, MedicationName),
+
     Prescriptions
+      KEY (PrescriptionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a formal prescription order with defined dosage and temporal validity intervals.&quot;,
+        synonyms = [&quot;prescription&quot;, &quot;order&quot;, &quot;script&quot;, &quot;treatment&quot;]
+      ) NO PROPERTIES
       LABEL Prescription PROPERTIES (PrescriptionId, DosageMg, ValidFrom, ValidTo, IsActive)
   )
   EDGE TABLES (
-    Prescriptions AS PrescribedForEdges
+    Prescriptions AS PrescriptionForPatient
+      KEY (PrescriptionId)
       SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DESTINATION KEY (PatientId) REFERENCES Patients (PatientId)
-      LABEL PRESCRIBED_FOR,
-    Prescriptions AS DispensesMedicationEdges
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a prescription order with the receiving patient.&quot;,
+        synonyms = [&quot;targets&quot;, &quot;treats&quot;, &quot;assigned&quot;, &quot;for&quot;]
+      ) NO PROPERTIES
+      LABEL PRESCRIBED_FOR NO PROPERTIES,
+
+    Prescriptions AS PrescriptionDispensesMedication
+      KEY (PrescriptionId)
       SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DESTINATION KEY (MedicationId) REFERENCES Medications (MedicationId)
-      LABEL DISPENSES_MEDICATION
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a prescription order with the pharmaceutical drug to be dispensed.&quot;,
+        synonyms = [&quot;dispenses&quot;, &quot;contains&quot;, &quot;provides&quot;, &quot;specifies&quot;]
+      ) NO PROPERTIES
+      LABEL DISPENSES_MEDICATION NO PROPERTIES
   );</code></pre>
       </div>
     </details>

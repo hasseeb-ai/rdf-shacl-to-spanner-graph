@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -145,7 +142,7 @@
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>qcr-ontology.ttl</code></div>
           <div>SHACL: <code>qcr-shapes.ttl</code></div>
-          <div>Target DDL: <code>spanner-schema.sql</code></div>
+          <div>Target DDL: <code>schema.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -171,18 +168,19 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology (Diagram First) -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Vehicle["<b>Vehicle</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ VehicleId: STRING(MAX)<br>+ ModelName: STRING(MAX)"]:::abstract
-    VehiclePart["<b>VehiclePart</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ PartId: STRING(MAX)<br>+ PartSerialNum: STRING(MAX)"]:::abstract
+    Vehicle["<b>Vehicle</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ vehicleId: STRING<br>+ modelName: STRING"]:::abstract
+    VehiclePart["<b>VehiclePart</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ partId: STRING<br>+ partSerialNum: STRING"]:::abstract
 
     Bicycles["<b>Bicycles</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ VehicleId: STRING(MAX) [PK]<br>+ ModelName: STRING(MAX)"]:::concrete
     Cars["<b>Cars</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ VehicleId: STRING(MAX) [PK]<br>+ ModelName: STRING(MAX)"]:::concrete
+
     Wheels["<b>Wheels</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartId: STRING(MAX) [PK]<br>+ PartSerialNum: STRING(MAX)"]:::concrete
     Engines["<b>Engines</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartId: STRING(MAX) [PK]<br>+ PartSerialNum: STRING(MAX)"]:::concrete
 
@@ -191,16 +189,16 @@ flowchart TD
     VehiclePart -.->|Table-Per-Concrete| Wheels
     VehiclePart -.->|Table-Per-Concrete| Engines
 
-    Bicycles -->|HAS_PART| Wheels
-    Cars -->|HAS_PART| Wheels
-    Cars -->|HAS_PART| Engines
+    Bicycles -->|HAS_PART [QCR: 2 Wheels]| Wheels
+    Cars -->|HAS_PART [QCR: 4 Wheels]| Wheels
+    Cars -->|HAS_PART [QCR: min 1 Engine]| Engines
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
       <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
     </div>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -216,7 +214,7 @@ flowchart TD
         <tr>
           <td>
             <code>ex:Bicycle</code><br>
-            <small style="color:var(--muted)">Target: <code>ex:BicycleShape</code></small>
+            <small style="color:var(--muted)">subClassOf ex:Vehicle</small>
           </td>
           <td><code>Bicycles</code></td>
           <td>
@@ -224,15 +222,15 @@ flowchart TD
             <span class="label-pill">:Vehicle</span>
           </td>
           <td>
-            <code>VehicleId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>VehicleId STRING(MAX) [PK]</code><br>
             <code>ModelName STRING(MAX)</code>
           </td>
-          <td><strong>Table-per-concrete-class:</strong> Inherits top-down properties from abstract <code>ex:Vehicle</code>. <code>VehicleId</code> is set to <code>NOT NULL</code> per SHACL minCount 1 constraint. Multi-label accumulation applied.</td>
+          <td>Table-Per-Concrete-Class pattern. Top-down inheritance flattened from <code>ex:Vehicle</code>. Cardinality restriction (2 Wheels) validated via SHACL / association mapping.</td>
         </tr>
         <tr>
           <td>
             <code>ex:Car</code><br>
-            <small style="color:var(--muted)">Target: <code>ex:CarShape</code></small>
+            <small style="color:var(--muted)">subClassOf ex:Vehicle</small>
           </td>
           <td><code>Cars</code></td>
           <td>
@@ -240,15 +238,15 @@ flowchart TD
             <span class="label-pill">:Vehicle</span>
           </td>
           <td>
-            <code>VehicleId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>VehicleId STRING(MAX) [PK]</code><br>
             <code>ModelName STRING(MAX)</code>
           </td>
-          <td><strong>Table-per-concrete-class:</strong> Inherits top-down properties from abstract <code>ex:Vehicle</code>. <code>VehicleId</code> is set to <code>NOT NULL</code> per SHACL minCount 1 constraint. Multi-label accumulation applied.</td>
+          <td>Table-Per-Concrete-Class pattern. Inherits <code>vehicleId</code> and <code>modelName</code> from abstract <code>ex:Vehicle</code>. Multi-label enables polymorphic GQL querying.</td>
         </tr>
         <tr>
           <td>
             <code>ex:Wheel</code><br>
-            <small style="color:var(--muted)">subClassOf <code>ex:VehiclePart</code></small>
+            <small style="color:var(--muted)">subClassOf ex:VehiclePart</small>
           </td>
           <td><code>Wheels</code></td>
           <td>
@@ -256,15 +254,15 @@ flowchart TD
             <span class="label-pill">:VehiclePart</span>
           </td>
           <td>
-            <code>PartId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>PartId STRING(MAX) [PK]</code><br>
             <code>PartSerialNum STRING(MAX)</code>
           </td>
-          <td><strong>Table-per-concrete-class:</strong> Inherits top-down properties from abstract <code>ex:VehiclePart</code>. Multi-label accumulation applied.</td>
+          <td>Concrete component entity inheriting part identification attributes from abstract <code>ex:VehiclePart</code>. Exposed under both leaf and superclass labels.</td>
         </tr>
         <tr>
           <td>
             <code>ex:Engine</code><br>
-            <small style="color:var(--muted)">subClassOf <code>ex:VehiclePart</code></small>
+            <small style="color:var(--muted)">subClassOf ex:VehiclePart</small>
           </td>
           <td><code>Engines</code></td>
           <td>
@@ -272,10 +270,10 @@ flowchart TD
             <span class="label-pill">:VehiclePart</span>
           </td>
           <td>
-            <code>PartId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>PartId STRING(MAX) [PK]</code><br>
             <code>PartSerialNum STRING(MAX)</code>
           </td>
-          <td><strong>Table-per-concrete-class:</strong> Inherits top-down properties from abstract <code>ex:VehiclePart</code>. Multi-label accumulation applied.</td>
+          <td>Concrete component entity inheriting from <code>ex:VehiclePart</code>. Uniform property signature matches <code>Wheels</code> for <code>:VehiclePart</code> polymorphism.</td>
         </tr>
       </tbody>
     </table>
@@ -296,38 +294,38 @@ flowchart TD
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR on Bicycle: Wheel (=2)</small>
+            <small style="color:var(--muted)">QCR: Bicycle &rarr; exactly 2 Wheel</small>
           </td>
           <td><code>Bicycles</code> &rarr; <code>Wheels</code></td>
           <td><code>BicycleWheels</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Explicit relational bridge table enforcing foreign keys to concrete tables. Exposes uniform <code>HAS_PART</code> edge label in LPG.</td>
+          <td>Explicit relational junction table enforcing referential integrity (FKs to <code>Bicycles</code> and <code>Wheels</code>). Realizes qualified cardinality path <code>ex:hasPart [sh:class ex:Wheel]</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR on Car: Wheel (=4)</small>
+            <small style="color:var(--muted)">QCR: Car &rarr; exactly 4 Wheel</small>
           </td>
           <td><code>Cars</code> &rarr; <code>Wheels</code></td>
           <td><code>CarWheels</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Explicit relational bridge table enforcing foreign keys to concrete tables. Exposes uniform <code>HAS_PART</code> edge label in LPG.</td>
+          <td>Dedicated junction table for car-to-wheel relationship. Reuses unified edge label <code>:HAS_PART</code> with identical empty property signature.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR on Car: Engine (&gt;=1)</small>
+            <small style="color:var(--muted)">QCR: Car &rarr; min 1 Engine</small>
           </td>
           <td><code>Cars</code> &rarr; <code>Engines</code></td>
           <td><code>CarEngines</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Explicit relational bridge table enforcing foreign keys to concrete tables. Exposes uniform <code>HAS_PART</code> edge label in LPG.</td>
+          <td>Junction table for car-to-engine association. Ensures strict type-safe FK to <code>Engines</code> while allowing polymorphic graph traversal across all vehicle components.</td>
         </tr>
       </tbody>
     </table>
@@ -343,30 +341,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query all vehicles regardless of concrete type</td>
+          <td><strong>Polymorphic Vehicle Part Navigation:</strong><br>Traverse from any vehicle to all its constituent parts</td>
           <td>
             <div class="query-box">
-GRAPH VehiclePartsGraph
-MATCH (v:Vehicle)
-RETURN v.VehicleId, v.ModelName;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Polymorphic Part Query:</strong><br>Query all parts belonging to any vehicle</td>
-          <td>
-            <div class="query-box">
-GRAPH VehiclePartsGraph
+GRAPH VehicleGraph
 MATCH (v:Vehicle)-[:HAS_PART]->(p:VehiclePart)
-RETURN v.VehicleId, p.PartId, p.PartSerialNum;</div>
+RETURN v.VehicleId, v.ModelName, p.PartId, p.PartSerialNum;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Class-Specific Navigation:</strong><br>Find all cars and their attached engines</td>
+          <td><strong>Qualified Cardinality Inspection (Bicycles):</strong><br>Find bicycles with their exact wheel count</td>
           <td>
             <div class="query-box">
-GRAPH VehiclePartsGraph
-MATCH (c:Car)-[:HAS_PART]->(e:Engine)
-RETURN c.VehicleId, c.ModelName, e.PartSerialNum;</div>
+GRAPH VehicleGraph
+MATCH (b:Bicycle)-[:HAS_PART]->(w:Wheel)
+RETURN b.VehicleId, b.ModelName, COUNT(w) AS WheelCount;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Multi-Hop Component Composition (Cars):</strong><br>Query cars that have both engines and wheels</td>
+          <td>
+            <div class="query-box">
+GRAPH VehicleGraph
+MATCH (c:Car)-[:HAS_PART]->(e:Engine),
+      (c)-[:HAS_PART]->(w:Wheel)
+RETURN c.VehicleId, e.PartSerialNum AS EngineSerial, COUNT(w) AS WheelCount
+GROUP BY c.VehicleId, EngineSerial;</div>
           </td>
         </tr>
       </tbody>
@@ -376,12 +376,14 @@ RETURN c.VehicleId, c.ModelName, e.PartSerialNum;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Signature Rule:</strong> The <code>:Vehicle</code> label on <code>Bicycles</code> and <code>Cars</code> uniformly exposes <code>(VehicleId STRING(MAX), ModelName STRING(MAX))</code>. The <code>:VehiclePart</code> label on <code>Wheels</code> and <code>Engines</code> uniformly exposes <code>(PartId STRING(MAX), PartSerialNum STRING(MAX))</code>.</li>
-        <li><strong>Referential Integrity:</strong> Edge tables (<code>BicycleWheels</code>, <code>CarWheels</code>, <code>CarEngines</code>) define explicit composite PKs and foreign key constraints to leaf concrete tables.</li>
-        <li><strong>Qualified Cardinality Isolation:</strong> Polymorphic endpoints for abstract domain/range (<code>ex:Vehicle</code> &rarr; <code>ex:VehiclePart</code>) are resolved into discrete, type-safe join tables matching qualified restrictions.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The label <code>:Vehicle</code> exposes identical property signature <code>(VehicleId, ModelName)</code> across <code>Bicycles</code> and <code>Cars</code>. The label <code>:VehiclePart</code> exposes <code>(PartId, PartSerialNum)</code> across <code>Wheels</code> and <code>Engines</code>. The edge label <code>:HAS_PART</code> consistently declares <code>NO PROPERTIES</code> across all three edge tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Bicycles</code>, <code>Cars</code>, <code>Wheels</code>, <code>Engines</code>), avoiding name collisions with singular label definitions (<code>Bicycle</code>, <code>Car</code>, etc.) under <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Referential Integrity:</strong> All edge tables enforce composite primary keys and foreign key constraints to respective parent entity tables.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -510,14 +512,13 @@ ex:CarShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational &amp; Property Graph Schema
--- Translation of Qualified Cardinality Restrictions Ontology &amp; SHACL Shapes
--- Pattern: Table-Per-Concrete-Class with Flattened Top-Down Inheritance
+-- Google Cloud Spanner Schema Definition
+-- Ontology: Qualified Cardinality Restrictions Ontology (QCR)
+-- Pattern: Table-Per-Concrete-Class with Flattened Superclass Properties
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. Concrete Vehicle Leaf Tables (Table-Per-Concrete-Class)
--- Top-down inheritance flattens ex:vehicleId and ex:modelName from ex:Vehicle
+-- Concrete Entity Tables: Vehicles
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Bicycles (
@@ -531,8 +532,7 @@ CREATE TABLE Cars (
 ) PRIMARY KEY (VehicleId);
 
 -- -----------------------------------------------------------------------------
--- 2. Concrete VehiclePart Leaf Tables (Table-Per-Concrete-Class)
--- Top-down inheritance flattens ex:partId and ex:partSerialNum from ex:VehiclePart
+-- Concrete Entity Tables: Vehicle Parts
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Wheels (
@@ -546,8 +546,7 @@ CREATE TABLE Engines (
 ) PRIMARY KEY (PartId);
 
 -- -----------------------------------------------------------------------------
--- 3. Relationship Tables (ex:hasPart Concrete Edges)
--- Explicit link tables connecting concrete vehicles to concrete component parts
+-- Relationship Tables: ex:hasPart (Qualified Vehicle-to-Part Associations)
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE BicycleWheels (
@@ -571,39 +570,78 @@ CREATE TABLE CarEngines (
   CONSTRAINT FK_CarEngines_Engine FOREIGN KEY (PartId) REFERENCES Engines (PartId)
 ) PRIMARY KEY (VehicleId, PartId);
 
--- -----------------------------------------------------------------------------
--- 4. Google Cloud Spanner Property Graph Definition
--- Implements multi-label taxonomy hierarchy and uniform edge labels
--- -----------------------------------------------------------------------------
+-- =============================================================================
+-- Property Graph Schema: VehicleGraph
+-- =============================================================================
 
-CREATE PROPERTY GRAPH VehiclePartsGraph
+CREATE OR REPLACE PROPERTY GRAPH VehicleGraph
   NODE TABLES (
     Bicycles
+      KEY (VehicleId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A two-wheeled non-motorized vehicle propelled by pedaling.&quot;,
+        synonyms = [&quot;bicycle&quot;, &quot;bike&quot;, &quot;cycle&quot;]
+      ) NO PROPERTIES
       LABEL Bicycle PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
+
     Cars
+      KEY (VehicleId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A road vehicle typically with four wheels powered by an internal combustion engine or electric motor.&quot;,
+        synonyms = [&quot;car&quot;, &quot;automobile&quot;, &quot;auto&quot;, &quot;vehicle&quot;]
+      ) NO PROPERTIES
       LABEL Car PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
+
     Wheels
+      KEY (PartId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A circular component that revolves around an axle and facilitates vehicle movement.&quot;,
+        synonyms = [&quot;wheel&quot;, &quot;tire&quot;, &quot;rim&quot;]
+      ) NO PROPERTIES
       LABEL Wheel PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum),
+
     Engines
+      KEY (PartId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A machine with moving parts that converts power into motion.&quot;,
+        synonyms = [&quot;engine&quot;, &quot;motor&quot;, &quot;powertrain&quot;]
+      ) NO PROPERTIES
       LABEL Engine PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum)
   )
   EDGE TABLES (
     BicycleWheels
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Bicycles (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
-      LABEL HAS_PART,
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a bicycle to its constituent wheel parts.&quot;,
+        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
     CarWheels
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
-      LABEL HAS_PART,
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a car to its constituent wheel parts.&quot;,
+        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
     CarEngines
+      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Engines (PartId)
-      LABEL HAS_PART
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a car to its constituent engine.&quot;,
+        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES
   );</code></pre>
       </div>
     </details>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Transitive &amp; Symmetric Properties Test Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Transitive &amp; Symmetric Properties</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -140,9 +143,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:TransitiveAndSymmetricOntology</code></div>
-          <div>SHACL: <code>N/A (Implicit in OWL Axioms)</code></div>
-          <div>Target Graph: <code>ResearchGraph</code></div>
+          <div>Ontology: <code>transitive_symmetric.ttl</code></div>
+          <div>Target Graph: <code>TransitiveAndSymmetricGraph</code></div>
+          <div>Dialect: <code>GoogleSQL / Cloud Spanner GQL</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -155,12 +158,12 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
+        <div class="num">3</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
         <div class="num">2</div>
-        <div class="label">Propagated Properties</div>
+        <div class="label">Inherited Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -175,18 +178,18 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Department["<b>Departments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
-    Division["<b>Divisions</b><br><i>&laquo;Interleaved Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DivisionId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
-    Researcher["<b>Researchers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ResearcherId: STRING(36) [PK]<br>+ ResearcherName: STRING(MAX)<br>+ OrcidId: STRING(MAX)"]:::concrete
+    Departments["<b>Departments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
+    Divisions["<b>Divisions</b><br><i>&laquo;Interleaved Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DivisionId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
+    Researchers["<b>Researchers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ResearcherId: STRING(36) [PK]<br>+ ResearcherName: STRING(MAX)<br>+ OrcidId: STRING(MAX)"]:::concrete
 
-    Department -.->|Interleave Parent| Division
-    Department -->|SUB_DEPARTMENT_OF| Department
-    Researcher -->|MEMBER_OF_DEPARTMENT| Department
-    Researcher -->|COLLABORATES_WITH| Researcher
+    Departments -->|SUB_DEPARTMENT_OF &laquo;Transitive&raquo;| Departments
+    Researchers -->|COLLABORATES_WITH &laquo;Symmetric&raquo;| Researchers
+    Researchers -->|MEMBER_OF_DEPARTMENT| Departments
+    Departments -.->|Interleaved Hierarchy| Divisions
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Interleaved Hierarchical Relationship</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node Table</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; border-bottom: 2px dashed #0284c7; vertical-align:middle; margin-right:5px;"></span><strong>Physical Table Interleaving / Edge Traversal</strong></div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -213,14 +216,13 @@ flowchart TD
             <code>DepartmentName STRING(MAX)</code><br>
             <code>BudgetCode STRING(MAX)</code>
           </td>
-          <td>Root node table for departmental entity hierarchy. PK serves as prefix for interleaved child tables.</td>
+          <td>Root entity table for departmental hierarchies; defines parent primary key for co-located child interleaving.</td>
         </tr>
         <tr>
           <td><code>ex:Division</code></td>
           <td><code>Divisions</code></td>
           <td>
             <span class="label-pill">:Division</span>
-            <span class="label-pill">:Department</span>
           </td>
           <td>
             <code>DepartmentId STRING(36) [PK]</code><br>
@@ -228,7 +230,7 @@ flowchart TD
             <code>DepartmentName STRING(MAX)</code><br>
             <code>BudgetCode STRING(MAX)</code>
           </td>
-          <td>Subclass flattened with superclass properties. Interleaved inside <code>Departments</code> table with primary key alignment (<code>DepartmentId</code> prefix) for physical co-location and ON DELETE CASCADE semantics. Exposed with multi-label signature.</td>
+          <td>Subclass of <code>Department</code> mapped as an interleaved child table (<code>INTERLEAVE IN PARENT Departments</code>). Inherits <code>DepartmentName</code> and <code>BudgetCode</code>. Composite primary key strictly aligns with parent.</td>
         </tr>
         <tr>
           <td><code>ex:Researcher</code></td>
@@ -241,7 +243,7 @@ flowchart TD
             <code>ResearcherName STRING(MAX)</code><br>
             <code>OrcidId STRING(MAX)</code>
           </td>
-          <td>Standalone concrete entity representing collaboration actors.</td>
+          <td>Independent node entity participating in symmetric social networks and departmental memberships.</td>
         </tr>
       </tbody>
     </table>
@@ -265,11 +267,11 @@ flowchart TD
             <small style="color:var(--muted)">owl:TransitiveProperty</small>
           </td>
           <td><code>Departments</code> &rarr; <code>Departments</code></td>
-          <td><code>SubDepartments</code></td>
+          <td><code>DepartmentSubDepartments</code></td>
           <td>
             <span class="label-pill">:SUB_DEPARTMENT_OF</span>
           </td>
-          <td>Mapped via interleaved direct parent-child table. Transitive closure evaluation is executed natively using Spanner GQL variable-length path patterns (e.g. <code>[:SUB_DEPARTMENT_OF*]</code>).</td>
+          <td>Directed physical edge table representing direct parent-child relationships. Transitive closure is queried dynamically using Spanner GQL variable-length path matching (<code>-[SUB_DEPARTMENT_OF]->+</code>).</td>
         </tr>
         <tr>
           <td>
@@ -277,26 +279,23 @@ flowchart TD
             <small style="color:var(--muted)">owl:SymmetricProperty</small>
           </td>
           <td><code>Researchers</code> &rarr; <code>Researchers</code></td>
-          <td>
-            <code>ResearcherCollaborations</code><br>
-            <code>ResearcherCollaborations AS ResearcherCollaborationsInverse</code>
-          </td>
+          <td><code>ResearcherCollaborations</code></td>
           <td>
             <span class="label-pill">:COLLABORATES_WITH</span>
           </td>
-          <td>Single physical table stores unique edge direction to avoid storage duplication. Property Graph DDL declares both forward and inverse edge aliases pointing to the same table, permitting seamless bidirectional GQL pattern matching. Includes self-collaboration check constraint.</td>
+          <td>Symmetric collaboration relationship. Physical relational storage maintains canonical single-row directed pairs; GQL supports bidirectional traversal via undirected pattern matching (<code>-(:COLLABORATES_WITH)-</code>).</td>
         </tr>
         <tr>
           <td>
             <code>ex:memberOfDepartment</code><br>
-            <small style="color:var(--muted)">Standard ObjectProperty</small>
+            <small style="color:var(--muted)">owl:ObjectProperty</small>
           </td>
           <td><code>Researchers</code> &rarr; <code>Departments</code></td>
           <td><code>ResearcherDepartmentMemberships</code></td>
           <td>
             <span class="label-pill">:MEMBER_OF_DEPARTMENT</span>
           </td>
-          <td>Standard junction edge table enforcing explicit relational Foreign Keys to source and target endpoints.</td>
+          <td>N:M membership association table joining researchers to parent organizational departments.</td>
         </tr>
       </tbody>
     </table>
@@ -312,31 +311,34 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Transitive Traversal:</strong><br>Query arbitrary depth hierarchy via <code>owl:TransitiveProperty</code></td>
+          <td><strong>Transitive Path Traversal:</strong><br>Query full departmental ancestor hierarchy (<code>owl:TransitiveProperty</code>)</td>
           <td>
             <div class="query-box">
-GRAPH ResearchGraph
-MATCH (sub:Department)-[:SUB_DEPARTMENT_OF+]->(parent:Department)
-WHERE sub.DepartmentId = 'DEPT-101'
-RETURN parent.DepartmentName;</div>
+GRAPH TransitiveAndSymmetricGraph
+MATCH (child:Department {DepartmentName: 'Artificial Intelligence Lab'})
+      -[:SUB_DEPARTMENT_OF]->+ (ancestor:Department)
+RETURN child.DepartmentName, ancestor.DepartmentName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric Edge Traversal:</strong><br>Traverse bidirectional symmetric relationship regardless of stored direction</td>
+          <td><strong>Symmetric Graph Traversal:</strong><br>Traverse bidirectional co-author network (<code>owl:SymmetricProperty</code>)</td>
           <td>
             <div class="query-box">
-GRAPH ResearchGraph
-MATCH (r:Researcher {ResearcherId: 'RES-001'})-[:COLLABORATES_WITH]-(c:Researcher)
-RETURN c.ResearcherName, c.OrcidId;</div>
+GRAPH TransitiveAndSymmetricGraph
+MATCH (r1:Researcher {ResearcherName: 'Dr. Jane Smith'})
+      -[:COLLABORATES_WITH]-(r2:Researcher)
+RETURN r1.ResearcherName, r2.ResearcherName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Polymorphic Multi-Label Query:</strong><br>Match all entities responding to the <code>Department</code> label (including <code>Divisions</code>)</td>
+          <td><strong>Multi-Hop Organizational Query:</strong><br>Find all researchers collaborating across departments</td>
           <td>
             <div class="query-box">
-GRAPH ResearchGraph
-MATCH (d:Department)
-RETURN d.DepartmentId, d.DepartmentName, d.BudgetCode;</div>
+GRAPH TransitiveAndSymmetricGraph
+MATCH (r1:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d1:Department),
+      (r1)-[:COLLABORATES_WITH]-(r2:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d2:Department)
+WHERE d1.DepartmentId != d2.DepartmentId
+RETURN r1.ResearcherName, d1.DepartmentName, r2.ResearcherName, d2.DepartmentName;</div>
           </td>
         </tr>
       </tbody>
@@ -346,14 +348,13 @@ RETURN d.DepartmentId, d.DepartmentName, d.BudgetCode;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The label <code>Department</code> exposed on both <code>Departments</code> and <code>Divisions</code> node tables declares an identical property signature: <code>(DepartmentId, DepartmentName, BudgetCode)</code>.</li>
-        <li><strong>Interleaved Primary Key Alignment:</strong> The child table <code>Divisions</code> starts with parent PK <code>DepartmentId</code> prior to defining its own key <code>DivisionId</code>, fully satisfying Spanner's interleaved table physical storage constraint.</li>
-        <li><strong>Symmetric Deduplication Integrity:</strong> <code>ResearcherCollaborations</code> utilizes dual-alias GQL edge mapping, allowing bidirectional pattern navigation without physical row duplicate insertion.</li>
+        <li><strong>Interleaved Primary Key Alignment:</strong> <code>Divisions</code> primary key <code>(DepartmentId, DivisionId)</code> strictly prefixes parent <code>Departments</code> primary key <code>(DepartmentId)</code>.</li>
+        <li><strong>Duplicate Label Invariant:</strong> Element table names use plural SQL conventions (<code>Departments</code>, <code>Divisions</code>, <code>Researchers</code>), avoiding collisions with singular GQL labels (<code>LABEL Department</code>, <code>LABEL Division</code>, <code>LABEL Researcher</code>).</li>
+        <li><strong>Label Property Signature Uniformity:</strong> All exposed properties strictly match declared relational column types without signature drift across definitions.</li>
+        <li><strong>Metadata Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid single-word synonyms without URI/QName prefix pollution.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector Header -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -443,24 +444,15 @@ ex:orcidId a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL
--- Translating: Transitive &amp; Symmetric Properties Test Ontology
--- Patterns Applied:
---  - Table-Per-Concrete-Class with Flattened Superclass Properties
---  - Interleaved Tables with Primary Key Alignment (owl:TransitiveProperty)
---  - Single-row storage with dual-edge mapping (owl:SymmetricProperty)
+-- Google Cloud Spanner Physical Relational Schema
 -- =============================================================================
 
--- Base / Parent Class: ex:Department
 CREATE TABLE Departments (
   DepartmentId STRING(36) NOT NULL,
   DepartmentName STRING(MAX),
   BudgetCode STRING(MAX)
 ) PRIMARY KEY (DepartmentId);
 
--- Subclass &amp; Interleaved Child: ex:Division (rdfs:subClassOf ex:Department)
--- Inherits Department properties (DepartmentName, BudgetCode)
--- Interleaved in Departments table with PK beginning with parent PK (DepartmentId)
 CREATE TABLE Divisions (
   DepartmentId STRING(36) NOT NULL,
   DivisionId STRING(36) NOT NULL,
@@ -469,33 +461,26 @@ CREATE TABLE Divisions (
 ) PRIMARY KEY (DepartmentId, DivisionId),
   INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
 
--- Transitive Hierarchy Link: ex:subDepartmentOf (owl:TransitiveProperty)
--- Models transitive parent-child sub-department relationships
-CREATE TABLE SubDepartments (
-  DepartmentId STRING(36) NOT NULL,
-  SubDepartmentId STRING(36) NOT NULL,
-  CONSTRAINT FK_SubDept_Child FOREIGN KEY (SubDepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (DepartmentId, SubDepartmentId),
-  INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
-
--- Concrete Class: ex:Researcher
 CREATE TABLE Researchers (
   ResearcherId STRING(36) NOT NULL,
   ResearcherName STRING(MAX),
   OrcidId STRING(MAX)
 ) PRIMARY KEY (ResearcherId);
 
--- Symmetric Relationship: ex:collaboratesWith (owl:SymmetricProperty)
--- Physically stored in a single direction to eliminate relational duplication.
+CREATE TABLE DepartmentSubDepartments (
+  ChildDepartmentId STRING(36) NOT NULL,
+  ParentDepartmentId STRING(36) NOT NULL,
+  CONSTRAINT FK_DepartmentSub_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId),
+  CONSTRAINT FK_DepartmentSub_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+) PRIMARY KEY (ChildDepartmentId, ParentDepartmentId);
+
 CREATE TABLE ResearcherCollaborations (
   ResearcherId STRING(36) NOT NULL,
-  CollaboratorResearcherId STRING(36) NOT NULL,
-  CONSTRAINT CK_No_Self_Collab CHECK (ResearcherId != CollaboratorResearcherId),
+  CollaboratorId STRING(36) NOT NULL,
   CONSTRAINT FK_Collab_Researcher FOREIGN KEY (ResearcherId) REFERENCES Researchers (ResearcherId),
-  CONSTRAINT FK_Collab_Target FOREIGN KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-) PRIMARY KEY (ResearcherId, CollaboratorResearcherId);
+  CONSTRAINT FK_Collab_Collaborator FOREIGN KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
+) PRIMARY KEY (ResearcherId, CollaboratorId);
 
--- Object Property: ex:memberOfDepartment (Researcher -&gt; Department)
 CREATE TABLE ResearcherDepartmentMemberships (
   ResearcherId STRING(36) NOT NULL,
   DepartmentId STRING(36) NOT NULL,
@@ -504,48 +489,65 @@ CREATE TABLE ResearcherDepartmentMemberships (
 ) PRIMARY KEY (ResearcherId, DepartmentId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- Google Cloud Spanner Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH ResearchGraph
+CREATE OR REPLACE PROPERTY GRAPH TransitiveAndSymmetricGraph
   NODE TABLES (
-    -- Node: Departments
     Departments
+      KEY (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents hierarchical departmental structure.&quot;,
+        synonyms = [&quot;department&quot;, &quot;unit&quot;, &quot;faculty&quot;, &quot;division&quot;]
+      ) NO PROPERTIES
       LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
 
-    -- Node: Divisions (Multi-label with uniform Department property signature)
     Divisions
-      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode)
-      LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
+      KEY (DepartmentId, DivisionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Interleaved child entity of Department.&quot;,
+        synonyms = [&quot;division&quot;, &quot;subdivision&quot;, &quot;section&quot;, &quot;branch&quot;]
+      ) NO PROPERTIES
+      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode),
 
-    -- Node: Researchers
     Researchers
+      KEY (ResearcherId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Entity participating in symmetric collaboration networks.&quot;,
+        synonyms = [&quot;researcher&quot;, &quot;scholar&quot;, &quot;scientist&quot;, &quot;investigator&quot;, &quot;academic&quot;]
+      ) NO PROPERTIES
       LABEL Researcher PROPERTIES (ResearcherId, ResearcherName, OrcidId)
   )
   EDGE TABLES (
-    -- Edge: Transitive Sub-Department Relationship (evaluate depth via GQL + / * paths)
-    SubDepartments
-      SOURCE KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (SubDepartmentId) REFERENCES Departments (DepartmentId)
-      LABEL SUB_DEPARTMENT_OF,
+    DepartmentSubDepartments
+      KEY (ChildDepartmentId, ParentDepartmentId)
+      SOURCE KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Transitive parent-child link between departments.&quot;,
+        synonyms = [&quot;parent&quot;, &quot;subdepartment&quot;, &quot;hierarchy&quot;, &quot;branch&quot;]
+      ) NO PROPERTIES
+      LABEL SUB_DEPARTMENT_OF NO PROPERTIES,
 
-    -- Edge: Symmetric Collaboration (Forward Mapping)
     ResearcherCollaborations
+      KEY (ResearcherId, CollaboratorId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-      LABEL COLLABORATES_WITH,
+      DESTINATION KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Symmetric collaboration link between researchers.&quot;,
+        synonyms = [&quot;collaborates&quot;, &quot;partners&quot;, &quot;coauthors&quot;, &quot;works&quot;]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_WITH NO PROPERTIES,
 
-    -- Edge: Symmetric Collaboration (Inverse Alias Mapping for Bidirectional Traversal)
-    ResearcherCollaborations AS ResearcherCollaborationsInverse
-      SOURCE KEY (CollaboratorResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      LABEL COLLABORATES_WITH,
-
-    -- Edge: Researcher Department Membership
     ResearcherDepartmentMemberships
+      KEY (ResearcherId, DepartmentId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
       DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-      LABEL MEMBER_OF_DEPARTMENT
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a researcher with their parent department.&quot;,
+        synonyms = [&quot;member&quot;, &quot;affiliated&quot;, &quot;belongs&quot;, &quot;joins&quot;]
+      ) NO PROPERTIES
+      LABEL MEMBER_OF_DEPARTMENT NO PROPERTIES
   );</code></pre>
       </div>
     </details>

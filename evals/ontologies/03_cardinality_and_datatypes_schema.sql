@@ -1,7 +1,7 @@
 -- =============================================================================
--- Google Cloud Spanner Relational DDL
--- Generated from OWL Ontology and SHACL Shapes
--- Pattern: Table-Per-Concrete-Class with Flattened Datatypes & Scalar/Array Constraints
+-- Google Cloud Spanner Relational Schema DDL
+-- Generated from: Cardinality & Datatypes Test Ontology + SHACL Shapes
+-- Pattern: Table-Per-Concrete-Class (with Flattened Datatypes and Arrays)
 -- =============================================================================
 
 CREATE TABLE FinancialTransactions (
@@ -24,13 +24,16 @@ CREATE TABLE UserProfiles (
 ) PRIMARY KEY (UserProfileId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph DDL
--- Schema: GQL-Compliant Property Graph definition
+-- Google Cloud Spanner Logical Property Graph Schema DDL
 -- =============================================================================
 
 CREATE PROPERTY GRAPH CardinalityAndDatatypesGraph
   NODE TABLES (
     FinancialTransactions
+      DEFAULT LABEL OPTIONS (
+        description = "Entity demonstrating various scalar and array attributes with strict datatypes.",
+        synonyms = ["transaction", "payment", "transfer", "record"]
+      ) NO PROPERTIES
       LABEL FinancialTransaction PROPERTIES (
         TransactionId,
         Amount,
@@ -43,6 +46,10 @@ CREATE PROPERTY GRAPH CardinalityAndDatatypesGraph
         AuditTags
       ),
     UserProfiles
+      DEFAULT LABEL OPTIONS (
+        description = "Entity testing strings, dates, booleans, and multi-valued tags.",
+        synonyms = ["profile", "user", "account", "member"]
+      ) NO PROPERTIES
       LABEL UserProfile PROPERTIES (
         UserProfileId,
         EmailAddress,

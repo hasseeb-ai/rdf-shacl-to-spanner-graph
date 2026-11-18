@@ -140,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:UnionDomainsOntology (union_domains.ttl)</code></div>
-          <div>SHACL: <code>None (Implicit Axioms)</code></div>
-          <div>Target DDL: <code>UnionDomainsGraph (schema.sql)</code></div>
+          <div>Ontology: <code>union_domains.ttl</code></div>
+          <div>SHACL: <code>None</code></div>
+          <div>Target DDL: <code>schema.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -169,33 +169,34 @@
     </div>
 
     <!-- 2. Visual Topology (Diagram First!) -->
-    <h2>1. Visual Graph Schema &amp; Propagation Hierarchy</h2>
+    <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    LegalSubject["<b>LegalSubject</b><br><i>&laquo;Abstract Root Class&raquo;</i>"]:::abstract
-    Individual["<b>Individual</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ taxIdentifier (Union)"]:::abstract
-    Organization["<b>Organization</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ taxIdentifier (Union)"]:::abstract
+    LegalSubject["<b>LegalSubject</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    Individual["<b>Individual</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ taxIdentifier: STRING(MAX) (union)"]:::abstract
+    Organization["<b>Organization</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ taxIdentifier: STRING(MAX) (union)"]:::abstract
 
-    NaturalPersons["<b>NaturalPersons</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PersonId: STRING(36) [PK]<br>+ TaxIdentifier: STRING(MAX)<br>+ ContactEmail: STRING(MAX)<br>+ BirthDate: DATE"]:::concrete
+    NaturalPersons["<b>NaturalPersons</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ NaturalPersonId: STRING(36) [PK]<br>+ TaxIdentifier: STRING(MAX)<br>+ ContactEmail: STRING(MAX)<br>+ BirthDate: DATE"]:::concrete
     Corporations["<b>Corporations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CorporationId: STRING(36) [PK]<br>+ TaxIdentifier: STRING(MAX)<br>+ ContactEmail: STRING(MAX)<br>+ IncorporationNumber: STRING(MAX)"]:::concrete
     NonProfits["<b>NonProfits</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ NonProfitId: STRING(36) [PK]<br>+ TaxIdentifier: STRING(MAX)<br>+ CharityRegistrationId: STRING(MAX)"]:::concrete
 
     LegalSubject -->|rdfs:subClassOf| Individual
     LegalSubject -->|rdfs:subClassOf| Organization
+
     Individual -->|rdfs:subClassOf| NaturalPersons
     Organization -->|rdfs:subClassOf| Corporations
     Organization -->|rdfs:subClassOf| NonProfits
 
-    Individual -.->|Flattened Realization| NaturalPersons
-    Organization -.->|Flattened Realization| Corporations
-    Organization -.->|Flattened Realization| NonProfits
+    Individual -.->|Table-Per-Concrete| NaturalPersons
+    Organization -.->|Table-Per-Concrete| Corporations
+    Organization -.->|Table-Per-Concrete| NonProfits
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Uninstantiated Taxonomy Superclass)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
     </div>
 
     <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
@@ -203,7 +204,7 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Concept</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
           <th>Flattened &amp; Inherited Columns</th>
@@ -214,34 +215,34 @@ flowchart TD
         <tr>
           <td>
             <code>ex:NaturalPerson</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Individual &rarr; ex:LegalSubject</small>
+            <small style="color:var(--muted)">subClassOf: ex:Individual &rarr; ex:LegalSubject</small>
           </td>
           <td><code>NaturalPersons</code></td>
           <td>
-            <span class="label-pill">:NATURAL_PERSON</span>
-            <span class="label-pill">:INDIVIDUAL</span>
-            <span class="label-pill">:LEGAL_SUBJECT</span>
+            <span class="label-pill">:NaturalPerson</span>
+            <span class="label-pill">:Individual</span>
+            <span class="label-pill">:LegalSubject</span>
           </td>
           <td>
-            <code>PersonId STRING(36) [PK]</code><br>
+            <code>NaturalPersonId STRING(36) [PK]</code><br>
             <code>TaxIdentifier STRING(MAX)</code><br>
             <code>ContactEmail STRING(MAX)</code><br>
             <code>BirthDate DATE</code>
           </td>
           <td>
-            <strong>Table-Per-Concrete-Class:</strong> Inherits <code>taxIdentifier</code> via <code>ex:Individual</code> union member and <code>contactEmail</code> via direct union branch. Exposes alias <code>PersonId AS SubjectId</code> under label <code>:LEGAL_SUBJECT</code> for signature uniformity.
+            <strong>Table-Per-Concrete-Class:</strong> Receives <code>taxIdentifier</code> via union domain <code>(Individual &cup; Organization)</code> and <code>contactEmail</code> via union domain <code>(NaturalPerson &cup; Corporation)</code>. Class-specific <code>birthDate</code> correctly isolated.
           </td>
         </tr>
         <tr>
           <td>
             <code>ex:Corporation</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Organization &rarr; ex:LegalSubject</small>
+            <small style="color:var(--muted)">subClassOf: ex:Organization &rarr; ex:LegalSubject</small>
           </td>
           <td><code>Corporations</code></td>
           <td>
-            <span class="label-pill">:CORPORATION</span>
-            <span class="label-pill">:ORGANIZATION</span>
-            <span class="label-pill">:LEGAL_SUBJECT</span>
+            <span class="label-pill">:Corporation</span>
+            <span class="label-pill">:Organization</span>
+            <span class="label-pill">:LegalSubject</span>
           </td>
           <td>
             <code>CorporationId STRING(36) [PK]</code><br>
@@ -250,19 +251,19 @@ flowchart TD
             <code>IncorporationNumber STRING(MAX)</code>
           </td>
           <td>
-            <strong>Union Domain Realization:</strong> Correctly receives <code>taxIdentifier</code> via <code>ex:Organization</code> union branch and <code>contactEmail</code> via direct class union branch. Aliases <code>CorporationId AS OrganizationId</code> and <code>CorporationId AS SubjectId</code>.
+            <strong>Table-Per-Concrete-Class:</strong> Receives <code>taxIdentifier</code> via union domain <code>(Individual &cup; Organization)</code> and <code>contactEmail</code> via union domain <code>(NaturalPerson &cup; Corporation)</code>. Class-specific <code>incorporationNumber</code> isolated.
           </td>
         </tr>
         <tr>
           <td>
             <code>ex:NonProfit</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Organization &rarr; ex:LegalSubject</small>
+            <small style="color:var(--muted)">subClassOf: ex:Organization &rarr; ex:LegalSubject</small>
           </td>
           <td><code>NonProfits</code></td>
           <td>
-            <span class="label-pill">:NON_PROFIT</span>
-            <span class="label-pill">:ORGANIZATION</span>
-            <span class="label-pill">:LEGAL_SUBJECT</span>
+            <span class="label-pill">:NonProfit</span>
+            <span class="label-pill">:Organization</span>
+            <span class="label-pill">:LegalSubject</span>
           </td>
           <td>
             <code>NonProfitId STRING(36) [PK]</code><br>
@@ -270,7 +271,7 @@ flowchart TD
             <code>CharityRegistrationId STRING(MAX)</code>
           </td>
           <td>
-            <strong>Selective Exclusion &amp; Isolation:</strong> Receives <code>taxIdentifier</code> via <code>ex:Organization</code>; correctly <strong>excludes</strong> <code>contactEmail</code> as <code>NonProfit</code> is not a member of that property's union domain.
+            <strong>Bottom-Up Isolation:</strong> Receives <code>taxIdentifier</code> via union domain <code>(Individual &cup; Organization)</code>. Properly excludes <code>contactEmail</code> as NonProfit is not in its union domain.
           </td>
         </tr>
       </tbody>
@@ -290,8 +291,8 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted); padding: 16px;">
-            <em>No Object Properties defined in source ontology. This benchmark specifically targets Union Domain (<code>owl:unionOf</code>) datatype inheritance and polymorphic multi-label node signatures.</em>
+          <td colspan="5" style="text-align: center; color: var(--muted); font-style: italic;">
+            No Object Properties defined in source ontology (Pure Class Taxonomy &amp; Union Domain Test).
           </td>
         </tr>
       </tbody>
@@ -308,30 +309,33 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Union Query (Legal Subjects):</strong><br>Scan all entities across the entire class hierarchy with uniform tax identifiers</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query across all legal subjects (Persons, Corporations, NonProfits)</td>
           <td>
             <div class="query-box">
 GRAPH UnionDomainsGraph
-MATCH (s:LEGAL_SUBJECT)
-RETURN s.SubjectId, s.TaxIdentifier;</div>
+MATCH (s:LegalSubject)
+RETURN s.TaxIdentifier;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Polymorphic Organization Query:</strong><br>Scan across Corporations and NonProfits via shared intermediate abstract label</td>
+          <td><strong>Polymorphic Mid-Level Taxonomy:</strong><br>Query all organizational entities</td>
           <td>
             <div class="query-box">
 GRAPH UnionDomainsGraph
-MATCH (org:ORGANIZATION)
-RETURN org.OrganizationId, org.TaxIdentifier;</div>
+MATCH (org:Organization)
+RETURN labels(org) AS EntityType;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Selective Multi-Target Filter:</strong><br>Query entities possessing email contacts across distinct taxonomy subtrees</td>
+          <td><strong>Direct Concrete Node Filter:</strong><br>Query contactable legal subjects across union domains</td>
           <td>
             <div class="query-box">
 GRAPH UnionDomainsGraph
-MATCH (e) WHERE e:NATURAL_PERSON OR e:CORPORATION
-RETURN e.ContactEmail, e.TaxIdentifier;</div>
+MATCH (entity:NaturalPerson)
+RETURN entity.NaturalPersonId AS Id, entity.ContactEmail AS Email
+UNION ALL
+MATCH (corp:Corporation)
+RETURN corp.CorporationId AS Id, corp.ContactEmail AS Email;</div>
           </td>
         </tr>
       </tbody>
@@ -341,9 +345,11 @@ RETURN e.ContactEmail, e.TaxIdentifier;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Property Signatures:</strong> <code>LABEL LEGAL_SUBJECT</code> exposes exactly <code>(SubjectId STRING(36), TaxIdentifier STRING(MAX))</code> across <code>NaturalPersons</code>, <code>Corporations</code>, and <code>NonProfits</code> tables.</li>
-        <li><strong>Intermediate Label Uniformity:</strong> <code>LABEL ORGANIZATION</code> exposes <code>(OrganizationId STRING(36), TaxIdentifier STRING(MAX))</code> across both <code>Corporations</code> and <code>NonProfits</code>.</li>
-        <li><strong>Top-Down Union Domain Flattening (Rule 1):</strong> Multi-target union domains (<code>owl:unionOf</code>) correctly distributed only to the designated concrete leaf tables without cross-contaminating sibling classes.</li>
+        <li><strong>Union Domain Top-Down Flattening:</strong> <code>ex:taxIdentifier</code> with domain <code>(Individual &cup; Organization)</code> successfully flattened into all descendant concrete tables (<code>NaturalPersons</code>, <code>Corporations</code>, <code>NonProfits</code>).</li>
+        <li><strong>Union Domain Boundary Isolation:</strong> <code>ex:contactEmail</code> with domain <code>(NaturalPerson &cup; Corporation)</code> is present in <code>NaturalPersons</code> and <code>Corporations</code>, and strictly excluded from <code>NonProfits</code>.</li>
+        <li><strong>Uniform Signature Rule:</strong> Abstract superclass labels (<code>LegalSubject</code>, <code>Individual</code>, <code>Organization</code>) declare <code>NO PROPERTIES</code> across all node tables, preventing property signature mismatch errors.</li>
+        <li><strong>Label Collision Prevention:</strong> Physical tables use pluralized names (<code>NaturalPersons</code>, <code>Corporations</code>, <code>NonProfits</code>) while exposed logical labels remain singular (<code>NaturalPerson</code>, <code>Corporation</code>, <code>NonProfit</code>), avoiding duplicate label name compiler collisions with <code>DEFAULT LABEL</code>.</li>
+        <li><strong>Annotation Preservation:</strong> <code>DEFAULT LABEL OPTIONS</code> contains clean, context-specific descriptions and single-word synonyms without namespace prefixes or QNames.</li>
       </ul>
     </div>
   
@@ -457,20 +463,17 @@ ex:charityRegistrationId a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
+-- Google Cloud Spanner Physical Relational Schema
+-- Table-Per-Concrete-Class Pattern with Flattened Inheritance &amp; Union Domains
 -- =============================================================================
 
--- Concrete Class: ex:NaturalPerson (subClassOf ex:Individual -&gt; ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual &amp; Organization), ex:contactEmail (Union of NaturalPerson &amp; Corporation)
 CREATE TABLE NaturalPersons (
-  PersonId STRING(36) NOT NULL,
+  NaturalPersonId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
   ContactEmail STRING(MAX),
   BirthDate DATE
-) PRIMARY KEY (PersonId);
+) PRIMARY KEY (NaturalPersonId);
 
--- Concrete Class: ex:Corporation (subClassOf ex:Organization -&gt; ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual &amp; Organization), ex:contactEmail (Union of NaturalPerson &amp; Corporation)
 CREATE TABLE Corporations (
   CorporationId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
@@ -478,9 +481,6 @@ CREATE TABLE Corporations (
   IncorporationNumber STRING(MAX)
 ) PRIMARY KEY (CorporationId);
 
--- Concrete Class: ex:NonProfit (subClassOf ex:Organization -&gt; ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual &amp; Organization)
--- Note: ex:contactEmail is NOT inherited (domain excludes NonProfit)
 CREATE TABLE NonProfits (
   NonProfitId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
@@ -488,23 +488,41 @@ CREATE TABLE NonProfits (
 ) PRIMARY KEY (NonProfitId);
 
 -- =============================================================================
--- PROPERTY GRAPH SCHEMA
+-- Logical Property Graph Schema
+-- Property Graph with Multi-Label Inheritance &amp; Uniform Superclass Signatures
 -- =============================================================================
 
-CREATE PROPERTY GRAPH UnionDomainsGraph
+CREATE OR REPLACE PROPERTY GRAPH UnionDomainsGraph
   NODE TABLES (
     NaturalPersons
-      LABEL NATURAL_PERSON PROPERTIES (PersonId, TaxIdentifier, ContactEmail, BirthDate)
-      LABEL INDIVIDUAL PROPERTIES (PersonId, TaxIdentifier, ContactEmail)
-      LABEL LEGAL_SUBJECT PROPERTIES (PersonId AS SubjectId, TaxIdentifier),
+      KEY (NaturalPersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual human being acting as a legal subject.&quot;,
+        synonyms = [&quot;person&quot;, &quot;individual&quot;, &quot;human&quot;, &quot;citizen&quot;]
+      ) NO PROPERTIES
+      LABEL NaturalPerson PROPERTIES (NaturalPersonId, TaxIdentifier, ContactEmail, BirthDate)
+      LABEL Individual NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES,
+
     Corporations
-      LABEL CORPORATION PROPERTIES (CorporationId, TaxIdentifier, ContactEmail, IncorporationNumber)
-      LABEL ORGANIZATION PROPERTIES (CorporationId AS OrganizationId, TaxIdentifier)
-      LABEL LEGAL_SUBJECT PROPERTIES (CorporationId AS SubjectId, TaxIdentifier),
+      KEY (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a legally incorporated business entity or company.&quot;,
+        synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;firm&quot;, &quot;enterprise&quot;]
+      ) NO PROPERTIES
+      LABEL Corporation PROPERTIES (CorporationId, TaxIdentifier, ContactEmail, IncorporationNumber)
+      LABEL Organization NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES,
+
     NonProfits
-      LABEL NON_PROFIT PROPERTIES (NonProfitId, TaxIdentifier, CharityRegistrationId)
-      LABEL ORGANIZATION PROPERTIES (NonProfitId AS OrganizationId, TaxIdentifier)
-      LABEL LEGAL_SUBJECT PROPERTIES (NonProfitId AS SubjectId, TaxIdentifier)
+      KEY (NonProfitId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a non-profit organization or charitable institution.&quot;,
+        synonyms = [&quot;charity&quot;, &quot;nonprofit&quot;, &quot;foundation&quot;, &quot;institution&quot;]
+      ) NO PROPERTIES
+      LABEL NonProfit PROPERTIES (NonProfitId, TaxIdentifier, CharityRegistrationId)
+      LABEL Organization NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES
   );</code></pre>
       </div>
     </details>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Recursive Self-Referencing Graph</title>
+  <title>Semantic Validation (OWL to Spanner LPG Mapping) - Recursive Self-Referencing Graph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,6 +59,8 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -136,11 +138,11 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>recursive.ttl</code></div>
-          <div>Target Graph: <code>RecursiveOntologyGraph</code></div>
-          <div>Coverage: <strong>100%</strong> (2/2 Classes, 2/2 Object Properties)</div>
+          <div>Ontology: <code>http://example.org/recursive</code></div>
+          <div>Target Graph: <code>RecursiveGraph</code></div>
+          <div>Status: <strong>Strict Compliance Verified</strong></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -158,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">6</div>
-        <div class="label">Propagated Properties</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -166,28 +168,30 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology Diagram -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
 
-    Employees["<b>Employees</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ EmployeeId: STRING(36) [PK]<br>+ EmployeeName: STRING(MAX)<br>+ JobTitle: STRING(MAX)<br>+ ManagerId: STRING(36) [FK]"]:::concrete
-    Components["<b>Components</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ComponentId: STRING(36) [PK]<br>+ ComponentName: STRING(MAX)<br>+ SemanticVersion: STRING(MAX)"]:::concrete
+    EmployeeNode["<b>Employees</b><br><i>&laquo;Node &amp; Relational Table&raquo;</i><br>+ EmployeeId: STRING(100) [PK]<br>+ EmployeeName: STRING(MAX)<br>+ JobTitle: STRING(MAX)<br>+ ReportsToEmployeeId: STRING(100) [FK]"]:::concrete
+    ComponentNode["<b>Components</b><br><i>&laquo;Node &amp; Relational Table&raquo;</i><br>+ ComponentId: STRING(100) [PK]<br>+ ComponentName: STRING(MAX)<br>+ SemanticVersion: STRING(MAX)"]:::concrete
+    ComponentDepEdge["<b>ComponentDependencies</b><br><i>&laquo;Adjacency Edge Table&raquo;</i><br>+ ComponentId: STRING(100) [FK]<br>+ DependsOnComponentId: STRING(100) [FK]"]:::concrete
 
-    Employees -->|REPORTS_TO<br><i>(Adjacency List)</i>| Employees
-    Components -->|DEPENDS_ON<br><i>(ComponentDependencies)</i>| Components
+    EmployeeNode -->|REPORTS_TO (1:1 / 1:N Self-Ref)| EmployeeNode
+    ComponentNode -->|ComponentId| ComponentDepEdge
+    ComponentDepEdge -->|DEPENDS_ON (N:M Self-Ref)| ComponentNode
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node &amp; Self-Referencing Storage)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table &amp; Graph Element</strong></div>
     </div>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node & Class Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Shape</th>
+          <th>OWL Class</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
           <th>Physical Columns &amp; Constraints</th>
@@ -202,12 +206,12 @@ flowchart TD
             <span class="label-pill">:Employee</span>
           </td>
           <td>
-            <code>EmployeeId STRING(36) NOT NULL [PK]</code><br>
+            <code>EmployeeId STRING(100) NOT NULL [PK]</code><br>
             <code>EmployeeName STRING(MAX)</code><br>
             <code>JobTitle STRING(MAX)</code><br>
-            <code>ManagerId STRING(36) [FK -> Employees]</code>
+            <code>ReportsToEmployeeId STRING(100) [FK]</code>
           </td>
-          <td>Direct physical mapping. Adjacency list pointer <code>ManagerId</code> embeds the <code>n:1</code> functional recursive relationship directly inside the node table.</td>
+          <td>Direct physical mapping. Embedded nullable foreign key <code>ReportsToEmployeeId</code> accommodates functional 1:N hierarchy without requiring an external join table.</td>
         </tr>
         <tr>
           <td><code>ex:Component</code></td>
@@ -216,11 +220,11 @@ flowchart TD
             <span class="label-pill">:Component</span>
           </td>
           <td>
-            <code>ComponentId STRING(36) NOT NULL [PK]</code><br>
+            <code>ComponentId STRING(100) NOT NULL [PK]</code><br>
             <code>ComponentName STRING(MAX)</code><br>
             <code>SemanticVersion STRING(MAX)</code>
           </td>
-          <td>Direct physical mapping with surrogate primary key. Optimized for clean graph node abstraction.</td>
+          <td>Standard entity table mapping with surrogate/natural primary key constraint.</td>
         </tr>
       </tbody>
     </table>
@@ -241,26 +245,26 @@ flowchart TD
         <tr>
           <td>
             <code>ex:reportsTo</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty (n:1 direct tree)</small>
+            <small style="color:var(--muted)">owl:FunctionalProperty (Self-referencing tree)</small>
           </td>
           <td><code>Employees</code> &rarr; <code>Employees</code></td>
           <td><code>Employees AS EmployeeReportsTo</code></td>
           <td>
             <span class="label-pill">:REPORTS_TO</span>
           </td>
-          <td><strong>Adjacency List Node-as-Edge Mapping:</strong> Reuses the <code>Employees</code> table directly by aliasing it as <code>EmployeeReportsTo</code> with <code>SOURCE KEY (EmployeeId)</code> and <code>DESTINATION KEY (ManagerId)</code>, avoiding an unnecessary intermediate edge table.</td>
+          <td>In-situ edge realization using table aliasing (<code>Employees AS EmployeeReportsTo</code>). Avoids join overhead by routing source from <code>EmployeeId</code> to destination <code>ReportsToEmployeeId</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:dependsOn</code><br>
-            <small style="color:var(--muted)">Many-to-Many Recursive DAG</small>
+            <small style="color:var(--muted)">owl:ObjectProperty (N:M recursive DAG)</small>
           </td>
           <td><code>Components</code> &rarr; <code>Components</code></td>
           <td><code>ComponentDependencies</code></td>
           <td>
             <span class="label-pill">:DEPENDS_ON</span>
           </td>
-          <td><strong>Physical Edge Join Table:</strong> Implements a dedicated relationship table with composite PK <code>(ComponentId, DependsOnComponentId)</code> to support recursive cyclic or acyclic dependency networks.</td>
+          <td>Dedicated binary junction table <code>ComponentDependencies</code> with composite primary key enabling arbitrary recursive acyclic or cyclic graph dependencies.</td>
         </tr>
       </tbody>
     </table>
@@ -276,21 +280,30 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Direct Reporting Hierarchy:</strong><br>Query manager and employee direct link</td>
+          <td><strong>Management Chain Traversal:</strong><br>Traverse employee hierarchy upwards to find direct and indirect managers</td>
           <td>
             <div class="query-box">
-GRAPH RecursiveOntologyGraph
-MATCH (emp:Employee)-[:REPORTS_TO]->(mgr:Employee)
-RETURN emp.EmployeeName AS Employee, emp.JobTitle AS Title, mgr.EmployeeName AS Manager;</div>
+GRAPH RecursiveGraph
+MATCH (emp:Employee {EmployeeId: 'EMP_102'})-[:REPORTS_TO]->{1,5}(mgr:Employee)
+RETURN emp.EmployeeName AS Employee, mgr.EmployeeName AS Manager;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Variable Path Traversal:</strong><br>Query transitive software dependency tree (1 to 5 hops)</td>
+          <td><strong>Transitive Dependency Tree:</strong><br>Query all upstream software dependencies using variable-length paths</td>
           <td>
             <div class="query-box">
-GRAPH RecursiveOntologyGraph
-MATCH (root:Component {ComponentName: 'AppServer'})-[:DEPENDS_ON*1..5]->(dep:Component)
-RETURN DISTINCT root.ComponentName AS Root, dep.ComponentName AS Dependency, dep.SemanticVersion AS Version;</div>
+GRAPH RecursiveGraph
+MATCH (c:Component {ComponentName: 'AuthService'})-[:DEPENDS_ON]->+(dep:Component)
+RETURN DISTINCT dep.ComponentName, dep.SemanticVersion;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Cycle Detection in Dependencies:</strong><br>Identify circular dependencies across components</td>
+          <td>
+            <div class="query-box">
+GRAPH RecursiveGraph
+MATCH (c:Component)-[:DEPENDS_ON]->+(c)
+RETURN c.ComponentName AS CyclicComponent;</div>
           </td>
         </tr>
       </tbody>
@@ -300,9 +313,10 @@ RETURN DISTINCT root.ComponentName AS Root, dep.ComponentName AS Dependency, dep
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Physical Integrity:</strong> Foreign key constraints <code>FK_Employee_Manager</code>, <code>FK_Dependency_Source</code>, and <code>FK_Dependency_Target</code> enforce referential validity.</li>
-        <li><strong>Zero Redundancy:</strong> Functional edge <code>ex:reportsTo</code> is efficiently synthesized without table overhead via aliased node-table self-reference.</li>
-        <li><strong>GQL Dialect Compliance:</strong> <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> clauses reference existing primary keys and foreign keys with exact data type matching (<code>STRING(36)</code>).</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical table names (<code>Employees</code>, <code>Components</code>) are distinct from singular node labels (<code>Employee</code>, <code>Component</code>) when using <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Table Alias Invariant:</strong> The edge table alias <code>EmployeeReportsTo</code> cleanly isolates the recursive edge definition on <code>Employees</code> without conflicting with the node definition.</li>
+        <li><strong>Synonym Hygiene:</strong> All synonyms in <code>DEFAULT LABEL OPTIONS</code> are arrays of single-word plain string literals with no ontology prefixes.</li>
+        <li><strong>Key Integrity:</strong> Self-referential source/destination foreign keys strictly align with referenced primary key column data types.</li>
       </ul>
     </div>
   
@@ -377,55 +391,76 @@ ex:semanticVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- PHYSICAL RELATIONAL DDL
+-- Google Cloud Spanner Relational DDL &amp; Property Graph Definition
+-- Generated from: Recursive Self-Referencing Graph Ontology
 -- =============================================================================
 
--- Concrete Table: Employee
+-- -----------------------------------------------------------------------------
+-- 1. Physical Relational Tables
+-- -----------------------------------------------------------------------------
+
+-- Concrete leaf class table for ex:Employee
 CREATE TABLE Employees (
-  EmployeeId STRING(36) NOT NULL,
+  EmployeeId STRING(100) NOT NULL,
   EmployeeName STRING(MAX),
   JobTitle STRING(MAX),
-  ManagerId STRING(36),
-  CONSTRAINT FK_Employee_Manager FOREIGN KEY (ManagerId) REFERENCES Employees (EmployeeId)
+  ReportsToEmployeeId STRING(100),
+  CONSTRAINT FK_Employees_ReportsTo FOREIGN KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
 ) PRIMARY KEY (EmployeeId);
 
--- Concrete Table: Component
+-- Concrete leaf class table for ex:Component
 CREATE TABLE Components (
-  ComponentId STRING(36) NOT NULL,
+  ComponentId STRING(100) NOT NULL,
   ComponentName STRING(MAX),
   SemanticVersion STRING(MAX)
 ) PRIMARY KEY (ComponentId);
 
--- Edge Table: Component Dependencies (Many-to-Many self-reference)
+-- Adjacency list table for N:M relationship ex:dependsOn
 CREATE TABLE ComponentDependencies (
-  ComponentId STRING(36) NOT NULL,
-  DependsOnComponentId STRING(36) NOT NULL,
-  CONSTRAINT FK_Dependency_Source FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
-  CONSTRAINT FK_Dependency_Target FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
+  ComponentId STRING(100) NOT NULL,
+  DependsOnComponentId STRING(100) NOT NULL,
+  CONSTRAINT FK_ComponentDependencies_Component FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
+  CONSTRAINT FK_ComponentDependencies_DependsOn FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
 ) PRIMARY KEY (ComponentId, DependsOnComponentId);
 
--- =============================================================================
--- PROPERTY GRAPH DDL
--- =============================================================================
+-- -----------------------------------------------------------------------------
+-- 2. Logical Property Graph Schema
+-- -----------------------------------------------------------------------------
 
-CREATE PROPERTY GRAPH RecursiveOntologyGraph
+CREATE OR REPLACE PROPERTY GRAPH RecursiveGraph
   NODE TABLES (
     Employees
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual employee within the organizational hierarchy.&quot;,
+        synonyms = [&quot;worker&quot;, &quot;staff&quot;, &quot;person&quot;, &quot;member&quot;]
+      ) NO PROPERTIES
       LABEL Employee PROPERTIES (EmployeeId, EmployeeName, JobTitle),
     Components
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a software component or module in the dependency graph.&quot;,
+        synonyms = [&quot;module&quot;, &quot;package&quot;, &quot;library&quot;, &quot;service&quot;]
+      ) NO PROPERTIES
       LABEL Component PROPERTIES (ComponentId, ComponentName, SemanticVersion)
   )
   EDGE TABLES (
-    -- Direct adjacency list edge via physical table alias
+    -- Direct self-referencing hierarchy edge for ex:reportsTo
     Employees AS EmployeeReportsTo
       SOURCE KEY (EmployeeId) REFERENCES Employees (EmployeeId)
-      DESTINATION KEY (ManagerId) REFERENCES Employees (EmployeeId)
-      LABEL REPORTS_TO PROPERTIES (EmployeeId, ManagerId),
-    -- Edge table mapping for component dependency trees
+      DESTINATION KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies the manager or supervisor to whom the employee reports.&quot;,
+        synonyms = [&quot;manages&quot;, &quot;supervises&quot;, &quot;leads&quot;]
+      ) NO PROPERTIES
+      LABEL REPORTS_TO NO PROPERTIES,
+    -- Direct self-referencing dependency edge for ex:dependsOn
     ComponentDependencies
       SOURCE KEY (ComponentId) REFERENCES Components (ComponentId)
       DESTINATION KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
-      LABEL DEPENDS_ON PROPERTIES (ComponentId, DependsOnComponentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies a required prerequisite or upstream software component dependency.&quot;,
+        synonyms = [&quot;requires&quot;, &quot;uses&quot;, &quot;needs&quot;, &quot;imports&quot;]
+      ) NO PROPERTIES
+      LABEL DEPENDS_ON NO PROPERTIES
   );</code></pre>
       </div>
     </details>

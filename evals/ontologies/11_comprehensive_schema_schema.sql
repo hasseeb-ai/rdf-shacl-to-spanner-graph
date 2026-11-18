@@ -1,153 +1,287 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
--- Architecture: Table-Per-Concrete-Class with Flattened Superclass Hierarchies
+-- 1. PHYSICAL RELATIONAL DDL (GOOGLE CLOUD SPANNER)
 -- =============================================================================
 
--- Concrete Subclass: Manager (Diamond Multiple Inheritance: Employee + LeadSpecialist -> Individual -> LegalEntity)
+-- Concrete Table: Managers (Diamond Multiple Inheritance)
 CREATE TABLE Managers (
+  ManagerId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
   LegalName STRING(100) NOT NULL,
   BadgeNumber STRING(20) NOT NULL,
   SpecialtyDomain STRING(MAX) NOT NULL,
   ManagementLevel INT64 NOT NULL
-) PRIMARY KEY (EntityIdentifier);
+) PRIMARY KEY (ManagerId);
 
--- Concrete Subclass: RegularStaff (Employee -> Individual -> LegalEntity)
-CREATE TABLE RegularStaff (
+-- Concrete Table: RegularStaffMembers
+CREATE TABLE RegularStaffMembers (
+  StaffId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
-  LegalName STRING(MAX),
-  BadgeNumber STRING(MAX)
-) PRIMARY KEY (EntityIdentifier);
+  LegalName STRING(MAX) NOT NULL,
+  BadgeNumber STRING(MAX) NOT NULL
+) PRIMARY KEY (StaffId);
 
--- Concrete Subclass: Corporation (Organization -> LegalEntity, Disjoint with NonGovernmentalOrg)
+-- Concrete Table: Corporations (Disjoint from NonGovernmentalOrgs)
 CREATE TABLE Corporations (
+  CorporationId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
   LegalName STRING(MAX) NOT NULL
-) PRIMARY KEY (EntityIdentifier);
+) PRIMARY KEY (CorporationId);
 
--- Concrete Subclass: NonGovernmentalOrg (Organization -> LegalEntity, Disjoint with Corporation)
+-- Concrete Table: NonGovernmentalOrgs (Disjoint from Corporations)
 CREATE TABLE NonGovernmentalOrgs (
+  NgoId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
-  LegalName STRING(MAX)
-) PRIMARY KEY (EntityIdentifier);
+  LegalName STRING(MAX) NOT NULL
+) PRIMARY KEY (NgoId);
 
--- Concrete Subclass: DigitalAsset (Asset) with Equivalent Class Stored Generated Column
+-- Concrete Table: DigitalAssets (with Stored Generated Column for Equivalent Class)
 CREATE TABLE DigitalAssets (
-  AssetId STRING(36) NOT NULL,
+  DigitalAssetId STRING(36) NOT NULL,
   AppraisalValue NUMERIC NOT NULL,
   IsHighValue BOOL AS (AppraisalValue > 100000.00) STORED
-) PRIMARY KEY (AssetId);
+) PRIMARY KEY (DigitalAssetId);
 
--- Concrete Class: Department (Self-Referencing Transitive Hierarchy)
+-- Concrete Table: Departments (Self-Referencing Transitive Hierarchy)
 CREATE TABLE Departments (
   DepartmentId STRING(36) NOT NULL,
-  DepartmentName STRING(MAX)
+  DepartmentName STRING(MAX) NOT NULL,
+  ParentDepartmentId STRING(36),
+  CONSTRAINT FK_Department_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
 ) PRIMARY KEY (DepartmentId);
 
--- Edge Table: Transitive Hierarchy for Departments
-CREATE TABLE DepartmentHierarchies (
-  ParentDepartmentId STRING(36) NOT NULL,
-  ChildDepartmentId STRING(36) NOT NULL,
-  CONSTRAINT FK_Dept_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId),
-  CONSTRAINT FK_Dept_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (ParentDepartmentId, ChildDepartmentId);
+-- Relational Edge Table: Corporation to Employees (Managers + Regular Staff)
+CREATE TABLE CorporationEmployees (
+  CorporationId STRING(36) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
+  CONSTRAINT FK_CorpEmp_Corp FOREIGN KEY (CorporationId) REFERENCES Corporations (CorporationId)
+) PRIMARY KEY (CorporationId, EmployeeId);
 
--- Edge Table: Subproperty Hierarchy (supervisesStaff rdfs:subPropertyOf interactsWith)
-CREATE TABLE StaffSupervisions (
+-- Relational Edge Table: NonGovernmentalOrg to Employees (Managers + Regular Staff)
+CREATE TABLE NonGovernmentalOrgEmployees (
+  NgoId STRING(36) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
+  CONSTRAINT FK_NgoEmp_Ngo FOREIGN KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+) PRIMARY KEY (NgoId, EmployeeId);
+
+-- Relational Edge Table: Manager Supervises Regular Staff (Subproperty of interactsWith)
+CREATE TABLE ManagerSupervisesStaff (
   ManagerId STRING(36) NOT NULL,
   StaffId STRING(36) NOT NULL,
-  CONSTRAINT FK_Supervision_Manager FOREIGN KEY (ManagerId) REFERENCES Managers (EntityIdentifier),
-  CONSTRAINT FK_Supervision_Staff FOREIGN KEY (StaffId) REFERENCES RegularStaff (EntityIdentifier)
+  CONSTRAINT FK_Supervise_Manager FOREIGN KEY (ManagerId) REFERENCES Managers (ManagerId),
+  CONSTRAINT FK_Supervise_Staff FOREIGN KEY (StaffId) REFERENCES RegularStaffMembers (StaffId)
 ) PRIMARY KEY (ManagerId, StaffId);
 
--- Edge Table: Symmetric Subproperty (collaboratesOnProject rdfs:subPropertyOf interactsWith)
-CREATE TABLE StaffCollaborations (
-  Staff1Id STRING(36) NOT NULL,
-  Staff2Id STRING(36) NOT NULL,
-  CONSTRAINT FK_Collab_Staff1 FOREIGN KEY (Staff1Id) REFERENCES RegularStaff (EntityIdentifier),
-  CONSTRAINT FK_Collab_Staff2 FOREIGN KEY (Staff2Id) REFERENCES RegularStaff (EntityIdentifier)
-) PRIMARY KEY (Staff1Id, Staff2Id);
-
--- Edge Table: Inverse Properties (employsWorker owl:inverseOf worksForOrganization)
-CREATE TABLE CorporationStaffEmployments (
-  OrganizationId STRING(36) NOT NULL,
-  EmployeeId STRING(36) NOT NULL,
-  CONSTRAINT FK_Corp_Employment_Org FOREIGN KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier),
-  CONSTRAINT FK_Corp_Employment_Staff FOREIGN KEY (EmployeeId) REFERENCES RegularStaff (EntityIdentifier)
-) PRIMARY KEY (OrganizationId, EmployeeId);
+-- Relational Edge Table: Employee Collaborates On Project (Symmetric Subproperty of interactsWith)
+CREATE TABLE EmployeeProjectCollaborations (
+  SourceEmployeeId STRING(36) NOT NULL,
+  TargetEmployeeId STRING(36) NOT NULL
+) PRIMARY KEY (SourceEmployeeId, TargetEmployeeId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GQL-COMPLIANT)
 -- =============================================================================
 
-CREATE PROPERTY GRAPH ComprehensiveGraph
+CREATE OR REPLACE PROPERTY GRAPH ComprehensiveTestGraph
   NODE TABLES (
-    -- Multi-label hierarchy: Manager -> LeadSpecialist/Employee -> Individual -> LegalEntity
+    -- Node: Managers
     Managers
-      LABEL Manager PROPERTIES (EntityIdentifier, LegalName, BadgeNumber, SpecialtyDomain, ManagementLevel)
-      LABEL LeadSpecialist PROPERTIES (EntityIdentifier, LegalName, SpecialtyDomain)
-      LABEL Employee PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
-      LABEL Individual PROPERTIES (EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
+      KEY (ManagerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Diamond multiple inheritance node combining employee and lead specialist roles.",
+        synonyms = ["lead", "director", "supervisor", "executive"]
+      ) NO PROPERTIES
+      LABEL Manager PROPERTIES (ManagerId, EntityIdentifier, LegalName, BadgeNumber, SpecialtyDomain, ManagementLevel)
+      LABEL Employee PROPERTIES (ManagerId AS EmployeeId, EntityIdentifier, LegalName, BadgeNumber)
+      LABEL LeadSpecialist PROPERTIES (ManagerId AS SpecialistId, SpecialtyDomain)
+      LABEL Individual PROPERTIES (ManagerId AS IndividualId, EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (ManagerId AS LegalEntityId, EntityIdentifier, LegalName),
 
-    -- Multi-label hierarchy: RegularStaff -> Employee -> Individual -> LegalEntity
-    RegularStaff
-      LABEL RegularStaff PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
-      LABEL Employee PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
-      LABEL Individual PROPERTIES (EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
+    -- Node: RegularStaffMembers
+    RegularStaffMembers
+      KEY (StaffId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents individual staff members within an organization.",
+        synonyms = ["worker", "staff", "associate", "contributor"]
+      ) NO PROPERTIES
+      LABEL RegularStaff PROPERTIES (StaffId, EntityIdentifier, LegalName, BadgeNumber)
+      LABEL Employee PROPERTIES (StaffId AS EmployeeId, EntityIdentifier, LegalName, BadgeNumber)
+      LABEL Individual PROPERTIES (StaffId AS IndividualId, EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (StaffId AS LegalEntityId, EntityIdentifier, LegalName),
 
-    -- Multi-label hierarchy: Corporation -> Organization -> LegalEntity
+    -- Node: Corporations
     Corporations
-      LABEL Corporation PROPERTIES (EntityIdentifier, LegalName)
-      LABEL Organization PROPERTIES (EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
+      KEY (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents incorporated commercial business entities.",
+        synonyms = ["company", "enterprise", "business", "firm"]
+      ) NO PROPERTIES
+      LABEL Corporation PROPERTIES (CorporationId, EntityIdentifier, LegalName)
+      LABEL Organization PROPERTIES (CorporationId AS OrgId, EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (CorporationId AS LegalEntityId, EntityIdentifier, LegalName),
 
-    -- Multi-label hierarchy: NonGovernmentalOrg -> Organization -> LegalEntity
+    -- Node: NonGovernmentalOrgs
     NonGovernmentalOrgs
-      LABEL NonGovernmentalOrg PROPERTIES (EntityIdentifier, LegalName)
-      LABEL Organization PROPERTIES (EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
+      KEY (NgoId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents non-profit and non-governmental entities.",
+        synonyms = ["nonprofit", "charity", "ngo", "foundation"]
+      ) NO PROPERTIES
+      LABEL NonGovernmentalOrg PROPERTIES (NgoId, EntityIdentifier, LegalName)
+      LABEL Organization PROPERTIES (NgoId AS OrgId, EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (NgoId AS LegalEntityId, EntityIdentifier, LegalName),
 
-    -- Multi-label hierarchy: DigitalAsset -> Asset
+    -- Node: DigitalAssets
     DigitalAssets
-      LABEL DigitalAsset PROPERTIES (AssetId, AppraisalValue, IsHighValue)
-      LABEL Asset PROPERTIES (AssetId),
+      KEY (DigitalAssetId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents valuation-tracked digital and intangible assets.",
+        synonyms = ["token", "artifact", "resource", "holding"]
+      ) NO PROPERTIES
+      LABEL DigitalAsset PROPERTIES (DigitalAssetId, AppraisalValue, IsHighValue)
+      LABEL Asset PROPERTIES (DigitalAssetId AS AssetId, AppraisalValue),
 
-    -- Concrete Class: Department
+    -- Node: Departments
     Departments
+      KEY (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an organizational department in a hierarchical tree.",
+        synonyms = ["division", "unit", "section", "branch"]
+      ) NO PROPERTIES
       LABEL Department PROPERTIES (DepartmentId, DepartmentName)
   )
   EDGE TABLES (
-    -- Transitive Edge: Department -> Department
-    DepartmentHierarchies
-      SOURCE KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
-      LABEL PARENT_DEPARTMENT_OF NO PROPERTIES,
+    -- Forward Edge: Corporation employs Manager
+    CorporationEmployees AS CorporationEmploysManager
+      KEY (CorporationId, EmployeeId)
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (EmployeeId) REFERENCES Managers (ManagerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a corporation employs a manager.",
+        synonyms = ["hires", "employs", "staffs", "engages"]
+      ) NO PROPERTIES
+      LABEL EMPLOYS_WORKER NO PROPERTIES,
 
-    -- Subproperty Label Accumulation: supervisesStaff -> interactsWith
-    StaffSupervisions
-      SOURCE KEY (ManagerId) REFERENCES Managers (EntityIdentifier)
-      DESTINATION KEY (StaffId) REFERENCES RegularStaff (EntityIdentifier)
+    -- Inverse Edge: Manager works for Corporation
+    CorporationEmployees AS ManagerWorksForCorporation
+      KEY (EmployeeId, CorporationId)
+      SOURCE KEY (EmployeeId) REFERENCES Managers (ManagerId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a manager works for a corporation.",
+        synonyms = ["serves", "supports", "assists", "represents"]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    -- Forward Edge: Corporation employs Regular Staff
+    CorporationEmployees AS CorporationEmploysRegularStaff
+      KEY (CorporationId, EmployeeId)
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a corporation employs a staff member.",
+        synonyms = ["hires", "employs", "staffs", "engages"]
+      ) NO PROPERTIES
+      LABEL EMPLOYS_WORKER NO PROPERTIES,
+
+    -- Inverse Edge: Regular Staff works for Corporation
+    CorporationEmployees AS RegularStaffWorksForCorporation
+      KEY (EmployeeId, CorporationId)
+      SOURCE KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a staff member works for a corporation.",
+        synonyms = ["serves", "supports", "assists", "represents"]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    -- Forward Edge: NGO employs Manager
+    NonGovernmentalOrgEmployees AS NgoEmploysManager
+      KEY (NgoId, EmployeeId)
+      SOURCE KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+      DESTINATION KEY (EmployeeId) REFERENCES Managers (ManagerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that an NGO employs a manager.",
+        synonyms = ["hires", "employs", "staffs", "engages"]
+      ) NO PROPERTIES
+      LABEL EMPLOYS_WORKER NO PROPERTIES,
+
+    -- Inverse Edge: Manager works for NGO
+    NonGovernmentalOrgEmployees AS ManagerWorksForNgo
+      KEY (EmployeeId, NgoId)
+      SOURCE KEY (EmployeeId) REFERENCES Managers (ManagerId)
+      DESTINATION KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a manager works for an NGO.",
+        synonyms = ["serves", "supports", "assists", "represents"]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    -- Forward Edge: NGO employs Regular Staff
+    NonGovernmentalOrgEmployees AS NgoEmploysRegularStaff
+      KEY (NgoId, EmployeeId)
+      SOURCE KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that an NGO employs a regular staff member.",
+        synonyms = ["hires", "employs", "staffs", "engages"]
+      ) NO PROPERTIES
+      LABEL EMPLOYS_WORKER NO PROPERTIES,
+
+    -- Inverse Edge: Regular Staff works for NGO
+    NonGovernmentalOrgEmployees AS RegularStaffWorksForNgo
+      KEY (EmployeeId, NgoId)
+      SOURCE KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DESTINATION KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a regular staff member works for an NGO.",
+        synonyms = ["serves", "supports", "assists", "represents"]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    -- Subproperty Edge: Manager Supervises Regular Staff (Subproperty of interactsWith)
+    ManagerSupervisesStaff
+      KEY (ManagerId, StaffId)
+      SOURCE KEY (ManagerId) REFERENCES Managers (ManagerId)
+      DESTINATION KEY (StaffId) REFERENCES RegularStaffMembers (StaffId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies a managerial supervision link over regular staff members.",
+        synonyms = ["manages", "directs", "oversees", "leads"]
+      ) NO PROPERTIES
       LABEL SUPERVISES_STAFF NO PROPERTIES
       LABEL INTERACTS_WITH NO PROPERTIES,
 
-    -- Symmetric Subproperty Label Accumulation: collaboratesOnProject -> interactsWith
-    StaffCollaborations
-      SOURCE KEY (Staff1Id) REFERENCES RegularStaff (EntityIdentifier)
-      DESTINATION KEY (Staff2Id) REFERENCES RegularStaff (EntityIdentifier)
+    -- Symmetric Subproperty Edge: Employee Collaborates On Project (Manager -> RegularStaff)
+    EmployeeProjectCollaborations AS CollabManagerToStaff
+      KEY (SourceEmployeeId, TargetEmployeeId)
+      SOURCE KEY (SourceEmployeeId) REFERENCES Managers (ManagerId)
+      DESTINATION KEY (TargetEmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DEFAULT LABEL OPTIONS (
+        description = "Denotes project collaboration between a manager and a staff member.",
+        synonyms = ["partners", "coordinates", "assists", "cooperates"]
+      ) NO PROPERTIES
       LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
       LABEL INTERACTS_WITH NO PROPERTIES,
 
-    -- Inverse Property Pair 1: employsWorker (Organization -> Employee)
-    CorporationStaffEmployments
-      SOURCE KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
-      DESTINATION KEY (EmployeeId) REFERENCES RegularStaff (EntityIdentifier)
-      LABEL EMPLOYS_WORKER NO PROPERTIES,
+    -- Symmetric Subproperty Edge: Employee Collaborates On Project (RegularStaff -> Manager)
+    EmployeeProjectCollaborations AS CollabStaffToManager
+      KEY (SourceEmployeeId, TargetEmployeeId)
+      SOURCE KEY (SourceEmployeeId) REFERENCES RegularStaffMembers (StaffId)
+      DESTINATION KEY (TargetEmployeeId) REFERENCES Managers (ManagerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Denotes project collaboration between a staff member and a manager.",
+        synonyms = ["partners", "coordinates", "assists", "cooperates"]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
+      LABEL INTERACTS_WITH NO PROPERTIES,
 
-    -- Inverse Property Pair 2: worksForOrganization (Employee -> Organization)
-    CorporationStaffEmployments AS StaffCorporationEmployments
-      SOURCE KEY (EmployeeId) REFERENCES RegularStaff (EntityIdentifier)
-      DESTINATION KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
-      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES
+    -- Transitive Hierarchy Edge: Department Parent to Sub-Department
+    Departments AS DepartmentHierarchy
+      KEY (DepartmentId)
+      SOURCE KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = "Hierarchical link connecting a parent department to a sub-department.",
+        synonyms = ["contains", "includes", "encloses", "branches"]
+      ) NO PROPERTIES
+      LABEL PARENT_DEPARTMENT_OF NO PROPERTIES
   );

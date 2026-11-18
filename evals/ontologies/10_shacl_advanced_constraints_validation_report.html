@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SHACL Advanced Constraints</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SHACL Advanced Constraints &amp; Nested Shapes</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -144,8 +144,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:ShaclAdvancedConstraintsOntology</code></div>
-          <div>SHACL: <code>ex:PaymentAccountShape, ex:PostalAddressShape</code></div>
-          <div>Target DDL: <code>PaymentAccountGraph</code></div>
+          <div>SHACL: <code>ex:PostalAddressShape, ex:PaymentAccountShape</code></div>
+          <div>Target DDL: <code>FinancialAccountGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -162,8 +162,8 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Embedded Shape Cols</div>
+        <div class="num">8</div>
+        <div class="label">Flattened / SHACL Props</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,26 +171,30 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology (Diagram First) -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party["<b>Party</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ PartyId: STRING(36)"]:::abstract
-    IndividualParties["<b>IndividualParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ IndividualPartyId: STRING(36) [PK]"]:::concrete
-    CorporateParties["<b>CorporateParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CorporatePartyId: STRING(36) [PK]"]:::concrete
-    PaymentAccounts["<b>PaymentAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PaymentAccountId: STRING(36) [PK]<br>+ AccountNumber: STRING(34)<br>+ AccountStatus: STRING(20)<br>+ TierLevel: STRING(50)<br>+ BillingAddress_StreetLine: STRING(120)<br>+ BillingAddress_CityName: STRING(80)<br>+ BillingAddress_PostalCode: STRING(20)<br>+ BillingAddress_CountryIso: STRING(2)"]:::concrete
+    Party["<b>ex:Party</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ PartyId: STRING(36)"]:::abstract
+    PostalAddressShape["<b>ex:PostalAddressShape</b><br><i>&laquo;Nested NodeShape (sh:node)&raquo;</i><br>+ streetLine: STRING(120)<br>+ cityName: STRING(80)<br>+ postalCode: STRING(20)<br>+ countryIso: STRING(2)"]:::abstract
+
+    IndividualParties["<b>IndividualParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartyId: STRING(36) [PK]"]:::concrete
+    CorporateParties["<b>CorporateParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartyId: STRING(36) [PK]"]:::concrete
+    PaymentAccounts["<b>PaymentAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PaymentAccountId: STRING(36) [PK]<br>+ AccountNumber: STRING(34)<br>+ AccountStatus: STRING(MAX) [sh:in]<br>+ TierLevel: STRING(MAX) [sh:hasValue]<br>+ BillingAddress_*: STRING(...)<br>+ OwnerPartyId: STRING(36)"]:::concrete
 
     Party -.->|Table-Per-Concrete| IndividualParties
     Party -.->|Table-Per-Concrete| CorporateParties
+    PostalAddressShape -.->|sh:node Flattening| PaymentAccounts
+
     PaymentAccounts -->|HAS_OWNER_PARTY| IndividualParties
     PaymentAccounts -->|HAS_OWNER_PARTY| CorporateParties
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Suppressed from Physical Tables)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract Class / Nested Shape</strong> (Flattened / Embedded)</div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -198,67 +202,89 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Shape</th>
+          <th>OWL Class / SHACL Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Constrained Columns</th>
+          <th>Physical Columns &amp; Constraints</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Party</code><br><small style="color:var(--muted)">Abstract Superclass</small></td>
-          <td><em>None (Suppressed)</em></td>
-          <td><span class="label-pill">:Party</span></td>
-          <td><code>PartyId STRING(36)</code></td>
-          <td><strong>Table-Per-Concrete:</strong> Pure abstract class. Projected virtually across leaf tables via uniform label property aliasing (<code>AS PartyId</code>).</td>
+          <td>
+            <code>ex:PaymentAccount</code><br>
+            <small style="color:var(--muted)">Targeted by <code>ex:PaymentAccountShape</code></small>
+          </td>
+          <td><code>PaymentAccounts</code></td>
+          <td>
+            <span class="label-pill">:PaymentAccount</span>
+          </td>
+          <td>
+            <code>PaymentAccountId STRING(36) [PK]</code><br>
+            <code>AccountNumber STRING(34) NOT NULL</code><br>
+            <code>AccountStatus STRING(MAX) NOT NULL</code><br>
+            <code>TierLevel STRING(MAX) NOT NULL DEFAULT ('STANDARD')</code><br>
+            <code>BillingAddress_StreetLine STRING(120)</code><br>
+            <code>BillingAddress_CityName STRING(80)</code><br>
+            <code>BillingAddress_PostalCode STRING(20)</code><br>
+            <code>BillingAddress_CountryIso STRING(2)</code><br>
+            <code>OwnerPartyId STRING(36) NOT NULL</code><br>
+            <code style="color:#15803d;">CK_PaymentAccounts_AccountStatus</code> (Enum validation)<br>
+            <code style="color:#15803d;">CK_PaymentAccounts_TierLevel</code> (Default constraint)
+          </td>
+          <td>
+            <strong>Nested Shape Flattening &amp; Constraint Preservation:</strong>
+            <code>ex:PostalAddressShape</code> embedded into prefix-isolated columns (<code>BillingAddress_*</code>) with <code>minCount 0</code> handling (nullable). SHACL <code>sh:in</code> mapped to SQL <code>CHECK</code> constraint and <code>sh:hasValue</code> mapped to SQL column <code>DEFAULT</code> + <code>CHECK</code>.
+          </td>
         </tr>
         <tr>
-          <td><code>ex:IndividualParty</code></td>
+          <td>
+            <code>ex:IndividualParty</code><br>
+            <small style="color:var(--muted)"><code>rdfs:subClassOf ex:Party</code></small>
+          </td>
           <td><code>IndividualParties</code></td>
           <td>
             <span class="label-pill">:IndividualParty</span>
             <span class="label-pill">:Party</span>
           </td>
-          <td><code>IndividualPartyId STRING(36) [PK]</code></td>
-          <td><strong>Concrete Leaf Table:</strong> Inherits abstract superclass label <code>:Party</code>. Aliases <code>IndividualPartyId AS PartyId</code> for uniform signature.</td>
+          <td>
+            <code>PartyId STRING(36) [PK]</code>
+          </td>
+          <td>
+            <strong>Table-Per-Concrete Realization:</strong>
+            Concrete leaf of abstract <code>ex:Party</code>. Accumulates abstract superclass label <code>:Party</code>. Provides identical property signature (<code>PartyId</code>) to enforce the Spanner Graph Engine uniform label invariant.
+          </td>
         </tr>
         <tr>
-          <td><code>ex:CorporateParty</code></td>
+          <td>
+            <code>ex:CorporateParty</code><br>
+            <small style="color:var(--muted)"><code>rdfs:subClassOf ex:Party</code></small>
+          </td>
           <td><code>CorporateParties</code></td>
           <td>
             <span class="label-pill">:CorporateParty</span>
             <span class="label-pill">:Party</span>
           </td>
-          <td><code>CorporatePartyId STRING(36) [PK]</code></td>
-          <td><strong>Concrete Leaf Table:</strong> Inherits abstract superclass label <code>:Party</code>. Aliases <code>CorporatePartyId AS PartyId</code> for uniform signature.</td>
+          <td>
+            <code>PartyId STRING(36) [PK]</code>
+          </td>
+          <td>
+            <strong>Table-Per-Concrete Realization:</strong>
+            Concrete leaf of abstract <code>ex:Party</code>. Accumulates abstract superclass label <code>:Party</code> with identical property signature (<code>PartyId</code>).
+          </td>
         </tr>
         <tr>
           <td>
-            <code>ex:PaymentAccount</code><br>
-            <small style="color:var(--muted)">Target of <code>ex:PaymentAccountShape</code></small>
+            <code>ex:Party</code><br>
+            <small style="color:var(--muted)">Abstract Superclass</small>
           </td>
-          <td><code>PaymentAccounts</code></td>
-          <td><span class="label-pill">:PaymentAccount</span></td>
+          <td><em>None (Abstract)</em></td>
           <td>
-            <code>PaymentAccountId STRING(36) [PK]</code><br>
-            <code>AccountNumber STRING(34) NOT NULL</code><br>
-            <code>AccountStatus STRING(20) NOT NULL</code><br>
-            <code>TierLevel STRING(50) DEFAULT ('STANDARD')</code><br>
-            <code>OwnerPartyId STRING(36) NOT NULL</code><br>
-            <code>BillingAddress_StreetLine STRING(120)</code><br>
-            <code>BillingAddress_CityName STRING(80)</code><br>
-            <code>BillingAddress_PostalCode STRING(20)</code><br>
-            <code>BillingAddress_CountryIso STRING(2)</code>
+            <span class="label-pill">:Party</span>
           </td>
+          <td><em>N/A (Flattened into leaf tables)</em></td>
           <td>
-            <strong>SHACL Advanced Translation:</strong>
-            <ul style="margin:4px 0 0; padding-left:16px;">
-              <li><code>sh:in</code> &rarr; <code>CHECK (AccountStatus IN ('ACTIVE', 'SUSPENDED', 'CLOSED'))</code></li>
-              <li><code>sh:hasValue</code> &rarr; <code>DEFAULT ('STANDARD')</code></li>
-              <li><code>sh:node</code> &rarr; Embedded column flattening for <code>ex:PostalAddressShape</code> with prefix <code>BillingAddress_</code></li>
-              <li><code>sh:maxLength</code> mapped to precise <code>STRING(N)</code> capacities.</li>
-            </ul>
+            <strong>Abstract Class Suppression:</strong> Standalone physical table suppressed to avoid sparse joins. Realized polymorphically via multi-label inheritance in <code>IndividualParties</code> and <code>CorporateParties</code>.
           </td>
         </tr>
       </tbody>
@@ -278,26 +304,34 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td rowspan="2">
+          <td>
             <code>ex:hasOwnerParty</code><br>
-            <small style="color:var(--muted)">Domain: <code>ex:PaymentAccount</code><br>Range: <code>ex:Party</code> (Abstract)</small>
+            <small style="color:var(--muted)">Domain: PaymentAccount, Range: Abstract Party</small>
           </td>
           <td><code>PaymentAccounts</code> &rarr; <code>IndividualParties</code></td>
-          <td><code>PaymentAccounts AS PaymentAccountIndividualOwners</code></td>
-          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
-          <td rowspan="2">
-            <strong>Polymorphic Edge Splitting:</strong>
-            <ul style="margin:4px 0 0; padding-left:16px;">
-              <li>SQL relational foreign key is omitted on <code>OwnerPartyId</code> to allow polymorphic referential targets.</li>
-              <li>Spanner Graph creates two distinct <code>EDGE TABLE</code> mappings bound to the same logical edge label <code>:HAS_OWNER_PARTY</code>.</li>
-              <li>Traversal seamlessly resolves either <code>IndividualParties</code> or <code>CorporateParties</code>.</li>
-            </ul>
+          <td><code>PaymentAccounts AS PaymentAccountOwnedByIndividual</code></td>
+          <td>
+            <span class="label-pill">:HAS_OWNER_PARTY</span>
+          </td>
+          <td>
+            <strong>Polymorphic Edge Splitting (Target: Individual):</strong>
+            Physical foreign key omitted at table level due to polymorphic range, but strongly bound in LPG via aliased edge table referencing <code>IndividualParties (PartyId)</code>.
           </td>
         </tr>
         <tr>
+          <td>
+            <code>ex:hasOwnerParty</code><br>
+            <small style="color:var(--muted)">Domain: PaymentAccount, Range: Abstract Party</small>
+          </td>
           <td><code>PaymentAccounts</code> &rarr; <code>CorporateParties</code></td>
-          <td><code>PaymentAccounts AS PaymentAccountCorporateOwners</code></td>
-          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
+          <td><code>PaymentAccounts AS PaymentAccountOwnedByCorporate</code></td>
+          <td>
+            <span class="label-pill">:HAS_OWNER_PARTY</span>
+          </td>
+          <td>
+            <strong>Polymorphic Edge Splitting (Target: Corporate):</strong>
+            Secondary edge declaration reusing <code>PaymentAccounts</code> storage to connect to <code>CorporateParties (PartyId)</code>. Exposes uniform edge label <code>HAS_OWNER_PARTY</code>.
+          </td>
         </tr>
       </tbody>
     </table>
@@ -313,32 +347,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Edge Traversal:</strong><br>Retrieve accounts and their owner party regardless of concrete subtype</td>
+          <td><strong>Polymorphic Range Traversal:</strong><br>Query across abstract superclass label <code>:Party</code></td>
           <td>
             <div class="query-box">
-GRAPH PaymentAccountGraph
-MATCH (acc:PaymentAccount)-[:HAS_OWNER_PARTY]->(owner:Party)
-RETURN acc.AccountNumber, acc.AccountStatus, owner.PartyId;</div>
+GRAPH FinancialAccountGraph
+MATCH (acct:PaymentAccount)-[:HAS_OWNER_PARTY]->(owner:Party)
+RETURN acct.AccountNumber, acct.AccountStatus, owner.PartyId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Subtype-Specific Target Query:</strong><br>Query accounts owned exclusively by Corporate Parties</td>
+          <td><strong>Concrete Leaf Traversal:</strong><br>Target specific individual owners with active accounts</td>
           <td>
             <div class="query-box">
-GRAPH PaymentAccountGraph
-MATCH (acc:PaymentAccount)-[:HAS_OWNER_PARTY]->(corp:CorporateParty)
-WHERE acc.AccountStatus = 'ACTIVE'
-RETURN acc.AccountNumber, corp.CorporatePartyId, acc.TierLevel;</div>
+GRAPH FinancialAccountGraph
+MATCH (acct:PaymentAccount)-[:HAS_OWNER_PARTY]->(ind:IndividualParty)
+WHERE acct.AccountStatus = 'ACTIVE'
+RETURN acct.PaymentAccountId, acct.BillingAddress_CityName, ind.PartyId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Embedded Shape Property Access:</strong><br>Filter on flattened nested address attributes</td>
+          <td><strong>Flattened Shape &amp; Filter Validation:</strong><br>Query nested address attributes</td>
           <td>
             <div class="query-box">
-GRAPH PaymentAccountGraph
-MATCH (acc:PaymentAccount)
-WHERE acc.BillingAddress_CountryIso = 'US'
-RETURN acc.AccountNumber, acc.BillingAddress_CityName, acc.BillingAddress_PostalCode;</div>
+GRAPH FinancialAccountGraph
+MATCH (acct:PaymentAccount)
+WHERE acct.BillingAddress_CountryIso = 'US' AND acct.TierLevel = 'STANDARD'
+RETURN acct.AccountNumber, acct.BillingAddress_StreetLine, acct.BillingAddress_PostalCode;</div>
           </td>
         </tr>
       </tbody>
@@ -348,9 +382,10 @@ RETURN acc.AccountNumber, acc.BillingAddress_CityName, acc.BillingAddress_Postal
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Property Signature:</strong> <code>LABEL Party</code> on both <code>IndividualParties</code> and <code>CorporateParties</code> exposes identical property signature <code>PartyId STRING(36)</code> via proper column aliasing.</li>
-        <li><strong>Polymorphic Foreign Key Safety:</strong> Physical SQL FK constraint omitted to prevent relational single-table foreign key violations while full graph integrity is preserved in the property graph definition.</li>
-        <li><strong>SHACL Constraint Fidelity:</strong> <code>sh:in</code> translated to GoogleSQL <code>CHECK (...)</code> constraint; <code>sh:hasValue</code> translated to column <code>DEFAULT</code>; <code>sh:maxLength</code> translated to bounded <code>STRING(N)</code>.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The shared abstract label <code>LABEL Party PROPERTIES (PartyId)</code> exposes an identical column signature (<code>PartyId STRING(36)</code>) across both <code>IndividualParties</code> and <code>CorporateParties</code>.</li>
+        <li><strong>Label Collision Avoidance:</strong> Table names are pluralized (<code>PaymentAccounts</code>, <code>IndividualParties</code>, <code>CorporateParties</code>), preventing duplicate label collisions with singular class labels (<code>PaymentAccount</code>, <code>IndividualParty</code>, <code>CorporateParty</code>) when <code>DEFAULT LABEL</code> is declared.</li>
+        <li><strong>Metadata Annotation Preservation:</strong> Single-word clean synonyms (e.g. <code>["account", "ledger", "deposit"]</code>) and detailed semantic descriptions are correctly placed inside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Constraint Integrity:</strong> GoogleSQL <code>CHECK</code> expressions accurately enforce SHACL <code>sh:in</code> enumerations and <code>sh:hasValue</code> literal defaults.</li>
       </ul>
     </div>
   
@@ -521,76 +556,90 @@ ex:PaymentAccountShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Relational Schema Definitions (Table-Per-Concrete-Class)
+-- Google Cloud Spanner Physical Relational Schema
 -- =============================================================================
 
--- Concrete Subclass Table for Individual Parties
 CREATE TABLE IndividualParties (
-  IndividualPartyId STRING(36) NOT NULL
-) PRIMARY KEY (IndividualPartyId);
+  PartyId STRING(36) NOT NULL
+) PRIMARY KEY (PartyId);
 
--- Concrete Subclass Table for Corporate Parties
 CREATE TABLE CorporateParties (
-  CorporatePartyId STRING(36) NOT NULL
-) PRIMARY KEY (CorporatePartyId);
+  PartyId STRING(36) NOT NULL
+) PRIMARY KEY (PartyId);
 
--- Concrete Table for Payment Accounts
 CREATE TABLE PaymentAccounts (
   PaymentAccountId STRING(36) NOT NULL,
   AccountNumber STRING(34) NOT NULL,
-  AccountStatus STRING(20) NOT NULL,
-  TierLevel STRING(50) NOT NULL DEFAULT (&#x27;STANDARD&#x27;),
-  OwnerPartyId STRING(36) NOT NULL, -- Omitted physical FK due to polymorphic target (Party)
-  
-  -- Flattened embedded fields from ex:PostalAddressShape (sh:node ex:billingAddress)
+  AccountStatus STRING(MAX) NOT NULL,
+  TierLevel STRING(MAX) NOT NULL DEFAULT (&#x27;STANDARD&#x27;),
   BillingAddress_StreetLine STRING(120),
   BillingAddress_CityName STRING(80),
   BillingAddress_PostalCode STRING(20),
   BillingAddress_CountryIso STRING(2),
-  
-  -- Enum validation constraint derived from SHACL sh:in
-  CONSTRAINT CK_AccountStatus CHECK (AccountStatus IN (&#x27;ACTIVE&#x27;, &#x27;SUSPENDED&#x27;, &#x27;CLOSED&#x27;))
+  OwnerPartyId STRING(36) NOT NULL,
+  CONSTRAINT CK_PaymentAccounts_AccountStatus CHECK (AccountStatus IN (&#x27;ACTIVE&#x27;, &#x27;SUSPENDED&#x27;, &#x27;CLOSED&#x27;)),
+  CONSTRAINT CK_PaymentAccounts_TierLevel CHECK (TierLevel = &#x27;STANDARD&#x27;)
 ) PRIMARY KEY (PaymentAccountId);
 
 -- =============================================================================
--- Property Graph Schema Definition
+-- Google Cloud Spanner Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH PaymentAccountGraph
+CREATE PROPERTY GRAPH FinancialAccountGraph
   NODE TABLES (
-    IndividualParties
-      LABEL IndividualParty PROPERTIES (IndividualPartyId)
-      LABEL Party PROPERTIES (IndividualPartyId AS PartyId),
-      
-    CorporateParties
-      LABEL CorporateParty PROPERTIES (CorporatePartyId)
-      LABEL Party PROPERTIES (CorporatePartyId AS PartyId),
-      
     PaymentAccounts
+      KEY (PaymentAccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a customer payment account record with status, tier, and billing details.&quot;,
+        synonyms = [&quot;account&quot;, &quot;ledger&quot;, &quot;deposit&quot;]
+      ) NO PROPERTIES
       LABEL PaymentAccount PROPERTIES (
         PaymentAccountId,
         AccountNumber,
         AccountStatus,
         TierLevel,
-        OwnerPartyId,
         BillingAddress_StreetLine,
         BillingAddress_CityName,
         BillingAddress_PostalCode,
-        BillingAddress_CountryIso
-      )
+        BillingAddress_CountryIso,
+        OwnerPartyId
+      ),
+    IndividualParties
+      KEY (PartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual person participating as an account owner.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;person&quot;, &quot;client&quot;, &quot;member&quot;]
+      ) NO PROPERTIES
+      LABEL IndividualParty PROPERTIES (PartyId)
+      LABEL Party PROPERTIES (PartyId),
+    CorporateParties
+      KEY (PartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a corporate organization participating as an account owner.&quot;,
+        synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;enterprise&quot;, &quot;business&quot;]
+      ) NO PROPERTIES
+      LABEL CorporateParty PROPERTIES (PartyId)
+      LABEL Party PROPERTIES (PartyId)
   )
   EDGE TABLES (
-    -- Polymorphic Edge Target 1: Individual Parties
-    PaymentAccounts AS PaymentAccountIndividualOwners
+    PaymentAccounts AS PaymentAccountOwnedByIndividual
+      KEY (PaymentAccountId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (IndividualPartyId)
-      LABEL HAS_OWNER_PARTY PROPERTIES (PaymentAccountId, OwnerPartyId),
-      
-    -- Polymorphic Edge Target 2: Corporate Parties
-    PaymentAccounts AS PaymentAccountCorporateOwners
+      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (PartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a payment account to its individual owner party.&quot;,
+        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;belongs&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_OWNER_PARTY NO PROPERTIES,
+    PaymentAccounts AS PaymentAccountOwnedByCorporate
+      KEY (PaymentAccountId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (CorporatePartyId)
-      LABEL HAS_OWNER_PARTY PROPERTIES (PaymentAccountId, OwnerPartyId)
+      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (PartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a payment account to its corporate owner party.&quot;,
+        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;belongs&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_OWNER_PARTY NO PROPERTIES
   );</code></pre>
       </div>
     </details>

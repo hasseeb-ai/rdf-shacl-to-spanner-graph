@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -138,17 +135,17 @@
 </head>
 <body>
   <div class="container">
-    <!-- 1. Header Banner & Health Matrix -->
+    <!-- Header Banner & Health Matrix -->
     <div class="header">
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>containment.ttl</code></div>
-          <div>SHACL: <code>containment_shapes.ttl</code></div>
-          <div>Target DDL: <code>containment_schema.sql</code></div>
+          <div>Ontology: <code>ex:containment.ttl</code></div>
+          <div>SHACL: <code>ex:containment-shapes.ttl</code></div>
+          <div>Target DDL: <code>ContainmentGraph.sql</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">🟢 100% VALIDATED / PASS</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -159,7 +156,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">2</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Tables</div>
       </div>
       <div class="kpi-card">
         <div class="num">10</div>
@@ -171,33 +168,33 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 1. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    SpatialEntity["<b>SpatialEntity</b><br><i>&laquo;Abstract Superclass&raquo;</i>"]:::abstract
-    Buildings["<b>Buildings</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ BuildingId: STRING(MAX) [PK]<br>+ BuildingName: STRING(MAX)"]:::concrete
-    Apartments["<b>Apartments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ApartmentId: STRING(MAX) [PK]<br>+ ApartmentNumber: STRING(MAX)<br>+ LocatedOnFloor: INT64"]:::concrete
-    States["<b>States</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ StateId: STRING(MAX) [PK]<br>+ StateName: STRING(MAX)"]:::concrete
-    Cities["<b>Cities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CityId: STRING(MAX) [PK]<br>+ CityName: STRING(MAX)<br>+ EstablishedDate: DATE"]:::concrete
+    SpatialEntity["<b>SpatialEntity</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    Building["<b>Buildings</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ BuildingId: STRING(MAX) [PK]<br>+ BuildingName: STRING(MAX)"]:::concrete
+    Apartment["<b>Apartments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ApartmentId: STRING(MAX) [PK]<br>+ ApartmentNumber: STRING(MAX)<br>+ LocatedOnFloor: INT64"]:::concrete
+    State["<b>States</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ StateId: STRING(MAX) [PK]<br>+ StateName: STRING(MAX)"]:::concrete
+    City["<b>Cities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CityId: STRING(MAX) [PK]<br>+ CityName: STRING(MAX)<br>+ EstablishedDate: DATE"]:::concrete
 
-    SpatialEntity -.->|Table-Per-Concrete| Buildings
-    SpatialEntity -.->|Table-Per-Concrete| Apartments
-    SpatialEntity -.->|Table-Per-Concrete| States
-    SpatialEntity -.->|Table-Per-Concrete| Cities
+    SpatialEntity -.->|Table-Per-Concrete| Building
+    SpatialEntity -.->|Table-Per-Concrete| Apartment
+    SpatialEntity -.->|Table-Per-Concrete| State
+    SpatialEntity -.->|Table-Per-Concrete| City
 
-    Buildings -->|BUILDING_CONTAINS_APARTMENT<br>LABEL CONTAINS| Apartments
-    States -->|STATE_CONTAINS_CITY<br>LABEL CONTAINS| Cities
+    Building -->|BUILDING_CONTAINS_APARTMENT / CONTAINS| Apartment
+    State -->|STATE_CONTAINS_CITY / CONTAINS| City
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Suppressed/Multi-labeled)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
     </div>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <!-- 2. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -211,82 +208,63 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:SpatialEntity</code></td>
-          <td><i style="color:var(--muted)">None (Abstract)</i></td>
-          <td><span class="label-pill">:SpatialEntity</span></td>
-          <td><i>N/A</i></td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Abstract superclass suppressed from physical instantiation. Exposed as a property-less multi-label across all leaf nodes to enable polymorphic querying.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:Building</code><br>
-            <small style="color:var(--muted)">Shape: ex:BuildingShape</small>
-          </td>
+          <td><code>ex:Building</code><br><code>ex:BuildingShape</code></td>
           <td><code>Buildings</code></td>
           <td>
             <span class="label-pill">:Building</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>BuildingId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>BuildingId STRING(MAX) [PK] NOT NULL</code><br>
             <code>BuildingName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Mapped 1:1 to physical table. `sh:minCount 1` constraints mapped to `NOT NULL`. Exposes `:Building` label with properties and `:SpatialEntity` label with `NO PROPERTIES`.</td>
+          <td>Table-per-concrete implementation. Abstract superclass <code>ex:SpatialEntity</code> accumulated as unpropertied label (<code>NO PROPERTIES</code>). Metadata descriptions preserved via <code>DEFAULT LABEL OPTIONS</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Apartment</code><br>
-            <small style="color:var(--muted)">Shape: ex:ApartmentShape</small>
-          </td>
+          <td><code>ex:Apartment</code><br><code>ex:ApartmentShape</code></td>
           <td><code>Apartments</code></td>
           <td>
             <span class="label-pill">:Apartment</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>ApartmentId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>ApartmentId STRING(MAX) [PK] NOT NULL</code><br>
             <code>ApartmentNumber STRING(MAX) NOT NULL</code><br>
             <code>LocatedOnFloor INT64 NOT NULL</code>
           </td>
-          <td>`xsd:integer` mapped to `INT64`. Correct primary key and non-nullability enforcement. Exposes `:Apartment` label with properties and `:SpatialEntity` label without properties.</td>
+          <td><code>xsd:integer</code> accurately converted to Spanner <code>INT64</code>. Multi-label accumulation with <code>SpatialEntity NO PROPERTIES</code> to uphold the Spanner Engine Uniform Signature Rule.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:State</code><br>
-            <small style="color:var(--muted)">Shape: ex:StateShape</small>
-          </td>
+          <td><code>ex:State</code><br><code>ex:StateShape</code></td>
           <td><code>States</code></td>
           <td>
             <span class="label-pill">:State</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>StateId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>StateId STRING(MAX) [PK] NOT NULL</code><br>
             <code>StateName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Mapped 1:1 to physical table. High fidelity PascalCase attribute transformation. Exposes `:State` label and inherited `:SpatialEntity` label.</td>
+          <td>Concrete spatial unit. Plural physical table naming prevents label collision with singular <code>LABEL State</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:City</code><br>
-            <small style="color:var(--muted)">Shape: ex:CityShape</small>
-          </td>
+          <td><code>ex:City</code><br><code>ex:CityShape</code></td>
           <td><code>Cities</code></td>
           <td>
             <span class="label-pill">:City</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>CityId STRING(MAX) NOT NULL [PK]</code><br>
+            <code>CityId STRING(MAX) [PK] NOT NULL</code><br>
             <code>CityName STRING(MAX) NOT NULL</code><br>
-            <code>EstablishedDate DATE</code>
+            <code>EstablishedDate DATE NULL</code>
           </td>
-          <td>`xsd:date` mapped to `DATE`. `EstablishedDate` left nullable as `sh:minCount` is absent in SHACL shape. Fully compliant with datatype fidelity.</td>
+          <td>Optional property (SHACL <code>minCount 0</code> / maxCount 1) accurately mapped as nullable <code>DATE</code> column. Leaf properties isolated from sibling tables.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 4. Relationship & Edge Mapping -->
+    <!-- 3. Relationship & Edge Mapping -->
     <h2>3. Relationship &amp; Edge Mapping</h2>
     <table>
       <thead>
@@ -301,18 +279,8 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:contains</code><br>
-            <small style="color:var(--muted)">Domain: ex:SpatialEntity, Range: ex:SpatialEntity</small>
-          </td>
-          <td><code>SpatialEntity</code> &rarr; <code>SpatialEntity</code></td>
-          <td><i style="color:var(--muted)">Abstract Edge</i></td>
-          <td><span class="label-pill">:CONTAINS</span></td>
-          <td><strong>Abstract Subproperty Realization:</strong> Polymorphic parent relationship realized via concrete edge tables `BuildingApartments` and `StateCities`, both exposing the parent label `:CONTAINS`.</td>
-        </tr>
-        <tr>
-          <td>
             <code>ex:buildingContainsApartment</code><br>
-            <small style="color:var(--muted)">rdfs:subPropertyOf ex:contains</small>
+            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:contains</code></small>
           </td>
           <td><code>Buildings</code> &rarr; <code>Apartments</code></td>
           <td><code>BuildingApartments</code></td>
@@ -320,12 +288,12 @@ flowchart TD
             <span class="label-pill">:BUILDING_CONTAINS_APARTMENT</span>
             <span class="label-pill">:CONTAINS</span>
           </td>
-          <td>Physical association table with foreign keys to `Buildings` and `Apartments`. Dual-labeled in LPG to allow specific or universal traversal.</td>
+          <td>Physical junction table with composite PK and foreign keys. Exposes both leaf subproperty label and backticked parent label <code>`CONTAINS`</code> (with <code>NO PROPERTIES</code>).</td>
         </tr>
         <tr>
           <td>
             <code>ex:stateContainsCity</code><br>
-            <small style="color:var(--muted)">rdfs:subPropertyOf ex:contains</small>
+            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:contains</code></small>
           </td>
           <td><code>States</code> &rarr; <code>Cities</code></td>
           <td><code>StateCities</code></td>
@@ -333,12 +301,12 @@ flowchart TD
             <span class="label-pill">:STATE_CONTAINS_CITY</span>
             <span class="label-pill">:CONTAINS</span>
           </td>
-          <td>Physical association table with foreign keys to `States` and `Cities`. Dual-labeled with `:STATE_CONTAINS_CITY` and superproperty label `:CONTAINS`.</td>
+          <td>Disparate containment hierarchy branch. Exposes common root label <code>`CONTAINS`</code> allowing polymorphic universal containment traversals across heterogeneous domains.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -349,31 +317,33 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Traversal Across Abstract Edge:</strong><br>Traverse all containment relationships across disparate entity types using the abstract `:CONTAINS` edge label.</td>
+          <td><strong>Polymorphic Root Traversal:</strong><br>Traverse universal containment across all domains using the abstract parent label</td>
           <td>
             <div class="query-box">
 GRAPH ContainmentGraph
-MATCH (src:SpatialEntity)-[:`CONTAINS`]->(dst:SpatialEntity)
-RETURN LABELS(src) AS SourceLabels, LABELS(dst) AS TargetLabels;</div>
+MATCH (parent:SpatialEntity)-[:`CONTAINS`]->(child:SpatialEntity)
+RETURN parent.BuildingId, parent.StateId, child.ApartmentId, child.CityId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Specific Subproperty Traversal:</strong><br>Query state-to-city hierarchy with concrete labels.</td>
+          <td><strong>Heterogeneous Multi-Hop Query:</strong><br>Query state-to-city and building-to-apartment in a unified query</td>
           <td>
             <div class="query-box">
 GRAPH ContainmentGraph
-MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City)
-WHERE s.StateName = 'California'
-RETURN c.CityName, c.EstablishedDate;</div>
+MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City),
+      (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment)
+WHERE a.LocatedOnFloor > 2
+RETURN s.StateName, c.CityName, b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Cross-Entity Spatial Lookup:</strong><br>Retrieve all building-apartment pairings using specific edge labels.</td>
+          <td><strong>Specific Subproperty Traversal:</strong><br>Query specific architectural containment branch</td>
           <td>
             <div class="query-box">
 GRAPH ContainmentGraph
 MATCH (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment)
-RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
+RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor
+ORDER BY a.LocatedOnFloor ASC;</div>
           </td>
         </tr>
       </tbody>
@@ -383,15 +353,13 @@ RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Signature Rule:</strong> Verified. `LABEL SpatialEntity` is consistently declared with `NO PROPERTIES` across all 4 node tables (`Buildings`, `Apartments`, `States`, `Cities`). `LABEL CONTAINS` is declared with `NO PROPERTIES` across both edge tables (`BuildingApartments`, `StateCities`).</li>
-        <li><strong>Escaping Keywords:</strong> Reserved keyword label `` `CONTAINS` `` is correctly escaped with backticks in the Property Graph DDL.</li>
-        <li><strong>Referential Integrity:</strong> All edge tables enforce source and destination validity through explicit foreign keys (`CONSTRAINT FK_... FOREIGN KEY`) and corresponding `SOURCE KEY / DESTINATION KEY` property graph references.</li>
-        <li><strong>Data Type Fidelity:</strong> Exact mapping achieved across `xsd:string` &rarr; `STRING(MAX)`, `xsd:integer` &rarr; `INT64`, and `xsd:date` &rarr; `DATE`.</li>
+        <li><strong>Uniform Signature Rule:</strong> Verified. The shared superclass label <code>SpatialEntity</code> and subproperty root label <code>`CONTAINS`</code> declare identical property signatures (<code>NO PROPERTIES</code>) across all element tables.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> Verified. The GQL keyword <code>`CONTAINS`</code> is correctly enclosed in backticks in all DDL edge declarations and GQL queries.</li>
+        <li><strong>Table Name vs. Label Collision:</strong> Verified. Element tables use pluralized names (<code>Buildings</code>, <code>Apartments</code>, <code>States</code>, <code>Cities</code>, <code>BuildingApartments</code>, <code>StateCities</code>) while labels use singular domain names (<code>Building</code>, <code>BUILDING_CONTAINS_APARTMENT</code>), preventing compiler duplicate label collisions.</li>
+        <li><strong>Cardinality &amp; Datatype Integrity:</strong> SHACL <code>minCount 1</code> constraints match SQL <code>NOT NULL</code> clauses, and XSD datatypes (<code>xsd:integer</code>, <code>xsd:date</code>) map accurately to Spanner native types (<code>INT64</code>, <code>DATE</code>).</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts Inspector (Automatically Injected) -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -587,36 +555,31 @@ ex:CityShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- RELATIONAL SCHEMA (Physical Tables)
+-- Google Cloud Spanner Physical Relational Schema
 -- =============================================================================
 
--- Concrete Table: Building (subclass of SpatialEntity)
 CREATE TABLE Buildings (
   BuildingId STRING(MAX) NOT NULL,
-  BuildingName STRING(MAX) NOT NULL,
+  BuildingName STRING(MAX) NOT NULL
 ) PRIMARY KEY (BuildingId);
 
--- Concrete Table: Apartment (subclass of SpatialEntity)
 CREATE TABLE Apartments (
   ApartmentId STRING(MAX) NOT NULL,
   ApartmentNumber STRING(MAX) NOT NULL,
-  LocatedOnFloor INT64 NOT NULL,
+  LocatedOnFloor INT64 NOT NULL
 ) PRIMARY KEY (ApartmentId);
 
--- Concrete Table: State (subclass of SpatialEntity)
 CREATE TABLE States (
   StateId STRING(MAX) NOT NULL,
-  StateName STRING(MAX) NOT NULL,
+  StateName STRING(MAX) NOT NULL
 ) PRIMARY KEY (StateId);
 
--- Concrete Table: City (subclass of SpatialEntity)
 CREATE TABLE Cities (
   CityId STRING(MAX) NOT NULL,
   CityName STRING(MAX) NOT NULL,
-  EstablishedDate DATE,
+  EstablishedDate DATE
 ) PRIMARY KEY (CityId);
 
--- Relationship Table: buildingContainsApartment (subPropertyOf contains)
 CREATE TABLE BuildingApartments (
   BuildingId STRING(MAX) NOT NULL,
   ApartmentId STRING(MAX) NOT NULL,
@@ -624,7 +587,6 @@ CREATE TABLE BuildingApartments (
   CONSTRAINT FK_BuildingApartments_Apartment FOREIGN KEY (ApartmentId) REFERENCES Apartments (ApartmentId)
 ) PRIMARY KEY (BuildingId, ApartmentId);
 
--- Relationship Table: stateContainsCity (subPropertyOf contains)
 CREATE TABLE StateCities (
   StateId STRING(MAX) NOT NULL,
   CityId STRING(MAX) NOT NULL,
@@ -632,41 +594,64 @@ CREATE TABLE StateCities (
   CONSTRAINT FK_StateCities_City FOREIGN KEY (CityId) REFERENCES Cities (CityId)
 ) PRIMARY KEY (StateId, CityId);
 
-
 -- =============================================================================
--- PROPERTY GRAPH SCHEMA
+-- Google Cloud Spanner Property Graph Schema
 -- =============================================================================
 
 CREATE PROPERTY GRAPH ContainmentGraph
   NODE TABLES (
     Buildings
+      KEY (BuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a physical building structure within a spatial domain.&quot;,
+        synonyms = [&quot;structure&quot;, &quot;facility&quot;, &quot;edifice&quot;, &quot;property&quot;]
+      ) NO PROPERTIES
       LABEL Building PROPERTIES (BuildingId, BuildingName)
       LABEL SpatialEntity NO PROPERTIES,
-
     Apartments
+      KEY (ApartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual residential apartment unit located within a building.&quot;,
+        synonyms = [&quot;unit&quot;, &quot;flat&quot;, &quot;suite&quot;, &quot;residence&quot;]
+      ) NO PROPERTIES
       LABEL Apartment PROPERTIES (ApartmentId, ApartmentNumber, LocatedOnFloor)
       LABEL SpatialEntity NO PROPERTIES,
-
     States
+      KEY (StateId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a state or provincial administrative division.&quot;,
+        synonyms = [&quot;province&quot;, &quot;region&quot;, &quot;territory&quot;, &quot;jurisdiction&quot;]
+      ) NO PROPERTIES
       LABEL State PROPERTIES (StateId, StateName)
       LABEL SpatialEntity NO PROPERTIES,
-
     Cities
+      KEY (CityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an incorporated city or municipal spatial area.&quot;,
+        synonyms = [&quot;municipality&quot;, &quot;town&quot;, &quot;metro&quot;, &quot;settlement&quot;]
+      ) NO PROPERTIES
       LABEL City PROPERTIES (CityId, CityName, EstablishedDate)
       LABEL SpatialEntity NO PROPERTIES
   )
   EDGE TABLES (
-    -- Subproperty: ex:buildingContainsApartment rdfs:subPropertyOf ex:contains
     BuildingApartments
+      KEY (BuildingId, ApartmentId)
       SOURCE KEY (BuildingId) REFERENCES Buildings (BuildingId)
       DESTINATION KEY (ApartmentId) REFERENCES Apartments (ApartmentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a building to the apartment units contained within it.&quot;,
+        synonyms = [&quot;houses&quot;, &quot;encloses&quot;, &quot;includes&quot;]
+      ) NO PROPERTIES
       LABEL BUILDING_CONTAINS_APARTMENT NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES,
-
-    -- Subproperty: ex:stateContainsCity rdfs:subPropertyOf ex:contains
     StateCities
+      KEY (StateId, CityId)
       SOURCE KEY (StateId) REFERENCES States (StateId)
       DESTINATION KEY (CityId) REFERENCES Cities (CityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates an administrative state to the cities within its jurisdiction.&quot;,
+        synonyms = [&quot;governs&quot;, &quot;encompasses&quot;, &quot;includes&quot;]
+      ) NO PROPERTIES
       LABEL STATE_CONTAINS_CITY NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES
   );</code></pre>

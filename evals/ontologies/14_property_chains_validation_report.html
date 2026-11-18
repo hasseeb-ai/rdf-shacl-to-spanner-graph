@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Property Chain Axiom Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Property Chain Axioms</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -125,9 +128,9 @@
 
     .chain-pill {
       display: inline-block;
-      background: #fdf2f8;
-      color: #be185d;
-      border: 1px solid #fbcfe8;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
       border-radius: 4px;
       padding: 1px 6px;
       font-size: 11px;
@@ -153,8 +156,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>propchain.ttl</code></div>
-          <div>SHACL: <code>None (OWL Functional Axioms Mapped)</code></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>Target Graph: <code>PropChainGraph</code></div>
+          <div>Dialect: <code>GoogleSQL / Cloud Spanner GQL</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -168,7 +171,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Physical Edges</div>
+        <div class="label">Base Edge Mappings</div>
       </div>
       <div class="kpi-card">
         <div class="num">2</div>
@@ -180,30 +183,30 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
-    <h2>1. Visual Graph Schema</h2>
+    <!-- 2. Visual Topology (Diagram First!) -->
+    <h2>1. Visual Graph Schema &amp; Property Chain Architecture</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef chain fill:#fdf2f8,stroke:#db2777,stroke-width:1.5px,stroke-dasharray: 3 3,color:#be185d;
+    classDef chain fill:#fef3c7,stroke:#d97706,stroke-width:2px,stroke-dasharray: 4 4,color:#92400e;
 
-    Persons["<b>Persons</b><br><i>&laquo;Node Table&raquo;</i><br>+ PersonId: STRING(36) [PK]<br>+ FacilityId: STRING(36) [FK]"]:::concrete
-    Facilities["<b>Facilities</b><br><i>&laquo;Node Table&raquo;</i><br>+ FacilityId: STRING(36) [PK]<br>+ OrgId: STRING(36) [FK]<br>+ CityId: STRING(36) [FK]"]:::concrete
-    Organizations["<b>Organizations</b><br><i>&laquo;Node Table&raquo;</i><br>+ OrgId: STRING(36) [PK]"]:::concrete
-    Cities["<b>Cities</b><br><i>&laquo;Node Table&raquo;</i><br>+ CityId: STRING(36) [PK]<br>+ CountryId: STRING(36) [FK]"]:::concrete
-    Countries["<b>Countries</b><br><i>&laquo;Node Table&raquo;</i><br>+ CountryId: STRING(36) [PK]"]:::concrete
+    Persons["<b>Persons</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PersonId: STRING(36) [PK]<br>+ FacilityId: STRING(36) [FK]"]:::concrete
+    Facilities["<b>Facilities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ FacilityId: STRING(36) [PK]<br>+ OrgId: STRING(36) [FK]<br>+ CityId: STRING(36) [FK]"]:::concrete
+    Organizations["<b>Organizations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ OrgId: STRING(36) [PK]"]:::concrete
+    Cities["<b>Cities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CityId: STRING(36) [PK]<br>+ CountryId: STRING(36) [FK]"]:::concrete
+    Countries["<b>Countries</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CountryId: STRING(36) [PK]"]:::concrete
 
     Persons -->|WORKS_AT| Facilities
     Facilities -->|FACILITY_OF| Organizations
     Facilities -->|LOCATED_IN_CITY| Cities
     Cities -->|IN_COUNTRY| Countries
 
-    Persons -.->|employedByOrg (Property Chain)| Organizations
-    Facilities -.->|facilityInCountry (Property Chain)| Countries
+    Persons -.->|employedByOrg (GQL Multi-hop)| Organizations
+    Facilities -.->|facilityInCountry (GQL Multi-hop)| Countries
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node &amp; Edge</strong></div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fdf2f8; border:1.5px dashed #db2777; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Inferred OWL Property Chain</strong> (Dynamic GQL Path)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table / Base Edge</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:2px dashed #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Inferred Property Chain Axiom</strong> (GQL Path Traversal)</div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -214,7 +217,7 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Columns &amp; Data Types</th>
+          <th>Flattened &amp; Physical Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -222,47 +225,66 @@ flowchart TD
         <tr>
           <td><code>ex:Person</code></td>
           <td><code>Persons</code></td>
-          <td><span class="label-pill">:Person</span></td>
           <td>
-            <code>PersonId STRING(36) NOT NULL [PK]</code><br>
-            <code>FacilityId STRING(36) NOT NULL [FK]</code>
+            <span class="label-pill">:Persons (Default)</span>
+            <span class="label-pill">:Person</span>
           </td>
-          <td>Direct physical mapping with foreign key reference back to target facility.</td>
+          <td>
+            <code>PersonId STRING(36) [PK]</code><br>
+            <code>FacilityId STRING(36) [FK]</code>
+          </td>
+          <td>Direct physical mapping. Outgoing <code>ex:worksAt</code> relation stored as inline FK <code>FacilityId</code>. Natural pluralization avoids label collision.</td>
         </tr>
         <tr>
           <td><code>ex:Facility</code></td>
           <td><code>Facilities</code></td>
-          <td><span class="label-pill">:Facility</span></td>
           <td>
-            <code>FacilityId STRING(36) NOT NULL [PK]</code><br>
-            <code>OrgId STRING(36) NOT NULL [FK]</code><br>
-            <code>CityId STRING(36) NOT NULL [FK]</code>
+            <span class="label-pill">:Facilities (Default)</span>
+            <span class="label-pill">:Facility</span>
           </td>
-          <td>Multi-relationship host table storing both organizational affiliation and geographic location FKs.</td>
+          <td>
+            <code>FacilityId STRING(36) [PK]</code><br>
+            <code>OrgId STRING(36) [FK]</code><br>
+            <code>CityId STRING(36) [FK]</code>
+          </td>
+          <td>Direct physical mapping. Foreign keys <code>OrgId</code> and <code>CityId</code> support outgoing edges <code>FACILITY_OF</code> and <code>LOCATED_IN_CITY</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Organization</code></td>
           <td><code>Organizations</code></td>
-          <td><span class="label-pill">:Organization</span></td>
-          <td><code>OrgId STRING(36) NOT NULL [PK]</code></td>
-          <td>Independent entity table acting as root destination for organization hierarchies.</td>
+          <td>
+            <span class="label-pill">:Organizations (Default)</span>
+            <span class="label-pill">:Organization</span>
+          </td>
+          <td>
+            <code>OrgId STRING(36) [PK]</code>
+          </td>
+          <td>Direct physical table mapping with surrogate primary key.</td>
         </tr>
         <tr>
           <td><code>ex:City</code></td>
           <td><code>Cities</code></td>
-          <td><span class="label-pill">:City</span></td>
           <td>
-            <code>CityId STRING(36) NOT NULL [PK]</code><br>
-            <code>CountryId STRING(36) NOT NULL [FK]</code>
+            <span class="label-pill">:Cities (Default)</span>
+            <span class="label-pill">:City</span>
           </td>
-          <td>Geographic intermediate node table referencing parent country.</td>
+          <td>
+            <code>CityId STRING(36) [PK]</code><br>
+            <code>CountryId STRING(36) [FK]</code>
+          </td>
+          <td>Direct physical table mapping with inline FK <code>CountryId</code> referencing <code>Countries</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Country</code></td>
           <td><code>Countries</code></td>
-          <td><span class="label-pill">:Country</span></td>
-          <td><code>CountryId STRING(36) NOT NULL [PK]</code></td>
-          <td>Independent geographic root entity table.</td>
+          <td>
+            <span class="label-pill">:Countries (Default)</span>
+            <span class="label-pill">:Country</span>
+          </td>
+          <td>
+            <code>CountryId STRING(36) [PK]</code>
+          </td>
+          <td>Direct physical table mapping with primary key constraint.</td>
         </tr>
       </tbody>
     </table>
@@ -283,42 +305,54 @@ flowchart TD
         <tr>
           <td>
             <code>ex:worksAt</code><br>
-            <small style="color:var(--muted)">Direct functional object property</small>
+            <small style="color:var(--muted)">Base atomic relationship</small>
           </td>
           <td><code>Persons</code> &rarr; <code>Facilities</code></td>
           <td><code>Persons AS PersonWorksAtFacility</code></td>
-          <td><span class="label-pill">:WORKS_AT</span></td>
-          <td>Mapped directly using <code>Persons.FacilityId</code> foreign key referencing <code>Facilities.FacilityId</code>.</td>
+          <td>
+            <span class="label-pill">:PersonWorksAtFacility</span>
+            <span class="label-pill">:WORKS_AT</span>
+          </td>
+          <td>Physical foreign key on <code>Persons.FacilityId</code> exposed as logical directed edge.</td>
         </tr>
         <tr>
           <td>
             <code>ex:facilityOf</code><br>
-            <small style="color:var(--muted)">Direct functional object property</small>
+            <small style="color:var(--muted)">Base atomic relationship</small>
           </td>
           <td><code>Facilities</code> &rarr; <code>Organizations</code></td>
           <td><code>Facilities AS FacilityOfOrganization</code></td>
-          <td><span class="label-pill">:FACILITY_OF</span></td>
-          <td>Mapped directly using <code>Facilities.OrgId</code> foreign key referencing <code>Organizations.OrgId</code>.</td>
+          <td>
+            <span class="label-pill">:FacilityOfOrganization</span>
+            <span class="label-pill">:FACILITY_OF</span>
+          </td>
+          <td>Physical foreign key on <code>Facilities.OrgId</code> exposed as logical directed edge.</td>
         </tr>
         <tr>
           <td>
             <code>ex:locatedInCity</code><br>
-            <small style="color:var(--muted)">Direct functional object property</small>
+            <small style="color:var(--muted)">Base atomic relationship</small>
           </td>
           <td><code>Facilities</code> &rarr; <code>Cities</code></td>
           <td><code>Facilities AS FacilityLocatedInCity</code></td>
-          <td><span class="label-pill">:LOCATED_IN_CITY</span></td>
-          <td>Mapped directly using <code>Facilities.CityId</code> foreign key referencing <code>Cities.CityId</code>.</td>
+          <td>
+            <span class="label-pill">:FacilityLocatedInCity</span>
+            <span class="label-pill">:LOCATED_IN_CITY</span>
+          </td>
+          <td>Physical foreign key on <code>Facilities.CityId</code> exposed as logical directed edge.</td>
         </tr>
         <tr>
           <td>
             <code>ex:inCountry</code><br>
-            <small style="color:var(--muted)">Direct functional object property</small>
+            <small style="color:var(--muted)">Base atomic relationship</small>
           </td>
           <td><code>Cities</code> &rarr; <code>Countries</code></td>
           <td><code>Cities AS CityInCountry</code></td>
-          <td><span class="label-pill">:IN_COUNTRY</span></td>
-          <td>Mapped directly using <code>Cities.CountryId</code> foreign key referencing <code>Countries.CountryId</code>.</td>
+          <td>
+            <span class="label-pill">:CityInCountry</span>
+            <span class="label-pill">:IN_COUNTRY</span>
+          </td>
+          <td>Physical foreign key on <code>Cities.CountryId</code> exposed as logical directed edge.</td>
         </tr>
         <tr>
           <td>
@@ -326,9 +360,9 @@ flowchart TD
             <small style="color:var(--muted)"><code>owl:propertyChainAxiom (worksAt facilityOf)</code></small>
           </td>
           <td><code>Persons</code> &rarr; <code>Organizations</code></td>
-          <td><em>Virtual / Dynamic GQL Path</em></td>
-          <td><span class="chain-pill">:WORKS_AT &rarr; :FACILITY_OF</span></td>
-          <td><strong>Zero-redundancy optimization:</strong> Property chain is resolved dynamically via multi-hop GQL traversal path <code>(p:Person)-[:WORKS_AT]-&gt;(:Facility)-[:FACILITY_OF]-&gt;(o:Organization)</code> without redundant physical FK columns or redundant edge tables.</td>
+          <td><span class="chain-pill">Inferred Dynamic Path</span></td>
+          <td><span class="chain-pill">-[:WORKS_AT]->()-[:FACILITY_OF]-></span></td>
+          <td><strong>Eliminates Redundant FKs:</strong> Inferred composite property evaluated dynamically via GQL multi-hop path query without physical denormalization.</td>
         </tr>
         <tr>
           <td>
@@ -336,9 +370,9 @@ flowchart TD
             <small style="color:var(--muted)"><code>owl:propertyChainAxiom (locatedInCity inCountry)</code></small>
           </td>
           <td><code>Facilities</code> &rarr; <code>Countries</code></td>
-          <td><em>Virtual / Dynamic GQL Path</em></td>
-          <td><span class="chain-pill">:LOCATED_IN_CITY &rarr; :IN_COUNTRY</span></td>
-          <td><strong>Zero-redundancy optimization:</strong> Resolved via multi-hop GQL path <code>(f:Facility)-[:LOCATED_IN_CITY]-&gt;(:City)-[:IN_COUNTRY]-&gt;(c:Country)</code>.</td>
+          <td><span class="chain-pill">Inferred Dynamic Path</span></td>
+          <td><span class="chain-pill">-[:LOCATED_IN_CITY]->()-[:IN_COUNTRY]-></span></td>
+          <td><strong>Eliminates Redundant FKs:</strong> Inferred transitive location resolved via 2-hop GQL graph navigation.</td>
         </tr>
       </tbody>
     </table>
@@ -354,28 +388,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Dynamic Property Chain 1:</strong><br>Query <code>ex:employedByOrg</code> composite traversal</td>
+          <td><strong>Property Chain 1: <code>employedByOrg</code></strong><br>Query employee-organization relationship via 2-hop traversal</td>
           <td>
             <div class="query-box">
-GRAPH OrganizationKnowledgeGraph
+GRAPH PropChainGraph
 MATCH (p:Person)-[:WORKS_AT]->(f:Facility)-[:FACILITY_OF]->(o:Organization)
-RETURN p.PersonId AS employeeId, f.FacilityId AS facilityId, o.OrgId AS employerId;</div>
+RETURN p.PersonId, f.FacilityId, o.OrgId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Dynamic Property Chain 2:</strong><br>Query <code>ex:facilityInCountry</code> composite traversal</td>
+          <td><strong>Property Chain 2: <code>facilityInCountry</code></strong><br>Query facility country localization across municipal boundary</td>
           <td>
             <div class="query-box">
-GRAPH OrganizationKnowledgeGraph
+GRAPH PropChainGraph
 MATCH (f:Facility)-[:LOCATED_IN_CITY]->(c:City)-[:IN_COUNTRY]->(co:Country)
 RETURN f.FacilityId, c.CityId, co.CountryId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>End-to-End Deep Traversal:</strong><br>Find all employees in a specific country</td>
+          <td><strong>End-to-End Transitive Traversal:</strong><br>Find all persons working in a specific country</td>
           <td>
             <div class="query-box">
-GRAPH OrganizationKnowledgeGraph
+GRAPH PropChainGraph
 MATCH (p:Person)-[:WORKS_AT]->(f:Facility)-[:LOCATED_IN_CITY]->(c:City)-[:IN_COUNTRY]->(co:Country)
 WHERE co.CountryId = 'US'
 RETURN p.PersonId, f.FacilityId, c.CityId;</div>
@@ -388,14 +422,13 @@ RETURN p.PersonId, f.FacilityId, c.CityId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Uniformity:</strong> All exposed properties within node definitions match underlying column types (STRING(36)).</li>
-        <li><strong>Property Chain Optimization:</strong> Verified that composite OWL 2 property chains are not materialized as redundant physical foreign keys, eliminating update anomalies while fully enabling GQL multi-hop pattern matching.</li>
-        <li><strong>Referential Key Integrity:</strong> All <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> references align with primary and foreign key constraints on physical tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Element table names (<code>Persons</code>, <code>Facilities</code>, <code>Cities</code>, etc.) are pluralized while explicitly declared graph labels (<code>Person</code>, <code>Facility</code>, <code>City</code>) remain singular, avoiding Spanner compiler collisions with <code>DEFAULT LABEL</code>.</li>
+        <li><strong>Property Chain Optimization:</strong> Inferred composite properties (<code>ex:employedByOrg</code>, <code>ex:facilityInCountry</code>) are not stored as redundant physical columns/edges, avoiding update anomalies and adhering to 3NF.</li>
+        <li><strong>Metadata Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> provides single-word synonyms (<code>synonyms = ["individual", "employee", "member", "worker"]</code>) with zero QName pollution.</li>
+        <li><strong>Key &amp; Signature Integrity:</strong> All foreign keys and node/edge source-destination keys reference consistent primary key definitions across the schema.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -495,8 +528,7 @@ ex:countryId a owl:DatatypeProperty, owl:FunctionalProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational &amp; Property Graph Schema
--- Ontology: Property Chain Axiom Ontology
+-- Google Cloud Spanner Physical Relational Schema
 -- =============================================================================
 
 CREATE TABLE Countries (
@@ -517,7 +549,7 @@ CREATE TABLE Facilities (
   FacilityId STRING(36) NOT NULL,
   OrgId STRING(36) NOT NULL,
   CityId STRING(36) NOT NULL,
-  CONSTRAINT FK_Facilities_Organization FOREIGN KEY (OrgId) REFERENCES Organizations (OrgId),
+  CONSTRAINT FK_Facilities_Org FOREIGN KEY (OrgId) REFERENCES Organizations (OrgId),
   CONSTRAINT FK_Facilities_City FOREIGN KEY (CityId) REFERENCES Cities (CityId)
 ) PRIMARY KEY (FacilityId);
 
@@ -528,39 +560,93 @@ CREATE TABLE Persons (
 ) PRIMARY KEY (PersonId);
 
 -- =============================================================================
--- Property Graph Schema Definition
+-- Google Cloud Spanner Logical Property Graph Schema
+-- Note: Property chain axioms (ex:employedByOrg, ex:facilityInCountry) are
+-- evaluated dynamically via GQL multi-hop graph path queries.
 -- =============================================================================
 
-CREATE PROPERTY GRAPH OrganizationKnowledgeGraph
+CREATE PROPERTY GRAPH PropChainGraph
   NODE TABLES (
-    Countries
-      LABEL Country PROPERTIES (CountryId),
-    Cities
-      LABEL City PROPERTIES (CityId),
-    Organizations
-      LABEL Organization PROPERTIES (OrgId),
-    Facilities
-      LABEL Facility PROPERTIES (FacilityId),
     Persons
-      LABEL Person PROPERTIES (PersonId)
+      KEY (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;An individual person or employee in the organization.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;employee&quot;, &quot;member&quot;, &quot;worker&quot;]
+      ) NO PROPERTIES
+      LABEL Person PROPERTIES (PersonId),
+
+    Facilities
+      KEY (FacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A physical campus, building, or operational facility.&quot;,
+        synonyms = [&quot;campus&quot;, &quot;building&quot;, &quot;site&quot;, &quot;location&quot;]
+      ) NO PROPERTIES
+      LABEL Facility PROPERTIES (FacilityId),
+
+    Organizations
+      KEY (OrgId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A corporate entity or governing organization.&quot;,
+        synonyms = [&quot;company&quot;, &quot;enterprise&quot;, &quot;institution&quot;, &quot;corporation&quot;]
+      ) NO PROPERTIES
+      LABEL Organization PROPERTIES (OrgId),
+
+    Cities
+      KEY (CityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A municipal urban area or city.&quot;,
+        synonyms = [&quot;municipality&quot;, &quot;town&quot;, &quot;metro&quot;, &quot;urban&quot;]
+      ) NO PROPERTIES
+      LABEL City PROPERTIES (CityId),
+
+    Countries
+      KEY (CountryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A sovereign nation or country.&quot;,
+        synonyms = [&quot;nation&quot;, &quot;state&quot;, &quot;territory&quot;, &quot;sovereignty&quot;]
+      ) NO PROPERTIES
+      LABEL Country PROPERTIES (CountryId)
   )
   EDGE TABLES (
     Persons AS PersonWorksAtFacility
+      KEY (PersonId)
       SOURCE KEY (PersonId) REFERENCES Persons (PersonId)
       DESTINATION KEY (FacilityId) REFERENCES Facilities (FacilityId)
-      LABEL WORKS_AT,
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies the physical facility where a person works.&quot;,
+        synonyms = [&quot;operates&quot;, &quot;stationed&quot;, &quot;assigned&quot;]
+      ) NO PROPERTIES
+      LABEL WORKS_AT NO PROPERTIES,
+
     Facilities AS FacilityOfOrganization
+      KEY (FacilityId)
       SOURCE KEY (FacilityId) REFERENCES Facilities (FacilityId)
       DESTINATION KEY (OrgId) REFERENCES Organizations (OrgId)
-      LABEL FACILITY_OF,
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the parent organization that owns or operates a facility.&quot;,
+        synonyms = [&quot;belongs&quot;, &quot;owned&quot;, &quot;affiliated&quot;]
+      ) NO PROPERTIES
+      LABEL FACILITY_OF NO PROPERTIES,
+
     Facilities AS FacilityLocatedInCity
+      KEY (FacilityId)
       SOURCE KEY (FacilityId) REFERENCES Facilities (FacilityId)
       DESTINATION KEY (CityId) REFERENCES Cities (CityId)
-      LABEL LOCATED_IN_CITY,
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies the city in which a facility is situated.&quot;,
+        synonyms = [&quot;located&quot;, &quot;situated&quot;, &quot;based&quot;]
+      ) NO PROPERTIES
+      LABEL LOCATED_IN_CITY NO PROPERTIES,
+
     Cities AS CityInCountry
+      KEY (CityId)
       SOURCE KEY (CityId) REFERENCES Cities (CityId)
       DESTINATION KEY (CountryId) REFERENCES Countries (CountryId)
-      LABEL IN_COUNTRY
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies the country encompassing a city.&quot;,
+        synonyms = [&quot;within&quot;, &quot;inside&quot;, &quot;bounded&quot;]
+      ) NO PROPERTIES
+      LABEL IN_COUNTRY NO PROPERTIES
   );</code></pre>
       </div>
     </details>

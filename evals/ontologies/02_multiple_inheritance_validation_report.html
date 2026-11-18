@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Multiple Inheritance &amp; Diamond Hierarchy</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Multiple Inheritance &amp; Disambiguation</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,8 +59,9 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -77,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -141,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:MultipleInheritanceOntology</code></div>
-          <div>Pattern: <strong>Diamond Multiple Inheritance</strong></div>
-          <div>Target Graph: <code>UniversityGraph</code></div>
+          <div>Ontology: <code>multiple_inheritance.ttl</code></div>
+          <div>SHACL: <code>None (Ontology-driven axioms)</code></div>
+          <div>Target DDL: <code>multiple_inheritance_schema.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -161,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">10</div>
-        <div class="label">Propagated Properties</div>
+        <div class="label">Mapped Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -169,56 +168,55 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
-    <h2>1. Visual Graph Schema</h2>
+    <!-- 2. Visual Topology (Diagram First) -->
+    <h2>1. Visual Graph Schema &amp; Diamond Inheritance Topology</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Person["<b>Person</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ FullName: STRING(MAX)<br>+ NationalId: STRING(MAX)"]:::abstract
-    Employee["<b>Employee</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ EmployeeId: STRING(MAX)<br>+ HourlyRate: NUMERIC<br>+ EmployeeCode: STRING(MAX)"]:::abstract
-    Student["<b>Student</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ StudentNumber: STRING(MAX)<br>+ Gpa: NUMERIC<br>+ StudentCode: STRING(MAX)"]:::abstract
+    Person["<b>Person</b><br><i>&laquo;Abstract Root Class&raquo;</i><br>+ FullName: STRING(MAX)<br>+ NationalId: STRING(MAX)"]:::abstract
+    Employee["<b>Employee</b><br><i>&laquo;Abstract Subclass&raquo;</i><br>+ EmployeeId: STRING(MAX)<br>+ HourlyRate: NUMERIC<br>+ EmployeeCode: STRING(MAX)"]:::abstract
+    Student["<b>Student</b><br><i>&laquo;Abstract Subclass&raquo;</i><br>+ StudentNumber: STRING(MAX)<br>+ Gpa: NUMERIC<br>+ StudentCode: STRING(MAX)"]:::abstract
 
     RegularEmployees["<b>RegularEmployees</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ RegularEmployeeId: STRING(36) [PK]<br>+ FullName, NationalId<br>+ EmployeeId, HourlyRate, EmployeeCode"]:::concrete
     UndergraduateStudents["<b>UndergraduateStudents</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ UndergraduateStudentId: STRING(36) [PK]<br>+ FullName, NationalId<br>+ StudentNumber, Gpa, StudentCode"]:::concrete
-    TeachingAssistants["<b>TeachingAssistants</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ TeachingAssistantId: STRING(36) [PK]<br>+ FullName, NationalId<br>+ EmployeeId, HourlyRate, EmployeeCode<br>+ StudentNumber, Gpa, StudentCode<br>+ StipendAmount, AssignedCourseCode"]:::concrete
+    TeachingAssistants["<b>TeachingAssistants</b><br><i>&laquo;Spanner Table &amp; Node (Diamond)&raquo;</i><br>+ TeachingAssistantId: STRING(36) [PK]<br>+ FullName, NationalId<br>+ EmployeeId, HourlyRate, EmployeeCode<br>+ StudentNumber, Gpa, StudentCode<br>+ StipendAmount, AssignedCourseCode"]:::concrete
 
     Person -->|rdfs:subClassOf| Employee
     Person -->|rdfs:subClassOf| Student
     Employee -->|rdfs:subClassOf| RegularEmployees
-    Student -->|rdfs:subClassOf| UndergraduateStudents
     Employee -->|rdfs:subClassOf| TeachingAssistants
+    Student -->|rdfs:subClassOf| UndergraduateStudents
     Student -->|rdfs:subClassOf| TeachingAssistants
 
-    Person -.->|Table-Per-Concrete| RegularEmployees
-    Person -.->|Table-Per-Concrete| UndergraduateStudents
-    Person -.->|Table-Per-Concrete| TeachingAssistants
-    Employee -.->|Table-Per-Concrete| RegularEmployees
-    Employee -.->|Table-Per-Concrete| TeachingAssistants
-    Student -.->|Table-Per-Concrete| UndergraduateStudents
-    Student -.->|Table-Per-Concrete| TeachingAssistants
+    Person -.->|Table-Per-Concrete Flattening| RegularEmployees
+    Person -.->|Table-Per-Concrete Flattening| UndergraduateStudents
+    Person -.->|Table-Per-Concrete Flattening| TeachingAssistants
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened Superclass)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Leaf Node)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
     </div>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Shape</th>
+          <th>OWL Class &amp; Lineage</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
+          <th>Flattened Physical Columns</th>
+          <th>Inheritance &amp; Disambiguation Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:RegularEmployee</code></td>
+          <td>
+            <code>ex:RegularEmployee</code><br>
+            <small style="color:var(--muted)">&sube; ex:Employee &sube; ex:Person</small>
+          </td>
           <td><code>RegularEmployees</code></td>
           <td>
             <span class="label-pill">:RegularEmployee</span>
@@ -227,16 +225,21 @@ flowchart TD
           </td>
           <td>
             <code>RegularEmployeeId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code> (ex:Person)<br>
-            <code>NationalId STRING(MAX)</code> (ex:Person)<br>
-            <code>EmployeeId STRING(MAX)</code> (ex:Employee)<br>
-            <code>HourlyRate NUMERIC</code> (ex:Employee)<br>
-            <code>EmployeeCode STRING(MAX)</code> (ex:Employee)
+            <code>FullName STRING(MAX)</code><br>
+            <code>NationalId STRING(MAX)</code><br>
+            <code>EmployeeId STRING(MAX)</code><br>
+            <code>HourlyRate NUMERIC</code><br>
+            <code>EmployeeCode STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class pattern. Linear inheritance flattening from <code>ex:Person</code> &rarr; <code>ex:Employee</code>. Bottom-up isolation prevents student properties from leaking.</td>
+          <td>
+            <strong>Top-Down Single Branch:</strong> Propagates <code>Person</code> and <code>Employee</code> properties. Inherited abstract labels expose uniform property signatures matching engine invariants.
+          </td>
         </tr>
         <tr>
-          <td><code>ex:UndergraduateStudent</code></td>
+          <td>
+            <code>ex:UndergraduateStudent</code><br>
+            <small style="color:var(--muted)">&sube; ex:Student &sube; ex:Person</small>
+          </td>
           <td><code>UndergraduateStudents</code></td>
           <td>
             <span class="label-pill">:UndergraduateStudent</span>
@@ -245,16 +248,21 @@ flowchart TD
           </td>
           <td>
             <code>UndergraduateStudentId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code> (ex:Person)<br>
-            <code>NationalId STRING(MAX)</code> (ex:Person)<br>
-            <code>StudentNumber STRING(MAX)</code> (ex:Student)<br>
-            <code>Gpa NUMERIC</code> (ex:Student)<br>
-            <code>StudentCode STRING(MAX)</code> (ex:Student)
+            <code>FullName STRING(MAX)</code><br>
+            <code>NationalId STRING(MAX)</code><br>
+            <code>StudentNumber STRING(MAX)</code><br>
+            <code>Gpa NUMERIC</code><br>
+            <code>StudentCode STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class pattern. Linear inheritance flattening from <code>ex:Person</code> &rarr; <code>ex:Student</code>. Bottom-up isolation prevents employee properties from leaking.</td>
+          <td>
+            <strong>Top-Down Single Branch:</strong> Propagates <code>Person</code> and <code>Student</code> properties. Maintains strict bottom-up isolation from <code>Employee</code> attributes.
+          </td>
         </tr>
         <tr>
-          <td><code>ex:TeachingAssistant</code></td>
+          <td>
+            <code>ex:TeachingAssistant</code><br>
+            <small style="color:var(--muted)">&sube; ex:Employee, ex:Student &sube; ex:Person</small>
+          </td>
           <td><code>TeachingAssistants</code></td>
           <td>
             <span class="label-pill">:TeachingAssistant</span>
@@ -264,18 +272,20 @@ flowchart TD
           </td>
           <td>
             <code>TeachingAssistantId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code> (ex:Person)<br>
-            <code>NationalId STRING(MAX)</code> (ex:Person)<br>
-            <code>EmployeeId STRING(MAX)</code> (ex:Employee)<br>
-            <code>HourlyRate NUMERIC</code> (ex:Employee)<br>
-            <code>EmployeeCode STRING(MAX)</code> (ex:Employee)<br>
-            <code>StudentNumber STRING(MAX)</code> (ex:Student)<br>
-            <code>Gpa NUMERIC</code> (ex:Student)<br>
-            <code>StudentCode STRING(MAX)</code> (ex:Student)<br>
-            <code>StipendAmount NUMERIC</code> (ex:TeachingAssistant)<br>
-            <code>AssignedCourseCode STRING(MAX)</code> (ex:TeachingAssistant)
+            <code>FullName STRING(MAX)</code><br>
+            <code>NationalId STRING(MAX)</code><br>
+            <code>EmployeeId STRING(MAX)</code><br>
+            <code>HourlyRate NUMERIC</code><br>
+            <code>EmployeeCode STRING(MAX)</code><br>
+            <code>StudentNumber STRING(MAX)</code><br>
+            <code>Gpa NUMERIC</code><br>
+            <code>StudentCode STRING(MAX)</code><br>
+            <code>StipendAmount NUMERIC</code><br>
+            <code>AssignedCourseCode STRING(MAX)</code>
           </td>
-          <td><strong>Diamond Multiple Inheritance Convergence:</strong> Simultaneously inherits both <code>ex:Employee</code> and <code>ex:Student</code> superclasses which converge at root <code>ex:Person</code>. Declares all four GQL labels and isolates leaf-specific stipend and course assignment.</td>
+          <td>
+            <strong>Diamond Flattening &amp; Disambiguation:</strong> Successfully resolves multi-ancestor convergence. Disambiguated <code>EmployeeCode</code> and <code>StudentCode</code> prevent column collisions. Declares all 4 taxonomy labels.
+          </td>
         </tr>
       </tbody>
     </table>
@@ -294,8 +304,8 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted); font-style:italic; padding:16px;">
-            No direct Object Properties defined in this multiple-inheritance unit test ontology. Graph relationships are modeled via class taxonomy and multi-label node polymorphism.
+          <td colspan="5" style="text-align:center; color:var(--muted); padding: 16px;">
+            <em>No Object Properties defined in this multiple inheritance benchmark ontology. (Graph consists of node class taxonomies with multi-label polymorphism).</em>
           </td>
         </tr>
       </tbody>
@@ -312,31 +322,31 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Diamond Superclass Query (Person):</strong><br>Polymorphically matches all RegularEmployees, UndergraduateStudents, and TeachingAssistants</td>
+          <td><strong>Polymorphic Root Label Query:</strong><br>Query all instances inheriting from <code>Person</code></td>
           <td>
             <div class="query-box">
-GRAPH UniversityGraph
+GRAPH MultipleInheritanceGraph
 MATCH (p:Person)
 RETURN p.FullName, p.NationalId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Ancestor Filtering (Employee vs. Student):</strong><br>Query all individuals who are both an Employee and a Student (Teaching Assistants)</td>
+          <td><strong>Multiple Label Intersect Query:</strong><br>Query nodes that are simultaneously both <code>Employee</code> and <code>Student</code></td>
           <td>
             <div class="query-box">
-GRAPH UniversityGraph
-MATCH (ta:Employee:Student)
-RETURN ta.FullName, ta.EmployeeCode, ta.StudentCode;</div>
+GRAPH MultipleInheritanceGraph
+MATCH (ta:Employee&amp;Student)
+RETURN ta.FullName, ta.EmployeeCode, ta.StudentCode, ta.HourlyRate, ta.Gpa;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Employee Branch Polymorphism:</strong><br>Find all employees earning an hourly rate</td>
+          <td><strong>Leaf Subclass Property Query:</strong><br>Query concrete Teaching Assistants with role-specific attributes</td>
           <td>
             <div class="query-box">
-GRAPH UniversityGraph
-MATCH (e:Employee)
-WHERE e.HourlyRate > 25.00
-RETURN e.FullName, e.EmployeeId, e.HourlyRate;</div>
+GRAPH MultipleInheritanceGraph
+MATCH (ta:TeachingAssistant)
+WHERE ta.StipendAmount > 1500.00
+RETURN ta.FullName, ta.AssignedCourseCode, ta.StipendAmount;</div>
           </td>
         </tr>
       </tbody>
@@ -346,15 +356,10 @@ RETURN e.FullName, e.EmployeeId, e.HourlyRate;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong>
-          <ul>
-            <li><code>LABEL Person</code> exposes exact properties <code>(FullName, NationalId)</code> with matching types across <code>RegularEmployees</code>, <code>UndergraduateStudents</code>, and <code>TeachingAssistants</code>.</li>
-            <li><code>LABEL Employee</code> exposes exact properties <code>(FullName, NationalId, EmployeeId, HourlyRate, EmployeeCode)</code> identically across <code>RegularEmployees</code> and <code>TeachingAssistants</code>.</li>
-            <li><code>LABEL Student</code> exposes exact properties <code>(FullName, NationalId, StudentNumber, Gpa, StudentCode)</code> identically across <code>UndergraduateStudents</code> and <code>TeachingAssistants</code>.</li>
-          </ul>
-        </li>
-        <li><strong>Datatype Compatibility:</strong> <code>xsd:decimal</code> properties (<code>hourlyRate</code>, <code>gpa</code>, <code>stipendAmount</code>) correctly map to <code>NUMERIC</code>. <code>xsd:string</code> correctly maps to <code>STRING(MAX)</code>.</li>
-        <li><strong>Primary Key Alignment:</strong> All physical tables use explicit surrogate UUID keys (<code>STRING(36) NOT NULL</code>) designated as <code>PRIMARY KEY</code>.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The shared labels <code>LABEL Person</code> (<code>FullName</code>, <code>NationalId</code>), <code>LABEL Employee</code> (<code>EmployeeId</code>, <code>HourlyRate</code>, <code>EmployeeCode</code>), and <code>LABEL Student</code> (<code>StudentNumber</code>, <code>Gpa</code>, <code>StudentCode</code>) have strictly identical column names and data types across all declared node tables.</li>
+        <li><strong>Table Name vs. Explicit Label Collision Avoidance:</strong> Physical tables use pluralized names (<code>RegularEmployees</code>, <code>UndergraduateStudents</code>, <code>TeachingAssistants</code>) while GQL labels use singular identifiers (<code>RegularEmployee</code>, <code>UndergraduateStudent</code>, <code>TeachingAssistant</code>), preventing Spanner compiler duplicate label errors under <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Synonyms Array Formatting:</strong> All <code>synonyms</code> options are formatted as clean arrays of single-word strings without namespace prefixes.</li>
+        <li><strong>Top-Down Flattening Fidelity:</strong> <code>TeachingAssistants</code> physically integrates properties from both parent branches (Employee + Student) without duplicate Person root columns.</li>
       </ul>
     </div>
   
@@ -492,8 +497,8 @@ ex:assignedCourseCode a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational DDL
--- Pattern: Table-Per-Concrete-Class with Flattened Superclass Hierarchies
+-- Google Cloud Spanner Physical Relational Schema
+-- Architecture Pattern: Table-Per-Concrete-Class with Flattened Top-Down Inheritance
 -- =============================================================================
 
 CREATE TABLE RegularEmployees (
@@ -529,24 +534,39 @@ CREATE TABLE TeachingAssistants (
 ) PRIMARY KEY (TeachingAssistantId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- Models Diamond Multiple Inheritance &amp; Multi-Label Class Chains
+-- Google Cloud Spanner Logical Property Graph Schema
+-- Multi-Label diamond inheritance hierarchy with uniform label signatures
 -- =============================================================================
 
-CREATE PROPERTY GRAPH UniversityGraph
+CREATE PROPERTY GRAPH MultipleInheritanceGraph
   NODE TABLES (
     RegularEmployees
+      KEY (RegularEmployeeId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a regular employed staff member in the institution.&quot;,
+        synonyms = [&quot;employee&quot;, &quot;staff&quot;, &quot;worker&quot;]
+      ) NO PROPERTIES
       LABEL RegularEmployee PROPERTIES (RegularEmployeeId, FullName, NationalId, EmployeeId, HourlyRate, EmployeeCode)
-      LABEL Employee PROPERTIES (FullName, NationalId, EmployeeId, HourlyRate, EmployeeCode)
+      LABEL Employee PROPERTIES (EmployeeId, HourlyRate, EmployeeCode)
       LABEL Person PROPERTIES (FullName, NationalId),
     UndergraduateStudents
+      KEY (UndergraduateStudentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an enrolled undergraduate student.&quot;,
+        synonyms = [&quot;undergrad&quot;, &quot;student&quot;, &quot;scholar&quot;, &quot;pupil&quot;]
+      ) NO PROPERTIES
       LABEL UndergraduateStudent PROPERTIES (UndergraduateStudentId, FullName, NationalId, StudentNumber, Gpa, StudentCode)
-      LABEL Student PROPERTIES (FullName, NationalId, StudentNumber, Gpa, StudentCode)
+      LABEL Student PROPERTIES (StudentNumber, Gpa, StudentCode)
       LABEL Person PROPERTIES (FullName, NationalId),
     TeachingAssistants
+      KEY (TeachingAssistantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a teaching assistant holding both student and employee roles.&quot;,
+        synonyms = [&quot;assistant&quot;, &quot;instructor&quot;, &quot;tutor&quot;, &quot;grader&quot;]
+      ) NO PROPERTIES
       LABEL TeachingAssistant PROPERTIES (TeachingAssistantId, FullName, NationalId, EmployeeId, HourlyRate, EmployeeCode, StudentNumber, Gpa, StudentCode, StipendAmount, AssignedCourseCode)
-      LABEL Employee PROPERTIES (FullName, NationalId, EmployeeId, HourlyRate, EmployeeCode)
-      LABEL Student PROPERTIES (FullName, NationalId, StudentNumber, Gpa, StudentCode)
+      LABEL Employee PROPERTIES (EmployeeId, HourlyRate, EmployeeCode)
+      LABEL Student PROPERTIES (StudentNumber, Gpa, StudentCode)
       LABEL Person PROPERTIES (FullName, NationalId)
   );</code></pre>
       </div>

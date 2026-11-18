@@ -1,18 +1,15 @@
 -- =============================================================================
--- PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
+-- Google Cloud Spanner Physical Relational Schema
+-- Table-Per-Concrete-Class Pattern with Flattened Inheritance & Union Domains
 -- =============================================================================
 
--- Concrete Class: ex:NaturalPerson (subClassOf ex:Individual -> ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual & Organization), ex:contactEmail (Union of NaturalPerson & Corporation)
 CREATE TABLE NaturalPersons (
-  PersonId STRING(36) NOT NULL,
+  NaturalPersonId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
   ContactEmail STRING(MAX),
   BirthDate DATE
-) PRIMARY KEY (PersonId);
+) PRIMARY KEY (NaturalPersonId);
 
--- Concrete Class: ex:Corporation (subClassOf ex:Organization -> ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual & Organization), ex:contactEmail (Union of NaturalPerson & Corporation)
 CREATE TABLE Corporations (
   CorporationId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
@@ -20,9 +17,6 @@ CREATE TABLE Corporations (
   IncorporationNumber STRING(MAX)
 ) PRIMARY KEY (CorporationId);
 
--- Concrete Class: ex:NonProfit (subClassOf ex:Organization -> ex:LegalSubject)
--- Inherits: ex:taxIdentifier (Union of Individual & Organization)
--- Note: ex:contactEmail is NOT inherited (domain excludes NonProfit)
 CREATE TABLE NonProfits (
   NonProfitId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
@@ -30,21 +24,39 @@ CREATE TABLE NonProfits (
 ) PRIMARY KEY (NonProfitId);
 
 -- =============================================================================
--- PROPERTY GRAPH SCHEMA
+-- Logical Property Graph Schema
+-- Property Graph with Multi-Label Inheritance & Uniform Superclass Signatures
 -- =============================================================================
 
-CREATE PROPERTY GRAPH UnionDomainsGraph
+CREATE OR REPLACE PROPERTY GRAPH UnionDomainsGraph
   NODE TABLES (
     NaturalPersons
-      LABEL NATURAL_PERSON PROPERTIES (PersonId, TaxIdentifier, ContactEmail, BirthDate)
-      LABEL INDIVIDUAL PROPERTIES (PersonId, TaxIdentifier, ContactEmail)
-      LABEL LEGAL_SUBJECT PROPERTIES (PersonId AS SubjectId, TaxIdentifier),
+      KEY (NaturalPersonId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an individual human being acting as a legal subject.",
+        synonyms = ["person", "individual", "human", "citizen"]
+      ) NO PROPERTIES
+      LABEL NaturalPerson PROPERTIES (NaturalPersonId, TaxIdentifier, ContactEmail, BirthDate)
+      LABEL Individual NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES,
+
     Corporations
-      LABEL CORPORATION PROPERTIES (CorporationId, TaxIdentifier, ContactEmail, IncorporationNumber)
-      LABEL ORGANIZATION PROPERTIES (CorporationId AS OrganizationId, TaxIdentifier)
-      LABEL LEGAL_SUBJECT PROPERTIES (CorporationId AS SubjectId, TaxIdentifier),
+      KEY (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a legally incorporated business entity or company.",
+        synonyms = ["corporation", "company", "firm", "enterprise"]
+      ) NO PROPERTIES
+      LABEL Corporation PROPERTIES (CorporationId, TaxIdentifier, ContactEmail, IncorporationNumber)
+      LABEL Organization NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES,
+
     NonProfits
-      LABEL NON_PROFIT PROPERTIES (NonProfitId, TaxIdentifier, CharityRegistrationId)
-      LABEL ORGANIZATION PROPERTIES (NonProfitId AS OrganizationId, TaxIdentifier)
-      LABEL LEGAL_SUBJECT PROPERTIES (NonProfitId AS SubjectId, TaxIdentifier)
+      KEY (NonProfitId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a non-profit organization or charitable institution.",
+        synonyms = ["charity", "nonprofit", "foundation", "institution"]
+      ) NO PROPERTIES
+      LABEL NonProfit PROPERTIES (NonProfitId, TaxIdentifier, CharityRegistrationId)
+      LABEL Organization NO PROPERTIES
+      LABEL LegalSubject NO PROPERTIES
   );
