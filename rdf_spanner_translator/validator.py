@@ -333,16 +333,78 @@ def execute_sql_on_emulator(
     )
 
 
+def decompose_multi_row_insert(stmt: str) -> list[str]:
+    """Decomposes a multi-row INSERT statement into individual single-row INSERT statements.
+    Useful for isolated error diagnosis and granular retries if a multi-row statement fails.
+    """
+    cleaned = stmt.strip().rstrip(";")
+    m = re.match(
+        r"^(INSERT(?:\s+OR\s+UPDATE)?\s+INTO\s+[A-Za-z0-9_]+\s*\([^)]+\)\s*VALUES)\s*(.*)$",
+        cleaned,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not m:
+        return [cleaned + ";"]
+    prefix, vals_blob = m.group(1), m.group(2).strip()
+
+    tuples: list[str] = []
+    current: list[str] = []
+    in_str = False
+    in_arr = False
+    escape = False
+    paren_depth = 0
+
+    for ch in vals_blob:
+        if escape:
+            current.append(ch)
+            escape = False
+            continue
+        if ch == "\\":
+            current.append(ch)
+            escape = True
+            continue
+        if ch == "'":
+            in_str = not in_str
+            current.append(ch)
+            continue
+        if not in_str:
+            if ch == "[":
+                in_arr = True
+            elif ch == "]":
+                in_arr = False
+            elif ch == "(":
+                paren_depth += 1
+            elif ch == ")":
+                paren_depth -= 1
+                if paren_depth == 0:
+                    current.append(ch)
+                    tuples.append("".join(current).strip())
+                    current = []
+                    continue
+        if paren_depth > 0:
+            current.append(ch)
+
+    if not tuples:
+        return [cleaned + ";"]
+    return [f"{prefix} {t};" for t in tuples]
+
+
 def execute_batch_dml_on_spanner(
     statements: list[str],
     database_path: str | None = None,
     use_emulator: bool = False,
     emulator_url: str | None = None,
-    batch_size: int = 50,
+    batch_size: int = 25,
     timeout: float = 60.0,
     progress_callback: Callable[[int, int, int], None] | None = None,
 ) -> tuple[int, list[tuple[int, str, str]]]:
     """Executes DML statements in batches on Cloud Spanner or Spanner Emulator via REST v1 :executeBatchDml.
+
+    Features:
+    - High-throughput execution with multi-row and single-row statements
+    - Automatic session creation and renewal on session expiration
+    - Transient retry with exponential backoff on ABORTED (code 10) or 409 conflict
+    - Granular statement decomposition on failure to preserve all passing rows
 
     Returns:
         (succeeded_count, failures) where failures is a list of (stmt_index, stmt, error_msg).
@@ -367,19 +429,25 @@ def execute_batch_dml_on_spanner(
     failures: list[tuple[int, str, str]] = []
     session_name: str | None = None
 
-    with httpx.Client(headers=headers, timeout=timeout) as client:
+    def _ensure_session(c: httpx.Client) -> str | None:
+        nonlocal session_name
+        if session_name:
+            return session_name
         sessions_url = f"{base_url}/v1/{full_db}/sessions"
         try:
-            sess_resp = client.post(sessions_url, json={})
-            if sess_resp.status_code not in (200, 201):
-                err = f"Spanner session creation failed ({sess_resp.status_code}): {sess_resp.text}"
-                return 0, [(idx, s, err) for idx, s in clean_stmts]
-            session_name = sess_resp.json().get("name")
-            if not session_name:
-                err = "Spanner did not return a valid session name"
-                return 0, [(idx, s, err) for idx, s in clean_stmts]
-        except Exception as e:
-            return 0, [(idx, s, str(e)) for idx, s in clean_stmts]
+            sess_resp = c.post(sessions_url, json={})
+            if sess_resp.status_code in (200, 201):
+                session_name = sess_resp.json().get("name")
+                return session_name
+        except Exception:
+            pass
+        return None
+
+    with httpx.Client(headers=headers, timeout=timeout) as client:
+        session_name = _ensure_session(client)
+        if not session_name:
+            err = "Failed to establish active Cloud Spanner session"
+            return 0, [(idx, s, err) for idx, s in clean_stmts]
 
         try:
             total = len(clean_stmts)
@@ -387,15 +455,28 @@ def execute_batch_dml_on_spanner(
                 chunk = clean_stmts[start:start + batch_size]
                 batch_ok = False
 
-                # Try standard batch first; if ALREADY_EXISTS occurs (e.g. re-run), retry batch as INSERT OR UPDATE
-                for attempt in range(2):
+                for attempt in range(3):
                     try:
-                        begin_url = f"{base_url}/v1/{session_name}:beginTransaction"
-                        tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
-                        if tx_resp.status_code != 200:
+                        cur_session = _ensure_session(client)
+                        if not cur_session:
                             break
+                        begin_url = f"{base_url}/v1/{cur_session}:beginTransaction"
+                        tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
+                        if tx_resp.status_code in (404, 400) and "session" in tx_resp.text.lower():
+                            # Session expired; recreate session and retry
+                            session_name = None
+                            cur_session = _ensure_session(client)
+                            if not cur_session:
+                                break
+                            begin_url = f"{base_url}/v1/{cur_session}:beginTransaction"
+                            tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
+
+                        if tx_resp.status_code != 200:
+                            time.sleep(0.1 * (2 ** attempt))
+                            continue
+
                         tx_id = tx_resp.json().get("id")
-                        batch_url = f"{base_url}/v1/{session_name}:executeBatchDml"
+                        batch_url = f"{base_url}/v1/{cur_session}:executeBatchDml"
                         stmts_payload = [
                             {"sql": s if attempt == 0 else _to_upsert_sql(s)}
                             for _, s in chunk
@@ -411,39 +492,49 @@ def execute_batch_dml_on_spanner(
                             status_obj = b_json.get("status", {})
                             status_code = status_obj.get("code", 0)
                             status_msg = status_obj.get("message", "")
+
                             if status_code == 0:
-                                commit_url = f"{base_url}/v1/{session_name}:commit"
+                                commit_url = f"{base_url}/v1/{cur_session}:commit"
                                 c_resp = client.post(commit_url, json={"transactionId": tx_id})
                                 if c_resp.status_code == 200:
                                     succeeded += len(chunk)
                                     batch_ok = True
                                     break
-                                elif attempt == 0 and c_resp.status_code == 409:
+                                elif c_resp.status_code in (409, 400):
+                                    # Transaction aborted or lock conflict; retry with backoff
+                                    time.sleep(0.15 * (2 ** attempt))
                                     continue
-                            elif attempt == 0 and (status_code == 6 or "already exists" in status_msg.lower()):
-                                # Row already exists from an earlier run; retry chunk with INSERT OR UPDATE
+                            elif status_code in (6, 10) or "already exists" in status_msg.lower() or "aborted" in status_msg.lower():
+                                # Already exists -> retry with upsert; Aborted -> retry with backoff
+                                time.sleep(0.15 * (2 ** attempt))
                                 continue
+                        elif b_resp.status_code in (409, 400):
+                            time.sleep(0.15 * (2 ** attempt))
+                            continue
                         break
                     except Exception:
-                        batch_ok = False
-                        break
+                        time.sleep(0.15 * (2 ** attempt))
 
-                # Fallback to individual statement execution reusing the same client & session
+                # Fallback to granular statement execution on batch failure
                 if not batch_ok:
                     for idx, stmt in chunk:
-                        ok, msg = execute_sql_on_spanner(
-                            statement=stmt,
-                            database_path=database_path,
-                            use_emulator=use_emulator,
-                            emulator_url=emulator_url,
-                            timeout=timeout,
-                            client=client,
-                            session_name=session_name,
-                        )
-                        if ok:
+                        sub_stmts = decompose_multi_row_insert(stmt)
+                        all_sub_ok = True
+                        for sub_s in sub_stmts:
+                            ok, msg = execute_sql_on_spanner(
+                                statement=sub_s,
+                                database_path=database_path,
+                                use_emulator=use_emulator,
+                                emulator_url=emulator_url,
+                                timeout=timeout,
+                                client=client,
+                                session_name=session_name,
+                            )
+                            if not ok:
+                                all_sub_ok = False
+                                failures.append((idx, sub_s, msg))
+                        if all_sub_ok:
                             succeeded += 1
-                        else:
-                            failures.append((idx, stmt, msg))
 
                 if progress_callback:
                     progress_callback(min(start + len(chunk), total), total, succeeded)
@@ -569,6 +660,177 @@ def call_spanner_mcp_tool(
     except Exception as e:
         return False, f"Google Spanner MCP execution error: {e}"
 
+def clean_ddl_statements(ddl: str) -> list[str]:
+    """Splits a DDL string into individual executable SQL statements, stripping comments and empty chunks."""
+    raw = [s.strip() for s in ddl.split(";") if s.strip()]
+    cleaned = []
+    for stmt in raw:
+        lines = []
+        for line in stmt.splitlines():
+            sline = line.strip()
+            if sline.startswith("--") or sline.startswith("/*"):
+                continue
+            lines.append(line)
+        body = "\n".join(lines).strip()
+        if body:
+            cleaned.append(body)
+    return cleaned
+
+
+def apply_ddl_on_spanner_rest(
+    ddl: str,
+    database_path: str,
+    timeout: float = 300.0,
+) -> tuple[bool, str]:
+    """Applies DDL statements directly to Cloud Spanner database using Cloud Spanner REST API v1.
+    If tables or property graphs already exist in the database, it filters out redundant CREATE statements
+    and converts schema additions (such as newly added columns like ParentSiteId) into ALTER TABLE statements.
+    """
+    base_url, full_db, headers, target_err = _resolve_spanner_rest_target(database_path)
+    if target_err:
+        return False, target_err
+
+    statements = clean_ddl_statements(ddl)
+    if not statements:
+        return True, "No DDL statements to apply"
+
+    # Inspect existing database schema to filter out already-existing objects
+    try:
+        exists, existing_stmts, _ = get_database_ddl_on_spanner_rest(database_path, timeout=30.0)
+    except Exception:
+        exists, existing_stmts = False, []
+
+    existing_table_names: set[str] = set()
+    existing_columns_by_table: dict[str, set[str]] = {}
+    existing_graphs: set[str] = set()
+
+    if exists and existing_stmts:
+        for stmt in existing_stmts:
+            m_t = re.match(r"^\s*CREATE\s+TABLE\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
+            if m_t:
+                tbl = m_t.group(1)
+                existing_table_names.add(tbl)
+                # extract column names
+                m_body = re.search(r"\((.*)\)\s*PRIMARY\s+KEY", stmt, re.IGNORECASE | re.DOTALL)
+                if m_body:
+                    cols = set()
+                    for line in m_body.group(1).splitlines():
+                        c_line = line.strip().rstrip(",")
+                        if c_line and not c_line.upper().startswith("CONSTRAINT"):
+                            c_name = c_line.split()[0]
+                            cols.add(c_name)
+                    existing_columns_by_table[tbl] = cols
+
+            m_g = re.match(r"^\s*CREATE(?:\s+OR\s+REPLACE)?\s+PROPERTY\s+GRAPH\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
+            if m_g:
+                existing_graphs.add(m_g.group(1))
+
+    # Filter or convert statements
+    applicable_statements: list[str] = []
+    for stmt in statements:
+        m_t = re.match(r"^\s*CREATE\s+TABLE\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
+        if m_t:
+            tbl = m_t.group(1)
+            if tbl in existing_table_names:
+                # Table already exists; check if new columns need to be added via ALTER TABLE
+                m_body = re.search(r"\((.*)\)\s*PRIMARY\s+KEY", stmt, re.IGNORECASE | re.DOTALL)
+                if m_body and tbl in existing_columns_by_table:
+                    for line in m_body.group(1).splitlines():
+                        c_line = line.strip().rstrip(",")
+                        if c_line and not c_line.upper().startswith("CONSTRAINT"):
+                            parts = c_line.split(None, 1)
+                            if len(parts) >= 2:
+                                c_name, c_type = parts[0], parts[1]
+                                if c_name not in existing_columns_by_table[tbl]:
+                                    # Add missing column
+                                    alter_stmt = f"ALTER TABLE {tbl} ADD COLUMN {c_name} {c_type}"
+                                    applicable_statements.append(alter_stmt)
+                continue
+            applicable_statements.append(stmt)
+            continue
+
+        # Property graph: Spanner supports CREATE OR REPLACE PROPERTY GRAPH
+        m_g = re.match(r"^\s*CREATE(?:\s+OR\s+REPLACE)?\s+PROPERTY\s+GRAPH\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
+        if m_g:
+            g_name = m_g.group(1)
+            # Ensure it has OR REPLACE
+            if not re.match(r"^\s*CREATE\s+OR\s+REPLACE\s+PROPERTY\s+GRAPH", stmt, re.IGNORECASE):
+                stmt = re.sub(r"^\s*CREATE\s+PROPERTY\s+GRAPH", "CREATE OR REPLACE PROPERTY GRAPH", stmt, flags=re.IGNORECASE)
+            applicable_statements.append(stmt)
+            continue
+
+        applicable_statements.append(stmt)
+
+    if not applicable_statements:
+        return True, f"Schema is already up to date ({len(existing_table_names)} tables verified on Cloud Spanner)."
+
+    patch_url = f"{base_url}/v1/{full_db}/ddl"
+    payload = {"statements": applicable_statements}
+
+    try:
+        with httpx.Client(headers=headers, timeout=60.0) as client:
+            resp = client.patch(patch_url, json=payload)
+            if resp.status_code not in (200, 201):
+                try:
+                    err_msg = resp.json().get("error", {}).get("message", resp.text)
+                except Exception:
+                    err_msg = resp.text
+                return False, f"Cloud Spanner DDL request failed ({resp.status_code}): {err_msg}"
+
+            op = resp.json()
+            op_name = op.get("name")
+            if not op_name:
+                return True, f"Successfully submitted {len(applicable_statements)} DDL statements to Cloud Spanner ({full_db})"
+
+            # Poll operation until done
+            op_url = f"{base_url}/v1/{op_name}"
+            start_time = time.time()
+            poll_interval = 2.0
+            while time.time() - start_time < timeout:
+                time.sleep(poll_interval)
+                op_resp = client.get(op_url)
+                if op_resp.status_code == 200:
+                    op_data = op_resp.json()
+                    if op_data.get("done", False):
+                        if "error" in op_data:
+                            return False, f"Cloud Spanner DDL error: {op_data['error'].get('message', 'Unknown error')}"
+                        return True, f"Successfully applied {len(applicable_statements)} DDL updates to Cloud Spanner ({full_db})"
+                poll_interval = min(poll_interval * 1.5, 10.0)
+
+            return False, f"Timeout ({timeout}s) waiting for Spanner DDL operation: {op_name}"
+    except Exception as e:
+        return False, f"Cloud Spanner DDL execution exception: {e}"
+
+
+def get_database_ddl_on_spanner_rest(
+    database_path: str,
+    timeout: float = 30.0,
+) -> tuple[bool, list[str], str]:
+    """Retrieves current DDL statements from Cloud Spanner database using REST API v1.
+    Returns (exists, statements, error_message).
+    """
+    base_url, full_db, headers, target_err = _resolve_spanner_rest_target(database_path)
+    if target_err:
+        return False, [], target_err
+
+    get_url = f"{base_url}/v1/{full_db}/ddl"
+    try:
+        with httpx.Client(headers=headers, timeout=timeout) as client:
+            resp = client.get(get_url)
+            if resp.status_code == 200:
+                statements = resp.json().get("statements", [])
+                return True, statements, ""
+            if resp.status_code == 404:
+                return False, [], f"Database not found: {full_db}"
+            try:
+                err_msg = resp.json().get("error", {}).get("message", resp.text)
+            except Exception:
+                err_msg = resp.text
+            return False, [], f"Spanner error ({resp.status_code}): {err_msg}"
+    except Exception as e:
+        return False, [], f"Spanner connection error: {e}"
+
+
 def validate_ddl(
     ddl: str,
     mcp_url: str | None = DEFAULT_MCP_URL,
@@ -577,15 +839,19 @@ def validate_ddl(
     use_emulator: bool = False,
     emulator_host: str | None = None,
 ) -> tuple[bool, str | None]:
-    """Validate Spanner DDL syntax using official Google Spanner MCP server or local Spanner Emulator."""
+    """Validate Spanner DDL syntax using direct Spanner REST API, Google Spanner MCP server, or local Spanner Emulator."""
     if use_emulator or os.getenv("SPANNER_EMULATOR_HOST"):
         return validate_ddl_on_emulator(ddl, emulator_url=emulator_host, database_path=database)
 
+    # If database is provided and target is Cloud Spanner REST
+    if database and (not mcp_url or "spanner.googleapis.com" in mcp_url):
+        return apply_ddl_on_spanner_rest(ddl, database_path=database)
+
     if not mcp_url:
-        return False, "No Spanner MCP URL provided"
+        return False, "No Spanner MCP URL or database path provided"
         
     args = {}
-    statements = [s.strip() for s in ddl.split(";") if s.strip()]
+    statements = clean_ddl_statements(ddl)
     target_tool_name = mcp_tool or "update_database_schema"
     
     if target_tool_name == "create_database":
@@ -609,7 +875,11 @@ def validate_ddl(
     else:
         args["ddl"] = ddl
         
-    return call_spanner_mcp_tool(mcp_url, target_tool_name, args, timeout=120.0)
+    ok, msg = call_spanner_mcp_tool(mcp_url, target_tool_name, args, timeout=120.0)
+    if not ok and database:
+        # Fallback to direct Spanner REST API
+        return apply_ddl_on_spanner_rest(ddl, database_path=database)
+    return ok, msg
 
 def check_database_existence(
     mcp_url: str | None = DEFAULT_MCP_URL,
@@ -618,13 +888,21 @@ def check_database_existence(
     use_emulator: bool = False,
     emulator_host: str | None = None,
 ) -> tuple[bool | None, str | None]:
-    """Checks if the database exists via Spanner MCP or Spanner Emulator."""
+    """Checks if the database exists via Spanner REST, Spanner MCP, or Spanner Emulator."""
     if use_emulator or os.getenv("SPANNER_EMULATOR_HOST"):
         db_ids, err = list_emulator_databases(emulator_url=emulator_host)
         if err:
             return None, err
         target_id = database.split("/")[-1] if database else ""
         return target_id in db_ids, None
+
+    if database and (not mcp_url or "spanner.googleapis.com" in mcp_url):
+        exists, _, err_msg = get_database_ddl_on_spanner_rest(database)
+        if exists:
+            return True, None
+        if "not found" in err_msg.lower():
+            return False, None
+        return None, err_msg
 
     if not mcp_url:
         return None, "No remote MCP URL provided for database check"

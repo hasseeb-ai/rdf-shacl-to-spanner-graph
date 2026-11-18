@@ -13,6 +13,7 @@ from rdf_spanner_translator.validator import (
     execute_batch_dml_on_spanner,
     execute_sql_on_emulator,
     execute_batch_dml_on_emulator,
+    decompose_multi_row_insert,
 )
 
 
@@ -87,17 +88,24 @@ def generate_fixtures_and_queries(
 """
     if preloaded_dml_statements:
         # Sample up to 3 INSERT statements per table so GQL filter predicates match loaded RDF triples
+        # Efficiently early-exit once we have collected samples across tables
         per_table_counts: dict[str, int] = {}
         sampled_stmts: list[str] = []
+        target_sample_total = 40
         for stmt in preloaded_dml_statements:
-            m = re.match(r"^\s*INSERT\s+INTO\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
-            t_name = m.group(1) if m else "UNKNOWN"
-            if per_table_counts.get(t_name, 0) < 3:
-                sampled_stmts.append(stmt)
-                per_table_counts[t_name] = per_table_counts.get(t_name, 0) + 1
+            sub_stmts = decompose_multi_row_insert(stmt)
+            for sub in sub_stmts:
+                m = re.match(r"^\s*INSERT(?:\s+OR\s+UPDATE)?\s+INTO\s+([A-Za-z0-9_]+)", sub, re.IGNORECASE)
+                t_name = m.group(1) if m else "UNKNOWN"
+                if per_table_counts.get(t_name, 0) < 3:
+                    sampled_stmts.append(sub)
+                    per_table_counts[t_name] = per_table_counts.get(t_name, 0) + 1
+            # Break early if we already have sufficient samples across multiple tables
+            if len(sampled_stmts) >= target_sample_total or (len(per_table_counts) >= 10 and all(c >= 3 for c in per_table_counts.values())):
+                break
         sample_block = "\n".join(sampled_stmts[:60])
         prompt += f"""
-### Preloaded RDF Instance Data Sample ({len(preloaded_dml_statements)} total rows already loaded into Spanner):
+### Preloaded RDF Instance Data Sample ({len(preloaded_dml_statements)} total statements already loaded into Spanner):
 ```sql
 {sample_block}
 ```
@@ -279,7 +287,7 @@ def execute_spanner_dml_batch(
     mcp_url: str = "https://spanner.googleapis.com/mcp",
     use_emulator: bool = False,
     emulator_host: str | None = None,
-    batch_size: int = 50,
+    batch_size: int = 25,
     progress_callback: Callable[[int, int, int], None] | None = None,
 ) -> tuple[int, list[tuple[int, str, str]]]:
     """Executes a list of DML statements in batches via Cloud Spanner or Emulator REST v1 :executeBatchDml.

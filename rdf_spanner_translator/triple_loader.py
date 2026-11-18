@@ -37,6 +37,10 @@ from rdf_spanner_translator.query_verifier import (
     execute_spanner_statement,
     extract_json_payload,
 )
+from rdf_spanner_translator.validator import (
+    apply_ddl_on_spanner_rest,
+    get_database_ddl_on_spanner_rest,
+)
 
 console = Console()
 
@@ -459,9 +463,49 @@ def build_deterministic_mapping_spec(
                 class_norm_to_table[_norm(cls_local)] = t_name
                 break
 
+    # Build rdfs:subClassOf parent adjacency (local_name_norm -> list of parent local_name_norms)
+    direct_parents: dict[str, list[str]] = defaultdict(list)
+    for sub_s, _, sup_o in ont_g.triples((None, RDFS.subClassOf, None)):
+        if isinstance(sub_s, rdflib.URIRef) and isinstance(sup_o, rdflib.URIRef):
+            sub_n = _norm(_local_name(sub_s))
+            sup_n = _norm(_local_name(sup_o))
+            if sub_n and sup_n and sub_n != sup_n and sup_n != "thing":
+                direct_parents[sub_n].append(sup_n)
+
+    def _class_depth(c_norm: str, seen: set[str] | None = None) -> int:
+        visited = seen or set()
+        if c_norm in visited or c_norm not in direct_parents:
+            return 0
+        visited = visited | {c_norm}
+        return 1 + max((_class_depth(p, visited) for p in direct_parents[c_norm]), default=0)
+
+    def _nearest_inherited_table(c_norm: str) -> tuple[str | None, int]:
+        queue: list[tuple[str, int]] = [(p, 1) for p in direct_parents.get(c_norm, [])]
+        visited = {c_norm}
+        while queue:
+            curr, dist = queue.pop(0)
+            if curr in visited:
+                continue
+            visited.add(curr)
+            if curr in class_norm_to_table:
+                return class_norm_to_table[curr], dist
+            for nxt in direct_parents.get(curr, []):
+                if nxt not in visited:
+                    queue.append((nxt, dist + 1))
+        return None, 0
+
     classes_spec = []
     for cls_local, cls_uri in sorted(owl_classes.items()):
-        t_name = class_norm_to_table.get(_norm(cls_local))
+        c_norm = _norm(cls_local)
+        depth = _class_depth(c_norm)
+        t_name = class_norm_to_table.get(c_norm)
+        is_flattened_subclass = False
+        if not t_name:
+            inherited_table, _ = _nearest_inherited_table(c_norm)
+            if inherited_table:
+                t_name = inherited_table
+                is_flattened_subclass = True
+
         if t_name and t_name in parsed_ddl.tables:
             t_def = parsed_ddl.tables[t_name]
             gen_cols = [c.name for c in t_def.columns.values() if c.is_generated]
@@ -472,11 +516,14 @@ def build_deterministic_mapping_spec(
                     "parent_pk_column": t_def.primary_keys[0] if len(t_def.primary_keys) > 1 else None,
                     "via_property_local_name": None,
                 }
+            specificity_rank = (100 if not is_flattened_subclass else 80) + depth
             classes_spec.append({
                 "class_uri": cls_uri,
                 "local_name": cls_local,
                 "is_concrete": True,
                 "table_name": t_name,
+                "specificity_rank": specificity_rank,
+                "is_flattened_subclass": is_flattened_subclass,
                 "primary_key_columns": list(t_def.primary_keys),
                 "interleaved_parent": interleave_info,
                 "generated_columns": gen_cols,
@@ -487,6 +534,8 @@ def build_deterministic_mapping_spec(
                 "local_name": cls_local,
                 "is_concrete": False,
                 "table_name": None,
+                "specificity_rank": 0,
+                "is_flattened_subclass": False,
                 "primary_key_columns": [],
                 "interleaved_parent": None,
                 "generated_columns": [],
@@ -1042,7 +1091,12 @@ def _format_sql_literal(value: Any, col_def: ColumnDef) -> str:
         s_val = col_def.allowed_values[0]
     if col_def.max_length and len(s_val) > col_def.max_length:
         s_val = s_val[: col_def.max_length]
-    escaped = s_val.replace("\\", "\\\\").replace("'", "\\'")
+    escaped = (
+        s_val.replace("\\", "\\\\")
+        .replace("'", "\\'")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    )
     return f"'{escaped}'"
 
 
@@ -1078,6 +1132,7 @@ def translate_triples_to_dml(
     ddl_content: str,
     mapping_spec: dict[str, Any],
     parsed_ddl: ParsedSpannerDDL | None = None,
+    multi_row_size: int = 50,
 ) -> tuple[list[str], dict[str, int]]:
     """Deterministically converts an RDF triples file into topologically sorted GoogleSQL INSERTs.
 
@@ -1092,9 +1147,12 @@ def translate_triples_to_dml(
 
     # 1. Index mapping spec
     concrete_class_to_table: dict[str, str] = {}
+    class_specificity: dict[str, int] = {}
     for c in mapping_spec.get("classes", []):
         if c.get("is_concrete") and c.get("table_name") in parsed_ddl.tables:
-            concrete_class_to_table[_norm(c["local_name"])] = c["table_name"]
+            cn = _norm(c["local_name"])
+            concrete_class_to_table[cn] = c["table_name"]
+            class_specificity[cn] = int(c.get("specificity_rank", 100))
 
     # Map (table_name, prop_norm, nested_norm) -> column_name
     dt_map: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -1145,10 +1203,11 @@ def translate_triples_to_dml(
                 if isinstance(eo, rdflib.Literal):
                     reified_props[key][_norm(_local_name(ep))] = str(eo)
 
-    # Resolve concrete table for each subject URI
+    # Resolve concrete table for each subject URI (preferring most specific concrete class)
     entity_table: dict[str, str] = {}
     for subj_str, cls_locals in entity_classes.items():
-        for cls_ln in cls_locals:
+        ranked = sorted(cls_locals, key=lambda ln: class_specificity.get(_norm(ln), 0), reverse=True)
+        for cls_ln in ranked:
             t_name = concrete_class_to_table.get(_norm(cls_ln))
             if t_name:
                 entity_table[subj_str] = t_name
@@ -1361,11 +1420,25 @@ def translate_triples_to_dml(
             continue
 
         table_row_counts[t_name] = len(rows_to_emit)
-        for row in rows_to_emit:
-            present_cols = [c for c in insertable_cols if c in row and row[c] is not None]
-            vals_sql = [_format_sql_literal(row[c], t_def.columns[c]) for c in present_cols]
-            stmt = f"INSERT INTO {t_name} ({', '.join(present_cols)}) VALUES ({', '.join(vals_sql)});"
-            dml_statements.append(stmt)
+
+        if multi_row_size <= 1:
+            for row in rows_to_emit:
+                present_cols = [c for c in insertable_cols if c in row and row[c] is not None]
+                vals_sql = [_format_sql_literal(row[c], t_def.columns[c]) for c in present_cols]
+                stmt = f"INSERT INTO {t_name} ({', '.join(present_cols)}) VALUES ({', '.join(vals_sql)});"
+                dml_statements.append(stmt)
+        else:
+            for chunk_start in range(0, len(rows_to_emit), multi_row_size):
+                chunk = rows_to_emit[chunk_start:chunk_start + multi_row_size]
+                chunk_cols = [c for c in insertable_cols if any(c in r and r[c] is not None for r in chunk)]
+                if not chunk_cols:
+                    continue
+                values_clauses: list[str] = []
+                for row in chunk:
+                    row_vals = [_format_sql_literal(row.get(c), t_def.columns[c]) for c in chunk_cols]
+                    values_clauses.append(f"({', '.join(row_vals)})")
+                stmt = f"INSERT INTO {t_name} ({', '.join(chunk_cols)}) VALUES\n  " + ",\n  ".join(values_clauses) + ";"
+                dml_statements.append(stmt)
 
     return dml_statements, table_row_counts
 
@@ -1510,6 +1583,9 @@ def run_triple_loader(
     emulator_host: str | None = None,
     use_llm_mapping: bool = True,
     model_name: str = DEFAULT_GEMINI_MODEL,
+    multi_row: bool = True,
+    multi_row_size: int = 50,
+    batch_size: int = 25,
 ) -> tuple[bool, list[str], dict[str, int], str]:
     """Translates an RDF triples file into Spanner DML and optionally loads it into Spanner/Emulator.
 
@@ -1544,11 +1620,13 @@ def run_triple_loader(
         )
 
     with console.status(f"[cyan]Parsing RDF triples from {os.path.basename(triples_path)} & generating GoogleSQL DML...[/cyan]"):
+        effective_multi_row_size = multi_row_size if multi_row else 1
         dml_statements, table_row_counts = translate_triples_to_dml(
             triples_path=triples_path,
             ddl_content=ddl_content,
             mapping_spec=mapping_spec,
             parsed_ddl=parsed_ddl,
+            multi_row_size=effective_multi_row_size,
         )
 
     if output_dml:
@@ -1564,17 +1642,31 @@ def run_triple_loader(
     # If no database or emulator target was requested, translation-only succeeds
     is_emu = use_emulator or bool(os.getenv("SPANNER_EMULATOR_HOST"))
     if not database and not is_emu:
-        msg = f"Generated {len(dml_statements)} DML statements across {len(table_row_counts)} tables (offline mode)."
+        total_rows = sum(table_row_counts.values())
+        msg = f"Generated {len(dml_statements)} DML statements representing {total_rows:,} rows across {len(table_row_counts)} tables (offline mode)."
         return True, dml_statements, table_row_counts, msg
 
     target_db = database or "test_db"
     target_label = "Spanner Emulator" if is_emu else "Cloud Spanner"
+
+    # Pre-flight check: If targeting live Cloud Spanner and database has 0 tables, auto-apply DDL
+    if database and not is_emu:
+        db_exists, existing_stmts, err = get_database_ddl_on_spanner_rest(database)
+        if db_exists and not existing_stmts:
+            console.print(f"[yellow]• Target database '{target_db}' is currently empty (0 tables). Auto-applying DDL schema from {os.path.basename(ddl_path)}...[/yellow]")
+            ok_ddl, ddl_msg = apply_ddl_on_spanner_rest(ddl_content, database)
+            if not ok_ddl:
+                console.print(f"[bold red]✗ Failed to apply DDL schema to Spanner: {ddl_msg}[/bold red]")
+                return False, dml_statements, table_row_counts, f"Target database has no tables and DDL update failed: {ddl_msg}"
+            console.print(f"[bold green]✓ DDL schema successfully applied to Cloud Spanner ({target_db})![/bold green]")
+
+    total_rows = sum(table_row_counts.values())
     console.print(
-        f"[cyan]• Loading {len(dml_statements)} RDF triple INSERT statements into "
+        f"[cyan]• Loading {len(dml_statements)} DML statements ({total_rows:,} total rows) into "
         f"{target_label} ({target_db})...[/cyan]"
     )
 
-    with console.status(f"[cyan]Executing batch DML on {target_label} (0/{len(dml_statements)})...[/cyan]") as status:
+    with console.status(f"[cyan]Executing batch DML on {target_label} (0/{len(dml_statements)} statements)...[/cyan]") as status:
         def _on_progress(processed: int, total: int, ok_count: int) -> None:
             status.update(
                 f"[cyan]Executing batch DML on {target_label}: {processed}/{total} statements processed ({ok_count} committed)...[/cyan]"
@@ -1586,6 +1678,7 @@ def run_triple_loader(
             mcp_url=mcp_url,
             use_emulator=is_emu,
             emulator_host=emulator_host,
+            batch_size=batch_size,
             progress_callback=_on_progress,
         )
 
@@ -1631,3 +1724,173 @@ def run_triple_loader(
         console.print(f"[yellow]⚠ {msg}[/yellow]")
 
     return all_ok, dml_statements, table_row_counts, msg
+
+
+def stream_sql_file_compacted(
+    sql_path: str,
+    multi_row_size: int = 50,
+):
+    """Streams a large SQL file line-by-line in O(1) memory, compacting contiguous single-row
+    INSERT statements for the same table into multi-row statements.
+    Yields (compacted_statement, table_name, rows_in_statement).
+    """
+    insert_pattern = re.compile(
+        r"^\s*INSERT(?:\s+OR\s+UPDATE)?\s+INTO\s+([A-Za-z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*(.*);?\s*$",
+        re.IGNORECASE,
+    )
+
+    current_table: str | None = None
+    current_cols: str | None = None
+    current_tuples: list[str] = []
+
+    def _flush():
+        nonlocal current_table, current_cols, current_tuples
+        if current_table and current_tuples:
+            stmt = f"INSERT INTO {current_table} ({current_cols}) VALUES\n  " + ",\n  ".join(current_tuples) + ";"
+            yielded = (stmt, current_table, len(current_tuples))
+            current_tuples = []
+            return yielded
+        return None
+
+    with open(sql_path, "r", encoding="utf-8") as f:
+        for line in f:
+            sline = line.strip()
+            if not sline or sline.startswith("--") or sline.startswith("/*"):
+                continue
+
+            m = insert_pattern.match(sline)
+            if not m:
+                # Standalone statement or already multi-row statement
+                flushed = _flush()
+                if flushed:
+                    yield flushed
+                yield (sline.rstrip(";") + ";", "OTHER", 1)
+                current_table = None
+                current_cols = None
+                continue
+
+            tbl_name = m.group(1)
+            cols = m.group(2).strip()
+            vals = m.group(3).strip().rstrip(";")
+
+            if current_table == tbl_name and current_cols == cols and len(current_tuples) < multi_row_size:
+                current_tuples.append(vals)
+            else:
+                flushed = _flush()
+                if flushed:
+                    yield flushed
+                current_table = tbl_name
+                current_cols = cols
+                current_tuples = [vals]
+
+    flushed = _flush()
+    if flushed:
+        yield flushed
+
+
+def run_sql_stream_loader(
+    sql_path: str,
+    ddl_path: str | None = None,
+    database: str | None = None,
+    output_dml: str | None = None,
+    mcp_url: str = DEFAULT_MCP_URL,
+    use_emulator: bool = False,
+    emulator_host: str | None = None,
+    multi_row_size: int = 50,
+    batch_size: int = 25,
+) -> tuple[bool, int, dict[str, int], str]:
+    """Streams and compacts a SQL file, then batches and commits directly to Cloud Spanner / Emulator.
+    Maintains O(1) memory overhead even for gigabyte-scale SQL files.
+    """
+    is_emu = use_emulator or bool(os.getenv("SPANNER_EMULATOR_HOST"))
+    target_db = database or "test_db"
+    target_label = "Spanner Emulator" if is_emu else "Cloud Spanner"
+
+    # Pre-flight check: Auto-apply DDL if target database is empty
+    if database and not is_emu and ddl_path and os.path.exists(ddl_path):
+        with open(ddl_path, "r", encoding="utf-8") as f:
+            ddl_content = f.read()
+        db_exists, existing_stmts, err = get_database_ddl_on_spanner_rest(database)
+        if db_exists and not existing_stmts:
+            console.print(f"[yellow]• Target database '{target_db}' is currently empty (0 tables). Auto-applying DDL schema...[/yellow]")
+            ok_ddl, ddl_msg = apply_ddl_on_spanner_rest(ddl_content, database)
+            if not ok_ddl:
+                return False, 0, {}, f"Failed to apply DDL schema: {ddl_msg}"
+            console.print(f"[bold green]✓ DDL schema successfully applied to Cloud Spanner ({target_db})![/bold green]")
+
+    out_file = None
+    if output_dml:
+        out_dir = os.path.dirname(os.path.abspath(output_dml))
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        out_file = open(output_dml, "w", encoding="utf-8")
+        out_file.write(f"-- Generated by rdf-spanner-translator load-sql from {sql_path}\n\n")
+
+    table_row_counts: dict[str, int] = defaultdict(int)
+    total_statements = 0
+    total_rows = 0
+    batch_stmts: list[str] = []
+    succeeded_stmts = 0
+    total_failed_stmts = 0
+    first_error: str | None = None
+
+    def _flush_batch() -> bool:
+        nonlocal batch_stmts, succeeded_stmts, total_failed_stmts, first_error
+        if not batch_stmts:
+            return True
+        if not database and not is_emu:
+            # Offline mode
+            succeeded_stmts += len(batch_stmts)
+            batch_stmts = []
+            return True
+
+        succ, fails = execute_spanner_dml_batch(
+            statements=batch_stmts,
+            database=target_db,
+            mcp_url=mcp_url,
+            use_emulator=is_emu,
+            emulator_host=emulator_host,
+            batch_size=batch_size,
+        )
+        succeeded_stmts += succ
+        if fails:
+            total_failed_stmts += len(fails)
+            if not first_error:
+                first_error = fails[0][2]
+        batch_stmts = []
+        return len(fails) == 0
+
+    try:
+        with console.status(f"[cyan]Streaming and ingesting {os.path.basename(sql_path)}...[/cyan]") as status:
+            for stmt, tbl_name, row_cnt in stream_sql_file_compacted(sql_path, multi_row_size=multi_row_size):
+                total_statements += 1
+                total_rows += row_cnt
+                table_row_counts[tbl_name] += row_cnt
+
+                if out_file:
+                    out_file.write(stmt + "\n")
+
+                batch_stmts.append(stmt)
+                if len(batch_stmts) >= batch_size:
+                    _flush_batch()
+                    status.update(
+                        f"[cyan]Ingesting {os.path.basename(sql_path)}: {total_rows:,} rows streamed, "
+                        f"{succeeded_stmts:,} multi-row statements committed...[/cyan]"
+                    )
+
+            # Flush final remaining batch
+            _flush_batch()
+    finally:
+        if out_file:
+            out_file.close()
+
+    if not database and not is_emu:
+        msg = f"Compacted {os.path.basename(sql_path)} into {total_statements:,} statements representing {total_rows:,} rows across {len(table_row_counts)} tables."
+        return True, total_rows, table_row_counts, msg
+
+    if total_failed_stmts == 0:
+        msg = f"Successfully loaded all {total_rows:,} rows ({succeeded_stmts:,} compacted statements) into {target_label} ({target_db})."
+        return True, total_rows, table_row_counts, msg
+    else:
+        msg = f"Loaded with warnings: {succeeded_stmts:,} committed, {total_failed_stmts:,} failed statements. First error: {first_error}"
+        return False, total_rows, table_row_counts, msg
