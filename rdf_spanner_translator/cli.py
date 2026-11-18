@@ -905,7 +905,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                     with open(out_report, "w") as f:
                         f.write(rep)
                     status, score = extract_validation_score(rep)
-                    sem_score = score
+                    sem_score = f"{status} ({score})" if score != "N/A" else status
                 except Exception:
                     sem_score = "Reviewed"
 

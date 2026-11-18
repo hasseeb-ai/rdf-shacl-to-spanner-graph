@@ -43,15 +43,31 @@ def _get_client() -> genai.Client:
     
     Tries GEMINI_API_KEY first (AI Studio), then falls back to Vertex AI (ADC).
     """
-    import os
     # Timeout is in milliseconds (300,000 ms = 300 seconds / 5 minutes)
     http_options = types.HttpOptions(timeout=300000)
     api_key = os.environ.get("GEMINI_API_KEY")
     if api_key:
         return genai.Client(api_key=api_key, http_options=http_options)
         
-    project = os.environ.get("GCP_PROJECT") or os.environ.get("GCLOUD_PROJECT")
-    location = os.environ.get("GCP_LOCATION") or "us-central1"
+    project = (
+        os.environ.get("GCP_PROJECT")
+        or os.environ.get("GCP_PROJECT_ID")
+        or os.environ.get("GOOGLE_CLOUD_PROJECT")
+        or os.environ.get("GCLOUD_PROJECT")
+    )
+    if not project:
+        for spanner_uri_var in ("SPANNER_INSTANCE", "SPANNER_DATABASE"):
+            uri_val = os.environ.get(spanner_uri_var, "")
+            parts = uri_val.strip().split("/")
+            if len(parts) >= 2 and parts[0] == "projects" and parts[1]:
+                project = parts[1]
+                break
+
+    location = (
+        os.environ.get("GCP_LOCATION")
+        or os.environ.get("GOOGLE_CLOUD_LOCATION")
+        or "global"
+    )
     
     try:
         return genai.Client(vertexai=True, project=project, location=location, http_options=http_options)

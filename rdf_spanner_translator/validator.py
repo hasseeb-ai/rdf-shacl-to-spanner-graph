@@ -749,12 +749,11 @@ def apply_ddl_on_spanner_rest(
             applicable_statements.append(stmt)
             continue
 
-        # Property graph: Spanner supports CREATE OR REPLACE PROPERTY GRAPH
+        # Property graph: use CREATE OR REPLACE PROPERTY GRAPH when updating an existing graph
         m_g = re.match(r"^\s*CREATE(?:\s+OR\s+REPLACE)?\s+PROPERTY\s+GRAPH\s+([A-Za-z0-9_]+)", stmt, re.IGNORECASE)
         if m_g:
             g_name = m_g.group(1)
-            # Ensure it has OR REPLACE
-            if not re.match(r"^\s*CREATE\s+OR\s+REPLACE\s+PROPERTY\s+GRAPH", stmt, re.IGNORECASE):
+            if exists and g_name in existing_graphs and not re.match(r"^\s*CREATE\s+OR\s+REPLACE\s+PROPERTY\s+GRAPH", stmt, re.IGNORECASE):
                 stmt = re.sub(r"^\s*CREATE\s+PROPERTY\s+GRAPH", "CREATE OR REPLACE PROPERTY GRAPH", stmt, flags=re.IGNORECASE)
             applicable_statements.append(stmt)
             continue
@@ -764,12 +763,28 @@ def apply_ddl_on_spanner_rest(
     if not applicable_statements:
         return True, f"Schema is already up to date ({len(existing_table_names)} tables verified on Cloud Spanner)."
 
-    patch_url = f"{base_url}/v1/{full_db}/ddl"
-    payload = {"statements": applicable_statements}
-
     try:
         with httpx.Client(headers=headers, timeout=60.0) as client:
-            resp = client.patch(patch_url, json=payload)
+            resp = None
+            if not exists:
+                parts = full_db.split("/")
+                if len(parts) >= 6 and parts[0] == "projects" and parts[2] == "instances" and parts[4] == "databases":
+                    parent_inst = "/".join(parts[:4])
+                    db_id = parts[5]
+                    create_url = f"{base_url}/v1/{parent_inst}/databases"
+                    create_payload = {
+                        "createStatement": f"CREATE DATABASE `{db_id}`",
+                        "extraStatements": applicable_statements,
+                    }
+                    resp = client.post(create_url, json=create_payload)
+                    if resp.status_code == 409:
+                        # Database was concurrently created; fall through to PATCH /ddl
+                        resp = None
+
+            if resp is None:
+                patch_url = f"{base_url}/v1/{full_db}/ddl"
+                resp = client.patch(patch_url, json={"statements": applicable_statements})
+
             if resp.status_code not in (200, 201):
                 try:
                     err_msg = resp.json().get("error", {}).get("message", resp.text)
