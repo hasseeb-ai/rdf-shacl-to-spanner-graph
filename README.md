@@ -1,11 +1,13 @@
 # rdf-shacl-to-spanner-graph
 
-Translate **RDF/OWL ontologies** (`.ttl`) and **SHACL shapes** into **Google Cloud Spanner Property Graph schemas**, validate semantics, load **RDF instance triples** (`.ttl`, `.nt`, `.rdf`, `.jsonld`), and verify live **GQL queries**. Works both as a standalone CLI (`rdf-spanner-translator`) and as an **Antigravity (`agy`) plugin**.
+Translate **RDF/OWL ontologies** (`.ttl`) and **SHACL shapes** into **Google Cloud Spanner Property Graph schemas**, generate interactive **HTML semantic validation reports**, ingest **RDF instance triples** (from small local `.ttl`/`.nt` files up to multi-GB `gs://` exports on **Dataproc Serverless Spark**), and verify live **GQL queries**.
 
 ```text
-OWL / SHACL (.ttl) ──► Spanner DDL (.sql) ──► HTML Validation Report ──► Load RDF Triples ──► Live GQL Queries
-     translate              validate                 validate              load-triples          validate
+1. Schema Translation & Audit          2. Data Ingestion (Local or Spark)       3. Live Graph Verification
+OWL / SHACL ──► Spanner DDL + HTML     RDF Triples (.ttl / .nt) ──► Spanner     Spanner Graph ──► GQL Queries
 ```
+
+Works both as a standalone CLI (`rdf-spanner-translator`) and as an **Antigravity (`agy`) plugin**.
 
 ---
 
@@ -21,34 +23,32 @@ pip install -r requirements.txt
 pip install -e . --no-build-isolation
 ```
 
-*(Optional)* To also install the skills and MCP tools into **Antigravity CLI**:
+*(Optional)* Install the bundled skills and MCP tools into **Antigravity CLI**:
 ```bash
 agy plugin install .
 ```
 
-### Authentication
-Set your Gemini API key (or rely on Vertex AI via Google Cloud ADC):
-```bash
-export GEMINI_API_KEY="your-api-key"
-```
+### Authentication & Target Environment
 
-Choose **one** Spanner target:
-- **Google Cloud Spanner:** Authenticate once with `gcloud auth application-default login`, then set either:
+- **Google Cloud (Spanner + Vertex AI Gemini in one step):**
   ```bash
-  export SPANNER_DATABASE="projects/<PROJECT>/instances/<INSTANCE>/databases/<DATABASE>"  # Existing database
-  export SPANNER_INSTANCE="projects/<PROJECT>/instances/<INSTANCE>"                       # Ephemeral test DBs
+  gcloud auth application-default login
+  export SPANNER_DATABASE="projects/<PROJECT>/instances/<INSTANCE>/databases/<DATABASE>"
   ```
+  *(Optional: set `export GEMINI_API_KEY="your-api-key"` to use Google AI Studio instead of Vertex AI ADC).*
+
 - **Local Spanner Emulator (No GCP project needed):**
   ```bash
   docker run -d -p 9010:9010 -p 9020:9020 gcr.io/cloud-spanner-emulator/emulator
   export SPANNER_EMULATOR_HOST="http://localhost:9020"
+  export GEMINI_API_KEY="your-api-key"
   ```
 
 ---
 
-## 2. Quickstart (End-to-End Pipeline)
+## 2. Quickstart (One-Command End-to-End Pipeline)
 
-Run translation, DDL compilation, HTML semantic audit, RDF triple loading, and live GQL query verification in a single command:
+Translate an ontology, compile & self-correct the DDL on Spanner, generate the HTML semantic report, load RDF triples, and run 4 live GQL verification queries:
 
 ```bash
 rdf-spanner-translator pipeline \
@@ -60,53 +60,35 @@ rdf-spanner-translator pipeline \
   --database $SPANNER_DATABASE \
   --verify-queries
 ```
-*(Pass `--emulator` instead of `--database $SPANNER_DATABASE` to run entirely against the local Spanner Emulator.)*
+*(Pass `--emulator` instead of `--database $SPANNER_DATABASE` to run against the local Spanner Emulator.)*
 
 > [!TIP]
-> Open generated `.html` validation reports locally in your browser (e.g., `open output/fintech_report.html` on macOS) to view interactive Mermaid topology diagrams, mapping matrices, and GQL cheatsheets.
+> Open generated `.html` validation reports in a browser (e.g., `open output/fintech_report.html` on macOS) to inspect interactive Mermaid graph diagrams, node/edge mapping tables, and GQL cheatsheets.
 
 ---
 
-## 3. Step-by-Step Workflows
+## 3. Core 3-Step Workflow
 
-### Step 1: Translate Ontology to Spanner Graph DDL
-Generates relational `CREATE TABLE` statements and logical `CREATE PROPERTY GRAPH` DDL offline.
+### Step 1: Translate & Validate Schema
 ```bash
+# Offline DDL translation only:
 rdf-spanner-translator translate \
   --input industry_ontologies/fintech/fintech.ttl \
   --shacl industry_ontologies/fintech/shacl.ttl \
   --output output/fintech_schema.sql
-```
 
-### Step 2: Validate Schema (Syntax, Semantics, or Live GQL)
-Run all checks together (`--mode all`, the default) or run individual stages:
-```bash
-# 1. Compile DDL against Spanner or Emulator only:
-rdf-spanner-translator validate \
-  --ddl output/fintech_schema.sql \
-  --database $SPANNER_DATABASE \
-  --syntax-only
-
-# 2. Generate the standalone HTML semantic audit & developer guide offline:
-rdf-spanner-translator validate \
-  --input industry_ontologies/fintech/fintech.ttl \
-  --ddl output/fintech_schema.sql \
-  --output output/fintech_report.html \
-  --semantic-only
-
-# 3. Execute 4 semantic GQL query archetypes against loaded data:
+# Compile DDL against Spanner (--syntax-only) or generate HTML audit report (--semantic-only):
 rdf-spanner-translator validate \
   --input industry_ontologies/fintech/fintech.ttl \
   --ddl output/fintech_schema.sql \
   --database $SPANNER_DATABASE \
-  --output output/fintech_queries.md \
-  --queries-only
+  --output output/fintech_report.html
 ```
 
-### Step 3: Load RDF Instance Triples (`load-triples`)
-Maps RDF triples (`.ttl`, `.nt`, `.rdf`, `.jsonld`) to physical node/edge tables and emits topologically sorted GoogleSQL `INSERT` statements that satisfy Cloud Spanner `INTERLEAVE IN PARENT` and `FOREIGN KEY` constraints.
+### Step 2: Load RDF Instance Triples (`load-triples`)
+Emits topologically sorted GoogleSQL `INSERT` statements satisfying Cloud Spanner `INTERLEAVE IN PARENT`, cross-table `FOREIGN KEY`, and self-referential hierarchy constraints.
 
-**Local files (Small / Medium datasets):**
+**Local files (`.ttl`, `.nt`, `.rdf`, `.jsonld`):**
 ```bash
 rdf-spanner-translator load-triples \
   --triples industry_ontologies/fintech/triples.ttl \
@@ -116,31 +98,30 @@ rdf-spanner-translator load-triples \
   --output-dml output/fintech_dml.sql \
   --database $SPANNER_DATABASE
 ```
-*(Omit `--database` to generate the sorted `.sql` DML file offline without connecting to Spanner.)*
+*(Omit `--database` to generate the sorted `.sql` DML file offline.)*
 
 **Cloud-scale multi-GB N-Triples (`gs://` via Dataproc Serverless Spark):**
-When given a `gs://` `.nt` URI (or `--engine spark`), the CLI automatically runs a distributed PySpark job on Google Cloud Dataproc Serverless to produce a globally sorted GoogleSQL `.sql` file on GCS and/or bulk-load into Cloud Spanner:
+When `--triples` is a `gs://` `.nt` URI, the CLI automatically submits a distributed PySpark batch on Dataproc Serverless to compose a single globally sorted `.sql` file in GCS and/or bulk-load directly into Cloud Spanner:
 ```bash
 rdf-spanner-translator load-triples \
-  --triples gs://my-rdf-bucket/telecom_inventory_export.nt \
-  --ddl industry_ontologies/telecom/telecom_schema.sql \
-  --ontology industry_ontologies/telecom/telecom.ttl \
-  --output-dml gs://my-rdf-bucket/output/telecom_sorted_dml.sql \
+  --triples gs://my-rdf-bucket/telco_inventory_export.nt \
+  --ddl industry_ontologies/telco_3gpp_nrm/telco_3gpp_nrm_schema.sql \
+  --ontology industry_ontologies/telco_3gpp_nrm/telco_3gpp_nrm.ttl \
+  --output-dml gs://my-rdf-bucket/output/telco_sorted_dml.sql \
   --database $SPANNER_DATABASE \
-  --region europe-west1
+  --region europe-west1 \
+  --staging-bucket gs://my-rdf-bucket \
+  --key-width 512
 ```
 
-### Step 4: Batch Evaluation & Cleanup
+### Step 3: Verify Live GQL Queries
 ```bash
-# Run end-to-end across a folder of ontologies using auto-deleted ephemeral DBs:
-rdf-spanner-translator pipeline \
-  --input industry_ontologies/ \
-  --instance $SPANNER_INSTANCE \
-  --load-companion-triples \
-  --verify-queries
-
-# Prune any leftover temporary test databases (rdf2lpg_*) on an instance:
-rdf-spanner-translator cleanup-databases --instance $SPANNER_INSTANCE
+rdf-spanner-translator validate \
+  --input industry_ontologies/fintech/fintech.ttl \
+  --ddl output/fintech_schema.sql \
+  --database $SPANNER_DATABASE \
+  --output output/fintech_queries.md \
+  --queries-only
 ```
 
 ---
@@ -152,9 +133,10 @@ rdf-spanner-translator cleanup-databases --instance $SPANNER_INSTANCE
 | Command | Purpose |
 | :--- | :--- |
 | `translate` | Offline translation of OWL `.ttl` + optional SHACL shapes into Spanner SQL & Property Graph DDL. |
-| `validate` | Syntax compilation (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
-| `load-triples` | Converts RDF triples into constraint-ordered GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
-| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries) for a file or directory. |
+| `validate` | Syntax check (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
+| `load-triples` | Maps RDF triples to sorted GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
+| `load-sql` | Streams and compacts pre-generated `.sql` DML files into Cloud Spanner or Emulator in $O(1)$ memory. |
+| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries). |
 | `cleanup-databases` | Deletes temporary `rdf2lpg_*` test databases from `$SPANNER_INSTANCE` or `--emulator`. |
 
 *(Run `rdf-spanner-translator <command> --help` for full flag details.)*
@@ -163,19 +145,24 @@ rdf-spanner-translator cleanup-databases --instance $SPANNER_INSTANCE
 
 | Variable | Description |
 | :--- | :--- |
-| `GEMINI_API_KEY` | Google AI Studio API key (falls back to Vertex AI via ADC if unset). |
 | `SPANNER_DATABASE` | Persistent database path (`projects/<P>/instances/<I>/databases/<D>`). Never auto-deleted. |
-| `SPANNER_INSTANCE` | Spanner instance path (`projects/<P>/instances/<I>`) for automated ephemeral test databases. |
+| `SPANNER_INSTANCE` | Instance path (`projects/<P>/instances/<I>`) used to provision auto-deleted ephemeral test DBs. |
+| `GEMINI_API_KEY` | Optional Google AI Studio key (if unset, falls back to Vertex AI via Google Cloud ADC). |
+| `GOOGLE_CLOUD_REGION` | Default GCP region for Dataproc Serverless Spark jobs (e.g., `europe-west1`). |
 | `SPANNER_EMULATOR_HOST` | Local Spanner Emulator REST endpoint (e.g., `http://localhost:9020`). |
 
 ---
 
-## 5. Repository Structure & Antigravity Skills
+## 5. Repository Examples, Benchmarks & Antigravity Skills
 
-- [`industry_ontologies/`](industry_ontologies/) — 14 end-to-end domain ontologies (FinTech, Telecom, Healthcare, Supply Chain, Cybersecurity, etc.) with SHACL shapes, sample RDF triples, generated schemas, and HTML reports.
-- [`evals/ontologies/`](evals/ontologies/) — 19 targeted OWL/SHACL feature test cases (inheritance, inverse properties, blank nodes, reification, symmetric/transitive edges).
-- [`skills/`](skills/) — Specialized Antigravity (`agy`) agent skills registered by `agy plugin install .`:
-  - [`owl-to-spanner-property-graph-translator`](skills/owl-to-spanner-property-graph-translator/SKILL.md) — OWL/SHACL to Spanner DDL translation rules.
-  - [`spanner-graph-semantic-validator`](skills/spanner-graph-semantic-validator/SKILL.md) — 7-dimension semantic audit and HTML guide generator.
-  - [`rdf-triples-to-spanner-loader`](skills/rdf-triples-to-spanner-loader/SKILL.md) — ABox RDF triples to Spanner relational/graph loader.
-  - [`spanner-graph-query-verifier`](skills/spanner-graph-query-verifier/SKILL.md) — GQL query synthesis and live execution verifier.
+- [`industry_ontologies/`](industry_ontologies/) — 14 domain ontologies (FinTech, Telco 3GPP/TMForum, Healthcare, Supply Chain, Cybersecurity, etc.) with SHACL shapes, RDF triples, verified Spanner schemas, and HTML reports.
+- [`evals/ontologies/`](evals/ontologies/) — 19 OWL/SHACL feature test suites (inheritance, inverse/symmetric/transitive properties, blank nodes, reification).
+- [`skills/`](skills/) — Antigravity (`agy`) skills registered by `agy plugin install .`:
+  - [`owl-to-spanner-property-graph-translator`](skills/owl-to-spanner-property-graph-translator/SKILL.md) · [`spanner-graph-semantic-validator`](skills/spanner-graph-semantic-validator/SKILL.md) · [`rdf-triples-to-spanner-loader`](skills/rdf-triples-to-spanner-loader/SKILL.md) · [`spanner-graph-query-verifier`](skills/spanner-graph-query-verifier/SKILL.md)
+
+**Running the repository benchmark suites:**
+```bash
+export SPANNER_INSTANCE="projects/<PROJECT>/instances/<INSTANCE>"
+rdf-spanner-translator pipeline --input evals/ontologies/ --instance $SPANNER_INSTANCE
+rdf-spanner-translator pipeline --input industry_ontologies/ --instance $SPANNER_INSTANCE --load-companion-triples
+```
