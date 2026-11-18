@@ -207,6 +207,56 @@ CREATE TABLE Cells (
                 sql_text.index("INSERT INTO Divisions"),
             )
 
+    def test_composite_edge_pk_discriminator_populated(self) -> None:
+        from rdf_spanner_translator.triple_loader import build_deterministic_mapping_spec, translate_triples_to_dml
+
+        ont_ttl = """
+        @prefix : <http://example.org/net#> .
+        @prefix owl: <http://www.w3.org/2002/07/owl#> .
+        @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+        :NE a owl:Class .
+        :canFail a owl:ObjectProperty ; rdfs:domain :NE ; rdfs:range :NE .
+        """
+        ddl = """
+        CREATE TABLE Nes (
+          NeId STRING(100) NOT NULL
+        ) PRIMARY KEY (NeId);
+
+        CREATE TABLE NeDependencies (
+          DependentNeId STRING(100) NOT NULL,
+          ImpactNeId STRING(100) NOT NULL,
+          DependencyType STRING(50) NOT NULL,
+          Severity STRING(20) NOT NULL,
+          CONSTRAINT FK_Dep FOREIGN KEY (DependentNeId) REFERENCES Nes (NeId),
+          CONSTRAINT FK_Imp FOREIGN KEY (ImpactNeId) REFERENCES Nes (NeId)
+        ) PRIMARY KEY (DependentNeId, ImpactNeId, DependencyType);
+
+        CREATE PROPERTY GRAPH NetGraph
+          NODE TABLES (
+            Nes KEY (NeId) LABEL NE PROPERTIES (NeId)
+          )
+          EDGE TABLES (
+            NeDependencies
+              KEY (DependentNeId, ImpactNeId, DependencyType)
+              SOURCE KEY (DependentNeId) REFERENCES Nes (NeId)
+              DESTINATION KEY (ImpactNeId) REFERENCES Nes (NeId)
+              LABEL CAN_FAIL PROPERTIES (DependencyType, Severity)
+          );
+        """
+        with tempfile.TemporaryDirectory() as tmpdir:
+            nt_path = os.path.join(tmpdir, "deps.nt")
+            with open(nt_path, "w", encoding="utf-8") as f:
+                f.write('<http://example.org/net#Ne_1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/net#NE> .\n')
+                f.write('<http://example.org/net#Ne_2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/net#NE> .\n')
+                f.write('<http://example.org/net#Ne_1> <http://example.org/net#canFail> <http://example.org/net#Ne_2> .\n')
+
+            spec = build_deterministic_mapping_spec(ont_ttl, ddl)
+            stmts, counts = translate_triples_to_dml(nt_path, ddl, spec)
+            self.assertEqual(counts.get("NeDependencies"), 1)
+            dep_stmt = next(s for s in stmts if "NeDependencies" in s)
+            self.assertIn("'CAN_FAIL'", dep_stmt)
+            self.assertNotIn("NULL", dep_stmt)
+
 
 if __name__ == "__main__":
     unittest.main()

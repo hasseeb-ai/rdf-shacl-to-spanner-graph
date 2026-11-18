@@ -1131,6 +1131,9 @@ def run_spark_ntriples_job(manifest_gcs_uri: str) -> dict[str, Any]:
                     col_expr = col_expr.otherwise(F.coalesce(*rp_candidates))
                 elif c_spec.get("is_array"):
                     col_expr = col_expr.otherwise(F.lit(None).cast(T.ArrayType(T.StringType())))
+                elif c_n in pk_cols:
+                    disc_expr = F.substring(F.col("p_norm"), 1, int(max_l)) if c_spec.get("max_length") else F.col("p_norm")
+                    col_expr = col_expr.otherwise(disc_expr)
                 else:
                     col_expr = col_expr.otherwise(F.lit(None).cast(T.StringType()))
 

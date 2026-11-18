@@ -715,8 +715,30 @@ def build_deterministic_mapping_spec(
                 src_col = ed.source_keys[0]
                 dst_col = ed.dest_keys[0]
                 synth_pk = None
+                extra_cols: dict[str, Any] = {}
                 if len(phys_def.primary_keys) == 1 and phys_def.primary_keys[0] not in (src_col, dst_col):
                     synth_pk = phys_def.primary_keys[0]
+                else:
+                    for pk_c in phys_def.primary_keys:
+                        if pk_c in (src_col, dst_col):
+                            continue
+                        pk_c_def = phys_def.columns.get(pk_c)
+                        if pk_c.lower().endswith("id") and synth_pk is None:
+                            synth_pk = pk_c
+                        elif pk_c_def is not None:
+                            if pk_c_def.allowed_values:
+                                matched_allowed = next(
+                                    (av for av in pk_c_def.allowed_values if _norm(av) == _norm(op_local)),
+                                    pk_c_def.allowed_values[0],
+                                )
+                                extra_cols[pk_c] = matched_allowed
+                            elif pk_c_def.sql_type.upper() == "STRING":
+                                cand_disc = ed.labels[0] if ed.labels else op_local
+                                if pk_c_def.max_length:
+                                    cand_disc = cand_disc[: pk_c_def.max_length]
+                                extra_cols[pk_c] = cand_disc
+                            else:
+                                extra_cols[pk_c] = _default_for_not_null(pk_c_def, op_local)
 
                 key_sig = (op_local, src_t, dst_t, phys_t, f"{src_col}:{dst_col}")
                 if key_sig not in seen_obj_mappings:
@@ -735,7 +757,7 @@ def build_deterministic_mapping_spec(
                         "subject_fk_column": src_col,
                         "object_fk_column": dst_col,
                         "synthetic_edge_pk_column": synth_pk,
-                        "extra_columns": {},
+                        "extra_columns": extra_cols,
                         "reified_edge_properties": reified_map,
                     })
 
@@ -1347,13 +1369,31 @@ def translate_triples_to_dml(
 
                 erow: dict[str, Any] = {sc: s_pk, oc: o_pk}
                 for ex_col, ex_val in (spec.get("extra_columns") or {}).items():
-                    erow[ex_col] = ex_val
+                    if ex_val is not None:
+                        erow[ex_col] = ex_val
                 for rp_local, rp_col in (spec.get("reified_edge_properties") or {}).items():
                     rp_val = r_props.get(_norm(rp_local))
                     if rp_val is not None:
                         erow[rp_col] = rp_val
 
                 synth_pk_col = spec.get("synthetic_edge_pk_column")
+                # Populate any remaining unset PK discriminator columns (e.g. DependencyType) before PK deduplication
+                prop_label_seed = str(spec.get("local_name") or p_norm or "EDGE")
+                for pk_c in et_def.primary_keys:
+                    if pk_c == synth_pk_col or (pk_c in erow and erow[pk_c] is not None):
+                        continue
+                    pk_c_def = et_def.columns.get(pk_c)
+                    if pk_c_def is not None:
+                        if pk_c_def.allowed_values:
+                            erow[pk_c] = next(
+                                (av for av in pk_c_def.allowed_values if _norm(av) == _norm(prop_label_seed)),
+                                pk_c_def.allowed_values[0],
+                            )
+                        elif pk_c_def.sql_type.upper() == "STRING":
+                            erow[pk_c] = prop_label_seed[: pk_c_def.max_length] if pk_c_def.max_length else prop_label_seed
+                        else:
+                            erow[pk_c] = _default_for_not_null(pk_c_def, prop_label_seed)
+
                 if synth_pk_col:
                     dedup_key = (s_pk, o_pk, p_norm)
                     if dedup_key not in edge_rows[et]:
@@ -1371,7 +1411,7 @@ def translate_triples_to_dml(
                     else:
                         edge_rows[et][pk_tuple].update(erow)
 
-    # 6. Ensure all NOT NULL columns and Foreign Keys on Node/Edge rows are satisfied
+    # 6. Ensure all NOT NULL columns and Foreign Keys on Node & Edge rows are satisfied
     for t_name, subj_dict in node_rows.items():
         t_def = parsed_ddl.tables[t_name]
         # Build quick lookup of FK column -> referenced table's available PKs
@@ -1398,6 +1438,17 @@ def translate_triples_to_dml(
                             row[col_name] = resolved_pk[first_ref_subj]
                             continue
                     row[col_name] = _default_for_not_null(col_def, row_pk)
+
+    for et_name, ed_dict in edge_rows.items():
+        et_def = parsed_ddl.tables[et_name]
+        for erow_key, erow in ed_dict.items():
+            seed_str = "_".join(str(x) for x in erow_key if x is not None) if isinstance(erow_key, tuple) else str(erow_key)
+            for col_name, col_def in et_def.columns.items():
+                if col_def.is_generated:
+                    erow.pop(col_name, None)
+                    continue
+                if col_def.not_null and (col_name not in erow or erow[col_name] is None):
+                    erow[col_name] = _default_for_not_null(col_def, seed_str or "EDGE")
 
     # 7. Topologically Sort Tables (Interleaved Parents & Foreign Key Targets First)
     sorted_tables = _topological_sort_tables(parsed_ddl)
