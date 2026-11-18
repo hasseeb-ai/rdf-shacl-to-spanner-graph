@@ -607,9 +607,12 @@ def discover_ontologies(dir_path: str) -> list[dict]:
             companion_shacl = os.path.join(dir_path, f"{stem}_shacl.ttl")
             if not os.path.exists(companion_shacl):
                 companion_shacl = None
-            companion_triples = os.path.join(dir_path, f"{stem}_triples.ttl")
-            if not os.path.exists(companion_triples):
-                companion_triples = None
+            companion_triples = None
+            for cand_t in (f"{stem}_triples.ttl", f"{stem}_triples.nt"):
+                cand_p = os.path.join(dir_path, cand_t)
+                if os.path.exists(cand_p):
+                    companion_triples = cand_p
+                    break
             items.append({
                 "name": stem,
                 "stem": stem,
@@ -627,13 +630,18 @@ def discover_ontologies(dir_path: str) -> list[dict]:
             ont_file = os.path.join(sub_dir, f"{entry}.ttl")
             if os.path.exists(ont_file):
                 shacl_file = os.path.join(sub_dir, "shacl.ttl")
-                triples_file = os.path.join(sub_dir, "triples.ttl")
+                triples_file = None
+                for cand_t in ("triples.ttl", "triples.nt", f"{entry}_triples.ttl", f"{entry}_triples.nt"):
+                    cand_p = os.path.join(sub_dir, cand_t)
+                    if os.path.exists(cand_p):
+                        triples_file = cand_p
+                        break
                 items.append({
                     "name": f"Example: {entry}",
                     "stem": entry,
                     "ttl": ont_file,
                     "shacl": shacl_file if os.path.exists(shacl_file) else None,
-                    "triples": triples_file if os.path.exists(triples_file) else None,
+                    "triples": triples_file,
                     "is_unit": False
                 })
     return items
@@ -914,7 +922,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             triples_status = "N/A"
             if success and load_companion_triples and item_triples:
                 try:
-                    t_ok, loaded_dml_stmts, _, _ = run_triple_loader(
+                    t_ok, loaded_dml_stmts, t_row_counts, _ = run_triple_loader(
                         triples_path=item_triples,
                         ddl_path=out_schema,
                         ontology_path=ttl_path,
@@ -926,9 +934,10 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                         emulator_host=emulator_host,
                         model_name=model,
                     )
-                    triples_status = f"PASS ({len(loaded_dml_stmts)} rows)" if t_ok else f"WARN ({len(loaded_dml_stmts)} rows)"
-                except Exception:
-                    triples_status = "ERROR"
+                    total_rows = sum(t_row_counts.values())
+                    triples_status = f"PASS ({total_rows} rows)" if t_ok else f"WARN ({total_rows} rows)"
+                except Exception as exc:
+                    triples_status = f"ERROR ({exc})"
                     
             # 4. Dynamic Query Verification
             query_status = "N/A"
@@ -957,7 +966,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                 shutil.copyfile(out_schema, os.path.join(domain_dir, f"{stem}_schema.sql"))
                 if os.path.exists(out_report):
                     shutil.copyfile(out_report, os.path.join(domain_dir, f"{stem}_validation_report.html"))
-                if os.path.exists(out_query_report):
+                if verify_queries and os.path.exists(out_query_report):
                     shutil.copyfile(out_query_report, os.path.join(domain_dir, f"{stem}_query_report.md"))
                     
             status_str = "PASS" if success else "FAIL"
@@ -972,7 +981,8 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             })
             
             if success:
-                console.print(f"[green]✓ {name} passed (Syntax: PASS, Semantics: {sem_score})[/green]\n")
+                extra_triples = f", Triples: {triples_status}" if load_companion_triples else ""
+                console.print(f"[green]✓ {name} passed (Syntax: PASS, Semantics: {sem_score}{extra_triples})[/green]\n")
             else:
                 console.print(f"[red]✗ {name} failed: {err_msg}[/red]\n")
                 
