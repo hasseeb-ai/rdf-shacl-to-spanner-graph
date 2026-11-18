@@ -1,139 +1,189 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL SCHEMA (DDL)
+-- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
+-- Architecture: Table-Per-Concrete-Class with Flattened Superclass Properties
 -- =============================================================================
 
--- Concrete Class: ex:Person (Subclass of ex:Party)
-CREATE TABLE People (
-  PersonId STRING(36) NOT NULL
+-- Concrete Table for ex:Person (Subclass of ex:Party)
+CREATE TABLE Persons (
+  PersonId STRING(36) NOT NULL,
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true)
 ) PRIMARY KEY (PersonId);
 
--- Concrete Class: ex:Organization (Subclass of ex:Party)
+-- Concrete Table for ex:Organization (Subclass of ex:Party)
 CREATE TABLE Organizations (
-  OrganizationId STRING(36) NOT NULL
+  OrganizationId STRING(36) NOT NULL,
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true)
 ) PRIMARY KEY (OrganizationId);
 
--- Concrete Class: ex:PersonalAccount (Subclass of ex:Account)
--- Top-down inherited datatype property: ex:accountBalance
--- Equivalent class rule for ex:HighRiskAccount modeled via STORED generated column
+-- Concrete Table for ex:PersonalAccount (Subclass of ex:Account)
 CREATE TABLE PersonalAccounts (
   AccountId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
-  OwnerPersonId STRING(36),
+  -- Dynamic Class Rule: ex:HighRiskAccount (accountBalance > 100000.00)
   IsHighRisk BOOL AS (AccountBalance > 100000.00) STORED,
-  CONSTRAINT FK_PersonalAccount_Owner FOREIGN KEY (OwnerPersonId) REFERENCES People (PersonId)
+  -- Restriction: ex:hasOwner allValuesFrom ex:Person
+  OwnerPersonId STRING(36),
+  -- Self-referencing transitive hierarchy: ex:subAccountOf
+  ParentAccountId STRING(36),
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true),
+  CONSTRAINT FK_PersonalAccount_Owner FOREIGN KEY (OwnerPersonId) REFERENCES Persons (PersonId),
+  CONSTRAINT FK_PersonalAccount_Parent FOREIGN KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
 ) PRIMARY KEY (AccountId);
 
--- Concrete Class: ex:CorporateAccount (Subclass of ex:Account)
--- Top-down inherited datatype property: ex:accountBalance
--- Mandatory owner (cardinality 1) enforced via NOT NULL and FOREIGN KEY
+-- Concrete Table for ex:CorporateAccount (Subclass of ex:Account)
 CREATE TABLE CorporateAccounts (
   AccountId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
-  OwnerOrgId STRING(36) NOT NULL,
+  -- Dynamic Class Rule: ex:HighRiskAccount (accountBalance > 100000.00)
   IsHighRisk BOOL AS (AccountBalance > 100000.00) STORED,
-  CONSTRAINT FK_CorporateAccount_Owner FOREIGN KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+  -- Restriction: ex:hasOwner allValuesFrom ex:Organization (cardinality 1 / minCount 1)
+  OwnerOrganizationId STRING(36) NOT NULL,
+  -- Self-referencing transitive hierarchy: ex:subAccountOf
+  ParentAccountId STRING(36),
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true),
+  CONSTRAINT FK_CorporateAccount_Owner FOREIGN KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId),
+  CONSTRAINT FK_CorporateAccount_Parent FOREIGN KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
 ) PRIMARY KEY (AccountId);
 
--- Object Property: ex:hasSignatory (ex:PersonalAccount -> ex:Person, maxCardinality 3)
+-- Relational Edge Table for ex:hasSignatory (PersonalAccount -> Person, maxCardinality 3)
 CREATE TABLE PersonalAccountSignatories (
   AccountId STRING(36) NOT NULL,
   PersonId STRING(36) NOT NULL,
   CONSTRAINT FK_Signatory_Account FOREIGN KEY (AccountId) REFERENCES PersonalAccounts (AccountId),
-  CONSTRAINT FK_Signatory_Person FOREIGN KEY (PersonId) REFERENCES People (PersonId)
+  CONSTRAINT FK_Signatory_Person FOREIGN KEY (PersonId) REFERENCES Persons (PersonId)
 ) PRIMARY KEY (AccountId, PersonId);
 
--- Object Property: ex:isPartnerOf (ex:Organization <-> ex:Organization, SymmetricProperty)
+-- Relational Edge Table for ex:isPartnerOf (Symmetric relationship between Organizations)
 CREATE TABLE OrganizationPartners (
-  OrgId1 STRING(36) NOT NULL,
-  OrgId2 STRING(36) NOT NULL,
-  CONSTRAINT FK_OrgPartner_Org1 FOREIGN KEY (OrgId1) REFERENCES Organizations (OrganizationId),
-  CONSTRAINT FK_OrgPartner_Org2 FOREIGN KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-) PRIMARY KEY (OrgId1, OrgId2);
-
--- Object Property: ex:subAccountOf (Transitive hierarchy across accounts)
-CREATE TABLE AccountSubAccounts (
-  ParentAccountId STRING(36) NOT NULL,
-  SubAccountId STRING(36) NOT NULL
-) PRIMARY KEY (ParentAccountId, SubAccountId);
+  OrganizationId STRING(36) NOT NULL,
+  PartnerOrganizationId STRING(36) NOT NULL,
+  CONSTRAINT FK_Partner_Org FOREIGN KEY (OrganizationId) REFERENCES Organizations (OrganizationId),
+  CONSTRAINT FK_Partner_PartnerOrg FOREIGN KEY (PartnerOrganizationId) REFERENCES Organizations (OrganizationId)
+) PRIMARY KEY (OrganizationId, PartnerOrganizationId);
 
 -- =============================================================================
 -- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
+-- GQL Property Graph definition with Multi-Label Inheritance & Bidirectional Inverses
 -- =============================================================================
 
-CREATE PROPERTY GRAPH FintechGraph
+CREATE OR REPLACE PROPERTY GRAPH FintechGraph
   NODE TABLES (
-    -- Nodes for People (Hierarchy: Person -> Party)
-    People
+    Persons
+      KEY (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an individual person who can own personal accounts or act as a signatory.",
+        synonyms = ["individual", "human", "customer", "client"]
+      ) NO PROPERTIES
       LABEL Person PROPERTIES (PersonId)
-      LABEL Party PROPERTIES (PersonId AS PartyId),
+      LABEL Party NO PROPERTIES,
 
-    -- Nodes for Organizations (Hierarchy: Organization -> Party)
     Organizations
+      KEY (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an incorporated business or institution that can own corporate accounts and form partnerships.",
+        synonyms = ["company", "institution", "enterprise", "firm"]
+      ) NO PROPERTIES
       LABEL Organization PROPERTIES (OrganizationId)
-      LABEL Party PROPERTIES (OrganizationId AS PartyId),
+      LABEL Party NO PROPERTIES,
 
-    -- Nodes for Personal Accounts (Hierarchy: PersonalAccount -> Account)
     PersonalAccounts
+      KEY (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a retail bank account owned by an individual person.",
+        synonyms = ["retail", "individual", "personal"]
+      ) NO PROPERTIES
       LABEL PersonalAccount PROPERTIES (AccountId, AccountBalance, IsHighRisk)
       LABEL Account PROPERTIES (AccountId, AccountBalance, IsHighRisk),
 
-    -- Nodes for Corporate Accounts (Hierarchy: CorporateAccount -> Account)
     CorporateAccounts
+      KEY (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a commercial bank account owned by an organization or business entity.",
+        synonyms = ["business", "corporate", "commercial"]
+      ) NO PROPERTIES
       LABEL CorporateAccount PROPERTIES (AccountId, AccountBalance, IsHighRisk)
       LABEL Account PROPERTIES (AccountId, AccountBalance, IsHighRisk)
   )
   EDGE TABLES (
-    -- Relationship: ex:hasOwner (PersonalAccount -> Person)
+    -- Forward Edge: PersonalAccount -> hasOwner -> Person
     PersonalAccounts AS PersonalAccountOwners
       SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (OwnerPersonId) REFERENCES People (PersonId)
+      DESTINATION KEY (OwnerPersonId) REFERENCES Persons (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a personal account to its individual person owner.",
+        synonyms = ["owns", "holder", "master"]
+      ) NO PROPERTIES
       LABEL HAS_OWNER NO PROPERTIES,
 
-    -- Inverse Relationship: ex:ownsAccount (Person -> PersonalAccount)
+    -- Inverse Edge (owl:inverseOf): Person -> ownsAccount -> PersonalAccount
     PersonalAccounts AS PersonOwnedPersonalAccounts
-      SOURCE KEY (OwnerPersonId) REFERENCES People (PersonId)
+      SOURCE KEY (OwnerPersonId) REFERENCES Persons (PersonId)
       DESTINATION KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an individual person to the personal accounts they own.",
+        synonyms = ["holds", "possesses", "controls"]
+      ) NO PROPERTIES
       LABEL OWNS_ACCOUNT NO PROPERTIES,
 
-    -- Relationship: ex:hasOwner (CorporateAccount -> Organization)
+    -- Forward Edge: CorporateAccount -> hasOwner -> Organization
     CorporateAccounts AS CorporateAccountOwners
       SOURCE KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
-      DESTINATION KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+      DESTINATION KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a corporate account to its owning organization.",
+        synonyms = ["owns", "holder", "master"]
+      ) NO PROPERTIES
       LABEL HAS_OWNER NO PROPERTIES,
 
-    -- Inverse Relationship: ex:ownsAccount (Organization -> CorporateAccount)
-    CorporateAccounts AS OrgOwnedCorporateAccounts
-      SOURCE KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+    -- Inverse Edge (owl:inverseOf): Organization -> ownsAccount -> CorporateAccount
+    CorporateAccounts AS OrganizationOwnedCorporateAccounts
+      SOURCE KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId)
       DESTINATION KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an organization to the corporate accounts it owns.",
+        synonyms = ["holds", "possesses", "controls"]
+      ) NO PROPERTIES
       LABEL OWNS_ACCOUNT NO PROPERTIES,
 
-    -- Relationship: ex:hasSignatory (PersonalAccount -> Person)
+    -- Relationship: PersonalAccount -> hasSignatory -> Person
     PersonalAccountSignatories
+      KEY (AccountId, PersonId)
       SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (PersonId) REFERENCES People (PersonId)
+      DESTINATION KEY (PersonId) REFERENCES Persons (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a personal account to an authorized individual signatory.",
+        synonyms = ["authorizes", "signs", "endorses"]
+      ) NO PROPERTIES
       LABEL HAS_SIGNATORY NO PROPERTIES,
 
-    -- Relationship: ex:isPartnerOf (Forward Direction)
-    OrganizationPartners
-      SOURCE KEY (OrgId1) REFERENCES Organizations (OrganizationId)
-      DESTINATION KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-      LABEL IS_PARTNER_OF NO PROPERTIES,
-
-    -- Relationship: ex:isPartnerOf (Symmetric Inverse Direction)
-    OrganizationPartners AS OrganizationPartnersInverse
-      SOURCE KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-      DESTINATION KEY (OrgId1) REFERENCES Organizations (OrganizationId)
-      LABEL IS_PARTNER_OF NO PROPERTIES,
-
-    -- Relationship: ex:subAccountOf (Personal -> Personal)
-    AccountSubAccounts AS PersonalToPersonalSubAccounts
-      SOURCE KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (SubAccountId) REFERENCES PersonalAccounts (AccountId)
+    -- Transitive Hierarchy: PersonalAccount -> subAccountOf -> PersonalAccount
+    PersonalAccounts AS PersonalSubAccounts
+      SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
+      DESTINATION KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects a child personal account to its parent personal account.",
+        synonyms = ["branches", "nests", "derives"]
+      ) NO PROPERTIES
       LABEL SUB_ACCOUNT_OF NO PROPERTIES,
 
-    -- Relationship: ex:subAccountOf (Corporate -> Corporate)
-    AccountSubAccounts AS CorporateToCorporateSubAccounts
-      SOURCE KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
-      DESTINATION KEY (SubAccountId) REFERENCES CorporateAccounts (AccountId)
-      LABEL SUB_ACCOUNT_OF NO PROPERTIES
+    -- Transitive Hierarchy: CorporateAccount -> subAccountOf -> CorporateAccount
+    CorporateAccounts AS CorporateSubAccounts
+      SOURCE KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
+      DESTINATION KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects a child corporate account to its parent corporate account.",
+        synonyms = ["branches", "nests", "derives"]
+      ) NO PROPERTIES
+      LABEL SUB_ACCOUNT_OF NO PROPERTIES,
+
+    -- Symmetric Relationship: Organization -> isPartnerOf -> Organization
+    OrganizationPartners
+      KEY (OrganizationId, PartnerOrganizationId)
+      SOURCE KEY (OrganizationId) REFERENCES Organizations (OrganizationId)
+      DESTINATION KEY (PartnerOrganizationId) REFERENCES Organizations (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an organization symmetrically to its partner organization.",
+        synonyms = ["collaborates", "associates", "allies"]
+      ) NO PROPERTIES
+      LABEL IS_PARTNER_OF NO PROPERTIES
   );

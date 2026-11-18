@@ -1,200 +1,273 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA (DDL)
--- Pattern: Table-Per-Concrete-Class with Flattened Superclass Hierarchies
+-- Google Cloud Spanner Schema Definition
+-- Ontology: DCSA-Aligned Container Shipping and Tracking Ontology
+-- Strategy: Table-Per-Concrete-Class with Flattened Inheritance
 -- =============================================================================
 
--- Core Entity: BillOfLading
+-- -----------------------------------------------------------------------------
+-- 1. RELATIONAL DDL (TABLES & CONSTRAINTS)
+-- -----------------------------------------------------------------------------
+
 CREATE TABLE BillsOfLading (
   BillOfLadingId STRING(36) NOT NULL,
   BolNumber STRING(MAX)
 ) PRIMARY KEY (BillOfLadingId);
 
--- Core Entity: Container
 CREATE TABLE Containers (
   ContainerId STRING(36) NOT NULL,
   ContainerNumber STRING(MAX) NOT NULL
 ) PRIMARY KEY (ContainerId);
 
--- Core Entity: Vessel
 CREATE TABLE Vessels (
   VesselId STRING(36) NOT NULL,
   VesselImo INT64,
-  VesselName STRING(MAX)
+  VesselName STRING(MAX),
+  SharesAllianceWithVesselId STRING(36),
+  CONSTRAINT FK_Vessels_Alliance FOREIGN KEY (SharesAllianceWithVesselId) REFERENCES Vessels (VesselId)
 ) PRIMARY KEY (VesselId);
 
--- Symmetric Relationship: Vessel Alliances / Sharing Agreements
-CREATE TABLE VesselAlliances (
-  VesselId STRING(36) NOT NULL,
-  AllianceVesselId STRING(36) NOT NULL,
-  CONSTRAINT FK_VesselAlliance_Vessel FOREIGN KEY (VesselId) REFERENCES Vessels (VesselId),
-  CONSTRAINT FK_VesselAlliance_Target FOREIGN KEY (AllianceVesselId) REFERENCES Vessels (VesselId)
-) PRIMARY KEY (VesselId, AllianceVesselId);
+CREATE TABLE Bookings (
+  BookingId STRING(36) NOT NULL,
+  BookingReference STRING(MAX),
+  AssociatedWithBLId STRING(36),
+  BookingHasContainerId STRING(36),
+  CONSTRAINT FK_Bookings_BL FOREIGN KEY (AssociatedWithBLId) REFERENCES BillsOfLading (BillOfLadingId),
+  CONSTRAINT FK_Bookings_Container FOREIGN KEY (BookingHasContainerId) REFERENCES Containers (ContainerId)
+) PRIMARY KEY (BookingId);
 
--- Spatial Context: Concrete Base Location
 CREATE TABLE Locations (
   LocationId STRING(36) NOT NULL,
   UnLocode STRING(MAX)
 ) PRIMARY KEY (LocationId);
 
--- Spatial Context: Concrete Subclass Facility (inherits UnLocode from Location)
 CREATE TABLE Facilities (
   FacilityId STRING(36) NOT NULL,
   UnLocode STRING(MAX)
 ) PRIMARY KEY (FacilityId);
 
--- Core Entity: Booking (holds 1:1 / 1:N references to BL and Container)
-CREATE TABLE Bookings (
-  BookingId STRING(36) NOT NULL,
-  BookingReference STRING(MAX),
-  BillOfLadingId STRING(36),
-  ContainerId STRING(36),
-  CONSTRAINT FK_Booking_BL FOREIGN KEY (BillOfLadingId) REFERENCES BillsOfLading (BillOfLadingId),
-  CONSTRAINT FK_Booking_Container FOREIGN KEY (ContainerId) REFERENCES Containers (ContainerId)
-) PRIMARY KEY (BookingId);
-
--- Logistics Activity: TransportCall
 CREATE TABLE TransportCalls (
   TransportCallId STRING(36) NOT NULL,
-  VesselId STRING(36) NOT NULL,
-  LocationId STRING(36),
-  NextTransportCallId STRING(36),
-  CONSTRAINT FK_TransportCall_Vessel FOREIGN KEY (VesselId) REFERENCES Vessels (VesselId),
-  CONSTRAINT FK_TransportCall_Location FOREIGN KEY (LocationId) REFERENCES Locations (LocationId),
-  CONSTRAINT FK_TransportCall_NextLeg FOREIGN KEY (NextTransportCallId) REFERENCES TransportCalls (TransportCallId)
+  CallVesselId STRING(36) NOT NULL,
+  CallLocationId STRING(36),
+  FollowedByLegId STRING(36),
+  CONSTRAINT FK_TransportCalls_Vessel FOREIGN KEY (CallVesselId) REFERENCES Vessels (VesselId),
+  CONSTRAINT FK_TransportCalls_Location FOREIGN KEY (CallLocationId) REFERENCES Locations (LocationId),
+  CONSTRAINT FK_TransportCalls_NextLeg FOREIGN KEY (FollowedByLegId) REFERENCES TransportCalls (TransportCallId)
 ) PRIMARY KEY (TransportCallId);
 
--- Event Hierarchy Leaf 1: EquipmentEvent (inherits Event fields + Container link + ActiveContainerEvent equivalent logic)
 CREATE TABLE EquipmentEvents (
-  EquipmentEventId STRING(36) NOT NULL,
+  EventId STRING(36) NOT NULL,
   EventClassifier STRING(MAX),
   EventDateTime TIMESTAMP,
-  LocationId STRING(36),
+  EventLocationId STRING(36),
   ContainerId STRING(36),
-  -- Equivalent Class: ActiveContainerEvent (EquipmentEvent with eventClassifier = 'ACTUAL')
   IsActiveContainerEvent BOOL AS (EventClassifier = 'ACTUAL') STORED,
-  CONSTRAINT FK_EquipmentEvent_Location FOREIGN KEY (LocationId) REFERENCES Locations (LocationId),
-  CONSTRAINT FK_EquipmentEvent_Container FOREIGN KEY (ContainerId) REFERENCES Containers (ContainerId)
-) PRIMARY KEY (EquipmentEventId);
+  CONSTRAINT FK_EquipmentEvents_Location FOREIGN KEY (EventLocationId) REFERENCES Locations (LocationId),
+  CONSTRAINT FK_EquipmentEvents_Container FOREIGN KEY (ContainerId) REFERENCES Containers (ContainerId)
+) PRIMARY KEY (EventId);
 
--- Event Hierarchy Leaf 2: TransportEvent (disjoint from EquipmentEvent & ShipmentEvent)
 CREATE TABLE TransportEvents (
-  TransportEventId STRING(36) NOT NULL,
+  EventId STRING(36) NOT NULL,
   EventClassifier STRING(MAX),
   EventDateTime TIMESTAMP,
-  LocationId STRING(36),
-  CONSTRAINT FK_TransportEvent_Location FOREIGN KEY (LocationId) REFERENCES Locations (LocationId)
-) PRIMARY KEY (TransportEventId);
+  EventLocationId STRING(36),
+  CONSTRAINT FK_TransportEvents_Location FOREIGN KEY (EventLocationId) REFERENCES Locations (LocationId)
+) PRIMARY KEY (EventId);
 
--- Event Hierarchy Leaf 3: ShipmentEvent (disjoint from TransportEvent)
 CREATE TABLE ShipmentEvents (
-  ShipmentEventId STRING(36) NOT NULL,
+  EventId STRING(36) NOT NULL,
   EventClassifier STRING(MAX),
   EventDateTime TIMESTAMP,
-  LocationId STRING(36),
-  CONSTRAINT FK_ShipmentEvent_Location FOREIGN KEY (LocationId) REFERENCES Locations (LocationId)
-) PRIMARY KEY (ShipmentEventId);
+  EventLocationId STRING(36),
+  CONSTRAINT FK_ShipmentEvents_Location FOREIGN KEY (EventLocationId) REFERENCES Locations (LocationId)
+) PRIMARY KEY (EventId);
 
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
--- =============================================================================
+-- -----------------------------------------------------------------------------
+-- 2. PROPERTY GRAPH DDL
+-- -----------------------------------------------------------------------------
 
-CREATE PROPERTY GRAPH DcsaGraph
+CREATE OR REPLACE PROPERTY GRAPH DcsaShippingGraph
   NODE TABLES (
     BillsOfLading
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an official transport document detailing cargo, terms, and parties.",
+        synonyms = ["waybill", "manifest", "documentation"]
+      ) NO PROPERTIES
       LABEL BillOfLading PROPERTIES (BillOfLadingId, BolNumber),
 
     Containers
+      DEFAULT LABEL OPTIONS (
+        description = "An intermodal freight container unit used for transporting goods.",
+        synonyms = ["box", "cargo", "equipment", "intermodal"]
+      ) NO PROPERTIES
       LABEL Container PROPERTIES (ContainerId, ContainerNumber),
 
     Vessels
+      DEFAULT LABEL OPTIONS (
+        description = "A maritime watercraft or ship transporting containerized cargo.",
+        synonyms = ["ship", "boat", "craft", "carrier"]
+      ) NO PROPERTIES
       LABEL Vessel PROPERTIES (VesselId, VesselImo, VesselName),
 
     Bookings
+      DEFAULT LABEL OPTIONS (
+        description = "A commercial reservation for cargo transport across a shipping itinerary.",
+        synonyms = ["reservation", "order", "shipment"]
+      ) NO PROPERTIES
       LABEL Booking PROPERTIES (BookingId, BookingReference),
 
     Locations
+      DEFAULT LABEL OPTIONS (
+        description = "A geographic location or port identified by a standard UN/LOCODE.",
+        synonyms = ["port", "place", "terminal", "station"]
+      ) NO PROPERTIES
       LABEL Location PROPERTIES (LocationId, UnLocode),
 
     Facilities
+      DEFAULT LABEL OPTIONS (
+        description = "A physical maritime transport terminal, yard, or depot facility within a location.",
+        synonyms = ["terminal", "facility", "depot", "yard"]
+      ) NO PROPERTIES
       LABEL Facility PROPERTIES (FacilityId, UnLocode)
       LABEL Location PROPERTIES (FacilityId AS LocationId, UnLocode),
 
     TransportCalls
+      DEFAULT LABEL OPTIONS (
+        description = "A scheduled or actual visit of a vessel to a port location or facility.",
+        synonyms = ["portcall", "arrival", "stop", "berth"]
+      ) NO PROPERTIES
       LABEL TransportCall PROPERTIES (TransportCallId),
 
     EquipmentEvents
-      LABEL EquipmentEvent PROPERTIES (EquipmentEventId, EventClassifier, EventDateTime, IsActiveContainerEvent)
-      LABEL Event PROPERTIES (EquipmentEventId AS EventId, EventClassifier, EventDateTime),
+      DEFAULT LABEL OPTIONS (
+        description = "A tracking and telemetry event representing status changes of a container.",
+        synonyms = ["tracking", "telemetry", "milestone", "status"]
+      ) NO PROPERTIES
+      LABEL EquipmentEvent PROPERTIES (EventId, EventClassifier, EventDateTime, IsActiveContainerEvent)
+      LABEL Event PROPERTIES (EventId, EventClassifier, EventDateTime),
 
     TransportEvents
-      LABEL TransportEvent PROPERTIES (TransportEventId, EventClassifier, EventDateTime)
-      LABEL Event PROPERTIES (TransportEventId AS EventId, EventClassifier, EventDateTime),
+      DEFAULT LABEL OPTIONS (
+        description = "A tracking event associated with transport vessel movement and legs.",
+        synonyms = ["movement", "transit", "voyage"]
+      ) NO PROPERTIES
+      LABEL TransportEvent PROPERTIES (EventId, EventClassifier, EventDateTime)
+      LABEL Event PROPERTIES (EventId, EventClassifier, EventDateTime),
 
     ShipmentEvents
-      LABEL ShipmentEvent PROPERTIES (ShipmentEventId, EventClassifier, EventDateTime)
-      LABEL Event PROPERTIES (ShipmentEventId AS EventId, EventClassifier, EventDateTime)
+      DEFAULT LABEL OPTIONS (
+        description = "A tracking event associated with commercial shipment milestones and documentation.",
+        synonyms = ["milestone", "consignment", "notification"]
+      ) NO PROPERTIES
+      LABEL ShipmentEvent PROPERTIES (EventId, EventClassifier, EventDateTime)
+      LABEL Event PROPERTIES (EventId, EventClassifier, EventDateTime)
   )
   EDGE TABLES (
     -- Booking -> BillOfLading
-    Bookings AS BookingAssociatedBL
+    Bookings AS BookingAssociatedWithBL
       SOURCE KEY (BookingId) REFERENCES Bookings (BookingId)
-      DESTINATION KEY (BillOfLadingId) REFERENCES BillsOfLading (BillOfLadingId)
+      DESTINATION KEY (AssociatedWithBLId) REFERENCES BillsOfLading (BillOfLadingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a booking reservation to its associated bill of lading document.",
+        synonyms = ["manifests", "documents", "certifies"]
+      ) NO PROPERTIES
       LABEL ASSOCIATED_WITH_BL NO PROPERTIES,
 
-    -- Booking -> Container (bookingHasContainer)
-    Bookings AS BookingContainers
+    -- Booking -> Container (Forward)
+    Bookings AS BookingHasContainers
       SOURCE KEY (BookingId) REFERENCES Bookings (BookingId)
-      DESTINATION KEY (ContainerId) REFERENCES Containers (ContainerId)
+      DESTINATION KEY (BookingHasContainerId) REFERENCES Containers (ContainerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies a container allocated to a specific booking.",
+        synonyms = ["assigns", "allocates", "includes"]
+      ) NO PROPERTIES
       LABEL BOOKING_HAS_CONTAINER NO PROPERTIES,
 
-    -- Container -> Booking (containerLinkedToBooking: owl:inverseOf bookingHasContainer)
-    Bookings AS ContainerBookings
-      SOURCE KEY (ContainerId) REFERENCES Containers (ContainerId)
+    -- Container -> Booking (Inverse: containerLinkedToBooking)
+    Bookings AS ContainerLinkedToBookings
+      SOURCE KEY (BookingHasContainerId) REFERENCES Containers (ContainerId)
       DESTINATION KEY (BookingId) REFERENCES Bookings (BookingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies the booking reservation to which a container is linked.",
+        synonyms = ["belongs", "booked", "assigned"]
+      ) NO PROPERTIES
       LABEL CONTAINER_LINKED_TO_BOOKING NO PROPERTIES,
 
     -- EquipmentEvent -> Container
     EquipmentEvents AS EquipmentEventContainers
-      SOURCE KEY (EquipmentEventId) REFERENCES EquipmentEvents (EquipmentEventId)
+      SOURCE KEY (EventId) REFERENCES EquipmentEvents (EventId)
       DESTINATION KEY (ContainerId) REFERENCES Containers (ContainerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects an equipment tracking event to the container being tracked.",
+        synonyms = ["observes", "monitors", "tracks"]
+      ) NO PROPERTIES
       LABEL CONTAINER_IN_EVENT NO PROPERTIES,
 
-    -- Event -> Location edges across concrete event subclasses
+    -- Events -> Location
     EquipmentEvents AS EquipmentEventLocations
-      SOURCE KEY (EquipmentEventId) REFERENCES EquipmentEvents (EquipmentEventId)
-      DESTINATION KEY (LocationId) REFERENCES Locations (LocationId)
+      SOURCE KEY (EventId) REFERENCES EquipmentEvents (EventId)
+      DESTINATION KEY (EventLocationId) REFERENCES Locations (LocationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies the location where an equipment event occurred.",
+        synonyms = ["occurs", "located", "happens"]
+      ) NO PROPERTIES
       LABEL EVENT_AT_LOCATION NO PROPERTIES,
 
     TransportEvents AS TransportEventLocations
-      SOURCE KEY (TransportEventId) REFERENCES TransportEvents (TransportEventId)
-      DESTINATION KEY (LocationId) REFERENCES Locations (LocationId)
+      SOURCE KEY (EventId) REFERENCES TransportEvents (EventId)
+      DESTINATION KEY (EventLocationId) REFERENCES Locations (LocationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies the location where a transport event occurred.",
+        synonyms = ["occurs", "located", "happens"]
+      ) NO PROPERTIES
       LABEL EVENT_AT_LOCATION NO PROPERTIES,
 
     ShipmentEvents AS ShipmentEventLocations
-      SOURCE KEY (ShipmentEventId) REFERENCES ShipmentEvents (ShipmentEventId)
-      DESTINATION KEY (LocationId) REFERENCES Locations (LocationId)
+      SOURCE KEY (EventId) REFERENCES ShipmentEvents (EventId)
+      DESTINATION KEY (EventLocationId) REFERENCES Locations (LocationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies the location where a shipment event occurred.",
+        synonyms = ["occurs", "located", "happens"]
+      ) NO PROPERTIES
       LABEL EVENT_AT_LOCATION NO PROPERTIES,
 
-    -- TransportCall relationships
+    -- TransportCall -> Vessel
     TransportCalls AS TransportCallVessels
       SOURCE KEY (TransportCallId) REFERENCES TransportCalls (TransportCallId)
-      DESTINATION KEY (VesselId) REFERENCES Vessels (VesselId)
+      DESTINATION KEY (CallVesselId) REFERENCES Vessels (VesselId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects a transport port call to the operating vessel.",
+        synonyms = ["serves", "carries", "docks"]
+      ) NO PROPERTIES
       LABEL CALL_VESSEL NO PROPERTIES,
 
+    -- TransportCall -> Location
     TransportCalls AS TransportCallLocations
       SOURCE KEY (TransportCallId) REFERENCES TransportCalls (TransportCallId)
-      DESTINATION KEY (LocationId) REFERENCES Locations (LocationId)
+      DESTINATION KEY (CallLocationId) REFERENCES Locations (LocationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Identifies the port location for a transport call.",
+        synonyms = ["berths", "visits", "stops"]
+      ) NO PROPERTIES
       LABEL CALL_LOCATION NO PROPERTIES,
 
-    -- Transitive Property: followedByLeg (TransportCall -> TransportCall)
-    TransportCalls AS TransportCallLegs
+    -- TransportCall -> TransportCall (Transitive: followedByLeg)
+    TransportCalls AS TransportCallFollowedByLegs
       SOURCE KEY (TransportCallId) REFERENCES TransportCalls (TransportCallId)
-      DESTINATION KEY (NextTransportCallId) REFERENCES TransportCalls (TransportCallId)
+      DESTINATION KEY (FollowedByLegId) REFERENCES TransportCalls (TransportCallId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links sequential port calls and route legs along a voyage itinerary.",
+        synonyms = ["succeeds", "follows", "continues"]
+      ) NO PROPERTIES
       LABEL FOLLOWED_BY_LEG NO PROPERTIES,
 
-    -- Symmetric Property: sharesAllianceWith (Vessel -> Vessel)
-    VesselAlliances
+    -- Vessel -> Vessel (Symmetric: sharesAllianceWith)
+    Vessels AS VesselAlliances
       SOURCE KEY (VesselId) REFERENCES Vessels (VesselId)
-      DESTINATION KEY (AllianceVesselId) REFERENCES Vessels (VesselId)
+      DESTINATION KEY (SharesAllianceWithVesselId) REFERENCES Vessels (VesselId)
+      DEFAULT LABEL OPTIONS (
+        description = "Models cooperative vessel sharing and alliance agreements between carriers.",
+        synonyms = ["partners", "shares", "allies"]
+      ) NO PROPERTIES
       LABEL SHARES_ALLIANCE_WITH NO PROPERTIES
   );

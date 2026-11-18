@@ -1,330 +1,500 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL DDL
--- 3GPP 5G Network Resource Model (NRM) & Network Slicing
+-- GOOGLE CLOUD SPANNER RELATIONAL DDL (TABLE-PER-CONCRETE-CLASS)
+-- 3GPP 5G Network Resource Model (NRM) & Network Slicing Schema
 -- =============================================================================
 
--- Administrative SubNetwork Scope
+-- -----------------------------------------------------------------------------
+-- 1. Administrative Containment & Physical Chassis Tables
+-- -----------------------------------------------------------------------------
+
 CREATE TABLE SubNetworks (
   SubNetworkId STRING(36) NOT NULL,
   ParentSubNetworkId STRING(36),
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_SubNetwork_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_SubNetwork_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_SubNetwork_Parent FOREIGN KEY (ParentSubNetworkId) REFERENCES SubNetworks (SubNetworkId)
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_SubNetworks_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_SubNetworks_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_SubNetworks_Parent FOREIGN KEY (ParentSubNetworkId) REFERENCES SubNetworks (SubNetworkId)
 ) PRIMARY KEY (SubNetworkId);
 
--- Managed Element Host Chassis
 CREATE TABLE ManagedElements (
   ManagedElementId STRING(36) NOT NULL,
   SubNetworkId STRING(36) NOT NULL,
-  elementName STRING(MAX),
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_ME_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_ME_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_ME_SubNetwork FOREIGN KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
+  ElementName STRING(MAX),
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_ManagedElements_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_ManagedElements_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_ManagedElements_SubNetwork FOREIGN KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
 ) PRIMARY KEY (ManagedElementId);
 
--- 5G RAN: gNodeB Central Unit - Control Plane (gNB-CU-CP)
+-- -----------------------------------------------------------------------------
+-- 2. 5G RAN Concrete Managed Network Functions
+-- -----------------------------------------------------------------------------
+
 CREATE TABLE GNBCUCPFunctions (
-  FunctionId STRING(36) NOT NULL,
+  GNBCUCPFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  gNBId INT64 NOT NULL,
-  mcc STRING(MAX) NOT NULL,
-  mnc STRING(MAX) NOT NULL,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_CUCP_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_CUCP_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_CUCP_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  GNBId INT64 NOT NULL,
+  Mcc STRING(MAX) NOT NULL,
+  Mnc STRING(MAX) NOT NULL,
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_GNBCUCP_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_GNBCUCP_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_GNBCUCP_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (GNBCUCPFunctionId);
 
--- 5G RAN: gNodeB Central Unit - User Plane (gNB-CU-UP)
 CREATE TABLE GNBCUUPFunctions (
-  FunctionId STRING(36) NOT NULL,
+  GNBCUUPFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  maxThroughputGbps FLOAT64,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_CUUP_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_CUUP_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_CUUP_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  MaxThroughputGbps FLOAT64,
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_GNBCUUP_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_GNBCUUP_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_GNBCUUP_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (GNBCUUPFunctionId);
 
--- 5G RAN: gNodeB Distributed Unit (gNB-DU)
 CREATE TABLE GNBDUFunctions (
-  FunctionId STRING(36) NOT NULL,
+  GNBDUFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  cellCount INT64,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_DU_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_DU_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_DU_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  CellCount INT64,
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_GNBDU_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_GNBDU_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_GNBDU_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (GNBDUFunctionId);
 
--- 5GC: Access and Mobility Management Function (AMF)
+-- -----------------------------------------------------------------------------
+-- 3. 5G Core (5GC) Concrete Managed Network Functions
+-- -----------------------------------------------------------------------------
+
 CREATE TABLE AMFFunctions (
-  FunctionId STRING(36) NOT NULL,
+  AMFFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_AMF_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_AMF_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_AMF_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_AMF_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_AMF_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_AMF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (AMFFunctionId);
 
--- 5GC: Session Management Function (SMF)
 CREATE TABLE SMFFunctions (
-  FunctionId STRING(36) NOT NULL,
+  SMFFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_SMF_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_SMF_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_SMF_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_SMF_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_SMF_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_SMF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (SMFFunctionId);
 
--- 5GC: User Plane Function (UPF)
 CREATE TABLE UPFFunctions (
-  FunctionId STRING(36) NOT NULL,
+  UPFFunctionId STRING(36) NOT NULL,
   ManagedElementId STRING(36) NOT NULL,
-  dn STRING(MAX) NOT NULL,
-  administrativeState STRING(50) NOT NULL,
-  operationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_UPF_AdminState CHECK (administrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
-  CONSTRAINT CK_UPF_OperState CHECK (operationalState IN ('ENABLED', 'DISABLED')),
-  CONSTRAINT FK_UPF_ME FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-) PRIMARY KEY (FunctionId);
+  Dn STRING(MAX) NOT NULL,
+  AdministrativeState STRING(50) NOT NULL,
+  OperationalState STRING(50) NOT NULL,
+  CONSTRAINT CK_UPF_AdminState CHECK (AdministrativeState IN ('LOCKED', 'UNLOCKED', 'SHUTTING_DOWN')),
+  CONSTRAINT CK_UPF_OperState CHECK (OperationalState IN ('ENABLED', 'DISABLED')),
+  CONSTRAINT FK_UPF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+) PRIMARY KEY (UPFFunctionId);
 
--- End-to-End 5G Network Slice
+-- -----------------------------------------------------------------------------
+-- 4. 5G Network Slicing Infrastructure
+-- -----------------------------------------------------------------------------
+
 CREATE TABLE NetworkSlices (
   SliceId STRING(36) NOT NULL,
-  sst INT64 NOT NULL,
-  sd STRING(MAX),
-  guaranteedLatencyMs FLOAT64 NOT NULL
+  Sst INT64 NOT NULL,
+  Sd STRING(MAX),
+  GuaranteedLatencyMs FLOAT64 NOT NULL,
+  CONSTRAINT CK_NetworkSlices_SST CHECK (Sst IN (1, 2, 3, 4))
 ) PRIMARY KEY (SliceId);
 
--- Network Slice Subnet Instance (NSSI)
 CREATE TABLE NetworkSliceSubnets (
-  SliceSubnetId STRING(36) NOT NULL
-) PRIMARY KEY (SliceSubnetId);
+  NetworkSliceSubnetId STRING(36) NOT NULL
+) PRIMARY KEY (NetworkSliceSubnetId);
 
--- Relational Edge: F1-C Control Interface (CU-CP -> DU)
-CREATE TABLE CUCPControlsDU (
-  CuCpFunctionId STRING(36) NOT NULL,
-  DuFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_F1C_CUCP FOREIGN KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId),
-  CONSTRAINT FK_F1C_DU FOREIGN KEY (DuFunctionId) REFERENCES GNBDUFunctions (FunctionId)
-) PRIMARY KEY (CuCpFunctionId, DuFunctionId);
+-- -----------------------------------------------------------------------------
+-- 5. Relational Association & Interface Tables (Graph Edges)
+-- -----------------------------------------------------------------------------
 
--- Relational Edge: E1 Interface (CU-CP -> CU-UP)
-CREATE TABLE CUCPControlsCUUP (
-  CuCpFunctionId STRING(36) NOT NULL,
-  CuUpFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_E1_CUCP FOREIGN KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId),
-  CONSTRAINT FK_E1_CUUP FOREIGN KEY (CuUpFunctionId) REFERENCES GNBCUUPFunctions (FunctionId)
-) PRIMARY KEY (CuCpFunctionId, CuUpFunctionId);
+CREATE TABLE GNBCUCPControlsDUs (
+  GNBCUCPFunctionId STRING(36) NOT NULL,
+  GNBDUFunctionId STRING(36) NOT NULL,
+  CONSTRAINT FK_CuCpControlsDu_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_CuCpControlsDu_Du FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
+) PRIMARY KEY (GNBCUCPFunctionId, GNBDUFunctionId);
 
--- Relational Edge: Xn Interface Handover (CU-CP <-> CU-CP)
-CREATE TABLE XnNeighbors (
-  SourceCuCpId STRING(36) NOT NULL,
-  TargetCuCpId STRING(36) NOT NULL,
-  CONSTRAINT FK_Xn_Src FOREIGN KEY (SourceCuCpId) REFERENCES GNBCUCPFunctions (FunctionId),
-  CONSTRAINT FK_Xn_Tgt FOREIGN KEY (TargetCuCpId) REFERENCES GNBCUCPFunctions (FunctionId)
-) PRIMARY KEY (SourceCuCpId, TargetCuCpId);
+CREATE TABLE GNBCUCPControlsCUUPs (
+  GNBCUCPFunctionId STRING(36) NOT NULL,
+  GNBCUUPFunctionId STRING(36) NOT NULL,
+  CONSTRAINT FK_CuCpControlsCuUp_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_CuCpControlsCuUp_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
+) PRIMARY KEY (GNBCUCPFunctionId, GNBCUUPFunctionId);
 
--- Relational Edge: N2 Interface (CU-CP -> AMF)
-CREATE TABLE CUCPConnectsToAMF (
-  CuCpFunctionId STRING(36) NOT NULL,
-  AmfFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_N2_CUCP FOREIGN KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId),
-  CONSTRAINT FK_N2_AMF FOREIGN KEY (AmfFunctionId) REFERENCES AMFFunctions (FunctionId)
-) PRIMARY KEY (CuCpFunctionId, AmfFunctionId);
+CREATE TABLE XnInterfaces (
+  SourceGNBCUCPFunctionId STRING(36) NOT NULL,
+  TargetGNBCUCPFunctionId STRING(36) NOT NULL,
+  CONSTRAINT FK_Xn_Src FOREIGN KEY (SourceGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_Xn_Dst FOREIGN KEY (TargetGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+) PRIMARY KEY (SourceGNBCUCPFunctionId, TargetGNBCUCPFunctionId);
 
--- Relational Edge: N3 Interface (CU-UP -> UPF)
-CREATE TABLE CUUPConnectsToUPF (
-  CuUpFunctionId STRING(36) NOT NULL,
-  UpfFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_N3_CUUP FOREIGN KEY (CuUpFunctionId) REFERENCES GNBCUUPFunctions (FunctionId),
-  CONSTRAINT FK_N3_UPF FOREIGN KEY (UpfFunctionId) REFERENCES UPFFunctions (FunctionId)
-) PRIMARY KEY (CuUpFunctionId, UpfFunctionId);
+CREATE TABLE GNBCUCPConnectsToAMFs (
+  GNBCUCPFunctionId STRING(36) NOT NULL,
+  AMFFunctionId STRING(36) NOT NULL,
+  CONSTRAINT FK_N2_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_N2_Amf FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
+) PRIMARY KEY (GNBCUCPFunctionId, AMFFunctionId);
 
--- Relational Edge: Slice -> Subnet Allocation
-CREATE TABLE SliceAllocatesSubnet (
+CREATE TABLE GNBCUUPConnectsToUPFs (
+  GNBCUUPFunctionId STRING(36) NOT NULL,
+  UPFFunctionId STRING(36) NOT NULL,
+  CONSTRAINT FK_N3_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
+  CONSTRAINT FK_N3_Upf FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
+) PRIMARY KEY (GNBCUUPFunctionId, UPFFunctionId);
+
+CREATE TABLE SliceAllocatesSubnets (
   SliceId STRING(36) NOT NULL,
-  SliceSubnetId STRING(36) NOT NULL,
-  CONSTRAINT FK_Alloc_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId),
-  CONSTRAINT FK_Alloc_Subnet FOREIGN KEY (SliceSubnetId) REFERENCES NetworkSliceSubnets (SliceSubnetId)
-) PRIMARY KEY (SliceId, SliceSubnetId);
+  NetworkSliceSubnetId STRING(36) NOT NULL,
+  CONSTRAINT FK_SliceAlloc_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId),
+  CONSTRAINT FK_SliceAlloc_Subnet FOREIGN KEY (NetworkSliceSubnetId) REFERENCES NetworkSliceSubnets (NetworkSliceSubnetId)
+) PRIMARY KEY (SliceId, NetworkSliceSubnetId);
 
--- Relational Edge: Function Serves Slice (Polymorphic per concrete NF)
-CREATE TABLE CUCPFunctionServesSlice (
-  FunctionId STRING(36) NOT NULL,
+CREATE TABLE GNBCUCPServesSlices (
+  GNBCUCPFunctionId STRING(36) NOT NULL,
   SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_CUCPServe_Func FOREIGN KEY (FunctionId) REFERENCES GNBCUCPFunctions (FunctionId),
-  CONSTRAINT FK_CUCPServe_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (FunctionId, SliceId);
+  CONSTRAINT FK_CuCpServes_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_CuCpServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (GNBCUCPFunctionId, SliceId);
 
-CREATE TABLE CUUPFunctionServesSlice (
-  FunctionId STRING(36) NOT NULL,
+CREATE TABLE GNBCUUPServesSlices (
+  GNBCUUPFunctionId STRING(36) NOT NULL,
   SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_CUUPServe_Func FOREIGN KEY (FunctionId) REFERENCES GNBCUUPFunctions (FunctionId),
-  CONSTRAINT FK_CUUPServe_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (FunctionId, SliceId);
+  CONSTRAINT FK_CuUpServes_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
+  CONSTRAINT FK_CuUpServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (GNBCUUPFunctionId, SliceId);
 
-CREATE TABLE DUServesSlice (
-  FunctionId STRING(36) NOT NULL,
+CREATE TABLE GNBDUServesSlices (
+  GNBDUFunctionId STRING(36) NOT NULL,
   SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_DUServe_Func FOREIGN KEY (FunctionId) REFERENCES GNBDUFunctions (FunctionId),
-  CONSTRAINT FK_DUServe_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (FunctionId, SliceId);
+  CONSTRAINT FK_DuServes_Du FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId),
+  CONSTRAINT FK_DuServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (GNBDUFunctionId, SliceId);
 
-CREATE TABLE UPFServesSlice (
-  FunctionId STRING(36) NOT NULL,
+CREATE TABLE AMFServesSlices (
+  AMFFunctionId STRING(36) NOT NULL,
   SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_UPFServe_Func FOREIGN KEY (FunctionId) REFERENCES UPFFunctions (FunctionId),
-  CONSTRAINT FK_UPFServe_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (FunctionId, SliceId);
+  CONSTRAINT FK_AmfServes_Amf FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId),
+  CONSTRAINT FK_AmfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (AMFFunctionId, SliceId);
 
+CREATE TABLE SMFServesSlices (
+  SMFFunctionId STRING(36) NOT NULL,
+  SliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_SmfServes_Smf FOREIGN KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId),
+  CONSTRAINT FK_SmfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (SMFFunctionId, SliceId);
+
+CREATE TABLE UPFServesSlices (
+  UPFFunctionId STRING(36) NOT NULL,
+  SliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_UpfServes_Upf FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId),
+  CONSTRAINT FK_UpfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+) PRIMARY KEY (UPFFunctionId, SliceId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- LOGICAL PROPERTY GRAPH SCHEMA
 -- =============================================================================
 
-CREATE PROPERTY GRAPH NetworkResourceModelGraph
+CREATE OR REPLACE PROPERTY GRAPH NetworkResourceModelGraph
   NODE TABLES (
     SubNetworks
-      LABEL SubNetwork PROPERTIES (SubNetworkId)
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      KEY (SubNetworkId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an administrative domain scope managing a set of network elements.",
+        synonyms = ["subnetwork", "domain", "scope", "region"]
+      ) NO PROPERTIES
+      LABEL SubNetwork PROPERTIES (SubNetworkId, Dn, AdministrativeState, OperationalState)
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     ManagedElements
-      LABEL ManagedElement PROPERTIES (ManagedElementId, elementName)
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      KEY (ManagedElementId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a physical or virtual chassis hosting telecom network functions.",
+        synonyms = ["chassis", "node", "host", "element"]
+      ) NO PROPERTIES
+      LABEL ManagedElement PROPERTIES (ManagedElementId, ElementName, Dn, AdministrativeState, OperationalState)
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     GNBCUCPFunctions
-      LABEL GNBCUCPFunction PROPERTIES (FunctionId, gNBId, mcc, mnc)
+      KEY (GNBCUCPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "gNodeB Central Unit Control Plane hosting RRC and PDCP control plane protocols.",
+        synonyms = ["cucp", "controller", "rrc", "gnodeb"]
+      ) NO PROPERTIES
+      LABEL GNBCUCPFunction PROPERTIES (GNBCUCPFunctionId, GNBId, Mcc, Mnc, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     GNBCUUPFunctions
-      LABEL GNBCUUPFunction PROPERTIES (FunctionId, maxThroughputGbps)
+      KEY (GNBCUUPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "gNodeB Central Unit User Plane terminating user plane PDCP and SDAP protocols.",
+        synonyms = ["cuup", "gateway", "dataplane", "forwarder"]
+      ) NO PROPERTIES
+      LABEL GNBCUUPFunction PROPERTIES (GNBCUUPFunctionId, MaxThroughputGbps, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     GNBDUFunctions
-      LABEL GNBDUFunction PROPERTIES (FunctionId, cellCount)
+      KEY (GNBDUFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "gNodeB Distributed Unit hosting RLC, MAC, and physical lower layer protocol stacks.",
+        synonyms = ["du", "radiounit", "basestation", "cellsite"]
+      ) NO PROPERTIES
+      LABEL GNBDUFunction PROPERTIES (GNBDUFunctionId, CellCount, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     AMFFunctions
-      LABEL AMFFunction PROPERTIES (FunctionId)
+      KEY (AMFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "5G Core Access and Mobility Management Function handling registration and mobility.",
+        synonyms = ["amf", "core", "mobility", "authenticator"]
+      ) NO PROPERTIES
+      LABEL AMFFunction PROPERTIES (AMFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     SMFFunctions
-      LABEL SMFFunction PROPERTIES (FunctionId)
+      KEY (SMFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "5G Core Session Management Function controlling user plane sessions and IP allocation.",
+        synonyms = ["smf", "session", "controller", "allocator"]
+      ) NO PROPERTIES
+      LABEL SMFFunction PROPERTIES (SMFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     UPFFunctions
-      LABEL UPFFunction PROPERTIES (FunctionId)
+      KEY (UPFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "5G Core User Plane Function routing and forwarding packet traffic to external DN.",
+        synonyms = ["upf", "dataplane", "router", "gateway"]
+      ) NO PROPERTIES
+      LABEL UPFFunction PROPERTIES (UPFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
-      LABEL ManagedEntity PROPERTIES (dn, administrativeState, operationalState),
+      LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
+
     NetworkSlices
-      LABEL NetworkSlice PROPERTIES (SliceId, sst, sd, guaranteedLatencyMs),
+      KEY (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "End-to-end logical network partition providing specific network capabilities and SLAs.",
+        synonyms = ["slice", "partition", "service", "tenant"]
+      ) NO PROPERTIES
+      LABEL NetworkSlice PROPERTIES (SliceId, Sst, Sd, GuaranteedLatencyMs),
+
     NetworkSliceSubnets
-      LABEL NetworkSliceSubnet PROPERTIES (SliceSubnetId)
+      KEY (NetworkSliceSubnetId)
+      DEFAULT LABEL OPTIONS (
+        description = "Domain-specific segment of a network slice in RAN, Core, or Transport.",
+        synonyms = ["nssi", "subnet", "segment", "slicesubnet"]
+      ) NO PROPERTIES
+      LABEL NetworkSliceSubnet PROPERTIES (NetworkSliceSubnetId)
   )
   EDGE TABLES (
-    -- SubNetwork Transitive Parent Hierarchy
-    SubNetworks AS SubNetworkHierarchy
+    -- SubNetwork Containment & Hierarchy
+    SubNetworks AS SubNetworkHierarchyEdge
       SOURCE KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
       DESTINATION KEY (ParentSubNetworkId) REFERENCES SubNetworks (SubNetworkId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a child administrative subnetwork to its parent administrative subnetwork.",
+        synonyms = ["contained", "parent", "hierarchy", "belongs"]
+      ) NO PROPERTIES
       LABEL PARENT_SUBNETWORK NO PROPERTIES,
 
-    -- SubNetwork Containment of Chassis
-    ManagedElements AS SubNetworkContainsElement
+    ManagedElements AS SubNetworkContainsElementEdge
       SOURCE KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
       DESTINATION KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an administrative subnetwork to the physical/virtual chassis it contains.",
+        synonyms = ["contains", "hosts", "manages", "encloses"]
+      ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_ELEMENT NO PROPERTIES,
 
-    -- ManagedElement Containment of NFs
-    GNBCUCPFunctions AS ElementContainsCUCP
+    -- ManagedElement Containment of Functions
+    GNBCUCPFunctions AS ElementContainsCuCpEdge
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES GNBCUCPFunctions (FunctionId)
-      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
-    GNBCUUPFunctions AS ElementContainsCUUP
-      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES GNBCUUPFunctions (FunctionId)
-      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
-    GNBDUFunctions AS ElementContainsDU
-      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES GNBDUFunctions (FunctionId)
-      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
-    AMFFunctions AS ElementContainsAMF
-      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES AMFFunctions (FunctionId)
-      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
-    SMFFunctions AS ElementContainsSMF
-      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES SMFFunctions (FunctionId)
-      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
-    UPFFunctions AS ElementContainsUPF
-      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
-      DESTINATION KEY (FunctionId) REFERENCES UPFFunctions (FunctionId)
+      DESTINATION KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated CU-CP function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    -- F1-C & E1 Interfaces
-    CUCPControlsDU
-      SOURCE KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId)
-      DESTINATION KEY (DuFunctionId) REFERENCES GNBDUFunctions (FunctionId)
+    GNBCUUPFunctions AS ElementContainsCuUpEdge
+      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DESTINATION KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated CU-UP function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
+
+    GNBDUFunctions AS ElementContainsDuEdge
+      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DESTINATION KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated DU function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
+
+    AMFFunctions AS ElementContainsAmfEdge
+      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DESTINATION KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated AMF function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
+
+    SMFFunctions AS ElementContainsSmfEdge
+      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DESTINATION KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated SMF function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
+
+    UPFFunctions AS ElementContainsUpfEdge
+      SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+      DESTINATION KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a managed element chassis to an instantiated UPF function.",
+        synonyms = ["hosts", "contains", "executes", "houses"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
+
+    -- 5G Control & User Plane Functional Interconnects
+    GNBCUCPControlsDUs
+      SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DESTINATION KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "F1-C control interface linking gNB-CU-CP to gNB-DU.",
+        synonyms = ["controls", "commands", "configures", "supervises"]
+      ) NO PROPERTIES
       LABEL CONTROLS_DU NO PROPERTIES,
-    CUCPControlsCUUP
-      SOURCE KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId)
-      DESTINATION KEY (CuUpFunctionId) REFERENCES GNBCUUPFunctions (FunctionId)
+
+    GNBCUCPControlsCUUPs
+      SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DESTINATION KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "E1 control interface linking gNB-CU-CP to gNB-CU-UP.",
+        synonyms = ["controls", "manages", "supervises", "instructs"]
+      ) NO PROPERTIES
       LABEL CONTROLS_CUUP NO PROPERTIES,
 
-    -- Xn Interface (Symmetric neighbor relationship traversed in both directions)
-    XnNeighbors
-      SOURCE KEY (SourceCuCpId) REFERENCES GNBCUCPFunctions (FunctionId)
-      DESTINATION KEY (TargetCuCpId) REFERENCES GNBCUCPFunctions (FunctionId)
-      LABEL XN_INTERFACE_WITH NO PROPERTIES,
-    XnNeighbors AS XnNeighborsInverse
-      SOURCE KEY (TargetCuCpId) REFERENCES GNBCUCPFunctions (FunctionId)
-      DESTINATION KEY (SourceCuCpId) REFERENCES GNBCUCPFunctions (FunctionId)
+    XnInterfaces
+      SOURCE KEY (SourceGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DESTINATION KEY (TargetGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "Xn neighbor handover interface connecting peer gNodeB instances.",
+        synonyms = ["peers", "connects", "neighbors", "links"]
+      ) NO PROPERTIES
       LABEL XN_INTERFACE_WITH NO PROPERTIES,
 
-    -- 5GC Service Interfaces (N2 & N3)
-    CUCPConnectsToAMF
-      SOURCE KEY (CuCpFunctionId) REFERENCES GNBCUCPFunctions (FunctionId)
-      DESTINATION KEY (AmfFunctionId) REFERENCES AMFFunctions (FunctionId)
+    GNBCUCPConnectsToAMFs
+      SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+      DESTINATION KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "N2 signaling interface connecting gNB-CU-CP to 5G Core AMF.",
+        synonyms = ["signals", "connects", "registers", "attaches"]
+      ) NO PROPERTIES
       LABEL CONNECTS_TO_AMF NO PROPERTIES,
-    CUUPConnectsToUPF
-      SOURCE KEY (CuUpFunctionId) REFERENCES GNBCUUPFunctions (FunctionId)
-      DESTINATION KEY (UpfFunctionId) REFERENCES UPFFunctions (FunctionId)
+
+    GNBCUUPConnectsToUPFs
+      SOURCE KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
+      DESTINATION KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
+      DEFAULT LABEL OPTIONS (
+        description = "N3 user plane packet tunnel connecting gNB-CU-UP to 5G Core UPF.",
+        synonyms = ["tunnels", "forwards", "connects", "routes"]
+      ) NO PROPERTIES
       LABEL CONNECTS_TO_UPF NO PROPERTIES,
 
-    -- Slice Allocation and Serving Relationships
-    SliceAllocatesSubnet
+    -- Slicing Relationships
+    SliceAllocatesSubnets
       SOURCE KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-      DESTINATION KEY (SliceSubnetId) REFERENCES NetworkSliceSubnets (SliceSubnetId)
+      DESTINATION KEY (NetworkSliceSubnetId) REFERENCES NetworkSliceSubnets (NetworkSliceSubnetId)
+      DEFAULT LABEL OPTIONS (
+        description = "Allocates a network slice subnet instance to an end-to-end slice.",
+        synonyms = ["allocates", "binds", "assigns", "partitions"]
+      ) NO PROPERTIES
       LABEL ALLOCATES_SLICE_SUBNET NO PROPERTIES,
-    CUCPFunctionServesSlice
-      SOURCE KEY (FunctionId) REFERENCES GNBCUCPFunctions (FunctionId)
+
+    GNBCUCPServesSlices
+      SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a CU-CP network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
-    CUUPFunctionServesSlice
-      SOURCE KEY (FunctionId) REFERENCES GNBCUUPFunctions (FunctionId)
+
+    GNBCUUPServesSlices
+      SOURCE KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
       DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a CU-UP network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
-    DUServesSlice
-      SOURCE KEY (FunctionId) REFERENCES GNBDUFunctions (FunctionId)
+
+    GNBDUServesSlices
+      SOURCE KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
       DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a DU network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
-    UPFServesSlice
-      SOURCE KEY (FunctionId) REFERENCES UPFFunctions (FunctionId)
+
+    AMFServesSlices
+      SOURCE KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
       DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an AMF network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
+      LABEL SERVES_SLICE NO PROPERTIES,
+
+    SMFServesSlices
+      SOURCE KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId)
+      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an SMF network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
+      LABEL SERVES_SLICE NO PROPERTIES,
+
+    UPFServesSlices
+      SOURCE KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
+      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates a UPF network function to the slice it serves.",
+        synonyms = ["serves", "allocates", "supports", "provisions"]
+      ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES
   );

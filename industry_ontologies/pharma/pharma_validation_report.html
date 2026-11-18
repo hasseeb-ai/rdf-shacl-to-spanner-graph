@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Pharma Drug Discovery Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Pharma Drug Discovery</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -140,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>pharma-ontology.ttl</code></div>
-          <div>SHACL: <code>pharma-shapes.ttl</code></div>
-          <div>Target DDL: <code>pharma-spanner-schema.sql</code></div>
+          <div>Ontology: <code>ex:PharmaOntology</code></div>
+          <div>SHACL: <code>4 NodeShapes Validated</code></div>
+          <div>Target DDL: <code>PharmaGraph (Google Cloud Spanner)</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -175,25 +175,22 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef edgeTable fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#92400e;
 
-    Compounds["<b>Compounds</b><br><i>&laquo;Node: Compound&raquo;</i><br>+ CompoundId: STRING(36) [PK]<br>+ ChemicalFormula: STRING(MAX)<br>+ MolecularWeight: FLOAT64"]:::concrete
-    Drugs["<b>Drugs</b><br><i>&laquo;Node: Drug, Compound&raquo;</i><br>+ DrugId: STRING(36) [PK]<br>+ ChemicalFormula: STRING(MAX)<br>+ MolecularWeight: FLOAT64<br>+ ApprovalYear: INT64<br>+ IndicatedDiseaseId: STRING(36) [FK]"]:::concrete
-    Targets["<b>Targets</b><br><i>&laquo;Node: Target&raquo;</i><br>+ TargetId: STRING(36) [PK]<br>+ TargetName: STRING(MAX)<br>+ AssociatedDiseaseId: STRING(36) [FK]"]:::concrete
-    Diseases["<b>Diseases</b><br><i>&laquo;Node: Disease&raquo;</i><br>+ DiseaseId: STRING(36) [PK]<br>+ DiseaseName: STRING(MAX)"]:::concrete
+    Compounds["<b>Compounds</b><br><i>&laquo;Spanner Node :Compound&raquo;</i><br>+ CompoundId: STRING(36) [PK]<br>+ MolecularWeight: FLOAT64<br>+ ChemicalFormula: STRING(MAX)"]:::concrete
 
-    CompoundBindings["<b>CompoundTargetBindings</b><br><i>&laquo;Edge Table&raquo;</i><br>+ AffinityKi: FLOAT64"]:::edgeTable
-    DrugBindings["<b>DrugTargetBindings</b><br><i>&laquo;Edge Table&raquo;</i><br>+ AffinityKi: FLOAT64"]:::edgeTable
+    Drugs["<b>Drugs</b><br><i>&laquo;Spanner Node :Drug :Compound&raquo;</i><br>+ DrugId: STRING(36) [PK]<br>+ MolecularWeight: FLOAT64<br>+ ChemicalFormula: STRING(MAX)<br>+ ApprovalYear: INT64<br>+ IndicatedDiseaseId: STRING(36) [FK, NOT NULL]"]:::concrete
 
-    Compounds -->|rdfs:subClassOf| Drugs
-    Compounds -->|SOURCE| CompoundBindings
-    CompoundBindings -->|BINDS_TO| Targets
-    Drugs -->|SOURCE| DrugBindings
-    DrugBindings -->|BINDS_TO| Targets
+    Targets["<b>Targets</b><br><i>&laquo;Spanner Node :Target&raquo;</i><br>+ TargetId: STRING(36) [PK]<br>+ TargetName: STRING(MAX)<br>+ AssociatedDiseaseId: STRING(36) [FK]"]:::concrete
+
+    Diseases["<b>Diseases</b><br><i>&laquo;Spanner Node :Disease&raquo;</i><br>+ DiseaseId: STRING(36) [PK]<br>+ DiseaseName: STRING(MAX)"]:::concrete
+
+    Compounds -->|BINDS_TO {AffinityKi}| Targets
+    Drugs -->|BINDS_TO {AffinityKi}| Targets
     Drugs -->|INDICATED_FOR| Diseases
     Targets -->|ASSOCIATED_WITH| Diseases
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:1.5px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Association Edge Table</strong> (Reified Relationship)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node Table</strong></div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:1px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Edge / Association Mapping</strong></div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -217,10 +214,10 @@ flowchart TD
           </td>
           <td>
             <code>CompoundId STRING(36) [PK]</code><br>
-            <code>ChemicalFormula STRING(MAX)</code><br>
-            <code>MolecularWeight FLOAT64</code>
+            <code>MolecularWeight FLOAT64</code><br>
+            <code>ChemicalFormula STRING(MAX)</code>
           </td>
-          <td><strong>Base Concrete Class:</strong> Mapped to physical table. Implements <code>xsd:double</code> as <code>FLOAT64</code> and <code>xsd:string</code> as <code>STRING(MAX)</code>.</td>
+          <td><strong>Table-Per-Concrete-Class:</strong> Direct mapping for base chemical entity. Exposes uniform signature for <code>:Compound</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Drug</code><br><code>ex:DrugShape</code></td>
@@ -231,12 +228,12 @@ flowchart TD
           </td>
           <td>
             <code>DrugId STRING(36) [PK]</code><br>
-            <code>ChemicalFormula STRING(MAX)</code><br>
-            <code>MolecularWeight FLOAT64</code><br>
+            <code>MolecularWeight FLOAT64</code> <em>(Inherited)</em><br>
+            <code>ChemicalFormula STRING(MAX)</code> <em>(Inherited)</em><br>
             <code>ApprovalYear INT64</code><br>
-            <code>IndicatedDiseaseId STRING(36) NOT NULL</code>
+            <code>IndicatedDiseaseId STRING(36) [FK, NOT NULL]</code>
           </td>
-          <td><strong>Table-Per-Concrete Subclass:</strong> Flattens parent properties (<code>ChemicalFormula</code>, <code>MolecularWeight</code>). Exposes both <code>:Drug</code> and <code>:Compound</code> labels (aliasing <code>DrugId AS CompoundId</code> to satisfy uniform signature invariants). Enforces <code>sh:minCount 1</code> on <code>indicatedFor</code> via <code>NOT NULL</code> FK.</td>
+          <td><strong>Inheritance &amp; Multi-Label Accumulation:</strong> Inherited properties flattened from <code>ex:Compound</code>. Declares <code>LABEL Compound PROPERTIES (DrugId AS CompoundId, ...)</code> to guarantee signature uniformity. SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code> on <code>IndicatedDiseaseId</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Target</code><br><code>ex:TargetShape</code></td>
@@ -247,9 +244,9 @@ flowchart TD
           <td>
             <code>TargetId STRING(36) [PK]</code><br>
             <code>TargetName STRING(MAX)</code><br>
-            <code>AssociatedDiseaseId STRING(36)</code>
+            <code>AssociatedDiseaseId STRING(36) [FK]</code>
           </td>
-          <td><strong>Independent Entity:</strong> Foreign key <code>AssociatedDiseaseId</code> stores <code>ex:associatedWith</code> functional relationship directly in the node record.</td>
+          <td><strong>Entity Mapping &amp; Inlined FK:</strong> Scalar object property <code>associatedWith</code> (SHACL <code>maxCount 1</code>) represented as relational FK and property graph edge endpoint.</td>
         </tr>
         <tr>
           <td><code>ex:Disease</code><br><code>ex:DiseaseShape</code></td>
@@ -261,7 +258,7 @@ flowchart TD
             <code>DiseaseId STRING(36) [PK]</code><br>
             <code>DiseaseName STRING(MAX)</code>
           </td>
-          <td><strong>Leaf Node Table:</strong> Target destination for indications and biological associations.</td>
+          <td><strong>Entity Mapping:</strong> Standard leaf entity table.</td>
         </tr>
       </tbody>
     </table>
@@ -282,50 +279,50 @@ flowchart TD
         <tr>
           <td>
             <code>ex:bindsTo</code><br>
-            <small style="color:var(--muted)">Domain: ex:Compound | Range: ex:Target<br>Edge Property: ex:affinityKi (xsd:double)</small>
+            <small style="color:var(--muted)">Domain: ex:Compound, Range: ex:Target. Reified with ex:affinityKi (xsd:double)</small>
           </td>
           <td><code>Compounds</code> &rarr; <code>Targets</code></td>
           <td><code>CompoundTargetBindings</code></td>
           <td>
             <span class="label-pill">:BINDS_TO</span>
           </td>
-          <td><strong>Reified Edge Table:</strong> Stores edge property <code>AffinityKi FLOAT64</code>. Explicit junction table for compound-to-target binding.</td>
+          <td><strong>Junction Table with Properties:</strong> Physical associative table capturing edge attribute <code>AffinityKi FLOAT64</code>. Composite primary key <code>(CompoundId, TargetId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:bindsTo</code><br>
-            <small style="color:var(--muted)">Inherited Polymorphic Binding for Subclass</small>
+            <small style="color:var(--muted)">Inherited by ex:Drug via rdfs:subClassOf ex:Compound</small>
           </td>
           <td><code>Drugs</code> &rarr; <code>Targets</code></td>
           <td><code>DrugTargetBindings</code></td>
           <td>
             <span class="label-pill">:BINDS_TO</span>
           </td>
-          <td><strong>Polymorphic Edge Specialization:</strong> Enables direct navigation from concrete <code>Drugs</code> to <code>Targets</code> with identical <code>:BINDS_TO</code> label and uniform <code>AffinityKi</code> signature.</td>
+          <td><strong>Polymorphic Edge Specialization:</strong> Dedicated binding table for drug instances preserving the unified <code>:BINDS_TO</code> label and property signature (<code>AffinityKi</code>).</td>
         </tr>
         <tr>
           <td>
             <code>ex:indicatedFor</code><br>
-            <small style="color:var(--muted)">Domain: ex:Drug | Range: ex:Disease (minCount 1, maxCount 1)</small>
+            <small style="color:var(--muted)">Domain: ex:Drug, Range: ex:Disease (SHACL minCount 1, maxCount 1)</small>
           </td>
           <td><code>Drugs</code> &rarr; <code>Diseases</code></td>
           <td><code>Drugs AS DrugIndications</code></td>
           <td>
             <span class="label-pill">:INDICATED_FOR</span>
           </td>
-          <td><strong>Zero-Cost Embedded Edge:</strong> Uses foreign key <code>IndicatedDiseaseId</code> inside <code>Drugs</code> table via Spanner <code>EDGE TABLE ... AS</code> syntax.</td>
+          <td><strong>Node-Table-As-Edge Optimization:</strong> Directly leverages the foreign key <code>IndicatedDiseaseId</code> in <code>Drugs</code> as a directed edge alias without extra storage overhead.</td>
         </tr>
         <tr>
           <td>
             <code>ex:associatedWith</code><br>
-            <small style="color:var(--muted)">Domain: ex:Target | Range: ex:Disease (maxCount 1)</small>
+            <small style="color:var(--muted)">Domain: ex:Target, Range: ex:Disease (SHACL maxCount 1)</small>
           </td>
           <td><code>Targets</code> &rarr; <code>Diseases</code></td>
           <td><code>Targets AS TargetDiseaseAssociations</code></td>
           <td>
             <span class="label-pill">:ASSOCIATED_WITH</span>
           </td>
-          <td><strong>Zero-Cost Embedded Edge:</strong> Uses foreign key <code>AssociatedDiseaseId</code> inside <code>Targets</code> table without requiring an auxiliary join table.</td>
+          <td><strong>Node-Table-As-Edge Optimization:</strong> Employs <code>AssociatedDiseaseId</code> in <code>Targets</code> to project the logical edge cleanly into Spanner Graph.</td>
         </tr>
       </tbody>
     </table>
@@ -341,33 +338,24 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Compound Traversal:</strong><br>Query all compounds (base compounds and drugs) with their target binding affinities</td>
+          <td><strong>Polymorphic Compound Traversal:</strong><br>Query all compounds (both generic compounds and drugs) binding to targets</td>
           <td>
             <div class="query-box">
-GRAPH PharmaDrugDiscoveryGraph
+GRAPH PharmaGraph
 MATCH (c:Compound)-[b:BINDS_TO]->(t:Target)
 WHERE b.AffinityKi &lt; 50.0
-RETURN c.CompoundId, c.ChemicalFormula, c.MolecularWeight, t.TargetName, b.AffinityKi
+RETURN c.CompoundId, c.MolecularWeight, t.TargetName, b.AffinityKi
 ORDER BY b.AffinityKi ASC;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Drug-to-Disease Indication Path:</strong><br>Find all approved drugs and their indicated diseases</td>
+          <td><strong>Full Drug Repurposing Path:</strong><br>Traverse Drug &rarr; Target &rarr; Disease and compare indicated vs associated disease</td>
           <td>
             <div class="query-box">
-GRAPH PharmaDrugDiscoveryGraph
-MATCH (d:Drug)-[:INDICATED_FOR]->(dis:Disease)
-WHERE d.ApprovalYear &gt;= 2020
-RETURN d.DrugId, d.ChemicalFormula, d.ApprovalYear, dis.DiseaseName;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Full Target-Disease Validation Path:</strong><br>Discover drug repositioning opportunities where a drug binds a target associated with a disease</td>
-          <td>
-            <div class="query-box">
-GRAPH PharmaDrugDiscoveryGraph
-MATCH (d:Drug)-[b:BINDS_TO]->(t:Target)-[:ASSOCIATED_WITH]->(dis:Disease)
-RETURN d.DrugId, t.TargetName, dis.DiseaseName, b.AffinityKi;</div>
+GRAPH PharmaGraph
+MATCH (d:Drug)-[:BINDS_TO]->(t:Target)-[:ASSOCIATED_WITH]->(dis:Disease)
+MATCH (d)-[:INDICATED_FOR]->(indDis:Disease)
+RETURN d.DrugId, d.ApprovalYear, t.TargetName, indDis.DiseaseName AS IndicatedFor, dis.DiseaseName AS TargetDisease;</div>
           </td>
         </tr>
       </tbody>
@@ -377,15 +365,12 @@ RETURN d.DrugId, t.TargetName, dis.DiseaseName, b.AffinityKi;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The <code>:Compound</code> label exposed on <code>Compounds</code> (<code>CompoundId STRING</code>, <code>ChemicalFormula STRING</code>, <code>MolecularWeight FLOAT64</code>) and on <code>Drugs</code> (<code>DrugId AS CompoundId</code>, <code>ChemicalFormula STRING</code>, <code>MolecularWeight FLOAT64</code>) matches identically in column names and data types.</li>
-        <li><strong>Edge Property Signature Uniformity:</strong> The <code>:BINDS_TO</code> label exposed on both <code>CompoundTargetBindings</code> and <code>DrugTargetBindings</code> declares identical property <code>AffinityKi FLOAT64</code>.</li>
-        <li><strong>SHACL Cardinality &amp; Constraint Realization:</strong> <code>sh:minCount 1</code> on <code>ex:indicatedFor</code> is enforced by <code>IndicatedDiseaseId STRING(36) NOT NULL</code> on <code>Drugs</code>.</li>
-        <li><strong>Storage Optimization:</strong> Functional object properties (1:1 / N:1) are stored as physical foreign keys and projected as zero-cost graph edges via <code>EDGE TABLE <Table> AS <Alias></code>.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The <code>:Compound</code> label exposed across <code>Compounds</code> and <code>Drugs</code> exposes identical types: <code>CompoundId STRING(36)</code>, <code>MolecularWeight FLOAT64</code>, <code>ChemicalFormula STRING(MAX)</code>. The <code>:BINDS_TO</code> edge label across both bindings tables exposes <code>AffinityKi FLOAT64</code> uniformly.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Diseases</code>, <code>Targets</code>, <code>Compounds</code>, <code>Drugs</code>), avoiding collision with singular <code>DEFAULT LABEL</code> and explicit labels.</li>
+        <li><strong>Cardinality &amp; Constraint Compliance:</strong> Mandatory cardinality <code>sh:minCount 1</code> on <code>DrugShape.indicatedFor</code> is strictly enforced via <code>IndicatedDiseaseId STRING(36) NOT NULL</code> and foreign key referential integrity.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector (Injected automatically by system) -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
@@ -514,99 +499,142 @@ ex:TargetShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- ============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL
--- Table-Per-Concrete-Class Pattern with Superclass Attribute Flattening
+-- Google Cloud Spanner Schema: Pharma Drug Discovery
+-- Generated from OWL Ontology and SHACL Shapes
 -- ============================================================================
 
--- 1. Disease Node Table
+-- ----------------------------------------------------------------------------
+-- 1. Relational Tables (Table-Per-Concrete-Class Pattern)
+-- ----------------------------------------------------------------------------
+
 CREATE TABLE Diseases (
   DiseaseId STRING(36) NOT NULL,
   DiseaseName STRING(MAX)
 ) PRIMARY KEY (DiseaseId);
 
--- 2. Biological Target Node Table
 CREATE TABLE Targets (
   TargetId STRING(36) NOT NULL,
   TargetName STRING(MAX),
   AssociatedDiseaseId STRING(36),
-  CONSTRAINT FK_Target_AssociatedDisease FOREIGN KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  CONSTRAINT FK_Targets_AssociatedDisease FOREIGN KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (TargetId);
 
--- 3. Base Compound Leaf Table
 CREATE TABLE Compounds (
   CompoundId STRING(36) NOT NULL,
-  ChemicalFormula STRING(MAX),
-  MolecularWeight FLOAT64
+  MolecularWeight FLOAT64,
+  ChemicalFormula STRING(MAX)
 ) PRIMARY KEY (CompoundId);
 
--- 4. Drug Leaf Table (Subclass of Compound: Flattens MolecularWeight &amp; ChemicalFormula)
 CREATE TABLE Drugs (
   DrugId STRING(36) NOT NULL,
-  ChemicalFormula STRING(MAX),
+  -- Inherited Datatype Properties from Compound (Flattened)
   MolecularWeight FLOAT64,
+  ChemicalFormula STRING(MAX),
+  -- Drug-specific Properties
   ApprovalYear INT64,
   IndicatedDiseaseId STRING(36) NOT NULL,
-  CONSTRAINT FK_Drug_IndicatedDisease FOREIGN KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  CONSTRAINT FK_Drugs_IndicatedDisease FOREIGN KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (DrugId);
 
--- 5. Compound-Target Binding Edge Table (ex:bindsTo with ex:affinityKi datatype property)
+-- Association table for bindsTo relationship with affinityKi datatype property
 CREATE TABLE CompoundTargetBindings (
   CompoundId STRING(36) NOT NULL,
   TargetId STRING(36) NOT NULL,
   AffinityKi FLOAT64,
-  CONSTRAINT FK_CompoundBinding_Compound FOREIGN KEY (CompoundId) REFERENCES Compounds (CompoundId),
-  CONSTRAINT FK_CompoundBinding_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
+  CONSTRAINT FK_CompoundTargetBindings_Compound FOREIGN KEY (CompoundId) REFERENCES Compounds (CompoundId),
+  CONSTRAINT FK_CompoundTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
 ) PRIMARY KEY (CompoundId, TargetId);
 
--- 6. Drug-Target Binding Edge Table (Inherited ex:bindsTo for Drug subclass)
 CREATE TABLE DrugTargetBindings (
   DrugId STRING(36) NOT NULL,
   TargetId STRING(36) NOT NULL,
   AffinityKi FLOAT64,
-  CONSTRAINT FK_DrugBinding_Drug FOREIGN KEY (DrugId) REFERENCES Drugs (DrugId),
-  CONSTRAINT FK_DrugBinding_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
+  CONSTRAINT FK_DrugTargetBindings_Drug FOREIGN KEY (DrugId) REFERENCES Drugs (DrugId),
+  CONSTRAINT FK_DrugTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
 ) PRIMARY KEY (DrugId, TargetId);
 
--- ============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
--- GQL / SQL:2023 Property Graph Definition with Uniform Label Signatures
--- ============================================================================
+-- ----------------------------------------------------------------------------
+-- 2. Property Graph Schema (GQL / Spanner Graph)
+-- ----------------------------------------------------------------------------
 
-CREATE PROPERTY GRAPH PharmaDrugDiscoveryGraph
+CREATE OR REPLACE PROPERTY GRAPH PharmaGraph
   NODE TABLES (
     Diseases
+      KEY (DiseaseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a pathological condition or disease entity.&quot;,
+        synonyms = [&quot;disease&quot;, &quot;condition&quot;, &quot;disorder&quot;, &quot;pathology&quot;, &quot;illness&quot;]
+      ) NO PROPERTIES
       LABEL Disease PROPERTIES (DiseaseId, DiseaseName),
+
     Targets
-      LABEL Target PROPERTIES (TargetId, TargetName),
+      KEY (TargetId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a biological macromolecule or target involved in disease pathology.&quot;,
+        synonyms = [&quot;target&quot;, &quot;protein&quot;, &quot;receptor&quot;, &quot;enzyme&quot;, &quot;biomarker&quot;]
+      ) NO PROPERTIES
+      LABEL Target PROPERTIES (TargetId, TargetName, AssociatedDiseaseId),
+
     Compounds
-      LABEL Compound PROPERTIES (CompoundId, ChemicalFormula, MolecularWeight),
+      KEY (CompoundId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a chemical entity or compound under investigation.&quot;,
+        synonyms = [&quot;compound&quot;, &quot;molecule&quot;, &quot;chemical&quot;, &quot;ligand&quot;, &quot;substance&quot;]
+      ) NO PROPERTIES
+      LABEL Compound PROPERTIES (CompoundId, MolecularWeight, ChemicalFormula),
+
     Drugs
-      LABEL Drug PROPERTIES (DrugId, ChemicalFormula, MolecularWeight, ApprovalYear)
-      LABEL Compound PROPERTIES (DrugId AS CompoundId, ChemicalFormula, MolecularWeight)
+      KEY (DrugId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an approved or investigational medicinal drug entity.&quot;,
+        synonyms = [&quot;drug&quot;, &quot;medication&quot;, &quot;medicine&quot;, &quot;pharmaceutical&quot;, &quot;therapeutic&quot;]
+      ) NO PROPERTIES
+      LABEL Drug PROPERTIES (DrugId, MolecularWeight, ChemicalFormula, ApprovalYear, IndicatedDiseaseId)
+      LABEL Compound PROPERTIES (DrugId AS CompoundId, MolecularWeight, ChemicalFormula)
   )
   EDGE TABLES (
-    -- Compound to Target Bindings
+    -- Compound bindsTo Target
     CompoundTargetBindings
+      KEY (CompoundId, TargetId)
       SOURCE KEY (CompoundId) REFERENCES Compounds (CompoundId)
       DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a chemical compound to its biological target with binding affinity.&quot;,
+        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;inhibits&quot;, &quot;modulates&quot;, &quot;targets&quot;]
+      ) NO PROPERTIES
       LABEL BINDS_TO PROPERTIES (AffinityKi),
 
-    -- Drug to Target Bindings (Polymorphic hierarchy edge)
+    -- Drug bindsTo Target (inheriting bindsTo relationship)
     DrugTargetBindings
+      KEY (DrugId, TargetId)
       SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
       DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a drug entity to its biological target with binding affinity.&quot;,
+        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;inhibits&quot;, &quot;modulates&quot;, &quot;engages&quot;]
+      ) NO PROPERTIES
       LABEL BINDS_TO PROPERTIES (AffinityKi),
 
-    -- Drug Indication for Disease
+    -- Drug indicatedFor Disease
     Drugs AS DrugIndications
+      KEY (DrugId)
       SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
       DESTINATION KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a drug to the disease or medical condition for which it is indicated.&quot;,
+        synonyms = [&quot;treats&quot;, &quot;indicated&quot;, &quot;cures&quot;, &quot;alleviates&quot;, &quot;prescribed&quot;]
+      ) NO PROPERTIES
       LABEL INDICATED_FOR NO PROPERTIES,
 
-    -- Target Association with Disease
+    -- Target associatedWith Disease
     Targets AS TargetDiseaseAssociations
+      KEY (TargetId)
       SOURCE KEY (TargetId) REFERENCES Targets (TargetId)
       DESTINATION KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a biological target to a disease condition it is involved in.&quot;,
+        synonyms = [&quot;associated&quot;, &quot;linked&quot;, &quot;implicated&quot;, &quot;involved&quot;, &quot;related&quot;]
+      ) NO PROPERTIES
       LABEL ASSOCIATED_WITH NO PROPERTIES
   );</code></pre>
       </div>

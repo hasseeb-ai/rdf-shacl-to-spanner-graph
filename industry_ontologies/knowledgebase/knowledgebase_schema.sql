@@ -1,6 +1,6 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL DDL
--- Table-Per-Concrete-Class Pattern with Flattened Inheritance and Constraints
+-- Google Cloud Spanner Physical Relational Schema
+-- Architecture: Table-Per-Concrete-Class with Flattened Inheritance
 -- =============================================================================
 
 CREATE TABLE Authors (
@@ -30,40 +30,85 @@ CREATE TABLE Articles (
 ) PRIMARY KEY (ArticleId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
--- Multi-label Inheritance Hierarchy & Edge Mappings
+-- Google Cloud Spanner Logical Property Graph Schema
 -- =============================================================================
 
 CREATE PROPERTY GRAPH KnowledgebaseGraph
   NODE TABLES (
-    Articles
-      LABEL Article PROPERTIES (ArticleId, Title, WordCount)
-      LABEL Entity NO PROPERTIES,
+    Authors
+      KEY (AuthorId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents content contributors and authors of articles.",
+        synonyms = ["author", "writer", "creator", "contributor"]
+      ) NO PROPERTIES
+      LABEL Author PROPERTIES (AuthorId, Username),
+
     Categories
+      KEY (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents taxonomy categories used to organize articles and hierarchical topic groups.",
+        synonyms = ["category", "topic", "section", "taxonomy"]
+      ) NO PROPERTIES
       LABEL Category PROPERTIES (CategoryId, CategoryName)
       LABEL Entity NO PROPERTIES,
-    Authors
-      LABEL Author PROPERTIES (AuthorId, Username)
+
+    Articles
+      KEY (ArticleId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents knowledgebase articles, informational pages, and wiki entries.",
+        synonyms = ["article", "entry", "document", "page"]
+      ) NO PROPERTIES
+      LABEL Article PROPERTIES (ArticleId, Title, WordCount)
+      LABEL Entity NO PROPERTIES
   )
   EDGE TABLES (
     Articles AS ArticleAuthors
+      KEY (ArticleId)
       SOURCE KEY (ArticleId) REFERENCES Articles (ArticleId)
       DESTINATION KEY (AuthorId) REFERENCES Authors (AuthorId)
+      DEFAULT LABEL OPTIONS (
+        description = "Relates an article to the author who created or penned it.",
+        synonyms = ["wrote", "created", "authored", "penned"]
+      ) NO PROPERTIES
       LABEL HAS_AUTHOR NO PROPERTIES,
-    Articles AS ArticleCategories
+
+    Articles AS ArticleCategorizedUnder
+      KEY (ArticleId)
       SOURCE KEY (ArticleId) REFERENCES Articles (ArticleId)
       DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects an article to its classification category.",
+        synonyms = ["classified", "grouped", "filed", "categorized"]
+      ) NO PROPERTIES
       LABEL CATEGORIZED_UNDER NO PROPERTIES,
+
     Articles AS ArticleReferences
+      KEY (ArticleId)
       SOURCE KEY (ArticleId) REFERENCES Articles (ArticleId)
       DESTINATION KEY (ReferencedArticleId) REFERENCES Articles (ArticleId)
+      DEFAULT LABEL OPTIONS (
+        description = "Expresses a citation or directional reference from one article to another.",
+        synonyms = ["cites", "mentions", "refers", "links"]
+      ) NO PROPERTIES
       LABEL `REFERENCES` NO PROPERTIES,
-    Articles AS ArticleLinks
+
+    Articles AS ArticleLinkedWith
+      KEY (ArticleId)
       SOURCE KEY (ArticleId) REFERENCES Articles (ArticleId)
       DESTINATION KEY (LinkedArticleId) REFERENCES Articles (ArticleId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a bidirectional cross-link association between two related articles.",
+        synonyms = ["connected", "associated", "related", "paired"]
+      ) NO PROPERTIES
       LABEL LINKED_WITH NO PROPERTIES,
-    Categories AS CategorySubCategories
+
+    Categories AS CategorySubCategoryOf
+      KEY (CategoryId)
       SOURCE KEY (CategoryId) REFERENCES Categories (CategoryId)
       DESTINATION KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents hierarchical parent-child category relationships.",
+        synonyms = ["parent", "ancestor", "broader", "supercategory"]
+      ) NO PROPERTIES
       LABEL SUB_CATEGORY_OF NO PROPERTIES
   );

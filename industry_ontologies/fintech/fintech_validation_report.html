@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Fintech Compliance Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Fintech Compliance Domain</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -134,41 +131,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -179,8 +141,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:FintechOntology</code></div>
-          <div>SHACL: <code>FintechShapes (6 shapes)</code></div>
-          <div>Target DDL: <code>FintechGraph (GoogleSQL)</code></div>
+          <div>SHACL: <code>fintech_shapes.ttl</code></div>
+          <div>Target DDL: <code>FintechGraph.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -193,12 +155,12 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">9</div>
+        <div class="num">8</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">3</div>
-        <div class="label">Propagated/Derived Props</div>
+        <div class="num">2</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -206,41 +168,39 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party["<b>Party</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ PartyId: STRING(36)"]:::abstract
-    Account["<b>Account</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ AccountId: STRING(36)<br>+ AccountBalance: NUMERIC<br>+ IsHighRisk: BOOL"]:::abstract
+    Party["<b>Party</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    Account["<b>Account</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ accountBalance: NUMERIC<br>+ isHighRisk: BOOL"]:::abstract
 
-    People["<b>People</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PersonId: STRING(36) [PK]"]:::concrete
-    Organizations["<b>Organizations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ OrganizationId: STRING(36) [PK]"]:::concrete
-    PersonalAccounts["<b>PersonalAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountBalance: NUMERIC<br>+ OwnerPersonId: STRING(36)<br>+ IsHighRisk: BOOL [STORED]"]:::concrete
-    CorporateAccounts["<b>CorporateAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountBalance: NUMERIC<br>+ OwnerOrgId: STRING(36) [NOT NULL]<br>+ IsHighRisk: BOOL [STORED]"]:::concrete
+    Persons["<b>Persons</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PersonId: STRING(36) [PK]<br>+ CreatedAt: TIMESTAMP"]:::concrete
+    Organizations["<b>Organizations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ OrganizationId: STRING(36) [PK]<br>+ CreatedAt: TIMESTAMP"]:::concrete
+    PersonalAccounts["<b>PersonalAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountBalance: NUMERIC<br>+ IsHighRisk: BOOL [STORED]<br>+ OwnerPersonId: STRING(36) [FK]<br>+ ParentAccountId: STRING(36) [FK]"]:::concrete
+    CorporateAccounts["<b>CorporateAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountBalance: NUMERIC<br>+ IsHighRisk: BOOL [STORED]<br>+ OwnerOrganizationId: STRING(36) [FK NOT NULL]<br>+ ParentAccountId: STRING(36) [FK]"]:::concrete
 
-    Party -.->|Table-Per-Concrete| People
+    Party -.->|Table-Per-Concrete| Persons
     Party -.->|Table-Per-Concrete| Organizations
     Account -.->|Table-Per-Concrete| PersonalAccounts
     Account -.->|Table-Per-Concrete| CorporateAccounts
 
-    PersonalAccounts -->|HAS_OWNER| People
-    People -->|OWNS_ACCOUNT| PersonalAccounts
-    CorporateAccounts -->|HAS_OWNER| Organizations
-    Organizations -->|OWNS_ACCOUNT| CorporateAccounts
-    PersonalAccounts -->|HAS_SIGNATORY| People
-    Organizations -->|IS_PARTNER_OF| Organizations
+    PersonalAccounts -->|HAS_OWNER / OWNS_ACCOUNT| Persons
+    CorporateAccounts -->|HAS_OWNER / OWNS_ACCOUNT| Organizations
+    PersonalAccounts -->|HAS_SIGNATORY| Persons
     PersonalAccounts -->|SUB_ACCOUNT_OF| PersonalAccounts
     CorporateAccounts -->|SUB_ACCOUNT_OF| CorporateAccounts
+    Organizations -->|IS_PARTNER_OF| Organizations
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-labeled)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Label)</div>
     </div>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -254,40 +214,33 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Person</code><br>
-            <small style="color:var(--muted)"><code>ex:PersonShape</code></small>
-          </td>
-          <td><code>People</code></td>
+          <td><code>ex:Person</code><br><small style="color:var(--muted)"><code>ex:PersonShape</code></small></td>
+          <td><code>Persons</code></td>
           <td>
             <span class="label-pill">:Person</span>
             <span class="label-pill">:Party</span>
           </td>
           <td>
-            <code>PersonId STRING(36) [PK]</code>
+            <code>PersonId STRING(36) [PK]</code><br>
+            <code>CreatedAt TIMESTAMP</code>
           </td>
-          <td>Concrete leaf realization of abstract <code>Party</code>. Aliases <code>PersonId AS PartyId</code> to guarantee uniform signature across all <code>:Party</code> nodes.</td>
+          <td>Table-Per-Concrete-Class realization. Multi-label accumulation exposes parent <code>:Party</code> with <code>NO PROPERTIES</code> to ensure uniform signature across nodes.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Organization</code><br>
-            <small style="color:var(--muted)"><code>ex:OrganizationShape</code></small>
-          </td>
+          <td><code>ex:Organization</code><br><small style="color:var(--muted)"><code>ex:OrganizationShape</code></small></td>
           <td><code>Organizations</code></td>
           <td>
             <span class="label-pill">:Organization</span>
             <span class="label-pill">:Party</span>
           </td>
           <td>
-            <code>OrganizationId STRING(36) [PK]</code>
+            <code>OrganizationId STRING(36) [PK]</code><br>
+            <code>CreatedAt TIMESTAMP</code>
           </td>
-          <td>Concrete leaf realization of abstract <code>Party</code>. Aliases <code>OrganizationId AS PartyId</code> to preserve polymorphism under <code>:Party</code>.</td>
+          <td>Table-Per-Concrete-Class realization. Disjoint from <code>ex:Person</code>. Implements symmetric partnership join endpoint.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:PersonalAccount</code><br>
-            <small style="color:var(--muted)"><code>ex:PersonalAccountShape</code></small>
-          </td>
+          <td><code>ex:PersonalAccount</code><br><small style="color:var(--muted)"><code>ex:PersonalAccountShape</code></small></td>
           <td><code>PersonalAccounts</code></td>
           <td>
             <span class="label-pill">:PersonalAccount</span>
@@ -296,16 +249,14 @@ flowchart TD
           <td>
             <code>AccountId STRING(36) [PK]</code><br>
             <code>AccountBalance NUMERIC</code><br>
+            <code>IsHighRisk BOOL [STORED]</code><br>
             <code>OwnerPersonId STRING(36)</code><br>
-            <code>IsHighRisk BOOL [STORED]</code>
+            <code>ParentAccountId STRING(36)</code>
           </td>
-          <td>Inherits <code>accountBalance</code> from <code>ex:Account</code>. Derives equivalent class <code>ex:HighRiskAccount</code> via GoogleSQL stored generated column <code>(AccountBalance > 100000.00)</code>. Embedded FK references <code>People</code>.</td>
+          <td>Inherits <code>ex:accountBalance</code> from superclass <code>ex:Account</code>. Implements equivalent class <code>ex:HighRiskAccount</code> via stored generated column <code>AS (AccountBalance > 100000.00) STORED</code>. Foreign key scalar edge for functional ownership.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:CorporateAccount</code><br>
-            <small style="color:var(--muted)"><code>ex:CorporateAccountShape</code></small>
-          </td>
+          <td><code>ex:CorporateAccount</code><br><small style="color:var(--muted)"><code>ex:CorporateAccountShape</code></small></td>
           <td><code>CorporateAccounts</code></td>
           <td>
             <span class="label-pill">:CorporateAccount</span>
@@ -314,10 +265,11 @@ flowchart TD
           <td>
             <code>AccountId STRING(36) [PK]</code><br>
             <code>AccountBalance NUMERIC</code><br>
-            <code>OwnerOrgId STRING(36) [NOT NULL]</code><br>
-            <code>IsHighRisk BOOL [STORED]</code>
+            <code>IsHighRisk BOOL [STORED]</code><br>
+            <code>OwnerOrganizationId STRING(36) [NOT NULL]</code><br>
+            <code>ParentAccountId STRING(36)</code>
           </td>
-          <td>Inherits <code>accountBalance</code>. Enforces <code>sh:minCount 1</code> &amp; cardinality 1 via <code>OwnerOrgId NOT NULL</code> FK to <code>Organizations</code>. Derives <code>ex:HighRiskAccount</code> via stored generated column.</td>
+          <td>Inherits <code>ex:accountBalance</code>. Enforces <code>sh:minCount 1</code> on <code>ex:hasOwner</code> via <code>NOT NULL</code> on <code>OwnerOrganizationId</code>. Uniform property signature matches <code>PersonalAccounts</code> for <code>:Account</code> label.</td>
         </tr>
       </tbody>
     </table>
@@ -329,7 +281,7 @@ flowchart TD
         <tr>
           <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Edge Table / Physical Source</th>
+          <th>Edge Table / Alias</th>
           <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
@@ -338,32 +290,32 @@ flowchart TD
         <tr>
           <td>
             <code>ex:hasOwner</code><br>
-            <small style="color:var(--muted)">Domain: PersonalAccount &rarr; Person</small>
+            <small style="color:var(--muted)">owl:allValuesFrom ex:Person</small>
           </td>
-          <td><code>PersonalAccounts</code> &rarr; <code>People</code></td>
+          <td><code>PersonalAccounts</code> &rarr; <code>Persons</code></td>
           <td><code>PersonalAccounts AS PersonalAccountOwners</code></td>
           <td><span class="label-pill">:HAS_OWNER</span></td>
-          <td>Physical foreign key storage reuse. Zero-cost relational join mapped to direct edge.</td>
+          <td>Physical foreign key column reuse via edge aliasing (no bridge table required for N:1 relationship).</td>
         </tr>
         <tr>
           <td>
             <code>ex:ownsAccount</code><br>
             <small style="color:var(--muted)">owl:inverseOf ex:hasOwner</small>
           </td>
-          <td><code>People</code> &rarr; <code>PersonalAccounts</code></td>
+          <td><code>Persons</code> &rarr; <code>PersonalAccounts</code></td>
           <td><code>PersonalAccounts AS PersonOwnedPersonalAccounts</code></td>
           <td><span class="label-pill">:OWNS_ACCOUNT</span></td>
-          <td>Inverted source/destination keys on existing foreign key table. Eliminates duplicate physical storage.</td>
+          <td>Inverse orientation reusing <code>PersonalAccounts</code> physical storage, flipping <code>SOURCE KEY</code> and <code>DESTINATION KEY</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasOwner</code><br>
-            <small style="color:var(--muted)">Domain: CorporateAccount &rarr; Organization</small>
+            <small style="color:var(--muted)">owl:allValuesFrom ex:Organization (cardinality 1)</small>
           </td>
           <td><code>CorporateAccounts</code> &rarr; <code>Organizations</code></td>
           <td><code>CorporateAccounts AS CorporateAccountOwners</code></td>
           <td><span class="label-pill">:HAS_OWNER</span></td>
-          <td>Physical foreign key storage reuse with strict <code>NOT NULL</code> constraint enforcement.</td>
+          <td>Foreign key reuse on mandatory relationship (<code>NOT NULL</code> constraint).</td>
         </tr>
         <tr>
           <td>
@@ -371,19 +323,35 @@ flowchart TD
             <small style="color:var(--muted)">owl:inverseOf ex:hasOwner</small>
           </td>
           <td><code>Organizations</code> &rarr; <code>CorporateAccounts</code></td>
-          <td><code>CorporateAccounts AS OrgOwnedCorporateAccounts</code></td>
+          <td><code>CorporateAccounts AS OrganizationOwnedCorporateAccounts</code></td>
           <td><span class="label-pill">:OWNS_ACCOUNT</span></td>
-          <td>Inverted source/destination keys on corporate account table for bidirectional graph queries.</td>
+          <td>Inverse traversal orientation reusing <code>CorporateAccounts</code> relational table.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasSignatory</code><br>
-            <small style="color:var(--muted)">maxCardinality: 3</small>
+            <small style="color:var(--muted)">owl:maxCardinality 3 / domain: PersonalAccount</small>
           </td>
-          <td><code>PersonalAccounts</code> &rarr; <code>People</code></td>
+          <td><code>PersonalAccounts</code> &rarr; <code>Persons</code></td>
           <td><code>PersonalAccountSignatories</code></td>
           <td><span class="label-pill">:HAS_SIGNATORY</span></td>
-          <td>Child association table supporting multiple signatories per account.</td>
+          <td>Dedicated association table supporting multi-valued relationship up to 3 authorized signers per account.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:subAccountOf</code><br>
+            <small style="color:var(--muted)">owl:TransitiveProperty / domain: Account</small>
+          </td>
+          <td>
+            <code>PersonalAccounts</code> &rarr; <code>PersonalAccounts</code><br>
+            <code>CorporateAccounts</code> &rarr; <code>CorporateAccounts</code>
+          </td>
+          <td>
+            <code>PersonalAccounts AS PersonalSubAccounts</code><br>
+            <code>CorporateAccounts AS CorporateSubAccounts</code>
+          </td>
+          <td><span class="label-pill">:SUB_ACCOUNT_OF</span></td>
+          <td>Polymorphic self-referencing hierarchy mapped per concrete table with uniform label <code>:SUB_ACCOUNT_OF</code>.</td>
         </tr>
         <tr>
           <td>
@@ -391,25 +359,9 @@ flowchart TD
             <small style="color:var(--muted)">owl:SymmetricProperty</small>
           </td>
           <td><code>Organizations</code> &rarr; <code>Organizations</code></td>
-          <td>
-            <code>OrganizationPartners</code><br>
-            <code>OrganizationPartners AS OrganizationPartnersInverse</code>
-          </td>
+          <td><code>OrganizationPartners</code></td>
           <td><span class="label-pill">:IS_PARTNER_OF</span></td>
-          <td>Bidirectional dual-edge mapping across single physical relation ensuring symmetric property traversals in GQL.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:subAccountOf</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty</small>
-          </td>
-          <td><code>Account</code> &rarr; <code>Account</code></td>
-          <td>
-            <code>AccountSubAccounts AS PersonalToPersonalSubAccounts</code><br>
-            <code>AccountSubAccounts AS CorporateToCorporateSubAccounts</code>
-          </td>
-          <td><span class="label-pill">:SUB_ACCOUNT_OF</span></td>
-          <td>Concrete partition mappings enabling GQL variable-length path traversal (<code>-[:SUB_ACCOUNT_OF*]-></code>).</td>
+          <td>Physical join table enforcing composite primary key <code>(OrganizationId, PartnerOrganizationId)</code> for bidirectional navigation.</td>
         </tr>
       </tbody>
     </table>
@@ -425,40 +377,41 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Party &amp; Account Traversal:</strong><br>Query all accounts owned by any party type</td>
+          <td><strong>Polymorphic Class Traversal:</strong><br>Query across abstract <code>:Account</code> label with dynamic risk filter</td>
           <td>
             <div class="query-box">
 GRAPH FintechGraph
-MATCH (owner:Party)<-[:HAS_OWNER]-(acct:Account)
-RETURN owner.PartyId, acct.AccountId, acct.AccountBalance, acct.IsHighRisk;</div>
+MATCH (a:Account)
+WHERE a.IsHighRisk = TRUE
+RETURN a.AccountId, a.AccountBalance, labels(a) AS AccountTypes;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>High-Risk Account Auditing:</strong><br>Filter on derived equivalent class rule via generated column</td>
+          <td><strong>Inverse Traversal &amp; Multi-Hop Ownership:</strong><br>Navigate from owner organization to account signatories via personal accounts</td>
           <td>
             <div class="query-box">
 GRAPH FintechGraph
-MATCH (p:Person)<-[:HAS_OWNER]-(pa:PersonalAccount)
-WHERE pa.IsHighRisk = TRUE
-RETURN p.PersonId, pa.AccountId, pa.AccountBalance;</div>
+MATCH (o:Organization)-[:OWNS_ACCOUNT]->(ca:CorporateAccount)
+RETURN o.OrganizationId, ca.AccountId, ca.AccountBalance;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric Partner Traversal:</strong><br>Navigate organization partner network bidirectionally</td>
+          <td><strong>Symmetric Partner &amp; Signatory Inspection:</strong><br>Detect shared signatories across personal accounts</td>
           <td>
             <div class="query-box">
 GRAPH FintechGraph
-MATCH (o1:Organization {OrganizationId: 'ORG_1001'})-[:IS_PARTNER_OF]->(o2:Organization)
-RETURN o2.OrganizationId;</div>
+MATCH (p:Person)<-[:HAS_SIGNATORY]-(pa:PersonalAccount)-[:HAS_OWNER]->(owner:Person)
+WHERE p.PersonId != owner.PersonId
+RETURN owner.PersonId AS AccountOwner, pa.AccountId, p.PersonId AS AuthorizedSignatory;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Sub-Account Hierarchy:</strong><br>Variable-length path traversal for account hierarchies</td>
+          <td><strong>Transitive Sub-Account Hierarchy Navigation:</strong><br>Variable length path traversal for nested account structures</td>
           <td>
             <div class="query-box">
 GRAPH FintechGraph
-MATCH (root:Account)-[:SUB_ACCOUNT_OF*1..5]->(sub:Account)
-RETURN root.AccountId AS RootId, sub.AccountId AS SubId;</div>
+MATCH (root:Account)-[:SUB_ACCOUNT_OF]->+(parent:Account)
+RETURN root.AccountId AS LeafAccount, parent.AccountId AS AncestorAccount;</div>
           </td>
         </tr>
       </tbody>
@@ -468,9 +421,10 @@ RETURN root.AccountId AS RootId, sub.AccountId AS SubId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The <code>:Party</code> label exposes <code>PartyId STRING(36)</code> across both <code>People</code> and <code>Organizations</code>; the <code>:Account</code> label exposes <code>(AccountId STRING(36), AccountBalance NUMERIC, IsHighRisk BOOL)</code> uniformly across <code>PersonalAccounts</code> and <code>CorporateAccounts</code>.</li>
-        <li><strong>Stored Generated Columns:</strong> GoogleSQL compliant syntax <code>AS (AccountBalance > 100000.00) STORED</code> is used for equivalent class derivation.</li>
-        <li><strong>Referential Integrity:</strong> Strict <code>FOREIGN KEY</code> definitions ensure referential integrity for all edge source/destination keys.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The <code>:Account</code> label is declared across both <code>PersonalAccounts</code> and <code>CorporateAccounts</code> with identical property signatures <code>(AccountId, AccountBalance, IsHighRisk)</code>. The <code>:Party</code> label exposes <code>NO PROPERTIES</code> uniformly across <code>Persons</code> and <code>Organizations</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural SQL table names (<code>Persons</code>, <code>Organizations</code>, <code>PersonalAccounts</code>, <code>CorporateAccounts</code>) prevent collision with singular graph labels (<code>Person</code>, <code>Organization</code>, <code>PersonalAccount</code>, <code>CorporateAccount</code>) when using <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Stored Generated Columns:</strong> The dynamic classification rule for <code>ex:HighRiskAccount</code> is implemented as a deterministic GoogleSQL computed column: <code>IsHighRisk BOOL AS (AccountBalance > 100000.00) STORED</code>.</li>
+        <li><strong>Annotation Quality:</strong> All <code>DEFAULT LABEL OPTIONS</code> provide precise natural language descriptions and single-word synonyms without ontology prefix pollution.</li>
       </ul>
     </div>
   
@@ -640,143 +594,193 @@ ex:PersonalAccountShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL SCHEMA (DDL)
+-- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
+-- Architecture: Table-Per-Concrete-Class with Flattened Superclass Properties
 -- =============================================================================
 
--- Concrete Class: ex:Person (Subclass of ex:Party)
-CREATE TABLE People (
-  PersonId STRING(36) NOT NULL
+-- Concrete Table for ex:Person (Subclass of ex:Party)
+CREATE TABLE Persons (
+  PersonId STRING(36) NOT NULL,
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true)
 ) PRIMARY KEY (PersonId);
 
--- Concrete Class: ex:Organization (Subclass of ex:Party)
+-- Concrete Table for ex:Organization (Subclass of ex:Party)
 CREATE TABLE Organizations (
-  OrganizationId STRING(36) NOT NULL
+  OrganizationId STRING(36) NOT NULL,
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true)
 ) PRIMARY KEY (OrganizationId);
 
--- Concrete Class: ex:PersonalAccount (Subclass of ex:Account)
--- Top-down inherited datatype property: ex:accountBalance
--- Equivalent class rule for ex:HighRiskAccount modeled via STORED generated column
+-- Concrete Table for ex:PersonalAccount (Subclass of ex:Account)
 CREATE TABLE PersonalAccounts (
   AccountId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
-  OwnerPersonId STRING(36),
+  -- Dynamic Class Rule: ex:HighRiskAccount (accountBalance &gt; 100000.00)
   IsHighRisk BOOL AS (AccountBalance &gt; 100000.00) STORED,
-  CONSTRAINT FK_PersonalAccount_Owner FOREIGN KEY (OwnerPersonId) REFERENCES People (PersonId)
+  -- Restriction: ex:hasOwner allValuesFrom ex:Person
+  OwnerPersonId STRING(36),
+  -- Self-referencing transitive hierarchy: ex:subAccountOf
+  ParentAccountId STRING(36),
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true),
+  CONSTRAINT FK_PersonalAccount_Owner FOREIGN KEY (OwnerPersonId) REFERENCES Persons (PersonId),
+  CONSTRAINT FK_PersonalAccount_Parent FOREIGN KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
 ) PRIMARY KEY (AccountId);
 
--- Concrete Class: ex:CorporateAccount (Subclass of ex:Account)
--- Top-down inherited datatype property: ex:accountBalance
--- Mandatory owner (cardinality 1) enforced via NOT NULL and FOREIGN KEY
+-- Concrete Table for ex:CorporateAccount (Subclass of ex:Account)
 CREATE TABLE CorporateAccounts (
   AccountId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
-  OwnerOrgId STRING(36) NOT NULL,
+  -- Dynamic Class Rule: ex:HighRiskAccount (accountBalance &gt; 100000.00)
   IsHighRisk BOOL AS (AccountBalance &gt; 100000.00) STORED,
-  CONSTRAINT FK_CorporateAccount_Owner FOREIGN KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+  -- Restriction: ex:hasOwner allValuesFrom ex:Organization (cardinality 1 / minCount 1)
+  OwnerOrganizationId STRING(36) NOT NULL,
+  -- Self-referencing transitive hierarchy: ex:subAccountOf
+  ParentAccountId STRING(36),
+  CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp = true),
+  CONSTRAINT FK_CorporateAccount_Owner FOREIGN KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId),
+  CONSTRAINT FK_CorporateAccount_Parent FOREIGN KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
 ) PRIMARY KEY (AccountId);
 
--- Object Property: ex:hasSignatory (ex:PersonalAccount -&gt; ex:Person, maxCardinality 3)
+-- Relational Edge Table for ex:hasSignatory (PersonalAccount -&gt; Person, maxCardinality 3)
 CREATE TABLE PersonalAccountSignatories (
   AccountId STRING(36) NOT NULL,
   PersonId STRING(36) NOT NULL,
   CONSTRAINT FK_Signatory_Account FOREIGN KEY (AccountId) REFERENCES PersonalAccounts (AccountId),
-  CONSTRAINT FK_Signatory_Person FOREIGN KEY (PersonId) REFERENCES People (PersonId)
+  CONSTRAINT FK_Signatory_Person FOREIGN KEY (PersonId) REFERENCES Persons (PersonId)
 ) PRIMARY KEY (AccountId, PersonId);
 
--- Object Property: ex:isPartnerOf (ex:Organization &lt;-&gt; ex:Organization, SymmetricProperty)
+-- Relational Edge Table for ex:isPartnerOf (Symmetric relationship between Organizations)
 CREATE TABLE OrganizationPartners (
-  OrgId1 STRING(36) NOT NULL,
-  OrgId2 STRING(36) NOT NULL,
-  CONSTRAINT FK_OrgPartner_Org1 FOREIGN KEY (OrgId1) REFERENCES Organizations (OrganizationId),
-  CONSTRAINT FK_OrgPartner_Org2 FOREIGN KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-) PRIMARY KEY (OrgId1, OrgId2);
-
--- Object Property: ex:subAccountOf (Transitive hierarchy across accounts)
-CREATE TABLE AccountSubAccounts (
-  ParentAccountId STRING(36) NOT NULL,
-  SubAccountId STRING(36) NOT NULL
-) PRIMARY KEY (ParentAccountId, SubAccountId);
+  OrganizationId STRING(36) NOT NULL,
+  PartnerOrganizationId STRING(36) NOT NULL,
+  CONSTRAINT FK_Partner_Org FOREIGN KEY (OrganizationId) REFERENCES Organizations (OrganizationId),
+  CONSTRAINT FK_Partner_PartnerOrg FOREIGN KEY (PartnerOrganizationId) REFERENCES Organizations (OrganizationId)
+) PRIMARY KEY (OrganizationId, PartnerOrganizationId);
 
 -- =============================================================================
 -- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
+-- GQL Property Graph definition with Multi-Label Inheritance &amp; Bidirectional Inverses
 -- =============================================================================
 
-CREATE PROPERTY GRAPH FintechGraph
+CREATE OR REPLACE PROPERTY GRAPH FintechGraph
   NODE TABLES (
-    -- Nodes for People (Hierarchy: Person -&gt; Party)
-    People
+    Persons
+      KEY (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual person who can own personal accounts or act as a signatory.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;human&quot;, &quot;customer&quot;, &quot;client&quot;]
+      ) NO PROPERTIES
       LABEL Person PROPERTIES (PersonId)
-      LABEL Party PROPERTIES (PersonId AS PartyId),
+      LABEL Party NO PROPERTIES,
 
-    -- Nodes for Organizations (Hierarchy: Organization -&gt; Party)
     Organizations
+      KEY (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an incorporated business or institution that can own corporate accounts and form partnerships.&quot;,
+        synonyms = [&quot;company&quot;, &quot;institution&quot;, &quot;enterprise&quot;, &quot;firm&quot;]
+      ) NO PROPERTIES
       LABEL Organization PROPERTIES (OrganizationId)
-      LABEL Party PROPERTIES (OrganizationId AS PartyId),
+      LABEL Party NO PROPERTIES,
 
-    -- Nodes for Personal Accounts (Hierarchy: PersonalAccount -&gt; Account)
     PersonalAccounts
+      KEY (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a retail bank account owned by an individual person.&quot;,
+        synonyms = [&quot;retail&quot;, &quot;individual&quot;, &quot;personal&quot;]
+      ) NO PROPERTIES
       LABEL PersonalAccount PROPERTIES (AccountId, AccountBalance, IsHighRisk)
       LABEL Account PROPERTIES (AccountId, AccountBalance, IsHighRisk),
 
-    -- Nodes for Corporate Accounts (Hierarchy: CorporateAccount -&gt; Account)
     CorporateAccounts
+      KEY (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a commercial bank account owned by an organization or business entity.&quot;,
+        synonyms = [&quot;business&quot;, &quot;corporate&quot;, &quot;commercial&quot;]
+      ) NO PROPERTIES
       LABEL CorporateAccount PROPERTIES (AccountId, AccountBalance, IsHighRisk)
       LABEL Account PROPERTIES (AccountId, AccountBalance, IsHighRisk)
   )
   EDGE TABLES (
-    -- Relationship: ex:hasOwner (PersonalAccount -&gt; Person)
+    -- Forward Edge: PersonalAccount -&gt; hasOwner -&gt; Person
     PersonalAccounts AS PersonalAccountOwners
       SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (OwnerPersonId) REFERENCES People (PersonId)
+      DESTINATION KEY (OwnerPersonId) REFERENCES Persons (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a personal account to its individual person owner.&quot;,
+        synonyms = [&quot;owns&quot;, &quot;holder&quot;, &quot;master&quot;]
+      ) NO PROPERTIES
       LABEL HAS_OWNER NO PROPERTIES,
 
-    -- Inverse Relationship: ex:ownsAccount (Person -&gt; PersonalAccount)
+    -- Inverse Edge (owl:inverseOf): Person -&gt; ownsAccount -&gt; PersonalAccount
     PersonalAccounts AS PersonOwnedPersonalAccounts
-      SOURCE KEY (OwnerPersonId) REFERENCES People (PersonId)
+      SOURCE KEY (OwnerPersonId) REFERENCES Persons (PersonId)
       DESTINATION KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates an individual person to the personal accounts they own.&quot;,
+        synonyms = [&quot;holds&quot;, &quot;possesses&quot;, &quot;controls&quot;]
+      ) NO PROPERTIES
       LABEL OWNS_ACCOUNT NO PROPERTIES,
 
-    -- Relationship: ex:hasOwner (CorporateAccount -&gt; Organization)
+    -- Forward Edge: CorporateAccount -&gt; hasOwner -&gt; Organization
     CorporateAccounts AS CorporateAccountOwners
       SOURCE KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
-      DESTINATION KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+      DESTINATION KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a corporate account to its owning organization.&quot;,
+        synonyms = [&quot;owns&quot;, &quot;holder&quot;, &quot;master&quot;]
+      ) NO PROPERTIES
       LABEL HAS_OWNER NO PROPERTIES,
 
-    -- Inverse Relationship: ex:ownsAccount (Organization -&gt; CorporateAccount)
-    CorporateAccounts AS OrgOwnedCorporateAccounts
-      SOURCE KEY (OwnerOrgId) REFERENCES Organizations (OrganizationId)
+    -- Inverse Edge (owl:inverseOf): Organization -&gt; ownsAccount -&gt; CorporateAccount
+    CorporateAccounts AS OrganizationOwnedCorporateAccounts
+      SOURCE KEY (OwnerOrganizationId) REFERENCES Organizations (OrganizationId)
       DESTINATION KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates an organization to the corporate accounts it owns.&quot;,
+        synonyms = [&quot;holds&quot;, &quot;possesses&quot;, &quot;controls&quot;]
+      ) NO PROPERTIES
       LABEL OWNS_ACCOUNT NO PROPERTIES,
 
-    -- Relationship: ex:hasSignatory (PersonalAccount -&gt; Person)
+    -- Relationship: PersonalAccount -&gt; hasSignatory -&gt; Person
     PersonalAccountSignatories
+      KEY (AccountId, PersonId)
       SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (PersonId) REFERENCES People (PersonId)
+      DESTINATION KEY (PersonId) REFERENCES Persons (PersonId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates a personal account to an authorized individual signatory.&quot;,
+        synonyms = [&quot;authorizes&quot;, &quot;signs&quot;, &quot;endorses&quot;]
+      ) NO PROPERTIES
       LABEL HAS_SIGNATORY NO PROPERTIES,
 
-    -- Relationship: ex:isPartnerOf (Forward Direction)
-    OrganizationPartners
-      SOURCE KEY (OrgId1) REFERENCES Organizations (OrganizationId)
-      DESTINATION KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-      LABEL IS_PARTNER_OF NO PROPERTIES,
-
-    -- Relationship: ex:isPartnerOf (Symmetric Inverse Direction)
-    OrganizationPartners AS OrganizationPartnersInverse
-      SOURCE KEY (OrgId2) REFERENCES Organizations (OrganizationId)
-      DESTINATION KEY (OrgId1) REFERENCES Organizations (OrganizationId)
-      LABEL IS_PARTNER_OF NO PROPERTIES,
-
-    -- Relationship: ex:subAccountOf (Personal -&gt; Personal)
-    AccountSubAccounts AS PersonalToPersonalSubAccounts
-      SOURCE KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
-      DESTINATION KEY (SubAccountId) REFERENCES PersonalAccounts (AccountId)
+    -- Transitive Hierarchy: PersonalAccount -&gt; subAccountOf -&gt; PersonalAccount
+    PersonalAccounts AS PersonalSubAccounts
+      SOURCE KEY (AccountId) REFERENCES PersonalAccounts (AccountId)
+      DESTINATION KEY (ParentAccountId) REFERENCES PersonalAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a child personal account to its parent personal account.&quot;,
+        synonyms = [&quot;branches&quot;, &quot;nests&quot;, &quot;derives&quot;]
+      ) NO PROPERTIES
       LABEL SUB_ACCOUNT_OF NO PROPERTIES,
 
-    -- Relationship: ex:subAccountOf (Corporate -&gt; Corporate)
-    AccountSubAccounts AS CorporateToCorporateSubAccounts
-      SOURCE KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
-      DESTINATION KEY (SubAccountId) REFERENCES CorporateAccounts (AccountId)
-      LABEL SUB_ACCOUNT_OF NO PROPERTIES
+    -- Transitive Hierarchy: CorporateAccount -&gt; subAccountOf -&gt; CorporateAccount
+    CorporateAccounts AS CorporateSubAccounts
+      SOURCE KEY (AccountId) REFERENCES CorporateAccounts (AccountId)
+      DESTINATION KEY (ParentAccountId) REFERENCES CorporateAccounts (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a child corporate account to its parent corporate account.&quot;,
+        synonyms = [&quot;branches&quot;, &quot;nests&quot;, &quot;derives&quot;]
+      ) NO PROPERTIES
+      LABEL SUB_ACCOUNT_OF NO PROPERTIES,
+
+    -- Symmetric Relationship: Organization -&gt; isPartnerOf -&gt; Organization
+    OrganizationPartners
+      KEY (OrganizationId, PartnerOrganizationId)
+      SOURCE KEY (OrganizationId) REFERENCES Organizations (OrganizationId)
+      DESTINATION KEY (PartnerOrganizationId) REFERENCES Organizations (OrganizationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Relates an organization symmetrically to its partner organization.&quot;,
+        synonyms = [&quot;collaborates&quot;, &quot;associates&quot;, &quot;allies&quot;]
+      ) NO PROPERTIES
+      LABEL IS_PARTNER_OF NO PROPERTIES
   );</code></pre>
       </div>
     </details>

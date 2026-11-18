@@ -59,6 +59,8 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -138,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>HealthcareOntology.ttl</code></div>
-          <div>SHACL: <code>HealthcareShapes.shacl.ttl</code></div>
-          <div>Target DDL: <code>HealthcareSchema.sql</code></div>
+          <div>Ontology: <code>healthcare-ontology.ttl</code></div>
+          <div>SHACL: <code>healthcare-shapes.ttl</code></div>
+          <div>Target DDL: <code>healthcare-spanner-lpg.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -149,8 +151,8 @@
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">8</div>
-        <div class="label">Node Tables / Views</div>
+        <div class="num">7</div>
+        <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
         <div class="num">9</div>
@@ -158,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">9</div>
-        <div class="label">Mapped Properties</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -172,36 +174,32 @@
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
-    classDef view fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;
 
-    Person["<b>Person</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Patient["<b>Patients</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PatientId: STRING(36) [PK]<br>+ Mrn: STRING(MAX) [NOT NULL]<br>+ ActiveConditionsCount: INT64<br>+ IsComplexCase: BOOL [STORED]"]:::concrete
-    Practitioner["<b>Practitioners</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PractitionerId: STRING(36) [PK]<br>+ Npi: STRING(MAX)<br>+ PractitionerSpecialty: STRING(MAX)"]:::concrete
-    ComplexCaseView["<b>ComplexCasePatients</b><br><i>&laquo;SQL View &amp; Node&raquo;</i><br>+ PatientId: STRING(36) [KEY]<br>+ Mrn: STRING(MAX)<br>+ ActiveConditionsCount: INT64"]:::view
-    Encounter["<b>Encounters</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ EncounterId: STRING(36) [PK]<br>+ EncounterTimestamp: TIMESTAMP<br>+ PractitionerId: STRING(36) [FK, NOT NULL]"]:::concrete
-    Diagnosis["<b>Diagnoses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DiagnosisId: STRING(36) [PK]<br>+ Icd10Code: STRING(MAX)"]:::concrete
-    Medication["<b>Medications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ MedicationId: STRING(36) [PK]<br>+ RxNormId: STRING(MAX)"]:::concrete
-    Prescription["<b>Prescriptions</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PrescriptionId: STRING(36) [PK]<br>+ DosageInstruction: STRING(MAX)"]:::concrete
-    Procedure["<b>Procedures</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ProcedureId: STRING(36) [PK]<br>+ CptCode: STRING(MAX)"]:::concrete
+    Person["<b>Person</b><br><i>&laquo;Abstract Class&raquo;</i><br>NO PROPERTIES"]:::abstract
+    Patients["<b>Patients</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PatientId: STRING(36) [PK]<br>+ Mrn: STRING(MAX)<br>+ ActiveConditionsCount: INT64<br>+ IsComplexCase: BOOL [STORED]"]:::concrete
+    Practitioners["<b>Practitioners</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PractitionerId: STRING(36) [PK]<br>+ Npi: STRING(MAX)<br>+ PractitionerSpecialty: STRING(MAX)"]:::concrete
+    Encounters["<b>Encounters</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ EncounterId: STRING(36) [PK]<br>+ EncounterTimestamp: TIMESTAMP"]:::concrete
+    Diagnoses["<b>Diagnoses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DiagnosisId: STRING(36) [PK]<br>+ Icd10Code: STRING(MAX)"]:::concrete
+    Procedures["<b>Procedures</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ProcedureId: STRING(36) [PK]<br>+ CptCode: STRING(MAX)"]:::concrete
+    Prescriptions["<b>Prescriptions</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PrescriptionId: STRING(36) [PK]<br>+ DosageInstruction: STRING(MAX)"]:::concrete
+    Medications["<b>Medications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ MedicationId: STRING(36) [PK]<br>+ RxNormId: STRING(MAX)"]:::concrete
 
-    Person -.->|Table-Per-Concrete| Patient
-    Person -.->|Table-Per-Concrete| Practitioner
-    Patient -.->|owl:equivalentClass View| ComplexCaseView
+    Person -.->|Table-Per-Concrete| Patients
+    Person -.->|Table-Per-Concrete| Practitioners
 
-    Patient -->|PARTICIPATED_IN| Encounter
-    Encounter -->|ATTENDED_BY| Practitioner
-    Encounter -->|ENCOUNTER_DIAGNOSIS| Diagnosis
-    Encounter -->|ORDERED_PRESCRIPTION| Prescription
-    Encounter -->|PERFORMED_PROCEDURE| Procedure
-    Prescription -->|HAS_MEDICATION| Medication
-    Medication -.->|PRESCRIBED_IN (Inverse)| Prescription
-    Practitioner -->|REFERRED_TO (Symmetric)| Practitioner
-    Diagnosis -->|LEADS_TO_CONDITION (Transitive)| Diagnosis
+    Patients -->|PARTICIPATED_IN| Encounters
+    Encounters -->|ATTENDED_BY| Practitioners
+    Encounters -->|ENCOUNTER_DIAGNOSIS| Diagnoses
+    Encounters -->|PERFORMED_PROCEDURE| Procedures
+    Encounters -->|ORDERED_PRESCRIPTION| Prescriptions
+    Prescriptions -->|HAS_MEDICATION| Medications
+    Medications -->|PRESCRIBED_IN| Prescriptions
+    Practitioners -->|REFERRED_TO| Practitioners
+    Diagnoses -->|LEADS_TO_CONDITION| Diagnoses
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:2px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Logical SQL View</strong> (Equivalent Class Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-labeled)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -218,14 +216,10 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Person</code></td>
-          <td><em>None (Abstract)</em></td>
-          <td><span class="label-pill">:Person</span></td>
-          <td><em>N/A (No properties)</em></td>
-          <td>Abstract superclass flattened via Table-Per-Concrete-Class pattern. Exposed as multi-label <code>LABEL Person NO PROPERTIES</code> on concrete child tables.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Patient</code></td>
+          <td>
+            <code>ex:Patient</code><br>
+            <code>ex:ComplexCasePatient</code>
+          </td>
           <td><code>Patients</code></td>
           <td>
             <span class="label-pill">:Patient</span>
@@ -235,9 +229,12 @@ flowchart TD
             <code>PatientId STRING(36) [PK]</code><br>
             <code>Mrn STRING(MAX) [NOT NULL]</code><br>
             <code>ActiveConditionsCount INT64</code><br>
-            <code>IsComplexCase BOOL [STORED]</code>
+            <code>IsComplexCase BOOL [STORED]</code><br>
+            <code>EncounterId STRING(36) [FK]</code>
           </td>
-          <td>Concrete leaf table. Inherits <code>:Person</code> label. Enforces <code>sh:minCount 1</code> on <code>Mrn</code> with <code>NOT NULL</code>. Includes stored generated column for equivalent class evaluation.</td>
+          <td>
+            <strong>Table-Per-Concrete-Class:</strong> Inherits abstract <code>Person</code> label without property collision. <code>ex:ComplexCasePatient</code> equivalent class rule resolved via GoogleSQL stored generated column <code>AS (ActiveConditionsCount &gt;= 5) STORED</code>.
+          </td>
         </tr>
         <tr>
           <td><code>ex:Practitioner</code></td>
@@ -252,78 +249,85 @@ flowchart TD
             <code>PractitionerSpecialty STRING(MAX)</code><br>
             <code>ReferredToPractitionerId STRING(36) [FK]</code>
           </td>
-          <td>Concrete leaf table. Inherits <code>:Person</code> label. Foreign key represents self-referential practitioner referral network.</td>
-        </tr>
-        <tr>
-          <td><code>ex:ComplexCasePatient</code></td>
-          <td><code>ComplexCasePatients</code> <em>(View)</em></td>
           <td>
-            <span class="label-pill">:ComplexCasePatient</span>
-            <span class="label-pill">:Patient</span>
-            <span class="label-pill">:Person</span>
+            <strong>Abstract Taxonomy Realization:</strong> Shares the <code>LABEL Person NO PROPERTIES</code> declaration uniformly with <code>Patients</code>.
           </td>
-          <td>
-            <code>PatientId STRING(36) [KEY]</code><br>
-            <code>Mrn STRING(MAX)</code><br>
-            <code>ActiveConditionsCount INT64</code>
-          </td>
-          <td>Defined via <code>CREATE VIEW ... SQL SECURITY INVOKER</code> filtering <code>ActiveConditionsCount >= 5</code>. Exposes uniform property signature for <code>:Patient</code> and <code>:Person</code> labels.</td>
         </tr>
         <tr>
           <td><code>ex:Encounter</code></td>
           <td><code>Encounters</code></td>
-          <td><span class="label-pill">:Encounter</span></td>
+          <td>
+            <span class="label-pill">:Encounter</span>
+          </td>
           <td>
             <code>EncounterId STRING(36) [PK]</code><br>
             <code>EncounterTimestamp TIMESTAMP</code><br>
-            <code>PractitionerId STRING(36) [FK, NOT NULL]</code><br>
+            <code>AttendedByPractitionerId STRING(36) [NOT NULL, FK]</code><br>
             <code>DiagnosisId STRING(36) [FK]</code><br>
             <code>ProcedureId STRING(36) [FK]</code><br>
             <code>PrescriptionId STRING(36) [FK]</code>
           </td>
-          <td>Concrete clinical interaction entity. Enforces mandatory doctor attendance (<code>attendedBy minCount 1</code>) via <code>PractitionerId NOT NULL</code>.</td>
+          <td>
+            <strong>Mandatory Relationship Fidelity:</strong> <code>AttendedByPractitionerId</code> declared <code>NOT NULL</code> adhering to SHACL <code>sh:minCount 1</code> and OWL existential restriction.
+          </td>
         </tr>
         <tr>
           <td><code>ex:Diagnosis</code></td>
           <td><code>Diagnoses</code></td>
-          <td><span class="label-pill">:Diagnosis</span></td>
+          <td>
+            <span class="label-pill">:Diagnosis</span>
+          </td>
           <td>
             <code>DiagnosisId STRING(36) [PK]</code><br>
             <code>Icd10Code STRING(MAX)</code><br>
             <code>LeadsToDiagnosisId STRING(36) [FK]</code>
           </td>
-          <td>Concrete leaf table. Contains self-referencing foreign key for disease comorbidity/progression pathways.</td>
+          <td>
+            <strong>Concrete Class Realization:</strong> Supports self-referential disease causal progressions.
+          </td>
+        </tr>
+        <tr>
+          <td><code>ex:Procedure</code></td>
+          <td><code>Procedures</code></td>
+          <td>
+            <span class="label-pill">:`Procedure`</span>
+          </td>
+          <td>
+            <code>ProcedureId STRING(36) [PK]</code><br>
+            <code>CptCode STRING(MAX)</code>
+          </td>
+          <td>
+            <strong>Reserved Keyword Escaping:</strong> GQL label <code>`Procedure`</code> safely escaped with backticks to prevent parser conflicts with GoogleSQL stored procedure grammar.
+          </td>
         </tr>
         <tr>
           <td><code>ex:Medication</code></td>
           <td><code>Medications</code></td>
-          <td><span class="label-pill">:Medication</span></td>
+          <td>
+            <span class="label-pill">:Medication</span>
+          </td>
           <td>
             <code>MedicationId STRING(36) [PK]</code><br>
             <code>RxNormId STRING(MAX)</code>
           </td>
-          <td>Concrete pharmaceutical entity table.</td>
+          <td>
+            <strong>Concrete Class Realization:</strong> Direct mapping with RxNorm identifier.
+          </td>
         </tr>
         <tr>
           <td><code>ex:Prescription</code></td>
           <td><code>Prescriptions</code></td>
-          <td><span class="label-pill">:Prescription</span></td>
+          <td>
+            <span class="label-pill">:Prescription</span>
+          </td>
           <td>
             <code>PrescriptionId STRING(36) [PK]</code><br>
             <code>DosageInstruction STRING(MAX)</code><br>
             <code>MedicationId STRING(36) [FK]</code>
           </td>
-          <td>Concrete order entity table. Connects encounters to referenced medications.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Procedure</code></td>
-          <td><code>Procedures</code></td>
-          <td><span class="label-pill">:Procedure</span></td>
           <td>
-            <code>ProcedureId STRING(36) [PK]</code><br>
-            <code>CptCode STRING(MAX)</code>
+            <strong>Concrete Class Realization:</strong> Clinical directive with dosage instructions.
           </td>
-          <td>Concrete clinical procedure table.</td>
         </tr>
       </tbody>
     </table>
@@ -342,76 +346,94 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:participatedIn</code></td>
+          <td>
+            <code>ex:participatedIn</code><br>
+            <small style="color:var(--muted)">Patient encounter participation</small>
+          </td>
           <td><code>Patients</code> &rarr; <code>Encounters</code></td>
-          <td><code>Patients AS PatientParticipatedIn</code></td>
+          <td><code>Patients AS PatientParticipatedInEncounter</code></td>
           <td><span class="label-pill">:PARTICIPATED_IN</span></td>
-          <td>Direct foreign key navigation from Patient to Encounter.</td>
+          <td><strong>Physical Co-location:</strong> Embedded foreign key mapped as GQL edge without auxiliary join table.</td>
         </tr>
         <tr>
-          <td><code>ex:attendedBy</code></td>
+          <td>
+            <code>ex:attendedBy</code><br>
+            <small style="color:var(--muted)">Mandatory clinician attendance</small>
+          </td>
           <td><code>Encounters</code> &rarr; <code>Practitioners</code></td>
-          <td><code>Encounters AS EncounterAttendedBy</code></td>
+          <td><code>Encounters AS EncounterAttendedByPractitioner</code></td>
           <td><span class="label-pill">:ATTENDED_BY</span></td>
-          <td>Mandatory relational FK; mapped as standard forward edge.</td>
+          <td><strong>Direct Foreign Key:</strong> Enforces <code>NOT NULL</code> referential integrity on physical encounter record.</td>
         </tr>
         <tr>
-          <td><code>ex:encounterDiagnosis</code></td>
+          <td>
+            <code>ex:encounterDiagnosis</code><br>
+            <small style="color:var(--muted)">Clinical assessment</small>
+          </td>
           <td><code>Encounters</code> &rarr; <code>Diagnoses</code></td>
-          <td><code>Encounters AS EncounterDiagnoses</code></td>
+          <td><code>Encounters AS EncounterHasDiagnosis</code></td>
           <td><span class="label-pill">:ENCOUNTER_DIAGNOSIS</span></td>
-          <td>Relational FK mapped to direct property graph edge.</td>
+          <td><strong>Direct Edge Traversal:</strong> Connects encounter instance directly to diagnostic finding.</td>
         </tr>
         <tr>
-          <td><code>ex:orderedPrescription</code></td>
-          <td><code>Encounters</code> &rarr; <code>Prescriptions</code></td>
-          <td><code>Encounters AS EncounterPrescriptions</code></td>
-          <td><span class="label-pill">:ORDERED_PRESCRIPTION</span></td>
-          <td>Relational FK connecting clinical encounter to prescription order.</td>
-        </tr>
-        <tr>
-          <td><code>ex:performedProcedure</code></td>
+          <td>
+            <code>ex:performedProcedure</code><br>
+            <small style="color:var(--muted)">Intervention performed</small>
+          </td>
           <td><code>Encounters</code> &rarr; <code>Procedures</code></td>
-          <td><code>Encounters AS EncounterProcedures</code></td>
+          <td><code>Encounters AS EncounterPerformedProcedure</code></td>
           <td><span class="label-pill">:PERFORMED_PROCEDURE</span></td>
-          <td>Relational FK connecting clinical encounter to performed procedure.</td>
+          <td><strong>Direct Edge Traversal:</strong> Links clinical session to CPT procedure record.</td>
         </tr>
         <tr>
-          <td><code>ex:hasMedication</code></td>
+          <td>
+            <code>ex:orderedPrescription</code><br>
+            <small style="color:var(--muted)">Encounter directive</small>
+          </td>
+          <td><code>Encounters</code> &rarr; <code>Prescriptions</code></td>
+          <td><code>Encounters AS EncounterOrderedPrescription</code></td>
+          <td><span class="label-pill">:ORDERED_PRESCRIPTION</span></td>
+          <td><strong>Direct Edge Traversal:</strong> Exposes prescription generation from encounter.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:hasMedication</code><br>
+            <small style="color:var(--muted)">Rx to pharmaceutical product</small>
+          </td>
           <td><code>Prescriptions</code> &rarr; <code>Medications</code></td>
-          <td><code>Prescriptions AS PrescriptionMedication</code></td>
+          <td><code>Prescriptions AS PrescriptionHasMedication</code></td>
           <td><span class="label-pill">:HAS_MEDICATION</span></td>
-          <td>Direct edge referencing the dispensed pharmaceutical entity.</td>
+          <td><strong>Forward Edge:</strong> Connects prescription order to target drug entity.</td>
         </tr>
         <tr>
           <td>
             <code>ex:prescribedIn</code><br>
-            <small style="color:var(--muted)">owl:inverseOf ex:hasMedication</small>
+            <small style="color:var(--muted)"><code>owl:inverseOf ex:hasMedication</code></small>
           </td>
           <td><code>Medications</code> &rarr; <code>Prescriptions</code></td>
-          <td><code>Prescriptions AS MedicationPrescriptions</code></td>
+          <td><code>Prescriptions AS MedicationPrescribedIn</code></td>
           <td><span class="label-pill">:PRESCRIBED_IN</span></td>
-          <td><strong>Physical Storage Sharing:</strong> Utilizes physical <code>Prescriptions</code> table with inverted key mappings (<code>SOURCE KEY: MedicationId</code> &rarr; <code>DESTINATION KEY: PrescriptionId</code>).</td>
+          <td><strong>Inverse Storage Reuse:</strong> Reuses <code>Prescriptions</code> table with inverted <code>SOURCE KEY (MedicationId)</code> and <code>DESTINATION KEY (PrescriptionId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:referredTo</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
+            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small>
           </td>
           <td><code>Practitioners</code> &rarr; <code>Practitioners</code></td>
-          <td><code>Practitioners AS PractitionerReferrals</code></td>
+          <td><code>Practitioners AS PractitionerReferredToPractitioner</code></td>
           <td><span class="label-pill">:REFERRED_TO</span></td>
-          <td>Self-referencing recursive edge on <code>Practitioners</code> enabling bidirectional consultation traversal.</td>
+          <td><strong>Peer Referral Graph:</strong> Enables traversal across clinical provider networks.</td>
         </tr>
         <tr>
           <td>
             <code>ex:leadsToCondition</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty</small>
+            <small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small>
           </td>
           <td><code>Diagnoses</code> &rarr; <code>Diagnoses</code></td>
-          <td><code>Diagnoses AS ConditionProgression</code></td>
+          <td><code>Diagnoses AS DiagnosisLeadsToCondition</code></td>
           <td><span class="label-pill">:LEADS_TO_CONDITION</span></td>
-          <td>Recursive edge enabling variable-length path search (<code>-[:LEADS_TO_CONDITION*]-></code>) in GQL.</td>
+          <td><strong>Causal Hierarchy:</strong> Supports GQL variable-length path queries for disease progression chains.</td>
         </tr>
       </tbody>
     </table>
@@ -421,48 +443,49 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>Clinical Graph Capability</th>
+          <th>Pattern / Capability</th>
           <th>Spanner GQL Query Example</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Person Query:</strong><br>Retrieve all individuals (Patients and Practitioners)</td>
+          <td><strong>Polymorphic Person Query:</strong><br>Traverse abstract superclass across Patients &amp; Practitioners</td>
           <td>
             <div class="query-box">
 GRAPH HealthcareGraph
 MATCH (p:Person)
-RETURN LABELS(p) AS Roles;</div>
+RETURN p;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Comorbidity Chain:</strong><br>Find complete downstream condition progressions</td>
+          <td><strong>Complex Case Patient Cohort:</strong><br>Query derived OWL equivalent class flag</td>
           <td>
             <div class="query-box">
 GRAPH HealthcareGraph
-MATCH (initial:Diagnosis {Icd10Code: 'E11.9'})-[:LEADS_TO_CONDITION*1..5]->(complication:Diagnosis)
-RETURN initial.Icd10Code, complication.Icd10Code;</div>
+MATCH (pat:Patient)
+WHERE pat.IsComplexCase = TRUE
+RETURN pat.PatientId, pat.Mrn, pat.ActiveConditionsCount;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Complex Patient 360&deg; Traversal:</strong><br>Query high-acuity patients, doctor encounters, and prescribed drugs</td>
+          <td><strong>Full Clinical Encounter Traversal:</strong><br>Traverse doctor, diagnoses, and medication in one hop</td>
           <td>
             <div class="query-box">
 GRAPH HealthcareGraph
-MATCH (pt:ComplexCasePatient)-[:PARTICIPATED_IN]->(enc:Encounter)
-      -[:ATTENDED_BY]->(doc:Practitioner),
-      (enc)-[:ORDERED_PRESCRIPTION]->(:Prescription)-[:HAS_MEDICATION]->(med:Medication)
-RETURN pt.Mrn, doc.Npi, med.RxNormId, enc.EncounterTimestamp
-ORDER BY enc.EncounterTimestamp DESC;</div>
+MATCH (pat:Patient)-[:PARTICIPATED_IN]->(enc:Encounter)
+MATCH (enc)-[:ATTENDED_BY]->(doc:Practitioner)
+MATCH (enc)-[:ENCOUNTER_DIAGNOSIS]->(diag:Diagnosis)
+MATCH (enc)-[:ORDERED_PRESCRIPTION]->(rx:Prescription)-[:HAS_MEDICATION]->(med:Medication)
+RETURN pat.Mrn, doc.PractitionerSpecialty, diag.Icd10Code, med.RxNormId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse Traversal via Shared Storage:</strong><br>Find all prescriptions associated with a specific medication</td>
+          <td><strong>Transitive Disease Progression:</strong><br>Variable-length multi-hop causal progression</td>
           <td>
             <div class="query-box">
 GRAPH HealthcareGraph
-MATCH (m:Medication {RxNormId: '860975'})-[:PRESCRIBED_IN]->(rx:Prescription)
-RETURN m.RxNormId, rx.PrescriptionId, rx.DosageInstruction;</div>
+MATCH (root:Diagnosis {Icd10Code: 'E11.9'})-[:LEADS_TO_CONDITION]->{1,5}(target:Diagnosis)
+RETURN root.Icd10Code AS InitialDiagnosis, target.Icd10Code AS AdvancedComplication;</div>
           </td>
         </tr>
       </tbody>
@@ -472,10 +495,11 @@ RETURN m.RxNormId, rx.PrescriptionId, rx.DosageInstruction;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Property Signatures:</strong> The <code>:Person</code> label exposes <code>NO PROPERTIES</code> identically across <code>Patients</code>, <code>Practitioners</code>, and <code>ComplexCasePatients</code>. The <code>:Patient</code> label exposes identical columns (<code>PatientId</code>, <code>Mrn</code>, <code>ActiveConditionsCount</code>) across <code>Patients</code> and <code>ComplexCasePatients</code>.</li>
-        <li><strong>View Key Specification:</strong> <code>ComplexCasePatients</code> SQL view includes an explicit <code>KEY (PatientId)</code> clause as required by Spanner LPG.</li>
-        <li><strong>Stored Generated Columns:</strong> Class restriction evaluation leverages GoogleSQL compliant syntax (<code>IsComplexCase BOOL AS (ActiveConditionsCount >= 5) STORED</code>).</li>
-        <li><strong>Nullability &amp; Cardinality Enforcement:</strong> SHACL <code>minCount 1</code> constraints on <code>mrn</code> and <code>attendedBy</code> are strictly enforced via physical relational <code>NOT NULL</code> constraints on <code>Patients.Mrn</code> and <code>Encounters.PractitionerId</code>.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The shared abstract <code>LABEL Person NO PROPERTIES</code> is declared consistently across both <code>Patients</code> and <code>Practitioners</code> tables without property divergence.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> Reserved keyword <code>Procedure</code> is properly escaped as <code>`Procedure`</code> in GQL <code>LABEL</code> declarations.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Element table names are pluralized (<code>Patients</code>, <code>Practitioners</code>, etc.) while labels remain singular (<code>Patient</code>, <code>Practitioner</code>), preventing compiler collision with <code>DEFAULT LABEL</code>.</li>
+        <li><strong>Stored Generated Columns:</strong> <code>IsComplexCase</code> uses strictly compliant GoogleSQL syntax (<code>AS (ActiveConditionsCount &gt;= 5) STORED</code>).</li>
+        <li><strong>Referential Integrity:</strong> All foreign key and edge table endpoint constraints resolve to valid primary key target definitions.</li>
       </ul>
     </div>
   
@@ -749,26 +773,18 @@ ex:ProcedureShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER SCHEMA TRANSLATION
--- Source Ontology: Healthcare EHR and Clinical Operations Ontology
--- Table Pattern: Table-Per-Concrete-Class with Flattened Inheritance
+-- PHYSICAL RELATIONAL SCHEMA (Google Cloud Spanner GoogleSQL DDL)
 -- =============================================================================
 
--- -----------------------------------------------------------------------------
--- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL DDL)
--- -----------------------------------------------------------------------------
+CREATE TABLE Procedures (
+  ProcedureId STRING(36) NOT NULL,
+  CptCode STRING(MAX)
+) PRIMARY KEY (ProcedureId);
 
 CREATE TABLE Medications (
   MedicationId STRING(36) NOT NULL,
   RxNormId STRING(MAX)
 ) PRIMARY KEY (MedicationId);
-
-CREATE TABLE Prescriptions (
-  PrescriptionId STRING(36) NOT NULL,
-  DosageInstruction STRING(MAX),
-  MedicationId STRING(36),
-  CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId)
-) PRIMARY KEY (PrescriptionId);
 
 CREATE TABLE Diagnoses (
   DiagnosisId STRING(36) NOT NULL,
@@ -777,10 +793,12 @@ CREATE TABLE Diagnoses (
   CONSTRAINT FK_Diagnoses_LeadsTo FOREIGN KEY (LeadsToDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
 ) PRIMARY KEY (DiagnosisId);
 
-CREATE TABLE Procedures (
-  ProcedureId STRING(36) NOT NULL,
-  CptCode STRING(MAX)
-) PRIMARY KEY (ProcedureId);
+CREATE TABLE Prescriptions (
+  PrescriptionId STRING(36) NOT NULL,
+  DosageInstruction STRING(MAX),
+  MedicationId STRING(36),
+  CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId)
+) PRIMARY KEY (PrescriptionId);
 
 CREATE TABLE Practitioners (
   PractitionerId STRING(36) NOT NULL,
@@ -793,11 +811,11 @@ CREATE TABLE Practitioners (
 CREATE TABLE Encounters (
   EncounterId STRING(36) NOT NULL,
   EncounterTimestamp TIMESTAMP,
-  PractitionerId STRING(36) NOT NULL, -- Enforced by SHACL minCount 1 (ex:attendedBy)
+  AttendedByPractitionerId STRING(36) NOT NULL,
   DiagnosisId STRING(36),
   ProcedureId STRING(36),
   PrescriptionId STRING(36),
-  CONSTRAINT FK_Encounters_Practitioner FOREIGN KEY (PractitionerId) REFERENCES Practitioners (PractitionerId),
+  CONSTRAINT FK_Encounters_Practitioner FOREIGN KEY (AttendedByPractitionerId) REFERENCES Practitioners (PractitionerId),
   CONSTRAINT FK_Encounters_Diagnosis FOREIGN KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId),
   CONSTRAINT FK_Encounters_Procedure FOREIGN KEY (ProcedureId) REFERENCES Procedures (ProcedureId),
   CONSTRAINT FK_Encounters_Prescription FOREIGN KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
@@ -805,89 +823,152 @@ CREATE TABLE Encounters (
 
 CREATE TABLE Patients (
   PatientId STRING(36) NOT NULL,
-  Mrn STRING(MAX) NOT NULL, -- Enforced by SHACL minCount 1 / OWL cardinality 1
+  Mrn STRING(MAX) NOT NULL,
   ActiveConditionsCount INT64,
+  IsComplexCase BOOL AS (ActiveConditionsCount &gt;= 5) STORED,
   EncounterId STRING(36),
-  IsComplexCase BOOL AS (ActiveConditionsCount &gt;= 5) STORED, -- Computed from owl:equivalentClass restriction
   CONSTRAINT FK_Patients_Encounter FOREIGN KEY (EncounterId) REFERENCES Encounters (EncounterId)
 ) PRIMARY KEY (PatientId);
 
--- View representing the equivalent class ex:ComplexCasePatient
-CREATE VIEW ComplexCasePatients SQL SECURITY INVOKER AS
-SELECT 
-  p.PatientId,
-  p.Mrn,
-  p.ActiveConditionsCount
-FROM Patients p
-WHERE p.ActiveConditionsCount &gt;= 5;
+-- =============================================================================
+-- PROPERTY GRAPH SCHEMA (Google Cloud Spanner GQL DDL)
+-- =============================================================================
 
-
--- -----------------------------------------------------------------------------
--- 2. PROPERTY GRAPH SCHEMA (GoogleSQL DDL)
--- -----------------------------------------------------------------------------
-
-CREATE PROPERTY GRAPH HealthcareGraph
+CREATE OR REPLACE PROPERTY GRAPH HealthcareGraph
   NODE TABLES (
     Patients
-      LABEL Patient PROPERTIES (PatientId, Mrn, ActiveConditionsCount)
+      KEY (PatientId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual receiving clinical healthcare services.&quot;,
+        synonyms = [&quot;patient&quot;, &quot;individual&quot;, &quot;client&quot;, &quot;case&quot;]
+      ) NO PROPERTIES
+      LABEL Patient PROPERTIES (PatientId, Mrn, ActiveConditionsCount, IsComplexCase)
       LABEL Person NO PROPERTIES,
     Practitioners
+      KEY (PractitionerId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a healthcare professional or clinician providing medical care.&quot;,
+        synonyms = [&quot;clinician&quot;, &quot;doctor&quot;, &quot;physician&quot;, &quot;provider&quot;]
+      ) NO PROPERTIES
       LABEL Practitioner PROPERTIES (PractitionerId, Npi, PractitionerSpecialty)
       LABEL Person NO PROPERTIES,
     Encounters
+      KEY (EncounterId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a clinical interaction between a patient and healthcare practitioner.&quot;,
+        synonyms = [&quot;visit&quot;, &quot;appointment&quot;, &quot;consultation&quot;, &quot;session&quot;]
+      ) NO PROPERTIES
       LABEL Encounter PROPERTIES (EncounterId, EncounterTimestamp),
     Diagnoses
+      KEY (DiagnosisId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a clinical condition, disease, or medical assessment.&quot;,
+        synonyms = [&quot;condition&quot;, &quot;disease&quot;, &quot;illness&quot;, &quot;disorder&quot;]
+      ) NO PROPERTIES
       LABEL Diagnosis PROPERTIES (DiagnosisId, Icd10Code),
+    Procedures
+      KEY (ProcedureId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a medical or surgical action performed during healthcare delivery.&quot;,
+        synonyms = [&quot;treatment&quot;, &quot;operation&quot;, &quot;intervention&quot;, &quot;surgery&quot;]
+      ) NO PROPERTIES
+      LABEL `Procedure` PROPERTIES (ProcedureId, CptCode),
     Medications
+      KEY (MedicationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a pharmaceutical substance or drug product.&quot;,
+        synonyms = [&quot;drug&quot;, &quot;pharmaceutical&quot;, &quot;medicine&quot;, &quot;substance&quot;]
+      ) NO PROPERTIES
       LABEL Medication PROPERTIES (MedicationId, RxNormId),
     Prescriptions
-      LABEL Prescription PROPERTIES (PrescriptionId, DosageInstruction),
-    Procedures
-      LABEL Procedure PROPERTIES (ProcedureId, CptCode),
-    ComplexCasePatients KEY (PatientId)
-      LABEL ComplexCasePatient PROPERTIES (PatientId, Mrn, ActiveConditionsCount)
-      LABEL Patient PROPERTIES (PatientId, Mrn, ActiveConditionsCount)
-      LABEL Person NO PROPERTIES
+      KEY (PrescriptionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a healthcare directive ordering specific medication and dosage.&quot;,
+        synonyms = [&quot;order&quot;, &quot;script&quot;, &quot;directive&quot;, &quot;instruction&quot;]
+      ) NO PROPERTIES
+      LABEL Prescription PROPERTIES (PrescriptionId, DosageInstruction)
   )
   EDGE TABLES (
-    Patients AS PatientParticipatedIn
+    Patients AS PatientParticipatedInEncounter
+      KEY (PatientId)
       SOURCE KEY (PatientId) REFERENCES Patients (PatientId)
       DESTINATION KEY (EncounterId) REFERENCES Encounters (EncounterId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a patient to a clinical encounter they participated in.&quot;,
+        synonyms = [&quot;attends&quot;, &quot;visits&quot;, &quot;participates&quot;]
+      ) NO PROPERTIES
       LABEL PARTICIPATED_IN NO PROPERTIES,
-    Encounters AS EncounterAttendedBy
+    Encounters AS EncounterAttendedByPractitioner
+      KEY (EncounterId)
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
-      DESTINATION KEY (PractitionerId) REFERENCES Practitioners (PractitionerId)
+      DESTINATION KEY (AttendedByPractitionerId) REFERENCES Practitioners (PractitionerId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the clinician or healthcare provider attending the encounter.&quot;,
+        synonyms = [&quot;treated&quot;, &quot;managed&quot;, &quot;attended&quot;]
+      ) NO PROPERTIES
       LABEL ATTENDED_BY NO PROPERTIES,
-    Encounters AS EncounterDiagnoses
+    Encounters AS EncounterHasDiagnosis
+      KEY (EncounterId)
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
       DESTINATION KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an encounter to the diagnostic finding or condition established.&quot;,
+        synonyms = [&quot;diagnosed&quot;, &quot;identifies&quot;, &quot;assesses&quot;]
+      ) NO PROPERTIES
       LABEL ENCOUNTER_DIAGNOSIS NO PROPERTIES,
-    Encounters AS EncounterPrescriptions
-      SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
-      DESTINATION KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
-      LABEL ORDERED_PRESCRIPTION NO PROPERTIES,
-    Encounters AS EncounterProcedures
+    Encounters AS EncounterPerformedProcedure
+      KEY (EncounterId)
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
       DESTINATION KEY (ProcedureId) REFERENCES Procedures (ProcedureId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a clinical procedure performed during the encounter.&quot;,
+        synonyms = [&quot;performed&quot;, &quot;conducted&quot;, &quot;executed&quot;]
+      ) NO PROPERTIES
       LABEL PERFORMED_PROCEDURE NO PROPERTIES,
-    Prescriptions AS PrescriptionMedication
+    Encounters AS EncounterOrderedPrescription
+      KEY (EncounterId)
+      SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
+      DESTINATION KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a prescription issued during the encounter.&quot;,
+        synonyms = [&quot;prescribes&quot;, &quot;orders&quot;, &quot;authorizes&quot;]
+      ) NO PROPERTIES
+      LABEL ORDERED_PRESCRIPTION NO PROPERTIES,
+    Prescriptions AS PrescriptionHasMedication
+      KEY (PrescriptionId)
       SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DESTINATION KEY (MedicationId) REFERENCES Medications (MedicationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a prescription to the specific medication entity prescribed.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;dispenses&quot;, &quot;specifies&quot;]
+      ) NO PROPERTIES
       LABEL HAS_MEDICATION NO PROPERTIES,
-    -- Inverse Edge: ex:prescribedIn owl:inverseOf ex:hasMedication (uses physical Prescriptions table)
-    Prescriptions AS MedicationPrescriptions
+    Prescriptions AS MedicationPrescribedIn
+      KEY (PrescriptionId)
       SOURCE KEY (MedicationId) REFERENCES Medications (MedicationId)
       DESTINATION KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Inverse relation linking a medication to its corresponding prescriptions.&quot;,
+        synonyms = [&quot;itemized&quot;, &quot;ordered&quot;, &quot;associated&quot;]
+      ) NO PROPERTIES
       LABEL PRESCRIBED_IN NO PROPERTIES,
-    -- Symmetric Property: ex:referredTo
-    Practitioners AS PractitionerReferrals
+    Practitioners AS PractitionerReferredToPractitioner
+      KEY (PractitionerId)
       SOURCE KEY (PractitionerId) REFERENCES Practitioners (PractitionerId)
       DESTINATION KEY (ReferredToPractitionerId) REFERENCES Practitioners (PractitionerId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a referral relationship connecting one practitioner to another.&quot;,
+        synonyms = [&quot;refers&quot;, &quot;consults&quot;, &quot;recommends&quot;]
+      ) NO PROPERTIES
       LABEL REFERRED_TO NO PROPERTIES,
-    -- Transitive Property: ex:leadsToCondition
-    Diagnoses AS ConditionProgression
+    Diagnoses AS DiagnosisLeadsToCondition
+      KEY (DiagnosisId)
       SOURCE KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId)
       DESTINATION KEY (LeadsToDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a causal or progressive disease sequence between diagnoses.&quot;,
+        synonyms = [&quot;causes&quot;, &quot;progresses&quot;, &quot;advances&quot;]
+      ) NO PROPERTIES
       LABEL LEADS_TO_CONDITION NO PROPERTIES
   );</code></pre>
       </div>

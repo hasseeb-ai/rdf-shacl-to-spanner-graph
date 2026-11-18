@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Social Fraud Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Social Fraud Detection Domain</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -143,9 +143,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>social-fraud.ttl</code></div>
-          <div>SHACL: <code>social-fraud-shapes.ttl</code></div>
-          <div>Target DDL: <code>social-fraud-schema.sql</code></div>
+          <div>Ontology: <code>ex:SocialFraudOntology (social_fraud.ttl)</code></div>
+          <div>SHACL: <code>social_fraud_shapes.ttl</code></div>
+          <div>Target DDL: <code>SocialFraudGraph (Spanner SQL)</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -171,36 +171,36 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology (Diagram First) -->
     <h2>1. Visual Graph Schema</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Entity["<b>Entity</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Accounts["<b>Accounts</b><br><i>&laquo;Spanner Node &amp; Table&raquo;</i><br>+ AccountId: STRING(MAX) [PK]<br>+ AccountStatus: STRING(MAX)"]:::concrete
-    Devices["<b>Devices</b><br><i>&laquo;Spanner Node &amp; Table&raquo;</i><br>+ DeviceId: STRING(MAX) [PK]<br>+ DeviceType: STRING(MAX)"]:::concrete
-    IPAddresses["<b>IPAddresses</b><br><i>&laquo;Spanner Node &amp; Table&raquo;</i><br>+ IPAddressId: STRING(MAX) [PK]<br>+ IPValue: STRING(MAX)"]:::concrete
-    PhoneNumbers["<b>PhoneNumbers</b><br><i>&laquo;Spanner Node &amp; Table&raquo;</i><br>+ PhoneNumberId: STRING(MAX) [PK]<br>+ PhoneValue: STRING(MAX)"]:::concrete
+    Entity["<b>Entity</b><br><i>&laquo;Abstract OWL Class&raquo;</i><br><i>Base Superclass</i>"]:::abstract
+    Accounts["<b>Accounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountStatus: STRING(MAX)"]:::concrete
+    Devices["<b>Devices</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DeviceId: STRING(36) [PK]<br>+ DeviceType: STRING(MAX)"]:::concrete
+    IPAddresses["<b>IPAddresses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ IPAddressId: STRING(36) [PK]<br>+ IPValue: STRING(MAX)"]:::concrete
+    PhoneNumbers["<b>PhoneNumbers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PhoneNumberId: STRING(36) [PK]<br>+ PhoneValue: STRING(MAX)"]:::concrete
 
     Entity -.->|Table-Per-Concrete| Accounts
     Entity -.->|Table-Per-Concrete| Devices
     Entity -.->|Table-Per-Concrete| IPAddresses
     Entity -.->|Table-Per-Concrete| PhoneNumbers
 
-    Accounts -->|TRANSFERRED_TO| Accounts
-    Accounts -->|USED_DEVICE| Devices
+    Accounts -->|TRANSFERRED_TO<br>Amount, Timestamp| Accounts
+    Accounts -->|USED_DEVICE<br>FirstUsed, LastUsed| Devices
     Accounts -->|USED_IP| IPAddresses
     Accounts -->|USED_PHONE| PhoneNumbers
-    IPAddresses -->|LINKED_TO_IP| IPAddresses
+    IPAddresses -->|LINKED_TO_IP<br>&laquo;Symmetric&raquo;| IPAddresses
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Superclass</strong> (Flattened / Multi-labeled)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Inheritance Multi-label)</div>
     </div>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -208,25 +208,15 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
+          <th>Flattened &amp; Physical Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>
-            <code>ex:Entity</code><br>
-            <small style="color:var(--muted)">Abstract Root Class</small>
-          </td>
-          <td><em>Suppressed</em></td>
-          <td><span class="label-pill">:Entity</span></td>
-          <td><em>None (No attributes on root class)</em></td>
-          <td><strong>Table-Per-Concrete:</strong> Pure category superclass. Flattened across concrete descendant node tables; exposed uniformly as <code>LABEL Entity NO PROPERTIES</code>.</td>
-        </tr>
-        <tr>
-          <td>
             <code>ex:Account</code><br>
-            <code>ex:AccountShape</code>
+            <small style="color:var(--muted)"><code>ex:AccountShape</code></small>
           </td>
           <td><code>Accounts</code></td>
           <td>
@@ -234,20 +224,15 @@ flowchart TD
             <span class="label-pill">:Entity</span>
           </td>
           <td>
-            <code>AccountId STRING(MAX) [PK]</code><br>
-            <code>AccountStatus STRING(MAX)</code><br>
-            <code>DeviceId STRING(MAX) [FK]</code><br>
-            <code>DeviceFirstUsed TIMESTAMP</code><br>
-            <code>DeviceLastUsed TIMESTAMP</code><br>
-            <code>IPAddressId STRING(MAX) [FK]</code><br>
-            <code>PhoneNumberId STRING(MAX) [FK]</code>
+            <code>AccountId STRING(36) [PK]</code><br>
+            <code>AccountStatus STRING(MAX)</code>
           </td>
-          <td><strong>Embedded Foreign Key &amp; Edge Inlining:</strong> Cardinality <code>sh:maxCount 1</code> relationships (<code>usedDevice</code>, <code>usedIP</code>, <code>usedPhone</code>) inlined directly as FK columns with edge attributes (<code>firstUsed</code>, <code>lastUsed</code>).</td>
+          <td>Concrete leaf table. Inherits multi-label <code>:Entity</code> without physical parent table. Metadata description and synonyms cleanly mapped via <code>DEFAULT LABEL OPTIONS</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:Device</code><br>
-            <code>ex:DeviceShape</code>
+            <small style="color:var(--muted)"><code>ex:DeviceShape</code></small>
           </td>
           <td><code>Devices</code></td>
           <td>
@@ -255,15 +240,15 @@ flowchart TD
             <span class="label-pill">:Entity</span>
           </td>
           <td>
-            <code>DeviceId STRING(MAX) [PK]</code><br>
+            <code>DeviceId STRING(36) [PK]</code><br>
             <code>DeviceType STRING(MAX)</code>
           </td>
-          <td><strong>Concrete Leaf Mapping:</strong> Primary key surrogate matched to <code>ex:deviceId</code>. Exposes <code>LABEL Device</code> with properties and abstract <code>LABEL Entity NO PROPERTIES</code>.</td>
+          <td>Concrete leaf table with primary key <code>DeviceId</code>. Inherits abstract label <code>:Entity</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:IPAddress</code><br>
-            <code>ex:IPAddressShape</code>
+            <small style="color:var(--muted)"><code>ex:IPAddressShape</code></small>
           </td>
           <td><code>IPAddresses</code></td>
           <td>
@@ -271,15 +256,15 @@ flowchart TD
             <span class="label-pill">:Entity</span>
           </td>
           <td>
-            <code>IPAddressId STRING(MAX) [PK]</code><br>
+            <code>IPAddressId STRING(36) [PK]</code><br>
             <code>IPValue STRING(MAX)</code>
           </td>
-          <td><strong>Concrete Leaf Mapping:</strong> Mapped to physical table with <code>IPValue</code> literal property and polymorphic <code>LABEL Entity</code>.</td>
+          <td>Concrete leaf table with surrogate key <code>IPAddressId</code>. Exposes <code>IPValue</code> under <code>:IPAddress</code> and abstract label <code>:Entity</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:PhoneNumber</code><br>
-            <code>ex:PhoneNumberShape</code>
+            <small style="color:var(--muted)"><code>ex:PhoneNumberShape</code></small>
           </td>
           <td><code>PhoneNumbers</code></td>
           <td>
@@ -287,10 +272,20 @@ flowchart TD
             <span class="label-pill">:Entity</span>
           </td>
           <td>
-            <code>PhoneNumberId STRING(MAX) [PK]</code><br>
+            <code>PhoneNumberId STRING(36) [PK]</code><br>
             <code>PhoneValue STRING(MAX)</code>
           </td>
-          <td><strong>Concrete Leaf Mapping:</strong> Mapped to physical table with <code>PhoneValue</code> literal property and polymorphic <code>LABEL Entity</code>.</td>
+          <td>Concrete leaf table with surrogate key <code>PhoneNumberId</code>. Exposes <code>PhoneValue</code> under <code>:PhoneNumber</code> and abstract label <code>:Entity</code>.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:Entity</code><br>
+            <small style="color:var(--muted)"><code>ex:EntityShape</code></small>
+          </td>
+          <td><em>Suppressed (Abstract)</em></td>
+          <td><span class="label-pill">:Entity</span></td>
+          <td><em>None (Propagated as multi-label)</em></td>
+          <td>Abstract root superclass. Suppressed from physical relational storage under Table-Per-Concrete-Class pattern; exposed uniformly with <code>NO PROPERTIES</code> across all 4 leaf node tables.</td>
         </tr>
       </tbody>
     </table>
@@ -302,7 +297,7 @@ flowchart TD
         <tr>
           <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
+          <th>Edge Relational Table</th>
           <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
@@ -311,42 +306,42 @@ flowchart TD
         <tr>
           <td>
             <code>ex:transferredTo</code><br>
-            <small style="color:var(--muted)">N:M Financial Flow</small>
+            <small style="color:var(--muted)">Reified with Amount &amp; Timestamp</small>
           </td>
           <td><code>Accounts</code> &rarr; <code>Accounts</code></td>
           <td><code>AccountTransfers</code></td>
           <td><span class="label-pill">:TRANSFERRED_TO</span></td>
-          <td><strong>Dedicated Association Table:</strong> Physical join table supporting edge attributes (<code>Amount NUMERIC</code>, <code>TransferTimestamp TIMESTAMP</code>).</td>
+          <td>Dedicated edge table with surrogate key <code>TransferId STRING(36)</code> supporting multiple transactions between the same pair of accounts. Properties <code>Amount NUMERIC</code> and <code>Timestamp TIMESTAMP</code> exposed directly.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedDevice</code><br>
-            <small style="color:var(--muted)">N:1 Device Usage</small>
+            <small style="color:var(--muted)">Reified with FirstUsed &amp; LastUsed</small>
           </td>
           <td><code>Accounts</code> &rarr; <code>Devices</code></td>
-          <td><code>Accounts AS AccountDevices</code></td>
+          <td><code>AccountUsedDevices</code></td>
           <td><span class="label-pill">:USED_DEVICE</span></td>
-          <td><strong>Inlined Edge Table Alias:</strong> Projected from physical <code>Accounts</code> table using Spanner LPG aliasing. Edge properties aliased to PascalCase (<code>DeviceFirstUsed AS FirstUsed</code>, <code>DeviceLastUsed AS LastUsed</code>).</td>
+          <td>Associative edge table with composite PK <code>(AccountId, DeviceId)</code>. Temporal attributes <code>FirstUsed</code> and <code>LastUsed</code> exposed as edge properties.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedIP</code><br>
-            <small style="color:var(--muted)">N:1 IP Session</small>
+            <small style="color:var(--muted)">Direct association</small>
           </td>
           <td><code>Accounts</code> &rarr; <code>IPAddresses</code></td>
-          <td><code>Accounts AS AccountIPs</code></td>
+          <td><code>AccountUsedIPs</code></td>
           <td><span class="label-pill">:USED_IP</span></td>
-          <td><strong>Inlined Edge Table Alias:</strong> Projected directly from <code>Accounts.IPAddressId</code> foreign key reference. Declared with <code>NO PROPERTIES</code>.</td>
+          <td>Associative junction edge table with composite PK <code>(AccountId, IPAddressId)</code>. Defined with <code>NO PROPERTIES</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedPhone</code><br>
-            <small style="color:var(--muted)">N:1 Contact Association</small>
+            <small style="color:var(--muted)">Direct association</small>
           </td>
           <td><code>Accounts</code> &rarr; <code>PhoneNumbers</code></td>
-          <td><code>Accounts AS AccountPhones</code></td>
+          <td><code>AccountUsedPhones</code></td>
           <td><span class="label-pill">:USED_PHONE</span></td>
-          <td><strong>Inlined Edge Table Alias:</strong> Projected directly from <code>Accounts.PhoneNumberId</code> foreign key reference. Declared with <code>NO PROPERTIES</code>.</td>
+          <td>Associative junction edge table with composite PK <code>(AccountId, PhoneNumberId)</code>. Defined with <code>NO PROPERTIES</code>.</td>
         </tr>
         <tr>
           <td>
@@ -354,9 +349,9 @@ flowchart TD
             <small style="color:var(--muted)">owl:SymmetricProperty</small>
           </td>
           <td><code>IPAddresses</code> &rarr; <code>IPAddresses</code></td>
-          <td><code>IPAddressLinks</code></td>
+          <td><code>IPLinkedIPs</code></td>
           <td><span class="label-pill">:LINKED_TO_IP</span></td>
-          <td><strong>Symmetric Physical Table:</strong> Composite primary key <code>(IPAddressId, LinkedIPAddressId)</code> supporting peer-to-peer subnet co-location.</td>
+          <td>Recursive edge table with composite PK <code>(FromIPAddressId, ToIPAddressId)</code>. Enables bi-directional IP subnet and cluster traversal. Defined with <code>NO PROPERTIES</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -372,41 +367,33 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Traversal:</strong><br>Query all graph entities regardless of concrete type</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query across abstract <code>:Entity</code> label</td>
           <td>
             <div class="query-box">
 GRAPH SocialFraudGraph
 MATCH (e:Entity)
-RETURN e;</div>
+RETURN e.AccountId, e.DeviceId, e.IPAddressId, e.PhoneNumberId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Fraud Ring Identification (Shared Device &amp; IP):</strong><br>Find accounts sharing devices or IP infrastructure</td>
+          <td><strong>Device &amp; IP Sharing Fraud Ring:</strong><br>Find accounts sharing both device and IP address</td>
           <td>
             <div class="query-box">
 GRAPH SocialFraudGraph
-MATCH (a1:Account)-[:USED_DEVICE]->(d:Device)&lt;-[:USED_DEVICE]-(a2:Account)
-WHERE a1.AccountId != a2.AccountId
-RETURN a1.AccountId AS AccountA, a2.AccountId AS AccountB, d.DeviceId AS SharedDeviceId;</div>
+MATCH (a1:Account)-[:USED_DEVICE]->(d:Device)<-[:USED_DEVICE]-(a2:Account),
+      (a1)-[:USED_IP]->(ip:IPAddress)<-[:USED_IP]-(a2)
+WHERE a1.AccountId &lt; a2.AccountId
+RETURN a1.AccountId AS Account1, a2.AccountId AS Account2, d.DeviceId, ip.IPValue;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Transaction Flow Tracking:</strong><br>Traverse money transfer chains with edge property filters</td>
+          <td><strong>Transaction Flow Traversal:</strong><br>Trace high-value transfer hops</td>
           <td>
             <div class="query-box">
 GRAPH SocialFraudGraph
-MATCH (src:Account)-[t1:TRANSFERRED_TO]->(mid:Account)-[t2:TRANSFERRED_TO]->(dst:Account)
-WHERE t1.Amount > 5000 AND t2.Amount > 5000
-RETURN src.AccountId AS Sender, mid.AccountId AS Intermediary, dst.AccountId AS Receiver, t1.Amount, t2.Amount;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric IP Co-Location Analysis:</strong><br>Discover interconnected IP subnets</td>
-          <td>
-            <div class="query-box">
-GRAPH SocialFraudGraph
-MATCH (ip1:IPAddress)-[:LINKED_TO_IP]-(ip2:IPAddress)
-RETURN ip1.IPValue, ip2.IPValue;</div>
+MATCH (src:Account)-[t:TRANSFERRED_TO]->(mid:Account)-[t2:TRANSFERRED_TO]->(dst:Account)
+WHERE t.Amount &gt; 10000 NUMERIC
+RETURN src.AccountId, mid.AccountId, dst.AccountId, t.Amount, t2.Amount;</div>
           </td>
         </tr>
       </tbody>
@@ -416,10 +403,10 @@ RETURN ip1.IPValue, ip2.IPValue;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> The polymorphic <code>LABEL Entity</code> is declared consistently with <code>NO PROPERTIES</code> across all 4 node tables (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>), satisfying Spanner's strict label signature homogeneity rule.</li>
-        <li><strong>Edge Table Alias Isolation:</strong> The <code>Accounts</code> physical table is aliased distinctly as <code>AccountDevices</code>, <code>AccountIPs</code>, and <code>AccountPhones</code> under <code>EDGE TABLES</code>, preventing name collisions with the <code>Accounts</code> node table declaration.</li>
-        <li><strong>Referential Consistency:</strong> All foreign keys backing physical edges reference existing valid primary keys (<code>DeviceId</code>, <code>IPAddressId</code>, <code>PhoneNumberId</code>, <code>AccountId</code>).</li>
-        <li><strong>Property Fidelity:</strong> Edge attributes (<code>Amount</code>, <code>TransferTimestamp</code>, <code>FirstUsed</code>, <code>LastUsed</code>) correctly map to <code>NUMERIC</code> and <code>TIMESTAMP</code> Spanner types matching XSD definitions.</li>
+        <li><strong>Label Uniform Signature Rule:</strong> The abstract label <code>:Entity</code> is declared uniformly with <code>NO PROPERTIES</code> across all four node tables (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>), satisfying Spanner's strict signature consistency requirement.</li>
+        <li><strong>Duplicate Label Invariant:</strong> Relational tables use pluralized names (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>) while exposed labels remain singular (<code>Account</code>, <code>Device</code>, etc.) alongside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>, preventing table-label naming collisions.</li>
+        <li><strong>Precision Datatype Fidelity:</strong> Currency datatype property <code>ex:amount</code> mapped to Spanner fixed-point <code>NUMERIC</code> to avoid floating-point rounding errors in fraud audits.</li>
+        <li><strong>Referential Key Integrity:</strong> All edge tables feature strict foreign key constraints referencing the corresponding node table primary keys.</li>
       </ul>
     </div>
   
@@ -615,109 +602,155 @@ ex:PhoneNumberShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- PHYSICAL RELATIONAL SCHEMA
+-- Google Cloud Spanner Physical Relational Schema
+-- Architecture: Table-Per-Concrete-Class with Flattened Inheritance
 -- =============================================================================
 
--- Concrete Table: Devices
-CREATE TABLE Devices (
-  DeviceId STRING(MAX) NOT NULL,
-  DeviceType STRING(MAX)
-) PRIMARY KEY (DeviceId);
-
--- Concrete Table: IPAddresses
-CREATE TABLE IPAddresses (
-  IPAddressId STRING(MAX) NOT NULL,
-  IPValue STRING(MAX)
-) PRIMARY KEY (IPAddressId);
-
--- Concrete Table: PhoneNumbers
-CREATE TABLE PhoneNumbers (
-  PhoneNumberId STRING(MAX) NOT NULL,
-  PhoneValue STRING(MAX)
-) PRIMARY KEY (PhoneNumberId);
-
--- Concrete Table: Accounts
--- Flattened superclass attributes, foreign keys, and edge interaction properties
 CREATE TABLE Accounts (
-  AccountId STRING(MAX) NOT NULL,
+  AccountId STRING(36) NOT NULL,
   AccountStatus STRING(MAX),
-  DeviceId STRING(MAX) NOT NULL,
-  DeviceFirstUsed TIMESTAMP,
-  DeviceLastUsed TIMESTAMP,
-  IPAddressId STRING(MAX) NOT NULL,
-  PhoneNumberId STRING(MAX) NOT NULL,
-  CONSTRAINT FK_Accounts_Device FOREIGN KEY (DeviceId) REFERENCES Devices (DeviceId),
-  CONSTRAINT FK_Accounts_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_Accounts_PhoneNumber FOREIGN KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
 ) PRIMARY KEY (AccountId);
 
--- Physical Relationship Table: AccountTransfers (ex:transferredTo)
+CREATE TABLE Devices (
+  DeviceId STRING(36) NOT NULL,
+  DeviceType STRING(MAX),
+) PRIMARY KEY (DeviceId);
+
+CREATE TABLE IPAddresses (
+  IPAddressId STRING(36) NOT NULL,
+  IPValue STRING(MAX),
+) PRIMARY KEY (IPAddressId);
+
+CREATE TABLE PhoneNumbers (
+  PhoneNumberId STRING(36) NOT NULL,
+  PhoneValue STRING(MAX),
+) PRIMARY KEY (PhoneNumberId);
+
+-- Edge Relational Tables
 CREATE TABLE AccountTransfers (
   TransferId STRING(36) NOT NULL,
-  FromAccountId STRING(MAX) NOT NULL,
-  ToAccountId STRING(MAX) NOT NULL,
+  FromAccountId STRING(36) NOT NULL,
+  ToAccountId STRING(36) NOT NULL,
   Amount NUMERIC,
-  TransferTimestamp TIMESTAMP,
-  CONSTRAINT FK_Transfers_FromAccount FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_Transfers_ToAccount FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
+  Timestamp TIMESTAMP,
+  CONSTRAINT FK_AccountTransfers_FromAccount FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountTransfers_ToAccount FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
 ) PRIMARY KEY (TransferId);
 
--- Physical Relationship Table: IPAddressLinks (ex:linkedToIP - Symmetric Property)
-CREATE TABLE IPAddressLinks (
-  IPAddressId STRING(MAX) NOT NULL,
-  LinkedIPAddressId STRING(MAX) NOT NULL,
-  CONSTRAINT FK_IPLinks_Src FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_IPLinks_Dst FOREIGN KEY (LinkedIPAddressId) REFERENCES IPAddresses (IPAddressId)
-) PRIMARY KEY (IPAddressId, LinkedIPAddressId);
+CREATE TABLE AccountUsedDevices (
+  AccountId STRING(36) NOT NULL,
+  DeviceId STRING(36) NOT NULL,
+  FirstUsed TIMESTAMP,
+  LastUsed TIMESTAMP,
+  CONSTRAINT FK_AccountUsedDevices_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountUsedDevices_Device FOREIGN KEY (DeviceId) REFERENCES Devices (DeviceId)
+) PRIMARY KEY (AccountId, DeviceId);
+
+CREATE TABLE AccountUsedIPs (
+  AccountId STRING(36) NOT NULL,
+  IPAddressId STRING(36) NOT NULL,
+  CONSTRAINT FK_AccountUsedIPs_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountUsedIPs_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+) PRIMARY KEY (AccountId, IPAddressId);
+
+CREATE TABLE AccountUsedPhones (
+  AccountId STRING(36) NOT NULL,
+  PhoneNumberId STRING(36) NOT NULL,
+  CONSTRAINT FK_AccountUsedPhones_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountUsedPhones_Phone FOREIGN KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+) PRIMARY KEY (AccountId, PhoneNumberId);
+
+CREATE TABLE IPLinkedIPs (
+  FromIPAddressId STRING(36) NOT NULL,
+  ToIPAddressId STRING(36) NOT NULL,
+  CONSTRAINT FK_IPLinkedIPs_FromIP FOREIGN KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_IPLinkedIPs_ToIP FOREIGN KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
+) PRIMARY KEY (FromIPAddressId, ToIPAddressId);
 
 -- =============================================================================
--- PROPERTY GRAPH SCHEMA
+-- Google Cloud Spanner Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH SocialFraudGraph
+CREATE OR REPLACE PROPERTY GRAPH SocialFraudGraph
   NODE TABLES (
     Accounts
+      KEY (AccountId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a user account participating in financial transactions and network activity.&quot;,
+        synonyms = [&quot;account&quot;, &quot;user&quot;, &quot;profile&quot;, &quot;member&quot;]
+      ) NO PROPERTIES
       LABEL Account PROPERTIES (AccountId, AccountStatus)
       LABEL Entity NO PROPERTIES,
     Devices
+      KEY (DeviceId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a physical or virtual client device utilized by accounts.&quot;,
+        synonyms = [&quot;device&quot;, &quot;machine&quot;, &quot;terminal&quot;, &quot;hardware&quot;]
+      ) NO PROPERTIES
       LABEL Device PROPERTIES (DeviceId, DeviceType)
       LABEL Entity NO PROPERTIES,
     IPAddresses
+      KEY (IPAddressId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an IP network address associated with account connectivity.&quot;,
+        synonyms = [&quot;ip&quot;, &quot;address&quot;, &quot;host&quot;, &quot;subnet&quot;]
+      ) NO PROPERTIES
       LABEL IPAddress PROPERTIES (IPAddressId, IPValue)
       LABEL Entity NO PROPERTIES,
     PhoneNumbers
+      KEY (PhoneNumberId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a telephone number linked to account authentication and contact records.&quot;,
+        synonyms = [&quot;phone&quot;, &quot;mobile&quot;, &quot;number&quot;, &quot;telephone&quot;]
+      ) NO PROPERTIES
       LABEL PhoneNumber PROPERTIES (PhoneNumberId, PhoneValue)
       LABEL Entity NO PROPERTIES
   )
   EDGE TABLES (
-    -- Transaction Edge between Accounts
     AccountTransfers
+      KEY (TransferId)
       SOURCE KEY (FromAccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (ToAccountId) REFERENCES Accounts (AccountId)
-      LABEL TRANSFERRED_TO PROPERTIES (Amount, TransferTimestamp),
-      
-    -- N:1 Edge: Account -&gt; Device (Aliased as AccountDevices to prevent collision with Accounts Node Table)
-    Accounts AS AccountDevices
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a financial transfer between two accounts with associated amount and timestamp.&quot;,
+        synonyms = [&quot;transfers&quot;, &quot;sends&quot;, &quot;pays&quot;, &quot;wires&quot;]
+      ) NO PROPERTIES
+      LABEL TRANSFERRED_TO PROPERTIES (Amount, Timestamp),
+    AccountUsedDevices
+      KEY (AccountId, DeviceId)
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (DeviceId) REFERENCES Devices (DeviceId)
-      LABEL USED_DEVICE PROPERTIES (DeviceFirstUsed AS FirstUsed, DeviceLastUsed AS LastUsed),
-      
-    -- N:1 Edge: Account -&gt; IPAddress
-    Accounts AS AccountIPs
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Tracks the usage of a hardware device by an account.&quot;,
+        synonyms = [&quot;uses&quot;, &quot;accesses&quot;, &quot;operates&quot;, &quot;authorizes&quot;]
+      ) NO PROPERTIES
+      LABEL USED_DEVICE PROPERTIES (FirstUsed, LastUsed),
+    AccountUsedIPs
+      KEY (AccountId, IPAddressId)
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates an account session with an originating IP address.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;accesses&quot;, &quot;originates&quot;, &quot;routes&quot;]
+      ) NO PROPERTIES
       LABEL USED_IP NO PROPERTIES,
-      
-    -- N:1 Edge: Account -&gt; PhoneNumber
-    Accounts AS AccountPhones
+    AccountUsedPhones
+      KEY (AccountId, PhoneNumberId)
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects an account to its registered or verified phone number.&quot;,
+        synonyms = [&quot;registers&quot;, &quot;contacts&quot;, &quot;dials&quot;, &quot;verifies&quot;]
+      ) NO PROPERTIES
       LABEL USED_PHONE NO PROPERTIES,
-      
-    -- Symmetric Edge: IPAddress -&gt; IPAddress
-    IPAddressLinks
-      SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
-      DESTINATION KEY (LinkedIPAddressId) REFERENCES IPAddresses (IPAddressId)
+    IPLinkedIPs
+      KEY (FromIPAddressId, ToIPAddressId)
+      SOURCE KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DESTINATION KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a network or subnet link between two IP addresses.&quot;,
+        synonyms = [&quot;links&quot;, &quot;peers&quot;, &quot;bridges&quot;, &quot;routes&quot;]
+      ) NO PROPERTIES
       LABEL LINKED_TO_IP NO PROPERTIES
   );</code></pre>
       </div>

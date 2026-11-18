@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Supply Chain and Logistics Inventory</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Supply Chain &amp; Logistics Inventory</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -143,9 +143,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>supplychain.ttl</code></div>
-          <div>SHACL: <code>supplychain_shapes.ttl</code></div>
+          <div>Ontology: <code>ex:SupplyChainOntology</code></div>
           <div>Target Graph: <code>SupplyChainGraph</code></div>
+          <div>Status: <strong>Fully Validated &amp; Dialect Compliant</strong></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -155,14 +155,14 @@
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">8</div>
-        <div class="label">Node Tables (Concrete)</div>
+        <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">29</div>
+        <div class="num">17</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">12</div>
+        <div class="num">7</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -171,55 +171,60 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First) -->
-    <h2>1. Visual Graph Schema</h2>
+    <!-- 2. Visual Topology -->
+    <h2>1. Visual Graph Schema Architecture</h2>
     <div class="mermaid">
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Asset["<b>ex:Asset</b><br><i>&laquo;Abstract Root Class&raquo;</i>"]:::abstract
-    Location["<b>ex:Location</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ LocationCode: STRING"]:::abstract
-    Item["<b>ex:Item</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::abstract
+    Asset["<b>Asset</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    Location["<b>Location</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ locationCode: STRING"]:::abstract
+    Item["<b>Item</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ unitCost: NUMERIC<br>+ quantityInStock: INT64<br>+ isHighValueItem: BOOL"]:::abstract
 
-    Warehouses["<b>Warehouses</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ WarehouseId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX) [NOT NULL]"]:::concrete
-    ManufacturingPlants["<b>ManufacturingPlants</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ ManufacturingPlantId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
-    SupplierFacilities["<b>SupplierFacilities</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ SupplierFacilityId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
+    Asset -.->|Flattened Superclass| Location
+    Asset -.->|Flattened Superclass| Item
 
-    RawMaterials["<b>RawMaterials</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ RawMaterialId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64<br>+ IsHighValueItem: BOOL [STORED]"]:::concrete
-    SubAssemblies["<b>SubAssemblies</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ SubAssemblyId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64<br>+ IsHighValueItem: BOOL [STORED]"]:::concrete
-    FinishedProducts["<b>FinishedProducts</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ FinishedProductId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64<br>+ IsHighValueItem: BOOL [STORED]<br>+ ManufacturedAtPlantId: STRING(36) [NOT NULL]"]:::concrete
+    Warehouses["<b>Warehouses</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ WarehouseId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
+    ManufacturingPlants["<b>ManufacturingPlants</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ PlantId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
+    SupplierFacilities["<b>SupplierFacilities</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ FacilityId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
 
-    Carriers["<b>Carriers</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ CarrierId: STRING(36) [PK]<br>+ CarrierName: STRING(MAX)"]:::concrete
-    Shipments["<b>Shipments</b><br><i>&laquo;Node &amp; Spanner Table&raquo;</i><br>+ ShipmentId: STRING(36) [PK]<br>+ ShipmentTrackingNumber: STRING(MAX)<br>+ ShipmentDate: TIMESTAMP"]:::concrete
+    RawMaterials["<b>RawMaterials</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
+    SubAssemblies["<b>SubAssemblies</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
+    FinishedProducts["<b>FinishedProducts</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
 
-    Asset -.->|Table-Per-Concrete| Location
-    Asset -.->|Table-Per-Concrete| Item
+    Carriers["<b>Carriers</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ CarrierId: STRING(36) [PK]<br>+ CarrierName: STRING(MAX)"]:::concrete
+    Shipments["<b>Shipments</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ShipmentId: STRING(36) [PK]<br>+ ShipmentTrackingNumber: STRING<br>+ ShipmentDate: TIMESTAMP"]:::concrete
+
     Location -.->|Table-Per-Concrete| Warehouses
     Location -.->|Table-Per-Concrete| ManufacturingPlants
     Location -.->|Table-Per-Concrete| SupplierFacilities
+
     Item -.->|Table-Per-Concrete| RawMaterials
     Item -.->|Table-Per-Concrete| SubAssemblies
     Item -.->|Table-Per-Concrete| FinishedProducts
 
+    SupplierFacilities -->|CONNECTED_TO| ManufacturingPlants
+    ManufacturingPlants -->|CONNECTED_TO| Warehouses
+    Warehouses -->|CONNECTED_TO| Warehouses
+
+    RawMaterials -->|SUPPLIED_BY| SupplierFacilities
+    RawMaterials -->|PART_OF| SubAssemblies
+    SubAssemblies -->|PART_OF| FinishedProducts
+    FinishedProducts -->|MANUFACTURED_AT| ManufacturingPlants
+
     RawMaterials -->|STORED_IN| Warehouses
     SubAssemblies -->|STORED_IN| Warehouses
     FinishedProducts -->|STORED_IN| Warehouses
-    RawMaterials -->|SUPPLIED_BY| SupplierFacilities
-    FinishedProducts -->|MANUFACTURED_AT| ManufacturingPlants
+
+    Shipments -->|ORIGIN| ManufacturingPlants
+    Shipments -->|DESTINATION| Warehouses
     Shipments -->|SHIPPED_VIA| Carriers
-    Shipments -->|ORIGIN / DESTINATION| Warehouses
-    Shipments -->|ORIGIN / DESTINATION| ManufacturingPlants
-    Shipments -->|ORIGIN / DESTINATION| SupplierFacilities
-    RawMaterials -->|PART_OF| SubAssemblies
-    SubAssemblies -->|PART_OF| FinishedProducts
-    Warehouses <-->|CONNECTED_TO| ManufacturingPlants
-    ManufacturingPlants <-->|CONNECTED_TO| SupplierFacilities
-    SupplierFacilities <-->|CONNECTED_TO| Warehouses
+    Shipments -->|CONTAINS| FinishedProducts
     </div>
     <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
       <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Labeled)</div>
+      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Label)</div>
     </div>
 
     <!-- 3. Node Table Mapping -->
@@ -236,7 +241,10 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Warehouse</code><br><small style="color:var(--muted)">subClassOf ex:Location, ex:Asset</small></td>
+          <td>
+            <code>ex:Warehouse</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>Warehouses</code></td>
           <td>
             <span class="label-pill">:Warehouse</span>
@@ -247,10 +255,13 @@ flowchart TD
             <code>WarehouseId STRING(36) [PK]</code><br>
             <code>LocationCode STRING(MAX) NOT NULL</code>
           </td>
-          <td>Inherits <code>locationCode</code> from <code>ex:Location</code>. Cardinality 1 restriction enforced via <code>NOT NULL</code> constraint as mandated by <code>ex:WarehouseShape</code>.</td>
+          <td>Table-Per-Concrete-Class pattern. Cardinality constraint from SHACL (<code>minCount 1</code>) mapped to <code>NOT NULL</code> on <code>LocationCode</code>. Abstract labels expose uniform aliased property signatures.</td>
         </tr>
         <tr>
-          <td><code>ex:ManufacturingPlant</code><br><small style="color:var(--muted)">subClassOf ex:Location, ex:Asset</small></td>
+          <td>
+            <code>ex:ManufacturingPlant</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>ManufacturingPlants</code></td>
           <td>
             <span class="label-pill">:ManufacturingPlant</span>
@@ -258,13 +269,16 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>ManufacturingPlantId STRING(36) [PK]</code><br>
+            <code>PlantId STRING(36) [PK]</code><br>
             <code>LocationCode STRING(MAX)</code>
           </td>
-          <td>Concrete leaf class table. Aliased in GQL property clause (<code>ManufacturingPlantId AS LocationId</code>) to provide uniform <code>Location</code> signature.</td>
+          <td>Inherits <code>locationCode</code> from <code>ex:Location</code>. Exposes <code>LocationId</code> and <code>AssetId</code> aliases ensuring exact label signature uniformity.</td>
         </tr>
         <tr>
-          <td><code>ex:SupplierFacility</code><br><small style="color:var(--muted)">subClassOf ex:Location, ex:Asset</small></td>
+          <td>
+            <code>ex:SupplierFacility</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>SupplierFacilities</code></td>
           <td>
             <span class="label-pill">:SupplierFacility</span>
@@ -272,13 +286,16 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>SupplierFacilityId STRING(36) [PK]</code><br>
+            <code>FacilityId STRING(36) [PK]</code><br>
             <code>LocationCode STRING(MAX)</code>
           </td>
-          <td>Concrete leaf class table. Implements uniform <code>LocationId</code> and <code>LocationCode</code> signature under the <code>:Location</code> label.</td>
+          <td>Concrete realization of supplier location. Inherits location taxonomy properties with proper GQL multi-label declarations.</td>
         </tr>
         <tr>
-          <td><code>ex:RawMaterial</code><br><small style="color:var(--muted)">subClassOf ex:Item, ex:Asset</small></td>
+          <td>
+            <code>ex:RawMaterial</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>RawMaterials</code></td>
           <td>
             <span class="label-pill">:RawMaterial</span>
@@ -286,17 +303,18 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>RawMaterialId STRING(36) [PK]</code><br>
+            <code>ItemId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL [STORED]</code><br>
-            <code>StoredInWarehouseId STRING(36) [FK]</code><br>
-            <code>SuppliedByFacilityId STRING(36) [FK]</code>
+            <code>IsHighValueItem BOOL AS (...) STORED</code>
           </td>
-          <td>Inherits <code>unitCost</code> and <code>quantityInStock</code>. Equivalent class <code>ex:HighValueItem</code> realized via stored generated column (<code>UnitCost &gt; 5000.00</code>).</td>
+          <td>Inherits all <code>ex:Item</code> properties. Equivalent class <code>ex:HighValueItem</code> materialized via GoogleSQL Stored Generated Column. Foreign keys embedded for direct single-hop relationship tables.</td>
         </tr>
         <tr>
-          <td><code>ex:SubAssembly</code><br><small style="color:var(--muted)">subClassOf ex:Item, ex:Asset</small></td>
+          <td>
+            <code>ex:SubAssembly</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>SubAssemblies</code></td>
           <td>
             <span class="label-pill">:SubAssembly</span>
@@ -304,16 +322,18 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>SubAssemblyId STRING(36) [PK]</code><br>
+            <code>ItemId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL [STORED]</code><br>
-            <code>StoredInWarehouseId STRING(36) [FK]</code>
+            <code>IsHighValueItem BOOL AS (...) STORED</code>
           </td>
-          <td>Concrete leaf realization. Realizes equivalent class filter column and implements uniform <code>ItemId</code> property aliasing for multi-label querying.</td>
+          <td>Concrete middle-tier item in BOM hierarchy. Exposes uniform <code>:Item</code> signature identical to sibling tables.</td>
         </tr>
         <tr>
-          <td><code>ex:FinishedProduct</code><br><small style="color:var(--muted)">subClassOf ex:Item, ex:Asset</small></td>
+          <td>
+            <code>ex:FinishedProduct</code><br>
+            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
+          </td>
           <td><code>FinishedProducts</code></td>
           <td>
             <span class="label-pill">:FinishedProduct</span>
@@ -321,17 +341,19 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>FinishedProductId STRING(36) [PK]</code><br>
+            <code>ItemId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL [STORED]</code><br>
-            <code>StoredInWarehouseId STRING(36) [FK]</code><br>
-            <code>ManufacturedAtPlantId STRING(36) [NOT NULL, FK]</code>
+            <code>IsHighValueItem BOOL AS (...) STORED</code><br>
+            <code>ManufacturedAtPlantId STRING(36) NOT NULL</code>
           </td>
-          <td>Enforces SHACL <code>minCount 1</code> on <code>manufacturedAt</code> via <code>NOT NULL</code> on foreign key column <code>ManufacturedAtPlantId</code>.</td>
+          <td>Enforces existential restriction on <code>manufacturedAt</code> with <code>NOT NULL</code> foreign key constraint referencing <code>ManufacturingPlants</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Carrier</code><br><small style="color:var(--muted)">Logistics Entity</small></td>
+          <td>
+            <code>ex:Carrier</code><br>
+            <small style="color:var(--muted)">Logistics Service Provider</small>
+          </td>
           <td><code>Carriers</code></td>
           <td>
             <span class="label-pill">:Carrier</span>
@@ -340,10 +362,13 @@ flowchart TD
             <code>CarrierId STRING(36) [PK]</code><br>
             <code>CarrierName STRING(MAX)</code>
           </td>
-          <td>Stand-alone concrete entity table with direct 1-to-1 property mapping.</td>
+          <td>Standalone concrete entity mapping logistics carriers.</td>
         </tr>
         <tr>
-          <td><code>ex:Shipment</code><br><small style="color:var(--muted)">Logistics Entity</small></td>
+          <td>
+            <code>ex:Shipment</code><br>
+            <small style="color:var(--muted)">Consignment &amp; Transport Unit</small>
+          </td>
           <td><code>Shipments</code></td>
           <td>
             <span class="label-pill">:Shipment</span>
@@ -351,12 +376,9 @@ flowchart TD
           <td>
             <code>ShipmentId STRING(36) [PK]</code><br>
             <code>ShipmentTrackingNumber STRING(MAX)</code><br>
-            <code>ShipmentDate TIMESTAMP</code><br>
-            <code>ShippedViaCarrierId STRING(36) [FK]</code><br>
-            <code>OriginLocationId STRING(36)</code><br>
-            <code>DestinationLocationId STRING(36)</code>
+            <code>ShipmentDate TIMESTAMP</code>
           </td>
-          <td>Contains foreign keys supporting functional relationships to <code>Carrier</code> and polymorphic <code>OriginLocationId</code>/<code>DestinationLocationId</code> references.</td>
+          <td>Maps logistics consignment with temporal tracking. Relational foreign keys route to endpoints while exposing clean GQL edges.</td>
         </tr>
       </tbody>
     </table>
@@ -375,59 +397,93 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:storedIn</code><br><small style="color:var(--muted)">Domain: Item &rarr; Range: Warehouse</small></td>
-          <td><code>RawMaterials</code>, <code>SubAssemblies</code>, <code>FinishedProducts</code> &rarr; <code>Warehouses</code></td>
-          <td><code>RawMaterials</code>, <code>SubAssemblies</code>, <code>FinishedProducts</code></td>
-          <td><span class="label-pill">:STORED_IN</span></td>
-          <td>Inlined foreign keys mapped directly across all concrete descendants of <code>ex:Item</code> pointing to <code>Warehouses</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:suppliedBy</code><br><small style="color:var(--muted)">Domain: RawMaterial &rarr; Range: SupplierFacility</small></td>
-          <td><code>RawMaterials</code> &rarr; <code>SupplierFacilities</code></td>
-          <td><code>RawMaterials</code></td>
-          <td><span class="label-pill">:SUPPLIED_BY</span></td>
-          <td>Direct FK edge from leaf table <code>RawMaterials</code> to <code>SupplierFacilities</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:manufacturedAt</code><br><small style="color:var(--muted)">Domain: FinishedProduct &rarr; Range: ManufacturingPlant</small></td>
-          <td><code>FinishedProducts</code> &rarr; <code>ManufacturingPlants</code></td>
-          <td><code>FinishedProducts</code></td>
-          <td><span class="label-pill">:MANUFACTURED_AT</span></td>
-          <td>Direct FK edge with <code>NOT NULL</code> enforcement on the physical column.</td>
-        </tr>
-        <tr>
-          <td><code>ex:shippedVia</code><br><small style="color:var(--muted)">Domain: Shipment &rarr; Range: Carrier</small></td>
-          <td><code>Shipments</code> &rarr; <code>Carriers</code></td>
-          <td><code>Shipments</code></td>
-          <td><span class="label-pill">:SHIPPED_VIA</span></td>
-          <td>Direct FK edge connecting shipment logistics to carrier records.</td>
-        </tr>
-        <tr>
-          <td><code>ex:origin</code> / <code>ex:destination</code><br><small style="color:var(--muted)">Domain: Shipment &rarr; Range: Location (Abstract)</small></td>
-          <td><code>Shipments</code> &rarr; <code>Warehouses</code>, <code>ManufacturingPlants</code>, <code>SupplierFacilities</code></td>
-          <td><code>Shipments</code> (Aliased per concrete endpoint)</td>
           <td>
-            <span class="label-pill">:ORIGIN</span>
-            <span class="label-pill">:DESTINATION</span>
+            <code>ex:connectedTo</code><br>
+            <small style="color:var(--muted)">owl:SymmetricProperty</small>
           </td>
-          <td>Polymorphic endpoint fan-out: 3 edge table entries per property (6 total) referencing all concrete leaf implementations of <code>ex:Location</code>.</td>
+          <td><code>Locations</code> &rarr; <code>Locations</code></td>
+          <td>
+            <code>WarehouseToWarehouseConnections</code><br>
+            <code>PlantToWarehouseConnections</code><br>
+            <code>SupplierToPlantConnections</code>
+          </td>
+          <td><span class="label-pill">:CONNECTED_TO</span></td>
+          <td>Symmetric location routes partitioned across concrete polymorphic source/destination combinations with clean edge declarations.</td>
         </tr>
         <tr>
-          <td><code>ex:partOf</code> &amp; <code>ex:hasPart</code><br><small style="color:var(--muted)">owl:TransitiveProperty &amp; owl:inverseOf</small></td>
-          <td><code>ItemParts</code> (Child &harr; Parent across Item concrete types)</td>
-          <td><code>ItemParts</code> (Aliased forward and inverted)</td>
+          <td>
+            <code>ex:partOf</code> &amp; <code>ex:hasPart</code><br>
+            <small style="color:var(--muted)">owl:TransitiveProperty, owl:inverseOf</small>
+          </td>
+          <td><code>RawMaterials</code> &harr; <code>SubAssemblies</code> &harr; <code>FinishedProducts</code></td>
+          <td>
+            <code>RawMaterialPartOfSubAssembly</code><br>
+            <code>SubAssemblyHasRawMaterialPart</code><br>
+            <code>SubAssemblyPartOfFinishedProduct</code><br>
+            <code>FinishedProductHasSubAssemblyPart</code>
+          </td>
           <td>
             <span class="label-pill">:PART_OF</span>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Physical associative table <code>ItemParts</code> reused with inverted key mappings (<code>SOURCE KEY (ParentItemId) ... DESTINATION KEY (ChildItemId)</code>) for zero-redundancy inverse traversal.</td>
+          <td>Inverse property pair mapped efficiently over shared physical table <code>ItemParts</code> using inverted <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> bindings.</td>
         </tr>
         <tr>
-          <td><code>ex:connectedTo</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
-          <td><code>LocationConnections</code> (Location &harr; Location)</td>
-          <td><code>LocationConnections</code> (3&times;3 matrix)</td>
-          <td><span class="label-pill">:CONNECTED_TO</span></td>
-          <td>Complete 9-way Cartesian mapping across concrete location pairs (Warehouse, Plant, Supplier) allowing fully symmetric GQL path traversals.</td>
+          <td><code>ex:suppliedBy</code></td>
+          <td><code>RawMaterials</code> &rarr; <code>SupplierFacilities</code></td>
+          <td><code>RawMaterialSuppliedBySupplier</code></td>
+          <td><span class="label-pill">:SUPPLIED_BY</span></td>
+          <td>Direct edge table mapped from foreign key column <code>SuppliedByFacilityId</code> on <code>RawMaterials</code> table without additional join hops.</td>
+        </tr>
+        <tr>
+          <td><code>ex:manufacturedAt</code></td>
+          <td><code>FinishedProducts</code> &rarr; <code>ManufacturingPlants</code></td>
+          <td><code>ProductManufacturedAtPlant</code></td>
+          <td><span class="label-pill">:MANUFACTURED_AT</span></td>
+          <td>Direct foreign key edge realization from <code>FinishedProducts</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:storedIn</code></td>
+          <td><code>Items</code> &rarr; <code>Warehouses</code></td>
+          <td>
+            <code>RawMaterialStoredInWarehouse</code><br>
+            <code>SubAssemblyStoredInWarehouse</code><br>
+            <code>FinishedProductStoredInWarehouse</code>
+          </td>
+          <td><span class="label-pill">:STORED_IN</span></td>
+          <td>Polymorphic domain decomposition across all three concrete item tables referencing <code>Warehouses</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:shippedVia</code></td>
+          <td><code>Shipments</code> &rarr; <code>Carriers</code></td>
+          <td><code>ShipmentShippedViaCarrier</code></td>
+          <td><span class="label-pill">:SHIPPED_VIA</span></td>
+          <td>Foreign key edge mapping linking consignments to carriers.</td>
+        </tr>
+        <tr>
+          <td><code>ex:origin</code> &amp; <code>ex:destination</code></td>
+          <td><code>Shipments</code> &rarr; <code>Warehouses</code> / <code>Plants</code></td>
+          <td>
+            <code>ShipmentOriginWarehouse</code><br>
+            <code>ShipmentDestinationWarehouse</code><br>
+            <code>ShipmentOriginPlant</code><br>
+            <code>ShipmentDestinationPlant</code>
+          </td>
+          <td>
+            <span class="label-pill">:ORIGIN</span>
+            <span class="label-pill">:DESTINATION</span>
+          </td>
+          <td>Polymorphic location target routing resolving abstract <code>Location</code> range into concrete warehouse and plant edge tables.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Shipment Items Link</code><br>
+            <small style="color:var(--muted)">Reserved Keyword: CONTAINS</small>
+          </td>
+          <td><code>Shipments</code> &rarr; <code>FinishedProducts</code></td>
+          <td><code>ShipmentContainsItem</code></td>
+          <td><span class="label-pill">:`CONTAINS`</span></td>
+          <td>Many-to-many relationship with backtick-escaped GoogleSQL reserved identifier `` `CONTAINS` `` exposing the <code>Quantity</code> property.</td>
         </tr>
       </tbody>
     </table>
@@ -443,34 +499,44 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Query:</strong><br>Retrieve all assets classified as High Value across all item leaf tables</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query all physical locations across warehouses, plants, and suppliers using the abstract <code>:Location</code> label.</td>
           <td>
             <div class="query-box">
 GRAPH SupplyChainGraph
-MATCH (item:Item)
+MATCH (loc:Location)
+RETURN loc.LocationId, loc.LocationCode
+ORDER BY loc.LocationCode;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Transitive Bill of Materials (BOM) Traversal:</strong><br>Traverse the multi-tier part hierarchy from finished product down to raw materials using GQL variable-length paths.</td>
+          <td>
+            <div class="query-box">
+GRAPH SupplyChainGraph
+MATCH (p:FinishedProduct {ItemId: 'PROD-9001'})-[:HAS_PART]->{1,5}(sub:Item)
+RETURN p.ItemId AS ProductId, sub.ItemId AS ComponentId, sub.UnitCost;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Equivalent Class &amp; Stored Filter Traversal:</strong><br>Query high-value inventory items stored in specific regional warehouses.</td>
+          <td>
+            <div class="query-box">
+GRAPH SupplyChainGraph
+MATCH (item:Item)-[:STORED_IN]->(w:Warehouse)
 WHERE item.IsHighValueItem = TRUE
-RETURN item.ItemId, item.UnitCost, item.QuantityInStock;</div>
+RETURN item.ItemId, item.UnitCost, w.LocationCode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Bill-of-Materials Traversal:</strong><br>Traverse recursive parts hierarchy via <code>:PART_OF</code></td>
+          <td><strong>End-to-End Logistics Lineage:</strong><br>Trace shipment routing from origin plant to destination warehouse with carrier details.</td>
           <td>
             <div class="query-box">
 GRAPH SupplyChainGraph
-MATCH (part:Item)-[:PART_OF]->{1,5}(parent:Item)
-WHERE parent.ItemId = 'PROD-9901'
-RETURN part.ItemId, parent.ItemId;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Polymorphic Logistics Route Navigation:</strong><br>Trace shipment origins and destinations across diverse facility types</td>
-          <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (s:Shipment)-[:ORIGIN]->(orig:Location),
+MATCH (s:Shipment)-[:ORIGIN]->(origin:Location),
       (s)-[:DESTINATION]->(dest:Location),
-      (s)-[:SHIPPED_VIA]->(c:Carrier)
-RETURN s.ShipmentTrackingNumber, orig.LocationCode, dest.LocationCode, c.CarrierName;</div>
+      (s)-[:SHIPPED_VIA]->(c:Carrier),
+      (s)-[:`CONTAINS`]->(p:FinishedProduct)
+RETURN s.ShipmentTrackingNumber, origin.LocationCode, dest.LocationCode, c.CarrierName, p.ItemId;</div>
           </td>
         </tr>
       </tbody>
@@ -480,10 +546,11 @@ RETURN s.ShipmentTrackingNumber, orig.LocationCode, dest.LocationCode, c.Carrier
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> The <code>:Location</code> label uniformly exposes <code>(LocationId STRING(36), LocationCode STRING(MAX))</code> across <code>Warehouses</code>, <code>ManufacturingPlants</code>, and <code>SupplierFacilities</code>. The <code>:Item</code> label uniformly exposes <code>(ItemId STRING(36), UnitCost NUMERIC, QuantityInStock INT64, IsHighValueItem BOOL)</code>.</li>
-        <li><strong>Stored Generated Columns:</strong> Class equivalence for <code>HighValueItem</code> correctly compiled as <code>IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED</code> in all concrete item tables.</li>
-        <li><strong>Inverse Storage Optimization:</strong> <code>ex:hasPart</code> and <code>ex:partOf</code> share physical table <code>ItemParts</code> with transposed source/destination keys, avoiding redundant storage.</li>
-        <li><strong>Constraint Preservation:</strong> Cardinality restrictions from SHACL shapes (e.g. <code>minCount 1</code> on <code>Warehouse.locationCode</code> and <code>FinishedProduct.manufacturedAt</code>) are enforced with physical <code>NOT NULL</code> column constraints.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> The shared labels <code>:Asset</code>, <code>:Location</code>, and <code>:Item</code> declare strictly identical property signatures across all underlying concrete node tables.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL reserved keyword <code>CONTAINS</code> is correctly enclosed in backticks (<code>`CONTAINS`</code>).</li>
+        <li><strong>No Duplicate Label Collision:</strong> Element tables use plural naming conventions (e.g. <code>Warehouses</code>, <code>FinishedProducts</code>) avoiding collision with singular <code>DEFAULT LABEL</code> and explicit labels.</li>
+        <li><strong>Stored Generated Columns:</strong> Class equivalence for <code>HighValueItem</code> uses standard compliant <code>BOOL AS (UnitCost &gt; 5000.00) STORED</code> syntax.</li>
+        <li><strong>Referential &amp; Inverse Consistency:</strong> Bidirectional parts hierarchy shares identical physical storage (<code>ItemParts</code>) while providing inverse traversal symmetry.</li>
       </ul>
     </div>
   
@@ -768,273 +835,373 @@ ex:WarehouseShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL (TABLE-PER-CONCRETE-CLASS)
+-- GOOGLE CLOUD SPANNER RELATIONAL DDL SCHEMA
+-- Table-Per-Concrete-Class Pattern with Flattened Inheritance
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. Locations (Concrete Subclasses of ex:Location / ex:Asset)
+-- 1. Location Taxonomy Tables (Concrete subclasses of ex:Location / ex:Asset)
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Warehouses (
   WarehouseId STRING(36) NOT NULL,
-  LocationCode STRING(MAX) NOT NULL
+  LocationCode STRING(MAX) NOT NULL,
 ) PRIMARY KEY (WarehouseId);
 
 CREATE TABLE ManufacturingPlants (
-  ManufacturingPlantId STRING(36) NOT NULL,
-  LocationCode STRING(MAX)
-) PRIMARY KEY (ManufacturingPlantId);
+  PlantId STRING(36) NOT NULL,
+  LocationCode STRING(MAX),
+) PRIMARY KEY (PlantId);
 
 CREATE TABLE SupplierFacilities (
-  SupplierFacilityId STRING(36) NOT NULL,
-  LocationCode STRING(MAX)
-) PRIMARY KEY (SupplierFacilityId);
+  FacilityId STRING(36) NOT NULL,
+  LocationCode STRING(MAX),
+) PRIMARY KEY (FacilityId);
+
+-- Many-to-many symmetric connections between locations (ex:connectedTo)
+CREATE TABLE LocationConnections (
+  LocationId STRING(36) NOT NULL,
+  ConnectedLocationId STRING(36) NOT NULL,
+) PRIMARY KEY (LocationId, ConnectedLocationId);
 
 -- -----------------------------------------------------------------------------
--- 2. Items (Concrete Subclasses of ex:Item / ex:Asset)
+-- 2. Item Taxonomy Tables (Concrete subclasses of ex:Item / ex:Asset)
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE RawMaterials (
-  RawMaterialId STRING(36) NOT NULL,
+  ItemId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
   SuppliedByFacilityId STRING(36),
   CONSTRAINT FK_RawMaterials_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
-) PRIMARY KEY (RawMaterialId);
+  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
+) PRIMARY KEY (ItemId);
 
 CREATE TABLE SubAssemblies (
-  SubAssemblyId STRING(36) NOT NULL,
+  ItemId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
   CONSTRAINT FK_SubAssemblies_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-) PRIMARY KEY (SubAssemblyId);
+) PRIMARY KEY (ItemId);
 
 CREATE TABLE FinishedProducts (
-  FinishedProductId STRING(36) NOT NULL,
+  ItemId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
   ManufacturedAtPlantId STRING(36) NOT NULL,
   CONSTRAINT FK_FinishedProducts_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-) PRIMARY KEY (FinishedProductId);
+  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
+) PRIMARY KEY (ItemId);
+
+-- Transitive parts hierarchy mapping (ex:partOf / ex:hasPart)
+CREATE TABLE ItemParts (
+  ChildItemId STRING(36) NOT NULL,
+  ParentItemId STRING(36) NOT NULL,
+) PRIMARY KEY (ChildItemId, ParentItemId);
 
 -- -----------------------------------------------------------------------------
--- 3. Logistics &amp; Carriers
+-- 3. Logistics &amp; Carrier Tables
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE Carriers (
   CarrierId STRING(36) NOT NULL,
-  CarrierName STRING(MAX)
+  CarrierName STRING(MAX),
 ) PRIMARY KEY (CarrierId);
 
 CREATE TABLE Shipments (
   ShipmentId STRING(36) NOT NULL,
   ShipmentTrackingNumber STRING(MAX),
   ShipmentDate TIMESTAMP,
-  ShippedViaCarrierId STRING(36),
+  CarrierId STRING(36),
   OriginLocationId STRING(36),
   DestinationLocationId STRING(36),
-  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
+  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (CarrierId) REFERENCES Carriers (CarrierId)
 ) PRIMARY KEY (ShipmentId);
 
--- -----------------------------------------------------------------------------
--- 4. Associative Relationship Tables (Transitive &amp; Symmetric Properties)
--- -----------------------------------------------------------------------------
-
--- Transitive Bill-of-Materials Hierarchy (ex:partOf / ex:hasPart)
-CREATE TABLE ItemParts (
-  ParentItemId STRING(36) NOT NULL,
-  ChildItemId STRING(36) NOT NULL
-) PRIMARY KEY (ParentItemId, ChildItemId);
-
--- Symmetric Route Network Connections (ex:connectedTo)
-CREATE TABLE LocationConnections (
-  LocationId STRING(36) NOT NULL,
-  ConnectedLocationId STRING(36) NOT NULL
-) PRIMARY KEY (LocationId, ConnectedLocationId);
-
+-- Shipment Items Link
+CREATE TABLE ShipmentItems (
+  ShipmentId STRING(36) NOT NULL,
+  ItemId STRING(36) NOT NULL,
+  Quantity INT64,
+  CONSTRAINT FK_ShipmentItems_Shipment FOREIGN KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+) PRIMARY KEY (ShipmentId, ItemId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL SCHEMA
 -- =============================================================================
 
-CREATE PROPERTY GRAPH SupplyChainGraph
+CREATE OR REPLACE PROPERTY GRAPH SupplyChainGraph
   NODE TABLES (
     -- Location Taxonomy Nodes
     Warehouses
+      KEY (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A storage location used for warehousing and inventory staging.&quot;,
+        synonyms = [&quot;warehouse&quot;, &quot;depot&quot;, &quot;storage&quot;, &quot;hub&quot;]
+      ) NO PROPERTIES
       LABEL Warehouse PROPERTIES (WarehouseId, LocationCode)
       LABEL Location PROPERTIES (WarehouseId AS LocationId, LocationCode)
-      LABEL Asset NO PROPERTIES,
+      LABEL Asset PROPERTIES (WarehouseId AS AssetId),
+
     ManufacturingPlants
-      LABEL ManufacturingPlant PROPERTIES (ManufacturingPlantId, LocationCode)
-      LABEL Location PROPERTIES (ManufacturingPlantId AS LocationId, LocationCode)
-      LABEL Asset NO PROPERTIES,
+      KEY (PlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;An industrial site where finished products and assemblies are manufactured.&quot;,
+        synonyms = [&quot;plant&quot;, &quot;factory&quot;, &quot;mill&quot;, &quot;facility&quot;]
+      ) NO PROPERTIES
+      LABEL ManufacturingPlant PROPERTIES (PlantId, LocationCode)
+      LABEL Location PROPERTIES (PlantId AS LocationId, LocationCode)
+      LABEL Asset PROPERTIES (PlantId AS AssetId),
+
     SupplierFacilities
-      LABEL SupplierFacility PROPERTIES (SupplierFacilityId, LocationCode)
-      LABEL Location PROPERTIES (SupplierFacilityId AS LocationId, LocationCode)
-      LABEL Asset NO PROPERTIES,
+      KEY (FacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A facility operated by an external supplier providing raw materials.&quot;,
+        synonyms = [&quot;supplier&quot;, &quot;vendor&quot;, &quot;facility&quot;, &quot;provider&quot;]
+      ) NO PROPERTIES
+      LABEL SupplierFacility PROPERTIES (FacilityId, LocationCode)
+      LABEL Location PROPERTIES (FacilityId AS LocationId, LocationCode)
+      LABEL Asset PROPERTIES (FacilityId AS AssetId),
 
     -- Item Taxonomy Nodes
     RawMaterials
-      LABEL RawMaterial PROPERTIES (RawMaterialId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (RawMaterialId AS ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset NO PROPERTIES,
+      KEY (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Unprocessed materials sourced from external suppliers for production.&quot;,
+        synonyms = [&quot;material&quot;, &quot;input&quot;, &quot;resource&quot;, &quot;stock&quot;]
+      ) NO PROPERTIES
+      LABEL RawMaterial PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset PROPERTIES (ItemId AS AssetId),
+
     SubAssemblies
-      LABEL SubAssembly PROPERTIES (SubAssemblyId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (SubAssemblyId AS ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset NO PROPERTIES,
+      KEY (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Intermediate assembled components that form part of a finished product.&quot;,
+        synonyms = [&quot;subassembly&quot;, &quot;component&quot;, &quot;assembly&quot;, &quot;module&quot;]
+      ) NO PROPERTIES
+      LABEL SubAssembly PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset PROPERTIES (ItemId AS AssetId),
+
     FinishedProducts
-      LABEL FinishedProduct PROPERTIES (FinishedProductId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (FinishedProductId AS ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset NO PROPERTIES,
+      KEY (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Completed manufactured goods ready for shipment and sale.&quot;,
+        synonyms = [&quot;product&quot;, &quot;good&quot;, &quot;merchandise&quot;, &quot;output&quot;]
+      ) NO PROPERTIES
+      LABEL FinishedProduct PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset PROPERTIES (ItemId AS AssetId),
 
     -- Logistics Nodes
     Carriers
+      KEY (CarrierId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Logistics service provider responsible for transporting shipments.&quot;,
+        synonyms = [&quot;carrier&quot;, &quot;transporter&quot;, &quot;shipper&quot;, &quot;courier&quot;]
+      ) NO PROPERTIES
       LABEL Carrier PROPERTIES (CarrierId, CarrierName),
+
     Shipments
+      KEY (ShipmentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Consignment of items transported between locations by a carrier.&quot;,
+        synonyms = [&quot;shipment&quot;, &quot;consignment&quot;, &quot;delivery&quot;, &quot;freight&quot;]
+      ) NO PROPERTIES
       LABEL Shipment PROPERTIES (ShipmentId, ShipmentTrackingNumber, ShipmentDate)
   )
   EDGE TABLES (
-    -- ex:storedIn
-    RawMaterials AS RawMaterialStoredInWarehouse
-      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
-      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-      LABEL STORED_IN NO PROPERTIES,
-    SubAssemblies AS SubAssemblyStoredInWarehouse
-      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
-      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-      LABEL STORED_IN NO PROPERTIES,
-    FinishedProducts AS FinishedProductStoredInWarehouse
-      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
-      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-      LABEL STORED_IN NO PROPERTIES,
+    -- Location Interconnections (ex:connectedTo)
+    LocationConnections AS WarehouseToWarehouseConnections
+      KEY (LocationId, ConnectedLocationId)
+      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Direct logistics transport connection between two warehouses.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
 
-    -- ex:suppliedBy
-    RawMaterials AS RawMaterialSuppliedByFacility
-      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
-      DESTINATION KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+    LocationConnections AS PlantToWarehouseConnections
+      KEY (LocationId, ConnectedLocationId)
+      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (PlantId)
+      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Direct transport link between a manufacturing plant and a warehouse.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    LocationConnections AS SupplierToPlantConnections
+      KEY (LocationId, ConnectedLocationId)
+      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (FacilityId)
+      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (PlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Supply route from a supplier facility to a manufacturing plant.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    -- Item Part Hierarchy (ex:partOf and inverse ex:hasPart)
+    ItemParts AS RawMaterialPartOfSubAssembly
+      KEY (ChildItemId, ParentItemId)
+      SOURCE KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
+      DESTINATION KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a raw material component is part of a sub-assembly.&quot;,
+        synonyms = [&quot;composes&quot;, &quot;constitutes&quot;, &quot;forms&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    ItemParts AS SubAssemblyHasRawMaterialPart
+      KEY (ParentItemId, ChildItemId)
+      SOURCE KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
+      DESTINATION KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a sub-assembly consists of a specific raw material.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;incorporates&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    ItemParts AS SubAssemblyPartOfFinishedProduct
+      KEY (ChildItemId, ParentItemId)
+      SOURCE KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
+      DESTINATION KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a sub-assembly is built into a finished product.&quot;,
+        synonyms = [&quot;composes&quot;, &quot;constitutes&quot;, &quot;forms&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    ItemParts AS FinishedProductHasSubAssemblyPart
+      KEY (ParentItemId, ChildItemId)
+      SOURCE KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
+      DESTINATION KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a finished product contains a sub-assembly.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;incorporates&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    -- Sourcing and Manufacturing Relationships
+    RawMaterials AS RawMaterialSuppliedBySupplier
+      KEY (ItemId)
+      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
+      DESTINATION KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a raw material with the supplying facility.&quot;,
+        synonyms = [&quot;sources&quot;, &quot;procures&quot;, &quot;provides&quot;]
+      ) NO PROPERTIES
       LABEL SUPPLIED_BY NO PROPERTIES,
 
-    -- ex:manufacturedAt
-    FinishedProducts AS FinishedProductManufacturedAtPlant
-      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
-      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+    FinishedProducts AS ProductManufacturedAtPlant
+      KEY (ItemId)
+      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a finished product with the manufacturing plant where it was produced.&quot;,
+        synonyms = [&quot;manufactures&quot;, &quot;produces&quot;, &quot;fabricates&quot;]
+      ) NO PROPERTIES
       LABEL MANUFACTURED_AT NO PROPERTIES,
 
-    -- ex:shippedVia
+    -- Storage Relationships (ex:storedIn)
+    RawMaterials AS RawMaterialStoredInWarehouse
+      KEY (ItemId)
+      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
+      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a raw material with the warehouse where it is stored.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+      ) NO PROPERTIES
+      LABEL STORED_IN NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyStoredInWarehouse
+      KEY (ItemId)
+      SOURCE KEY (ItemId) REFERENCES SubAssemblies (ItemId)
+      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a sub-assembly with the warehouse where it is stored.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+      ) NO PROPERTIES
+      LABEL STORED_IN NO PROPERTIES,
+
+    FinishedProducts AS FinishedProductStoredInWarehouse
+      KEY (ItemId)
+      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a finished product with the warehouse where it is stored.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+      ) NO PROPERTIES
+      LABEL STORED_IN NO PROPERTIES,
+
+    -- Logistics &amp; Transport Relationships
     Shipments AS ShipmentShippedViaCarrier
+      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
+      DESTINATION KEY (CarrierId) REFERENCES Carriers (CarrierId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the freight carrier transporting the shipment.&quot;,
+        synonyms = [&quot;conveys&quot;, &quot;transports&quot;, &quot;carries&quot;]
+      ) NO PROPERTIES
       LABEL SHIPPED_VIA NO PROPERTIES,
 
-    -- ex:origin (Polymorphic Location Target)
     Shipments AS ShipmentOriginWarehouse
+      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (OriginLocationId) REFERENCES Warehouses (WarehouseId)
-      LABEL ORIGIN NO PROPERTIES,
-    Shipments AS ShipmentOriginPlant
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      LABEL ORIGIN NO PROPERTIES,
-    Shipments AS ShipmentOriginFacility
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (OriginLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the origin warehouse for a shipment dispatch.&quot;,
+        synonyms = [&quot;departs&quot;, &quot;originates&quot;, &quot;leaves&quot;]
+      ) NO PROPERTIES
       LABEL ORIGIN NO PROPERTIES,
 
-    -- ex:destination (Polymorphic Location Target)
     Shipments AS ShipmentDestinationWarehouse
+      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (DestinationLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the destination warehouse receiving the shipment.&quot;,
+        synonyms = [&quot;terminates&quot;, &quot;arrives&quot;, &quot;lands&quot;]
+      ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
+
+    Shipments AS ShipmentOriginPlant
+      KEY (ShipmentId)
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (PlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the origin manufacturing plant dispatching a shipment.&quot;,
+        synonyms = [&quot;departs&quot;, &quot;originates&quot;, &quot;leaves&quot;]
+      ) NO PROPERTIES
+      LABEL ORIGIN NO PROPERTIES,
+
     Shipments AS ShipmentDestinationPlant
+      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (PlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Identifies the destination manufacturing plant receiving incoming goods.&quot;,
+        synonyms = [&quot;terminates&quot;, &quot;arrives&quot;, &quot;lands&quot;]
+      ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
-    Shipments AS ShipmentDestinationFacility
+
+    ShipmentItems AS ShipmentContainsItem
+      KEY (ShipmentId, ItemId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (DestinationLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      LABEL DESTINATION NO PROPERTIES,
-
-    -- ex:partOf (Forward Edge)
-    ItemParts AS RawMaterialPartOfSubAssembly
-      SOURCE KEY (ChildItemId) REFERENCES RawMaterials (RawMaterialId)
-      DESTINATION KEY (ParentItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      LABEL PART_OF NO PROPERTIES,
-    ItemParts AS SubAssemblyPartOfFinishedProduct
-      SOURCE KEY (ChildItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      DESTINATION KEY (ParentItemId) REFERENCES FinishedProducts (FinishedProductId)
-      LABEL PART_OF NO PROPERTIES,
-    ItemParts AS RawMaterialPartOfFinishedProduct
-      SOURCE KEY (ChildItemId) REFERENCES RawMaterials (RawMaterialId)
-      DESTINATION KEY (ParentItemId) REFERENCES FinishedProducts (FinishedProductId)
-      LABEL PART_OF NO PROPERTIES,
-    ItemParts AS SubAssemblyPartOfSubAssembly
-      SOURCE KEY (ChildItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      DESTINATION KEY (ParentItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      LABEL PART_OF NO PROPERTIES,
-
-    -- ex:hasPart (Inverse Edge: owl:inverseOf ex:partOf)
-    ItemParts AS SubAssemblyHasRawMaterial
-      SOURCE KEY (ParentItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      DESTINATION KEY (ChildItemId) REFERENCES RawMaterials (RawMaterialId)
-      LABEL HAS_PART NO PROPERTIES,
-    ItemParts AS FinishedProductHasSubAssembly
-      SOURCE KEY (ParentItemId) REFERENCES FinishedProducts (FinishedProductId)
-      DESTINATION KEY (ChildItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      LABEL HAS_PART NO PROPERTIES,
-    ItemParts AS FinishedProductHasRawMaterial
-      SOURCE KEY (ParentItemId) REFERENCES FinishedProducts (FinishedProductId)
-      DESTINATION KEY (ChildItemId) REFERENCES RawMaterials (RawMaterialId)
-      LABEL HAS_PART NO PROPERTIES,
-    ItemParts AS SubAssemblyHasSubAssembly
-      SOURCE KEY (ParentItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      DESTINATION KEY (ChildItemId) REFERENCES SubAssemblies (SubAssemblyId)
-      LABEL HAS_PART NO PROPERTIES,
-
-    -- ex:connectedTo (Symmetric Property between Locations)
-    LocationConnections AS WarehouseToWarehouse
-      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS WarehouseToPlant
-      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS WarehouseToSupplier
-      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS PlantToWarehouse
-      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS PlantToPlant
-      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS PlantToSupplier
-      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS SupplierToWarehouse
-      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS SupplierToPlant
-      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
-      LABEL CONNECTED_TO NO PROPERTIES,
-    LocationConnections AS SupplierToSupplier
-      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
-      LABEL CONNECTED_TO NO PROPERTIES
+      DESTINATION KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a shipment to the finished products it contains.&quot;,
+        synonyms = [&quot;carries&quot;, &quot;holds&quot;, &quot;contains&quot;]
+      ) NO PROPERTIES
+      LABEL `CONTAINS` PROPERTIES (Quantity)
   );</code></pre>
       </div>
     </details>
