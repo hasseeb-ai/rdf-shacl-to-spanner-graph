@@ -418,6 +418,46 @@ To avoid Spanner DDL parser failures, observe the following rules:
         );
       ```
 
+13. **Rule 13: Table Name vs. Class Label Disambiguation (Prevent Duplicate Label Error):**
+    - **Cloud Spanner Engine Invariant:** When an element table inside `NODE TABLES` or `EDGE TABLES` includes `DEFAULT LABEL OPTIONS (...)`, Spanner automatically creates a graph label whose name is **identical to the physical table name** (or element alias).
+    - If the same element table also explicitly declares `LABEL <LabelName>` where `<LabelName>` equals the table name (e.g., table name `Equipment` with explicit `LABEL Equipment`), Spanner's DDL compiler aborts with:
+      ```
+      Cloud Spanner DDL error: Error analyzing the definition of graph `<GraphName>`: Duplicate label name '<Name>' in the same element table '<Name>'
+      ```
+    - **Mandatory Naming & Pluralization Rules:**
+      1. **Strict Plural Table Naming:** Physical relational tables mapping concrete classes **MUST** be named as plural nouns (e.g., `Sites`, `Cells`, `Cars`, `Flights`, `Cabins`, `Organisations`, `Equipments`, `AircraftTails`). Domain class labels **MUST** remain the singular OWL class name (e.g., `LABEL Site`, `LABEL Cell`, `LABEL Car`, `LABEL Flight`, `LABEL Equipment`).
+      2. **Uncountable, Mass, and Irregular Nouns:** For English uncountable, mass, or irregular nouns (e.g. `Equipment`, `Aircraft`, `Software`, `Hardware`, `Information`, `Luggage`), **NEVER** name the physical table identical to the singular OWL class. You MUST either pluralize (e.g. `Equipments`, `Aircrafts`) or use a qualified plural name (e.g. `EquipmentItems`, `AircraftUnits`, `SoftwarePackages`, `HardwareAssets`) so that `TableName != ClassLabel`.
+      3. **Edge Table Aliases:** When aliasing an edge table (`AS <Alias>`), ensure `<Alias>` does not duplicate any explicit `LABEL` declared on that edge.
+
+    - **Incorrect (Causes duplicate label error on element table 'Equipment'):**
+      ```sql
+      CREATE TABLE Equipment (
+        EquipmentCode STRING(100) NOT NULL,
+        ...
+      ) PRIMARY KEY (EquipmentCode);
+
+      CREATE PROPERTY GRAPH FleetGraph
+        NODE TABLES (
+          Equipment
+            DEFAULT LABEL OPTIONS (...) NO PROPERTIES -- Spanner creates label 'Equipment'
+            LABEL Equipment PROPERTIES (...)          -- Error: Duplicate label 'Equipment'!
+        );
+      ```
+
+    - **Correct (Plural table 'Equipments' ensures TableName != ClassLabel):**
+      ```sql
+      CREATE TABLE Equipments (
+        EquipmentCode STRING(100) NOT NULL,
+        ...
+      ) PRIMARY KEY (EquipmentCode);
+
+      CREATE PROPERTY GRAPH FleetGraph
+        NODE TABLES (
+          Equipments
+            DEFAULT LABEL OPTIONS (...) NO PROPERTIES -- Spanner creates label 'Equipments'
+            LABEL Equipment PROPERTIES (...)          -- Cleanly maps singular class label 'Equipment'
+        );
+      ```
 ---
 
 ## SHACL Shapes DDL Translation Rules (Optional Input)

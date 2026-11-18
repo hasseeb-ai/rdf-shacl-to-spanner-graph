@@ -406,15 +406,15 @@ def extract_validation_score(report_text: str) -> tuple[str, str]:
             status = "FAIL"
 
     # Extract percentage score
-    score_match = re.search(r"(\d{1,3}%)\s*(?:VALIDATED|Score|PASS|WARN|FAIL)", header_text, re.IGNORECASE)
+    score_match = re.search(r"(\d+(?:\.\d+)?%)\s*(?:VALIDATED|Score|PASS|WARN|FAIL)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"status-badge[^\n<]*?(\d{1,3}%)", header_text, re.IGNORECASE)
+        score_match = re.search(r"status-badge[^\n<]*?(\d+(?:\.\d+)?%)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"\|\s*Total[^\n]+\|\s*(\d{1,3}%)\s*\|", header_text, re.IGNORECASE)
+        score_match = re.search(r"\|\s*Total[^\n]+\|\s*(\d+(?:\.\d+)?%)\s*\|", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"(?:<td>|Score\s*:?\s*)(\d{1,3}%)", header_text, re.IGNORECASE)
+        score_match = re.search(r"(?:<td>|Score\s*:?\s*)(\d+(?:\.\d+)?%)", header_text, re.IGNORECASE)
     if not score_match:
-        score_match = re.search(r"(\d{1,3}%)", header_text)
+        score_match = re.search(r"(\d+(?:\.\d+)?%)", header_text)
 
     if score_match:
         score = score_match.group(1)
