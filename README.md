@@ -155,6 +155,15 @@ rdf-spanner-translator load-triples \
   --ddl evals/ontologies/11_comprehensive_schema_schema.sql \
   --ontology evals/ontologies/11_comprehensive_schema.ttl \
   --emulator
+
+# 4. Cloud-scale multi-GB N-Triples (.nt) on Dataproc Serverless Spark (auto-selected for gs:// URIs):
+rdf-spanner-translator load-triples \
+  --triples gs://my-rdf-bucket/telecom_inventory_export.nt \
+  --ddl industry_ontologies/telecom/telecom_schema.sql \
+  --ontology industry_ontologies/telecom/telecom.ttl \
+  --output-dml gs://my-rdf-bucket/output/telecom_sorted_dml.sql \
+  --database $SPANNER_DATABASE \
+  --region europe-west1
 ```
 
 #### `validate` (Targeted or Comprehensive Validation)

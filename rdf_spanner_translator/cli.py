@@ -41,7 +41,7 @@ from rdf_spanner_translator.validator import (
     list_spanner_databases
 )
 from rdf_spanner_translator.query_verifier import run_query_verification
-from rdf_spanner_translator.triple_loader import run_triple_loader
+from rdf_spanner_translator.triple_loader import run_triple_loader, run_sql_stream_loader
 
 # Initialize Rich console for stylized and formatted terminal outputs
 console = Console()
@@ -152,57 +152,160 @@ def translate(input, shacl, output, model):
         raise click.Abort()
 
 
+class _LocalOrGCSPath(click.ParamType):
+    """Click parameter type accepting either an existing local file path or a gs:// Cloud Storage URI."""
+
+    name = "path_or_gcs_uri"
+
+    def __init__(self, exists: bool = True):
+        self._local_path = click.Path(exists=exists)
+
+    def convert(self, value, param, ctx):
+        if value is None:
+            return None
+        s_val = str(value).strip()
+        if s_val.startswith("gs://"):
+            from rdf_spanner_translator.spark_loader import validate_gcs_uri
+            try:
+                validate_gcs_uri(s_val)
+            except ValueError as exc:
+                self.fail(str(exc), param, ctx)
+            return s_val
+        return self._local_path.convert(value, param, ctx)
+
+
+def _resolve_triples_engine(
+    triples_path: str,
+    engine: str,
+    is_emu: bool,
+    staging_bucket: str | None = None,
+    output_dml: str | None = None,
+    spark_threshold_mb: int = 100,
+) -> str:
+    """Determines whether to run the local in-memory rdflib loader or Dataproc Serverless Spark."""
+    eng = (engine or "auto").lower()
+    is_gcs = triples_path.strip().startswith("gs://")
+
+    if eng == "local":
+        if is_gcs:
+            raise click.UsageError("gs:// triples URIs require '--engine spark' or '--engine auto'.")
+        return "local"
+
+    if eng == "spark":
+        if is_emu:
+            raise click.UsageError("Dataproc Serverless Spark ('--engine spark') cannot target a local Spanner Emulator.")
+        return "spark"
+
+    # auto mode: preserve 100% of existing local behavior unless gs:// URI or large .nt with cloud staging
+    if is_emu:
+        return "local"
+    if is_gcs:
+        return "spark"
+    if (
+        triples_path.lower().endswith(".nt")
+        and os.path.exists(triples_path)
+        and os.path.getsize(triples_path) >= spark_threshold_mb * 1024 * 1024
+        and (staging_bucket or (output_dml and str(output_dml).startswith("gs://")))
+    ):
+        return "spark"
+    return "local"
+
+
 @main.command("load-triples")
-@click.option("--triples", "-t", type=click.Path(exists=True), required=True, help="Path to RDF instance triples file (.ttl, .nt, .rdf, .jsonld).")
+@click.option("--triples", "-t", type=_LocalOrGCSPath(exists=True), required=True, help="Path or gs:// URI to RDF instance triples file (.ttl, .nt, .rdf, .jsonld).")
 @click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to target Cloud Spanner SQL DDL file.")
 @click.option("--ontology", "-i", type=click.Path(exists=True), default=None, help="Optional path to source OWL/Turtle ontology file.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Optional path to SHACL shapes Turtle file.")
-@click.option("--output-dml", "-o", type=click.Path(), default=None, help="Optional path to save generated SQL INSERT statements (.sql).")
+@click.option("--output-dml", "-o", type=_LocalOrGCSPath(exists=False), default=None, help="Optional local path or gs:// URI to save sorted SQL INSERT statements (.sql).")
 @click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database resource path to load triples into.")
+@click.option("--engine", type=click.Choice(["auto", "local", "spark"], case_sensitive=False), default="auto", help="Execution engine: 'auto' (default: local for local files, spark for gs://), 'local', or 'spark' (Dataproc Serverless).")
+@click.option("--region", envvar="GOOGLE_CLOUD_REGION", default=None, help="GCP region for Dataproc Serverless Spark batches (e.g. europe-west1).")
+@click.option("--staging-bucket", envvar="SPANNER_SPARK_STAGING_BUCKET", default=None, help="GCS staging bucket (gs://...) for Dataproc Serverless Spark artifacts.")
+@click.option("--key-width", type=int, default=512, help="Minimum STRING(N) width for PK/FK columns in Spark mode when applying DDL to an empty DB (0 to keep original DDL widths; default: 512).")
 @click.option("--emulator/--no-emulator", default=False, envvar="USE_SPANNER_EMULATOR", help="Load triples into local Cloud Spanner Emulator instead of Remote MCP.")
 @click.option("--emulator-host", default=DEFAULT_EMULATOR_HOST, envvar="SPANNER_EMULATOR_HOST", help=f"Host/URL of local Cloud Spanner Emulator (default: {DEFAULT_EMULATOR_HOST}).")
 @click.option("--mcp-url", "-u", default=DEFAULT_MCP_URL, envvar="SPANNER_REMOTE_MCP_URL", help="URL of Remote Spanner MCP Server.")
 @click.option("--llm-mapping/--deterministic-only", default=True, help="Use Gemini LLM to enrich the schema mapping specification (default: enabled; falls back to deterministic mapping offline).")
 @click.option("--model", "-m", default=DEFAULT_GEMINI_MODEL, envvar="GEMINI_MODEL", help=f"Gemini model to use (default: {DEFAULT_GEMINI_MODEL}).")
-def load_triples(triples, ddl, ontology, shacl, output_dml, database, emulator, emulator_host, mcp_url, llm_mapping, model):
+@click.option("--multi-row/--single-row", default=True, help="Group rows into multi-row INSERT statements (default: enabled).")
+@click.option("--multi-row-size", default=50, help="Number of rows per multi-row INSERT statement (default: 50).")
+@click.option("--batch-size", default=25, help="Number of statements executed per batch transaction (default: 25).")
+def load_triples(triples, ddl, ontology, shacl, output_dml, database, engine, region, staging_bucket, key_width, emulator, emulator_host, mcp_url, llm_mapping, model, multi_row, multi_row_size, batch_size):
     """Translate RDF instance triples (.ttl, .nt, .rdf, .jsonld) into Spanner DML and optionally load into Spanner/Emulator."""
     is_emu = emulator or os.getenv("SPANNER_EMULATOR_HOST") is not None
-    target_env = f"Emulator ({emulator_host})" if is_emu else ("Remote MCP / Cloud Spanner" if database else "Offline DML Generation Only")
+    active_engine = _resolve_triples_engine(
+        triples_path=triples,
+        engine=engine,
+        is_emu=is_emu,
+        staging_bucket=staging_bucket,
+        output_dml=output_dml,
+    )
+
+    if active_engine == "spark":
+        target_env = f"Dataproc Serverless Spark ({region or 'auto-region'})" + (" -> Cloud Spanner" if database else " -> Sorted GCS/Local DML")
+    else:
+        target_env = f"Emulator ({emulator_host})" if is_emu else ("Remote MCP / Cloud Spanner" if database else "Offline DML Generation Only")
+
     console.print(Panel.fit(
         f"[bold green]RDF Triples to Spanner Graph Loader[/bold green]\n"
-        f"Triples File: {triples}\n"
+        f"Triples Source: {triples}\n"
         f"Target DDL: {ddl}\n"
         f"Source Ontology: {ontology or 'Auto/Embedded'}\n"
         f"SHACL Shapes: {shacl or 'None'}\n"
         f"Output DML: {output_dml or 'N/A'}\n"
-        f"Target Engine: [bold cyan]{target_env}[/bold cyan]\n"
-        f"Database: {database or ('emulator default' if is_emu else 'N/A')}",
+        f"Execution Engine: [bold yellow]{active_engine.upper()}[/bold yellow] ([bold cyan]{target_env}[/bold cyan])\n"
+        f"Database: {database or ('emulator default' if is_emu else 'N/A')}\n"
+        f"Batch Mode: {'Multi-Row (' + str(multi_row_size) + ' rows/stmt)' if multi_row else 'Single-Row'}"
+        + (f", {batch_size} stmts/tx" if active_engine == "local" else ""),
         title="RDF Triples Loader"
     ))
 
     try:
-        ok, dml_stmts, table_counts, summary_msg = run_triple_loader(
-            triples_path=triples,
-            ddl_path=ddl,
-            ontology_path=ontology,
-            shacl_path=shacl,
-            database=database,
-            output_dml=output_dml,
-            mcp_url=mcp_url,
-            use_emulator=is_emu,
-            emulator_host=emulator_host,
-            use_llm_mapping=llm_mapping,
-            model_name=model,
-        )
+        if active_engine == "spark":
+            from rdf_spanner_translator.spark_loader import run_spark_triple_loader
+            ok, dml_stmts, table_counts, summary_msg = run_spark_triple_loader(
+                triples_path=triples,
+                ddl_path=ddl,
+                ontology_path=ontology,
+                shacl_path=shacl,
+                database=database,
+                output_dml=output_dml,
+                region=region,
+                staging_bucket=staging_bucket,
+                key_width=key_width if key_width and key_width > 0 else None,
+                use_llm_mapping=llm_mapping,
+                model_name=model,
+                multi_row=multi_row,
+                multi_row_size=multi_row_size,
+            )
+        else:
+            ok, dml_stmts, table_counts, summary_msg = run_triple_loader(
+                triples_path=triples,
+                ddl_path=ddl,
+                ontology_path=ontology,
+                shacl_path=shacl,
+                database=database,
+                output_dml=output_dml,
+                mcp_url=mcp_url,
+                use_emulator=is_emu,
+                emulator_host=emulator_host,
+                use_llm_mapping=llm_mapping,
+                model_name=model,
+                multi_row=multi_row,
+                multi_row_size=multi_row_size,
+                batch_size=batch_size,
+            )
 
         # Print per-table summary
         tbl = Table(title="Spanner Table Row Distribution")
         tbl.add_column("Physical Table", style="cyan")
         tbl.add_column("Generated INSERT Rows", justify="right", style="green")
         for t_name, cnt in table_counts.items():
-            tbl.add_row(t_name, str(cnt))
+            tbl.add_row(t_name, f"{cnt:,}")
         tbl.add_section()
-        tbl.add_row("[bold]TOTAL[/bold]", f"[bold]{len(dml_stmts)}[/bold]")
+        tbl.add_row("[bold]TOTAL ROWS[/bold]", f"[bold]{sum(table_counts.values()):,}[/bold]")
+        if active_engine == "local":
+            tbl.add_row("[bold]TOTAL STATEMENTS[/bold]", f"[bold]{len(dml_stmts):,}[/bold]")
         console.print(tbl)
 
         if ok:
@@ -217,13 +320,77 @@ def load_triples(triples, ddl, ontology, shacl, output_dml, database, emulator, 
         raise click.Abort()
 
 
+@main.command("load-sql")
+@click.option("--sql", "-s", type=click.Path(exists=True), required=True, help="Path to SQL DML statements file (.sql).")
+@click.option("--ddl", "-d", type=click.Path(exists=True), default=None, help="Optional path to target Cloud Spanner SQL DDL file to auto-apply if database is empty.")
+@click.option("--output-dml", "-o", type=click.Path(), default=None, help="Optional path to save compacted multi-row SQL INSERT statements (.sql).")
+@click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database resource path to load data into.")
+@click.option("--emulator/--no-emulator", default=False, envvar="USE_SPANNER_EMULATOR", help="Load data into local Cloud Spanner Emulator instead of Cloud Spanner.")
+@click.option("--emulator-host", default=DEFAULT_EMULATOR_HOST, envvar="SPANNER_EMULATOR_HOST", help=f"Host/URL of local Cloud Spanner Emulator (default: {DEFAULT_EMULATOR_HOST}).")
+@click.option("--mcp-url", "-u", default=DEFAULT_MCP_URL, envvar="SPANNER_REMOTE_MCP_URL", help="URL of Remote Spanner MCP Server.")
+@click.option("--multi-row-size", default=50, help="Number of rows per compacted multi-row INSERT statement (default: 50).")
+@click.option("--batch-size", default=25, help="Number of statements executed per batch transaction (default: 25).")
+def load_sql(sql, ddl, output_dml, database, emulator, emulator_host, mcp_url, multi_row_size, batch_size):
+    """Stream and ingest a large SQL file into Cloud Spanner or Emulator in O(1) memory with multi-row compaction."""
+    is_emu = emulator or os.getenv("SPANNER_EMULATOR_HOST") is not None
+    target_env = f"Emulator ({emulator_host})" if is_emu else ("Remote MCP / Cloud Spanner" if database else "Offline Compaction Only")
+    console.print(Panel.fit(
+        f"[bold green]High-Throughput Streaming SQL Loader[/bold green]\n"
+        f"SQL File: {sql}\n"
+        f"Target DDL: {ddl or 'N/A'}\n"
+        f"Output Compacted DML: {output_dml or 'N/A'}\n"
+        f"Target Engine: [bold cyan]{target_env}[/bold cyan]\n"
+        f"Database: {database or ('emulator default' if is_emu else 'N/A')}\n"
+        f"Compaction: Multi-Row ({multi_row_size} rows/stmt), {batch_size} stmts/tx",
+        title="Streaming SQL Loader"
+    ))
+
+    try:
+        ok, total_rows, table_counts, summary_msg = run_sql_stream_loader(
+            sql_path=sql,
+            ddl_path=ddl,
+            database=database,
+            output_dml=output_dml,
+            mcp_url=mcp_url,
+            use_emulator=is_emu,
+            emulator_host=emulator_host,
+            multi_row_size=multi_row_size,
+            batch_size=batch_size,
+        )
+
+        # Print per-table summary
+        tbl = Table(title="Spanner Table Row Distribution")
+        tbl.add_column("Physical Table", style="cyan")
+        tbl.add_column("Ingested Rows", justify="right", style="green")
+        for t_name, cnt in sorted(table_counts.items(), key=lambda x: x[1], reverse=True):
+            tbl.add_row(t_name, f"{cnt:,}")
+        tbl.add_section()
+        tbl.add_row("[bold]TOTAL ROWS[/bold]", f"[bold]{total_rows:,}[/bold]")
+        console.print(tbl)
+
+        if ok:
+            console.print(f"[bold green]✓ {summary_msg}[/bold green]")
+        else:
+            console.print(f"[bold red]✗ {summary_msg}[/bold red]")
+            raise click.Abort()
+    except click.Abort:
+        raise
+    except Exception as e:
+        console.print(f"[bold red]Error streaming SQL file:[/bold red] {e}")
+        raise click.Abort()
+
+
 @main.command()
 @click.option("--input", "-i", type=click.Path(exists=True), default=None, help="Path to input OWL/Turtle file (required for semantic and query validation).")
 @click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to generated Spanner SQL DDL file.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Path to optional SHACL shapes Turtle file.")
-@click.option("--triples", type=click.Path(exists=True), default=None, help="Optional path to RDF instance triples file (.ttl, .nt, .rdf, .jsonld) to load and use for query verification.")
-@click.option("--output-dml", type=click.Path(), default=None, help="Optional path to save generated SQL INSERT statements from --triples.")
+@click.option("--triples", type=_LocalOrGCSPath(exists=True), default=None, help="Optional path or gs:// URI to RDF instance triples file (.ttl, .nt, .rdf, .jsonld) to load and use for query verification.")
+@click.option("--output-dml", type=_LocalOrGCSPath(exists=False), default=None, help="Optional local path or gs:// URI to save generated SQL INSERT statements from --triples.")
 @click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database resource path.")
+@click.option("--engine", type=click.Choice(["auto", "local", "spark"], case_sensitive=False), default="auto", help="Triples loader engine: 'auto' (default), 'local', or 'spark' (Dataproc Serverless).")
+@click.option("--region", envvar="GOOGLE_CLOUD_REGION", default=None, help="GCP region for Dataproc Serverless Spark batches (e.g. europe-west1).")
+@click.option("--staging-bucket", envvar="SPANNER_SPARK_STAGING_BUCKET", default=None, help="GCS staging bucket (gs://...) for Dataproc Serverless Spark artifacts.")
+@click.option("--key-width", type=int, default=512, help="Minimum STRING(N) width for PK/FK columns in Spark mode when applying DDL to an empty DB (0 to keep original DDL widths; default: 512).")
 @click.option("--output", "-o", type=click.Path(), default=None, help="Path to output markdown report file.")
 @click.option("--mode", type=click.Choice(["all", "syntax", "semantic", "queries"], case_sensitive=False), default="all", help="Validation mode to run.")
 @click.option("--syntax-only", is_flag=True, help="Shortcut for --mode syntax.")
@@ -234,7 +401,10 @@ def load_triples(triples, ddl, ontology, shacl, output_dml, database, emulator, 
 @click.option("--mcp-url", "-u", default=DEFAULT_MCP_URL, envvar="SPANNER_REMOTE_MCP_URL", help="URL of Remote Spanner MCP Server.")
 @click.option("--mcp-tool", "-t", envvar="SPANNER_MCP_TOOL_NAME", help="Name of tool on MCP server.")
 @click.option("--model", "-m", default=DEFAULT_GEMINI_MODEL, envvar="GEMINI_MODEL", help=f"Gemini model to use for audits (default: {DEFAULT_GEMINI_MODEL}).")
-def validate(input, ddl, shacl, triples, output_dml, database, output, mode, syntax_only, semantic_only, queries_only, emulator, emulator_host, mcp_url, mcp_tool, model):
+@click.option("--multi-row/--single-row", default=True, help="Group rows into multi-row INSERT statements (default: enabled).")
+@click.option("--multi-row-size", default=50, help="Number of rows per multi-row INSERT statement (default: 50).")
+@click.option("--batch-size", default=25, help="Number of statements executed per batch transaction (default: 25).")
+def validate(input, ddl, shacl, triples, output_dml, database, engine, region, staging_bucket, key_width, output, mode, syntax_only, semantic_only, queries_only, emulator, emulator_host, mcp_url, mcp_tool, model, multi_row, multi_row_size, batch_size):
     """Validate Spanner Graph DDL across Syntax, Semantic Scorecard, and Dynamic Queries."""
     # Resolve active validation mode
     if syntax_only:
@@ -338,18 +508,45 @@ def validate(input, ddl, shacl, triples, output_dml, database, output, mode, syn
     loaded_dml_stmts = None
     if triples:
         console.print("\n[bold cyan]─── RDF Triples Ingestion ───[/bold cyan]")
-        ok, loaded_dml_stmts, _, trip_msg = run_triple_loader(
+        active_triples_engine = _resolve_triples_engine(
             triples_path=triples,
-            ddl_path=ddl,
-            ontology_path=input,
-            shacl_path=shacl,
-            database=effective_db,
+            engine=engine,
+            is_emu=is_emu,
+            staging_bucket=staging_bucket,
             output_dml=output_dml,
-            mcp_url=mcp_url,
-            use_emulator=is_emu,
-            emulator_host=emulator_host,
-            model_name=model,
         )
+        if active_triples_engine == "spark":
+            from rdf_spanner_translator.spark_loader import run_spark_triple_loader
+            ok, loaded_dml_stmts, _, trip_msg = run_spark_triple_loader(
+                triples_path=triples,
+                ddl_path=ddl,
+                ontology_path=input,
+                shacl_path=shacl,
+                database=effective_db,
+                output_dml=output_dml,
+                region=region,
+                staging_bucket=staging_bucket,
+                key_width=key_width if key_width and key_width > 0 else None,
+                model_name=model,
+                multi_row=multi_row,
+                multi_row_size=multi_row_size,
+            )
+        else:
+            ok, loaded_dml_stmts, _, trip_msg = run_triple_loader(
+                triples_path=triples,
+                ddl_path=ddl,
+                ontology_path=input,
+                shacl_path=shacl,
+                database=effective_db,
+                output_dml=output_dml,
+                mcp_url=mcp_url,
+                use_emulator=is_emu,
+                emulator_host=emulator_host,
+                model_name=model,
+                multi_row=multi_row,
+                multi_row_size=multi_row_size,
+                batch_size=batch_size,
+            )
         if ok:
             console.print(f"[bold green]✓ {trip_msg}[/bold green]")
         else:
