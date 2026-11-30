@@ -332,6 +332,467 @@ def _sanitize_mermaid_diagram(html_report: str) -> str:
     return html_report[:match.start()] + prefix + "\n" + cleaned_mermaid + "\n    " + suffix + html_report[match.end():]
 
 
+def _extract_default_label_options(ddl_content: str) -> dict[str, dict]:
+    """Extracts DEFAULT LABEL OPTIONS (description, synonyms) keyed by table/alias name."""
+    options_map: dict[str, dict] = {}
+    pg_m = re.search(
+        r"CREATE\s+(?:OR\s+REPLACE\s+)?PROPERTY\s+GRAPH\s+`?\w+`?\s+"
+        r"NODE\s+TABLES\s*\((.*?)\)"
+        r"(?:\s*EDGE\s+TABLES\s*\((.*?)\))?\s*(?:;|$)",
+        ddl_content,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not pg_m:
+        return options_map
+
+    from .triple_loader import _split_top_level_commas
+
+    for block in (pg_m.group(1) or "", pg_m.group(2) or ""):
+        for entry in _split_top_level_commas(block):
+            hdr = re.match(r"^`?(\w+)`?(?:\s+AS\s+`?(\w+)`?)?", entry.strip(), re.IGNORECASE)
+            if not hdr:
+                continue
+            key_name = hdr.group(2) or hdr.group(1)
+            desc = ""
+            syns: list[str] = []
+            opt_m = re.search(r"DEFAULT\s+LABEL\s+OPTIONS\s*\((.*?)\)", entry, re.IGNORECASE | re.DOTALL)
+            if opt_m:
+                opt_body = opt_m.group(1)
+                d_m = re.search(r'description\s*=\s*"((?:[^"\\]|\\.)*)"', opt_body, re.IGNORECASE | re.DOTALL)
+                if d_m:
+                    desc = d_m.group(1).replace('\\"', '"')
+                s_m = re.search(r"synonyms\s*=\s*(?:ARRAY\s*)?\[([^\]]*)\]", opt_body, re.IGNORECASE | re.DOTALL)
+                if s_m:
+                    syns = [
+                        (a or b).strip()
+                        for a, b in re.findall(r'"([^"]*)"|\'([^\']*)\'', s_m.group(1))
+                        if (a or b).strip()
+                    ]
+            options_map[key_name] = {"description": desc, "synonyms": syns}
+    return options_map
+
+
+def _extract_node_label_properties(ddl_content: str) -> dict[str, dict[str, list[str]]]:
+    """Extracts {table_name: {label_name: [prop, ...]}} from NODE TABLES in CREATE PROPERTY GRAPH."""
+    result: dict[str, dict[str, list[str]]] = {}
+    pg_m = re.search(
+        r"CREATE\s+(?:OR\s+REPLACE\s+)?PROPERTY\s+GRAPH\s+`?\w+`?\s+"
+        r"NODE\s+TABLES\s*\((.*?)\)"
+        r"(?:\s*EDGE\s+TABLES\s*\((.*?)\))?\s*(?:;|$)",
+        ddl_content,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not pg_m:
+        return result
+
+    from .triple_loader import _split_top_level_commas
+
+    for entry in _split_top_level_commas(pg_m.group(1) or ""):
+        hdr = re.match(r"^`?(\w+)`?", entry.strip(), re.IGNORECASE)
+        if not hdr:
+            continue
+        t_name = hdr.group(1)
+        lbl_map: dict[str, list[str]] = {}
+        for lm in re.finditer(
+            r"(?<!DEFAULT\s)\bLABEL\s+`?(\w+)`?\s+(?:(NO\s+PROPERTIES)|PROPERTIES\s*\(([^)]*)\))",
+            entry,
+            re.IGNORECASE | re.DOTALL,
+        ):
+            lbl = lm.group(1)
+            if lbl.upper() == "OPTIONS":
+                continue
+            if lm.group(2):
+                lbl_map[lbl] = []
+            else:
+                props = [
+                    re.split(r"\s+AS\s+", p.strip(), flags=re.IGNORECASE)[-1].strip(" `")
+                    for p in (lm.group(3) or "").split(",")
+                    if p.strip()
+                ]
+                lbl_map[lbl] = props
+        result[t_name] = lbl_map
+    return result
+
+
+def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
+    """Replaces the static Mermaid diagram with a deterministic, interactive vis-network graph."""
+    import json
+    from .triple_loader import parse_spanner_ddl
+
+    try:
+        parsed = parse_spanner_ddl(ddl_content)
+        opts_map = _extract_default_label_options(ddl_content)
+        lbl_props_map = _extract_node_label_properties(ddl_content)
+    except Exception:
+        return html_report
+
+    node_names = list(parsed.node_table_labels.keys()) or list(parsed.tables.keys())
+    if not node_names:
+        return html_report
+
+    nodes_data = []
+    node_set = set(node_names)
+    primary_label_to_table: dict[str, str] = {}
+    label_usage: dict[str, list[str]] = {}
+
+    for t_name in node_names:
+        t_def = parsed.tables.get(t_name)
+        labels = parsed.node_table_labels.get(t_name, [t_name])
+        if labels:
+            primary_label_to_table[labels[0]] = t_name
+        for lbl in labels:
+            label_usage.setdefault(lbl, []).append(t_name)
+        meta_opts = opts_map.get(t_name, {"description": "", "synonyms": []})
+        pks = t_def.primary_keys if t_def else []
+        cols = list(t_def.columns.keys()) if t_def else []
+        fks = [
+            {"cols": fk.columns, "ref_table": fk.ref_table, "ref_cols": fk.ref_columns}
+            for fk in (t_def.foreign_keys if t_def else [])
+        ]
+        is_poly = len(labels) > 1
+        label_str = f"{t_name}\n" + " ".join(f":{lbl}" for lbl in labels[:3])
+        if len(labels) > 3:
+            label_str += f" +{len(labels) - 3}"
+        nodes_data.append({
+            "id": t_name,
+            "label": label_str,
+            "group": "polymorphic" if is_poly else "concrete",
+            "meta": {
+                "table": t_name,
+                "pks": pks,
+                "fks": fks,
+                "columns": cols,
+                "labels": labels,
+                "labelProps": lbl_props_map.get(t_name, {}),
+                "description": meta_opts["description"],
+                "synonyms": meta_opts["synonyms"],
+            },
+        })
+
+    edges_data = []
+    for idx, e in enumerate(parsed.edge_defs):
+        if e.source_ref_table not in node_set or e.dest_ref_table not in node_set:
+            continue
+        meta_opts = opts_map.get(e.alias, opts_map.get(e.physical_table, {"description": "", "synonyms": []}))
+        is_embedded = e.physical_table == e.source_ref_table or e.physical_table == e.dest_ref_table
+        edge_lbl = e.labels[0] if e.labels else e.alias
+        edges_data.append({
+            "id": f"e_{idx}",
+            "from": e.source_ref_table,
+            "to": e.dest_ref_table,
+            "label": edge_lbl,
+            "arrows": "to",
+            "dashes": is_embedded,
+            "edgeKind": "embedded" if is_embedded else "bridge",
+            "color": {"color": "#64748b" if is_embedded else "#2563eb", "highlight": "#be123c"},
+            "meta": {
+                "edge_table": e.physical_table,
+                "alias": e.alias,
+                "source": f"{e.source_ref_table} ({', '.join(e.source_keys)})",
+                "target": f"{e.dest_ref_table} ({', '.join(e.dest_keys)})",
+                "labels": e.labels,
+                "kind": "Embedded 1:N FK" if is_embedded else "Bridge / Association Table",
+                "description": meta_opts["description"],
+                "synonyms": meta_opts["synonyms"],
+            },
+        })
+
+    # Add OWL property inheritance edges (subClassOf) for shared parent labels
+    inh_idx = 0
+    for lbl, tables_using in label_usage.items():
+        if len(tables_using) < 2:
+            continue
+        parent_table = primary_label_to_table.get(lbl)
+        if parent_table:
+            parent_id = parent_table
+            inherited_props = lbl_props_map.get(parent_table, {}).get(lbl, [])
+        else:
+            parent_id = f"__abs_{lbl}"
+            sample_props = lbl_props_map.get(tables_using[0], {}).get(lbl, [])
+            inherited_props = sample_props
+            nodes_data.append({
+                "id": parent_id,
+                "label": f"{lbl}\n«Abstract Superclass»",
+                "group": "abstract",
+                "shapeProperties": {"borderDashes": [5, 5]},
+                "meta": {
+                    "table": f"{lbl} (Abstract)",
+                    "pks": [],
+                    "columns": sample_props,
+                    "labels": [lbl],
+                    "labelProps": {lbl: sample_props},
+                    "description": f"Abstract OWL superclass label :{lbl} flattened into {len(tables_using)} concrete tables.",
+                    "synonyms": [],
+                },
+            })
+        for child_table in tables_using:
+            if child_table == parent_id:
+                continue
+            shared_props = lbl_props_map.get(child_table, {}).get(lbl, inherited_props)
+            edges_data.append({
+                "id": f"inh_{inh_idx}",
+                "from": child_table,
+                "to": parent_id,
+                "label": "subClassOf",
+                "arrows": "to",
+                "dashes": [4, 4],
+                "edgeKind": "inheritance",
+                "color": {"color": "#7c3aed", "highlight": "#be123c"},
+                "meta": {
+                    "edge_table": "OWL Inheritance",
+                    "alias": "rdfs:subClassOf",
+                    "source": child_table,
+                    "target": f"{lbl} ({', '.join(shared_props) or 'NO PROPERTIES'})",
+                    "labels": ["subClassOf", lbl],
+                    "kind": "Property Inheritance (Flattened)",
+                    "description": f"{child_table} inherits :{lbl} properties ({', '.join(shared_props) or 'NO PROPERTIES'}).",
+                    "synonyms": [],
+                },
+            })
+            inh_idx += 1
+
+    nodes_json = json.dumps(nodes_data, ensure_ascii=False).replace("</", "<\\/")
+    edges_json = json.dumps(edges_data, ensure_ascii=False).replace("</", "<\\/")
+
+    interactive_html = f"""
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {{
+        const rawNodes = {nodes_json};
+        const rawEdges = {edges_json};
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {{
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }}
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {{
+          nodes: {{
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: {{ face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" }},
+            shadow: {{ enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }}
+          }},
+          groups: {{
+            concrete: {{ color: {{ background: "#e0f2fe", border: "#0284c7", highlight: {{ background: "#bae6fd", border: "#0369a1" }} }} }},
+            polymorphic: {{ color: {{ background: "#fdf2f8", border: "#9d174d", highlight: {{ background: "#fce7f3", border: "#831843" }} }} }},
+            abstract: {{ color: {{ background: "#f5f3ff", border: "#7c3aed", highlight: {{ background: "#ede9fe", border: "#6d28d9" }} }} }}
+          }},
+          edges: {{
+            font: {{ size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 }},
+            smooth: {{ type: "dynamic" }},
+            width: 1.6
+          }},
+          interaction: {{
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          }},
+          physics: {{
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: {{ gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 }},
+            stabilization: {{ iterations: 180 }}
+          }}
+        }};
+
+        const network = new vis.Network(container, {{ nodes, edges }}, baseOptions);
+        network.once("stabilizationIterationsDone", function() {{
+          network.fit({{ animation: {{ duration: 300 }} }});
+        }});
+
+        function esc(s) {{
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }}
+
+        network.on("click", function(params) {{
+          if (params.nodes.length > 0) {{
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {{}};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {{
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }}
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          }} else if (params.edges.length > 0) {{
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }}
+        }});
+
+        document.getElementById("sg-fit").addEventListener("click", function() {{
+          network.fit({{ animation: {{ duration: 300 }} }});
+        }});
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {{
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({{ physics: {{ enabled: physicsEnabled }} }});
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        }});
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {{
+          hierarchical = !hierarchical;
+          if (hierarchical) {{
+            network.setOptions({{
+              layout: {{ hierarchical: {{ enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 }} }},
+              physics: {{ enabled: false }}
+            }});
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          }} else {{
+            network.setOptions({{
+              layout: {{ hierarchical: {{ enabled: false }} }},
+              physics: {{ enabled: true }}
+            }});
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }}
+          network.fit({{ animation: {{ duration: 300 }} }});
+        }});
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {{
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {{
+            nodes.update(rawNodes.map(n => ({{ id: n.id, opacity: 1 }})));
+            return;
+          }}
+          const matches = [];
+          const updates = rawNodes.map(n => {{
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return {{ id: n.id, opacity: hit ? 1 : 0.2 }};
+          }});
+          nodes.update(updates);
+          if (matches.length === 1) {{
+            network.focus(matches[0], {{ scale: 1.1, animation: {{ duration: 250 }} }});
+          }}
+        }});
+
+        const activeFilters = {{ concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true }};
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {{
+          btn.addEventListener("click", function() {{
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            if (kind === "node") {{
+              nodes.update(rawNodes.map(n => ({{ id: n.id, hidden: n.group === "abstract" ? !activeFilters.inheritance : !activeFilters[n.group] }})));
+            }} else {{
+              edges.update(rawEdges.map(e => ({{ id: e.id, hidden: !activeFilters[e.edgeKind] }})));
+              if (val === "inheritance") {{
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({{ id: n.id, hidden: !activeFilters.inheritance }})));
+              }}
+            }}
+            const visNodes = rawNodes.filter(n => n.group === "abstract" ? activeFilters.inheritance : activeFilters[n.group]).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          }});
+        }});
+      }})();
+    </script>
+    """
+
+    mermaid_m = re.search(
+        r'(<div\s+class=["\']mermaid["\']>.*?</div>)\s*(?:<div[^>]*margin-top\s*:\s*-6px[^>]*>(?:\s*<div\b[^>]*>.*?</div>)+\s*</div>)?',
+        html_report,
+        re.DOTALL | re.IGNORECASE,
+    )
+    if mermaid_m:
+        static_backup = (
+            '<details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;">'
+            '<summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary>'
+            f'<div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>{html.escape(mermaid_m.group(1))}</code></pre></div>'
+            '</details>'
+        )
+        return html_report[:mermaid_m.start()] + interactive_html + static_backup + html_report[mermaid_m.end():]
+    return html_report
+
+
 def audit_spanner_schema(
     ttl_content: str, 
     ddl_content: str, 
@@ -376,7 +837,8 @@ Evaluate the translation across all 7 dimensions specified in your instructions.
     
     cleaned_html = clean_html_response(response.text)
     sanitized_html = _sanitize_mermaid_diagram(cleaned_html)
-    return _inject_raw_artifacts_section(sanitized_html, ttl_content, ddl_content, shacl_content)
+    interactive_html = _inject_interactive_graph(sanitized_html, ddl_content)
+    return _inject_raw_artifacts_section(interactive_html, ttl_content, ddl_content, shacl_content)
 
 
 def extract_validation_score(report_text: str) -> tuple[str, str]:
