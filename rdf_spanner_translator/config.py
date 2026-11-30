@@ -6,10 +6,13 @@ import os
 
 # Default Gemini model used across translation, self-correction, semantic audit, and query verification.
 # Can be overridden via GEMINI_MODEL environment variable or CLI --model parameter.
-DEFAULT_GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.7-flash")
+DEFAULT_GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
 
 # Default fallback Gemini model used automatically if the primary model encounters transient capacity errors (503/429).
-FALLBACK_GEMINI_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+FALLBACK_GEMINI_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
+
+# Default thinking level for Gemini 4/3 models (low, medium, high, xhigh).
+DEFAULT_THINKING_LEVEL: str = os.getenv("GEMINI_THINKING_LEVEL", "low")
 
 # Default Remote Spanner MCP Server URL
 DEFAULT_MCP_URL: str = os.getenv("SPANNER_REMOTE_MCP_URL", "https://spanner.googleapis.com/mcp")

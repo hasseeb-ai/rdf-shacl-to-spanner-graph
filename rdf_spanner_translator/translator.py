@@ -6,7 +6,7 @@ import random
 from google import genai
 from google.genai import types
 
-from .config import DEFAULT_GEMINI_MODEL, FALLBACK_GEMINI_MODEL
+from .config import DEFAULT_GEMINI_MODEL, FALLBACK_GEMINI_MODEL, DEFAULT_THINKING_LEVEL
 
 def load_skill_instructions(skill_name: str, fallback_prompt: str = "") -> str:
     """Dynamically loads and cleans any skill instruction from skills/<skill_name>/SKILL.md.
@@ -80,6 +80,9 @@ def _get_client() -> genai.Client:
 
 def _generate_with_retry(client: genai.Client, model: str, contents, config: types.GenerateContentConfig, max_retries: int = 3):
     """Executes client.models.generate_content with exponential backoff on transient errors, falling back to FALLBACK_GEMINI_MODEL if needed."""
+    if DEFAULT_THINKING_LEVEL and getattr(config, "thinking_config", None) is None:
+        config.thinking_config = types.ThinkingConfig(thinking_level=DEFAULT_THINKING_LEVEL)
+
     models_to_try = [model]
     if FALLBACK_GEMINI_MODEL and FALLBACK_GEMINI_MODEL != model:
         models_to_try.append(FALLBACK_GEMINI_MODEL)
