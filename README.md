@@ -136,7 +136,7 @@ rdf-spanner-translator validate \
 | `validate` | Syntax check (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
 | `load-triples` | Maps RDF triples to sorted GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
 | `load-sql` | Streams and compacts pre-generated `.sql` DML files into Cloud Spanner or Emulator in $O(1)$ memory. |
-| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries). |
+| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries). Pass `--no-cleanup` to keep temporary `rdf2lpg_*` DBs. |
 | `cleanup-databases` | Deletes temporary `rdf2lpg_*` test databases from `$SPANNER_INSTANCE` or `--emulator`. |
 
 *(Run `rdf-spanner-translator <command> --help` for full flag details.)*
