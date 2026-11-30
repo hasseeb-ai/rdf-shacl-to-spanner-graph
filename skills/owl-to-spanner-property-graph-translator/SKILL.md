@@ -524,6 +524,42 @@ When an optional SHACL shapes file (`shacl.ttl`) is provided alongside the OWL o
 8. **Nested Shapes (`sh:node`):**
    - When `sh:node` references a nested shape without a distinct target class, flatten the nested shape's properties as embedded columns with prefixed names (e.g., `Address_Street`, `Address_ZipCode`) or map them as a GoogleSQL `JSON` column in the parent table.
 
+9. **Regex Pattern Check Constraints (`sh:pattern`):**
+   - Map `sh:pattern "..."` on scalar string columns to a GoogleSQL `CHECK` constraint using `REGEXP_CONTAINS`:
+     `CONSTRAINT CK_<Table>_<Column>_Pattern CHECK (<Column> IS NULL OR REGEXP_CONTAINS(<Column>, r'<regex>'))` (omit `<Column> IS NULL OR` if the column is `NOT NULL`).
+   - *Example:*
+     ```ttl
+     [ sh:path qrcore:iataAirportCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:pattern "^[A-Z]{3}$" ]
+     ```
+     translates to:
+     ```sql
+     IataAirportCode STRING(10) NOT NULL,
+     CONSTRAINT CK_Airport_IataCode_Pattern CHECK (REGEXP_CONTAINS(IataAirportCode, r'^[A-Z]{3}$'))
+     ```
+
+10. **Numeric & Date Range Check Constraints (`sh:minInclusive`, `sh:maxInclusive`, `sh:minExclusive`, `sh:maxExclusive`):**
+    - Map single-column lower/upper bounds to GoogleSQL `CHECK` constraints (guarding with `<Column> IS NULL OR` when nullable).
+    - *Example:*
+      ```ttl
+      [ sh:path qrops:delayMinutes ; sh:datatype xsd:integer ; sh:minInclusive 0 ]
+      ```
+      translates to:
+      ```sql
+      DelayMinutes INT64,
+      CONSTRAINT CK_Delay_Minutes_Range CHECK (DelayMinutes IS NULL OR DelayMinutes >= 0)
+      ```
+
+11. **Same-Row Property Comparison Constraints (`sh:lessThan`, `sh:lessThanOrEquals`, `sh:equals`):**
+    - When both `sh:path` and the referenced property live in the same physical table, enforce the comparison with a GoogleSQL `CHECK` constraint (guarding NULLs when either column is nullable).
+    - *Example:*
+      ```ttl
+      [ sh:path qrres:effectiveFrom ; sh:datatype xsd:date ; sh:lessThanOrEquals qrres:effectiveTo ]
+      ```
+      translates to:
+      ```sql
+      CONSTRAINT CK_Allowance_EffectiveDates CHECK (EffectiveFrom IS NULL OR EffectiveTo IS NULL OR EffectiveFrom <= EffectiveTo)
+      ```
+
 ---
 
 ## Non-Translatable OWL Capabilities (System Gaps)
