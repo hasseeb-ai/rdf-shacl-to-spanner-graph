@@ -140,9 +140,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>qcr-ontology.ttl</code></div>
-          <div>SHACL: <code>qcr-shapes.ttl</code></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>Ontology: <code>http://example.org/qcr</code></div>
+          <div>SHACL: <code>ex:BicycleShape, ex:CarShape</code></div>
+          <div>Target Graph: <code>VehiclePartsGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -159,7 +159,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
+        <div class="num">8</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -168,37 +168,262 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First) -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Bicycles", "label": "Bicycles\n:Bicycle :Vehicle", "group": "polymorphic", "meta": {"table": "Bicycles", "pks": ["VehicleId"], "fks": [], "columns": ["VehicleId", "ModelName"], "labels": ["Bicycle", "Vehicle"], "labelProps": {"Bicycle": ["VehicleId", "ModelName"], "Vehicle": ["VehicleId", "ModelName"]}, "description": "A two-wheeled vehicle powered by pedals.", "synonyms": ["bike", "cycle", "commuter", "wheeler"]}}, {"id": "Cars", "label": "Cars\n:Car :Vehicle", "group": "polymorphic", "meta": {"table": "Cars", "pks": ["VehicleId"], "fks": [], "columns": ["VehicleId", "ModelName"], "labels": ["Car", "Vehicle"], "labelProps": {"Car": ["VehicleId", "ModelName"], "Vehicle": ["VehicleId", "ModelName"]}, "description": "A four-wheeled motor vehicle powered by an engine.", "synonyms": ["automobile", "sedan", "auto", "motorcar"]}}, {"id": "Wheels", "label": "Wheels\n:Wheel :VehiclePart", "group": "polymorphic", "meta": {"table": "Wheels", "pks": ["PartId"], "fks": [], "columns": ["PartId", "PartSerialNum"], "labels": ["Wheel", "VehiclePart"], "labelProps": {"Wheel": ["PartId", "PartSerialNum"], "VehiclePart": ["PartId", "PartSerialNum"]}, "description": "A circular vehicle part that rotates to enable movement.", "synonyms": ["tire", "rim", "roller", "disc"]}}, {"id": "Engines", "label": "Engines\n:Engine :VehiclePart", "group": "polymorphic", "meta": {"table": "Engines", "pks": ["PartId"], "fks": [], "columns": ["PartId", "PartSerialNum"], "labels": ["Engine", "VehiclePart"], "labelProps": {"Engine": ["PartId", "PartSerialNum"], "VehiclePart": ["PartId", "PartSerialNum"]}, "description": "A mechanical vehicle part that converts energy into motion.", "synonyms": ["motor", "powerplant", "propulsion", "drivetrain"]}}, {"id": "__abs_Vehicle", "label": "Vehicle\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Vehicle (Abstract)", "pks": [], "columns": ["VehicleId", "ModelName"], "labels": ["Vehicle"], "labelProps": {"Vehicle": ["VehicleId", "ModelName"]}, "description": "Abstract OWL superclass label :Vehicle flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_VehiclePart", "label": "VehiclePart\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "VehiclePart (Abstract)", "pks": [], "columns": ["PartId", "PartSerialNum"], "labels": ["VehiclePart"], "labelProps": {"VehiclePart": ["PartId", "PartSerialNum"]}, "description": "Abstract OWL superclass label :VehiclePart flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Bicycles", "to": "Wheels", "label": "HAS_PART", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "BicycleWheels", "alias": "BicycleWheels", "source": "Bicycles (VehicleId)", "target": "Wheels (PartId)", "labels": ["HAS_PART"], "kind": "Bridge / Association Table", "description": "Associates a bicycle with its component wheel parts.", "synonyms": ["includes", "contains", "uses", "mounts"]}}, {"id": "e_1", "from": "Cars", "to": "Wheels", "label": "HAS_PART", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CarWheels", "alias": "CarWheels", "source": "Cars (VehicleId)", "target": "Wheels (PartId)", "labels": ["HAS_PART"], "kind": "Bridge / Association Table", "description": "Associates a car with its component wheel parts.", "synonyms": ["includes", "contains", "uses", "mounts"]}}, {"id": "e_2", "from": "Cars", "to": "Engines", "label": "HAS_PART", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CarEngines", "alias": "CarEngines", "source": "Cars (VehicleId)", "target": "Engines (PartId)", "labels": ["HAS_PART"], "kind": "Bridge / Association Table", "description": "Associates a car with its component engine part.", "synonyms": ["includes", "contains", "uses", "mounts"]}}, {"id": "inh_0", "from": "Bicycles", "to": "__abs_Vehicle", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Bicycles", "target": "Vehicle (VehicleId, ModelName)", "labels": ["subClassOf", "Vehicle"], "kind": "Property Inheritance (Flattened)", "description": "Bicycles inherits :Vehicle properties (VehicleId, ModelName).", "synonyms": []}}, {"id": "inh_1", "from": "Cars", "to": "__abs_Vehicle", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Cars", "target": "Vehicle (VehicleId, ModelName)", "labels": ["subClassOf", "Vehicle"], "kind": "Property Inheritance (Flattened)", "description": "Cars inherits :Vehicle properties (VehicleId, ModelName).", "synonyms": []}}, {"id": "inh_2", "from": "Wheels", "to": "__abs_VehiclePart", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Wheels", "target": "VehiclePart (PartId, PartSerialNum)", "labels": ["subClassOf", "VehiclePart"], "kind": "Property Inheritance (Flattened)", "description": "Wheels inherits :VehiclePart properties (PartId, PartSerialNum).", "synonyms": []}}, {"id": "inh_3", "from": "Engines", "to": "__abs_VehiclePart", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Engines", "target": "VehiclePart (PartId, PartSerialNum)", "labels": ["subClassOf", "VehiclePart"], "kind": "Property Inheritance (Flattened)", "description": "Engines inherits :VehiclePart properties (PartId, PartSerialNum).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Vehicle["<b>Vehicle</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ vehicleId: STRING<br>+ modelName: STRING"]:::abstract
-    VehiclePart["<b>VehiclePart</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ partId: STRING<br>+ partSerialNum: STRING"]:::abstract
+    Vehicle[&quot;&lt;b&gt;Vehicle&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VehicleId: STRING(MAX)&lt;br&gt;+ ModelName: STRING(MAX)&quot;]:::abstract
+    VehiclePart[&quot;&lt;b&gt;VehiclePart&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartId: STRING(MAX)&lt;br&gt;+ PartSerialNum: STRING(MAX)&quot;]:::abstract
 
-    Bicycles["<b>Bicycles</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ VehicleId: STRING(MAX) [PK]<br>+ ModelName: STRING(MAX)"]:::concrete
-    Cars["<b>Cars</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ VehicleId: STRING(MAX) [PK]<br>+ ModelName: STRING(MAX)"]:::concrete
+    Bicycles[&quot;&lt;b&gt;Bicycles&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VehicleId: STRING(MAX) [PK]&lt;br&gt;+ ModelName: STRING(MAX)&quot;]:::concrete
+    Cars[&quot;&lt;b&gt;Cars&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VehicleId: STRING(MAX) [PK]&lt;br&gt;+ ModelName: STRING(MAX)&quot;]:::concrete
+    Wheels[&quot;&lt;b&gt;Wheels&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartId: STRING(MAX) [PK]&lt;br&gt;+ PartSerialNum: STRING(MAX)&quot;]:::concrete
+    Engines[&quot;&lt;b&gt;Engines&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartId: STRING(MAX) [PK]&lt;br&gt;+ PartSerialNum: STRING(MAX)&quot;]:::concrete
 
-    Wheels["<b>Wheels</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartId: STRING(MAX) [PK]<br>+ PartSerialNum: STRING(MAX)"]:::concrete
-    Engines["<b>Engines</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartId: STRING(MAX) [PK]<br>+ PartSerialNum: STRING(MAX)"]:::concrete
+    Vehicle -.-&gt;|Table-Per-Concrete| Bicycles
+    Vehicle -.-&gt;|Table-Per-Concrete| Cars
+    VehiclePart -.-&gt;|Table-Per-Concrete| Wheels
+    VehiclePart -.-&gt;|Table-Per-Concrete| Engines
 
-    Vehicle -.->|Table-Per-Concrete| Bicycles
-    Vehicle -.->|Table-Per-Concrete| Cars
-    VehiclePart -.->|Table-Per-Concrete| Wheels
-    VehiclePart -.->|Table-Per-Concrete| Engines
+    Bicycles --&gt;|HAS_PART| Wheels
+    Cars --&gt;|HAS_PART| Wheels
+    Cars --&gt;|HAS_PART| Engines
+    &lt;/div&gt;</code></pre></div></details>
 
-    Bicycles -->|HAS_PART [QCR: 2 Wheels]| Wheels
-    Cars -->|HAS_PART [QCR: 4 Wheels]| Wheels
-    Cars -->|HAS_PART [QCR: min 1 Engine]| Engines
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
-    </div>
-
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -212,68 +437,56 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Bicycle</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Vehicle</small>
-          </td>
+          <td><code>ex:Bicycle</code><br><small style="color:var(--muted)">Shape: <code>ex:BicycleShape</code></small></td>
           <td><code>Bicycles</code></td>
           <td>
             <span class="label-pill">:Bicycle</span>
             <span class="label-pill">:Vehicle</span>
           </td>
           <td>
-            <code>VehicleId STRING(MAX) [PK]</code><br>
+            <code>VehicleId STRING(MAX) NOT NULL [PK]</code><br>
             <code>ModelName STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class pattern. Top-down inheritance flattened from <code>ex:Vehicle</code>. Cardinality restriction (2 Wheels) validated via SHACL / association mapping.</td>
+          <td>Table-per-concrete-class; inherits <code>ex:vehicleId</code> and <code>ex:modelName</code> from abstract <code>ex:Vehicle</code>. <code>NOT NULL</code> enforced via SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Car</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Vehicle</small>
-          </td>
+          <td><code>ex:Car</code><br><small style="color:var(--muted)">Shape: <code>ex:CarShape</code></small></td>
           <td><code>Cars</code></td>
           <td>
             <span class="label-pill">:Car</span>
             <span class="label-pill">:Vehicle</span>
           </td>
           <td>
-            <code>VehicleId STRING(MAX) [PK]</code><br>
+            <code>VehicleId STRING(MAX) NOT NULL [PK]</code><br>
             <code>ModelName STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class pattern. Inherits <code>vehicleId</code> and <code>modelName</code> from abstract <code>ex:Vehicle</code>. Multi-label enables polymorphic GQL querying.</td>
+          <td>Table-per-concrete-class; inherits <code>ex:vehicleId</code> and <code>ex:modelName</code> from abstract <code>ex:Vehicle</code>. <code>NOT NULL</code> enforced via SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Wheel</code><br>
-            <small style="color:var(--muted)">subClassOf ex:VehiclePart</small>
-          </td>
+          <td><code>ex:Wheel</code></td>
           <td><code>Wheels</code></td>
           <td>
             <span class="label-pill">:Wheel</span>
             <span class="label-pill">:VehiclePart</span>
           </td>
           <td>
-            <code>PartId STRING(MAX) [PK]</code><br>
+            <code>PartId STRING(MAX) NOT NULL [PK]</code><br>
             <code>PartSerialNum STRING(MAX)</code>
           </td>
-          <td>Concrete component entity inheriting part identification attributes from abstract <code>ex:VehiclePart</code>. Exposed under both leaf and superclass labels.</td>
+          <td>Table-per-concrete-class; inherits <code>ex:partId</code> and <code>ex:partSerialNum</code> from abstract <code>ex:VehiclePart</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Engine</code><br>
-            <small style="color:var(--muted)">subClassOf ex:VehiclePart</small>
-          </td>
+          <td><code>ex:Engine</code></td>
           <td><code>Engines</code></td>
           <td>
             <span class="label-pill">:Engine</span>
             <span class="label-pill">:VehiclePart</span>
           </td>
           <td>
-            <code>PartId STRING(MAX) [PK]</code><br>
+            <code>PartId STRING(MAX) NOT NULL [PK]</code><br>
             <code>PartSerialNum STRING(MAX)</code>
           </td>
-          <td>Concrete component entity inheriting from <code>ex:VehiclePart</code>. Uniform property signature matches <code>Wheels</code> for <code>:VehiclePart</code> polymorphism.</td>
+          <td>Table-per-concrete-class; inherits <code>ex:partId</code> and <code>ex:partSerialNum</code> from abstract <code>ex:VehiclePart</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -294,38 +507,38 @@ flowchart TD
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR: Bicycle &rarr; exactly 2 Wheel</small>
+            <small style="color:var(--muted)">QCR: Bicycle &rarr; exactly 2 Wheels</small>
           </td>
           <td><code>Bicycles</code> &rarr; <code>Wheels</code></td>
           <td><code>BicycleWheels</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Explicit relational junction table enforcing referential integrity (FKs to <code>Bicycles</code> and <code>Wheels</code>). Realizes qualified cardinality path <code>ex:hasPart [sh:class ex:Wheel]</code>.</td>
+          <td>Polymorphic expansion of <code>ex:hasPart</code>. Composite PK <code>(VehicleId, PartId)</code> with FKs to <code>Bicycles</code> and <code>Wheels</code>. Exact count (2) documented for application/trigger enforcement.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR: Car &rarr; exactly 4 Wheel</small>
+            <small style="color:var(--muted)">QCR: Car &rarr; exactly 4 Wheels</small>
           </td>
           <td><code>Cars</code> &rarr; <code>Wheels</code></td>
           <td><code>CarWheels</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Dedicated junction table for car-to-wheel relationship. Reuses unified edge label <code>:HAS_PART</code> with identical empty property signature.</td>
+          <td>Polymorphic expansion of <code>ex:hasPart</code>. Composite PK <code>(VehicleId, PartId)</code> with FKs to <code>Cars</code> and <code>Wheels</code>. Exact count (4) documented for application/trigger enforcement.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">QCR: Car &rarr; min 1 Engine</small>
+            <small style="color:var(--muted)">QCR: Car &rarr; min 1 / exact 1 Engine</small>
           </td>
           <td><code>Cars</code> &rarr; <code>Engines</code></td>
           <td><code>CarEngines</code></td>
           <td>
             <span class="label-pill">:HAS_PART</span>
           </td>
-          <td>Junction table for car-to-engine association. Ensures strict type-safe FK to <code>Engines</code> while allowing polymorphic graph traversal across all vehicle components.</td>
+          <td>Polymorphic expansion of <code>ex:hasPart</code>. Composite PK <code>(VehicleId, PartId)</code> with FKs to <code>Cars</code> and <code>Engines</code>. Cardinality (1) documented for application/trigger enforcement.</td>
         </tr>
       </tbody>
     </table>
@@ -341,32 +554,30 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Vehicle Part Navigation:</strong><br>Traverse from any vehicle to all its constituent parts</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>Vehicle</code> superclass</td>
           <td>
             <div class="query-box">
-GRAPH VehicleGraph
-MATCH (v:Vehicle)-[:HAS_PART]->(p:VehiclePart)
-RETURN v.VehicleId, v.ModelName, p.PartId, p.PartSerialNum;</div>
+GRAPH VehiclePartsGraph
+MATCH (v:Vehicle)
+RETURN v.VehicleId, v.ModelName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Qualified Cardinality Inspection (Bicycles):</strong><br>Find bicycles with their exact wheel count</td>
+          <td><strong>Relationship Traversal:</strong><br>Find all component parts of a Car</td>
           <td>
             <div class="query-box">
-GRAPH VehicleGraph
+GRAPH VehiclePartsGraph
+MATCH (c:Car)-[:HAS_PART]->(p:VehiclePart)
+RETURN c.ModelName, p.PartId, p.PartSerialNum;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Qualified Cardinality Audit:</strong><br>Verify Wheel count per Bicycle</td>
+          <td>
+            <div class="query-box">
+GRAPH VehiclePartsGraph
 MATCH (b:Bicycle)-[:HAS_PART]->(w:Wheel)
-RETURN b.VehicleId, b.ModelName, COUNT(w) AS WheelCount;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Multi-Hop Component Composition (Cars):</strong><br>Query cars that have both engines and wheels</td>
-          <td>
-            <div class="query-box">
-GRAPH VehicleGraph
-MATCH (c:Car)-[:HAS_PART]->(e:Engine),
-      (c)-[:HAS_PART]->(w:Wheel)
-RETURN c.VehicleId, e.PartSerialNum AS EngineSerial, COUNT(w) AS WheelCount
-GROUP BY c.VehicleId, EngineSerial;</div>
+RETURN b.VehicleId, COUNT(w) AS wheel_count;</div>
           </td>
         </tr>
       </tbody>
@@ -376,17 +587,15 @@ GROUP BY c.VehicleId, EngineSerial;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The label <code>:Vehicle</code> exposes identical property signature <code>(VehicleId, ModelName)</code> across <code>Bicycles</code> and <code>Cars</code>. The label <code>:VehiclePart</code> exposes <code>(PartId, PartSerialNum)</code> across <code>Wheels</code> and <code>Engines</code>. The edge label <code>:HAS_PART</code> consistently declares <code>NO PROPERTIES</code> across all three edge tables.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Bicycles</code>, <code>Cars</code>, <code>Wheels</code>, <code>Engines</code>), avoiding name collisions with singular label definitions (<code>Bicycle</code>, <code>Car</code>, etc.) under <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Referential Integrity:</strong> All edge tables enforce composite primary keys and foreign key constraints to respective parent entity tables.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> <code>LABEL Vehicle</code> exposes identical <code>(VehicleId STRING(MAX), ModelName STRING(MAX))</code> across <code>Bicycles</code> and <code>Cars</code>; <code>LABEL VehiclePart</code> exposes identical <code>(PartId STRING(MAX), PartSerialNum STRING(MAX))</code> across <code>Wheels</code> and <code>Engines</code>; <code>LABEL HAS_PART</code> exposes <code>NO PROPERTIES</code> across all 3 edge tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural table names (<code>Bicycles</code>, <code>Cars</code>, <code>Wheels</code>, <code>Engines</code>) are cleanly separated from singular explicit labels (<code>Bicycle</code>, <code>Car</code>, <code>Wheel</code>, <code>Engine</code>).</li>
+        <li><strong>Metadata &amp; Referential Integrity:</strong> <code>DEFAULT LABEL OPTIONS</code> provides clean descriptions and single-word synonyms without polluting <code>PROPERTIES</code>; all edge tables enforce <code>FOREIGN KEY</code> constraints.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -511,16 +720,12 @@ ex:CarShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Schema Definition
--- Ontology: Qualified Cardinality Restrictions Ontology (QCR)
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
 -- Pattern: Table-Per-Concrete-Class with Flattened Superclass Properties
--- =============================================================================
+-- ============================================================================
 
--- -----------------------------------------------------------------------------
--- Concrete Entity Tables: Vehicles
--- -----------------------------------------------------------------------------
-
+-- Concrete Subclasses of ex:Vehicle
 CREATE TABLE Bicycles (
   VehicleId STRING(MAX) NOT NULL,
   ModelName STRING(MAX)
@@ -531,10 +736,7 @@ CREATE TABLE Cars (
   ModelName STRING(MAX)
 ) PRIMARY KEY (VehicleId);
 
--- -----------------------------------------------------------------------------
--- Concrete Entity Tables: Vehicle Parts
--- -----------------------------------------------------------------------------
-
+-- Concrete Subclasses of ex:VehiclePart
 CREATE TABLE Wheels (
   PartId STRING(MAX) NOT NULL,
   PartSerialNum STRING(MAX)
@@ -545,10 +747,10 @@ CREATE TABLE Engines (
   PartSerialNum STRING(MAX)
 ) PRIMARY KEY (PartId);
 
--- -----------------------------------------------------------------------------
--- Relationship Tables: ex:hasPart (Qualified Vehicle-to-Part Associations)
--- -----------------------------------------------------------------------------
-
+-- Edge Tables for ex:hasPart
+-- Note: Qualified cardinality restrictions (e.g., Bicycle has exactly 2 Wheels,
+-- Car has exactly 4 Wheels and 1 Engine) cannot be enforced natively in Spanner DDL
+-- and must be validated at the application layer or via database triggers.
 CREATE TABLE BicycleWheels (
   VehicleId STRING(MAX) NOT NULL,
   PartId STRING(MAX) NOT NULL,
@@ -570,76 +772,69 @@ CREATE TABLE CarEngines (
   CONSTRAINT FK_CarEngines_Engine FOREIGN KEY (PartId) REFERENCES Engines (PartId)
 ) PRIMARY KEY (VehicleId, PartId);
 
--- =============================================================================
--- Property Graph Schema: VehicleGraph
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph / GQL)
+-- ============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH VehicleGraph
+CREATE OR REPLACE PROPERTY GRAPH VehiclePartsGraph
   NODE TABLES (
     Bicycles
-      KEY (VehicleId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A two-wheeled non-motorized vehicle propelled by pedaling.&quot;,
-        synonyms = [&quot;bicycle&quot;, &quot;bike&quot;, &quot;cycle&quot;]
+        description = &quot;A two-wheeled vehicle powered by pedals.&quot;,
+        synonyms = [&quot;bike&quot;, &quot;cycle&quot;, &quot;commuter&quot;, &quot;wheeler&quot;]
       ) NO PROPERTIES
       LABEL Bicycle PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
 
     Cars
-      KEY (VehicleId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A road vehicle typically with four wheels powered by an internal combustion engine or electric motor.&quot;,
-        synonyms = [&quot;car&quot;, &quot;automobile&quot;, &quot;auto&quot;, &quot;vehicle&quot;]
+        description = &quot;A four-wheeled motor vehicle powered by an engine.&quot;,
+        synonyms = [&quot;automobile&quot;, &quot;sedan&quot;, &quot;auto&quot;, &quot;motorcar&quot;]
       ) NO PROPERTIES
       LABEL Car PROPERTIES (VehicleId, ModelName)
       LABEL Vehicle PROPERTIES (VehicleId, ModelName),
 
     Wheels
-      KEY (PartId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A circular component that revolves around an axle and facilitates vehicle movement.&quot;,
-        synonyms = [&quot;wheel&quot;, &quot;tire&quot;, &quot;rim&quot;]
+        description = &quot;A circular vehicle part that rotates to enable movement.&quot;,
+        synonyms = [&quot;tire&quot;, &quot;rim&quot;, &quot;roller&quot;, &quot;disc&quot;]
       ) NO PROPERTIES
       LABEL Wheel PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum),
 
     Engines
-      KEY (PartId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A machine with moving parts that converts power into motion.&quot;,
-        synonyms = [&quot;engine&quot;, &quot;motor&quot;, &quot;powertrain&quot;]
+        description = &quot;A mechanical vehicle part that converts energy into motion.&quot;,
+        synonyms = [&quot;motor&quot;, &quot;powerplant&quot;, &quot;propulsion&quot;, &quot;drivetrain&quot;]
       ) NO PROPERTIES
       LABEL Engine PROPERTIES (PartId, PartSerialNum)
       LABEL VehiclePart PROPERTIES (PartId, PartSerialNum)
   )
   EDGE TABLES (
     BicycleWheels
-      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Bicycles (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a bicycle to its constituent wheel parts.&quot;,
-        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+        description = &quot;Associates a bicycle with its component wheel parts.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;uses&quot;, &quot;mounts&quot;]
       ) NO PROPERTIES
       LABEL HAS_PART NO PROPERTIES,
 
     CarWheels
-      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Wheels (PartId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a car to its constituent wheel parts.&quot;,
-        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+        description = &quot;Associates a car with its component wheel parts.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;uses&quot;, &quot;mounts&quot;]
       ) NO PROPERTIES
       LABEL HAS_PART NO PROPERTIES,
 
     CarEngines
-      KEY (VehicleId, PartId)
       SOURCE KEY (VehicleId) REFERENCES Cars (VehicleId)
       DESTINATION KEY (PartId) REFERENCES Engines (PartId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a car to its constituent engine.&quot;,
-        synonyms = [&quot;has&quot;, &quot;contains&quot;, &quot;equipped&quot;, &quot;includes&quot;]
+        description = &quot;Associates a car with its component engine part.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;uses&quot;, &quot;mounts&quot;]
       ) NO PROPERTIES
       LABEL HAS_PART NO PROPERTIES
   );</code></pre>

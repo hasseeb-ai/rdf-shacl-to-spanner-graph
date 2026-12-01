@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - N-ary Relations &amp; Attributed Edge Properties</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - N-ary Relations &amp; Attributed Edges</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -59,10 +59,7 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +76,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +85,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -143,9 +138,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>nary-employment.ttl</code></div>
-          <div>SHACL: <code>nary-employment-shacl.ttl</code></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>Ontology: <code>http://example.org/nary</code></div>
+          <div>SHACL: <code>PersonShape, CompanyShape, EmploymentShape</code></div>
+          <div>Target Graph: <code>NaryGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -158,7 +153,7 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
+        <div class="num">1</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
@@ -173,21 +168,246 @@
 
     <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Persons", "label": "Persons\n:Person", "group": "concrete", "meta": {"table": "Persons", "pks": ["PersonId"], "fks": [], "columns": ["PersonId", "FullName"], "labels": ["Person"], "labelProps": {"Person": ["PersonId", "FullName"]}, "description": "Represents a person.", "synonyms": ["individual", "employee", "worker", "human"]}}, {"id": "Companies", "label": "Companies\n:Company", "group": "concrete", "meta": {"table": "Companies", "pks": ["CompanyId"], "fks": [], "columns": ["CompanyId", "CompanyName"], "labels": ["Company"], "labelProps": {"Company": ["CompanyId", "CompanyName"]}, "description": "Represents a company or organization.", "synonyms": ["organization", "employer", "firm", "business"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Persons", "to": "Companies", "label": "EMPLOYMENT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "Employments", "alias": "Employments", "source": "Persons (EmployeeId)", "target": "Companies (EmployerId)", "labels": ["EMPLOYMENT"], "kind": "Bridge / Association Table", "description": "Represents an employment relationship between a person and a company.", "synonyms": ["employed", "works", "employment", "hired"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Persons["<b>Persons</b><br><i>&laquo;Node Table: Person&raquo;</i><br>+ PersonId: STRING(MAX) [PK]<br>+ FullName: STRING(MAX)"]:::concrete
-    Companies["<b>Companies</b><br><i>&laquo;Node Table: Company&raquo;</i><br>+ CompanyId: STRING(MAX) [PK]<br>+ CompanyName: STRING(MAX)"]:::concrete
+    Persons[&quot;&lt;b&gt;Persons&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PersonId: STRING(MAX) [PK]&lt;br&gt;+ FullName: STRING(MAX)&quot;]:::concrete
+    Companies[&quot;&lt;b&gt;Companies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompanyId: STRING(MAX) [PK]&lt;br&gt;+ CompanyName: STRING(MAX)&quot;]:::concrete
 
-    Persons -->|WORKS_FOR / Employment<br>+JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime| Companies
-    Companies -->|EMPLOYS<br>+JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime| Persons
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:2px; background:#0284c7; vertical-align:middle; margin-right:5px;"></span><strong>Attributed Edge Table Mapping</strong> (Bi-directional Traversal)</div>
-    </div>
+    Persons --&gt;|&quot;:EMPLOYMENT&lt;br&gt;(EmploymentId, JobTitle, SalaryAmount,&lt;br&gt;StartDate, EndDate, IsFullTime)&quot;| Companies
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -197,16 +417,13 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Physical Columns &amp; Constraints</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Person</code><br>
-            <small style="color:var(--muted)">Targeted by <code>ex:PersonShape</code></small>
-          </td>
+          <td><code>ex:Person</code><br><small style="color:var(--muted)"><code>ex:PersonShape</code></small></td>
           <td><code>Persons</code></td>
           <td>
             <span class="label-pill">:Person</span>
@@ -215,13 +432,10 @@ flowchart TD
             <code>PersonId STRING(MAX) NOT NULL [PK]</code><br>
             <code>FullName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Standard Table-Per-Concrete-Class realization. Direct identifier surrogate from <code>ex:personId</code>. Strict nullability verified via SHACL <code>minCount 1</code>.</td>
+          <td>Direct concrete class-to-table mapping. SHACL <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>. Plural table name avoids duplicate label collision with <code>LABEL Person</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Company</code><br>
-            <small style="color:var(--muted)">Targeted by <code>ex:CompanyShape</code></small>
-          </td>
+          <td><code>ex:Company</code><br><small style="color:var(--muted)"><code>ex:CompanyShape</code></small></td>
           <td><code>Companies</code></td>
           <td>
             <span class="label-pill">:Company</span>
@@ -230,7 +444,7 @@ flowchart TD
             <code>CompanyId STRING(MAX) NOT NULL [PK]</code><br>
             <code>CompanyName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Standard Table-Per-Concrete-Class realization. Direct identifier surrogate from <code>ex:companyId</code>. Strict nullability verified via SHACL <code>minCount 1</code>.</td>
+          <td>Direct concrete class-to-table mapping. SHACL <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>. Plural table name avoids duplicate label collision with <code>LABEL Company</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -250,32 +464,15 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:Employment</code> (W3C N-ary Association Class)<br>
-            <small style="color:var(--muted)">Connects <code>ex:hasEmployee</code> &amp; <code>ex:hasEmployer</code> with metadata</small>
+            <code>ex:Employment</code> (Association Class)<br>
+            <small style="color:var(--muted)">via <code>ex:hasEmployee</code> &amp; <code>ex:hasEmployer</code></small>
           </td>
           <td><code>Persons</code> &rarr; <code>Companies</code></td>
           <td><code>Employments</code></td>
           <td>
-            <span class="label-pill">:WORKS_FOR</span>
-            <span class="label-pill">:Employment</span>
+            <span class="label-pill">:EMPLOYMENT</span>
           </td>
-          <td>
-            <strong>Attributed Forward Edge:</strong> Reifies the association class directly as a Spanner Edge Table carrying relationship attributes (<code>JobTitle</code>, <code>SalaryAmount</code>, <code>StartDate</code>, <code>EndDate</code>, <code>IsFullTime</code>).
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:Employment</code> (Inverse Direction)<br>
-            <small style="color:var(--muted)">Logical Inverse of Employment Relation</small>
-          </td>
-          <td><code>Companies</code> &rarr; <code>Persons</code></td>
-          <td><code>Employments AS CompanyEmployees</code></td>
-          <td>
-            <span class="label-pill">:EMPLOYS</span>
-          </td>
-          <td>
-            <strong>Physical Storage Reuse:</strong> Reuses the underlying <code>Employments</code> table via aliased edge definition (<code>AS CompanyEmployees</code>) with inverted <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> clauses without data duplication.
-          </td>
+          <td>W3C N-ary relation pattern collapsed into a single attributed <code>EDGE TABLE</code>. Carries 6 properties (<code>EmploymentId</code>, <code>JobTitle</code>, <code>SalaryAmount NUMERIC</code>, <code>StartDate DATE</code>, <code>EndDate DATE</code>, <code>IsFullTime BOOL</code>) with <code>SOURCE KEY (EmployeeId)</code> and <code>DESTINATION KEY (EmployerId)</code> backed by FKs.</td>
         </tr>
       </tbody>
     </table>
@@ -291,32 +488,23 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Attributed Forward Traversal:</strong><br>Query employment contract details from Person to Company</td>
+          <td><strong>Attributed Edge Traversal:</strong><br>Filter on N-ary employment metadata</td>
           <td>
             <div class="query-box">
-GRAPH EmploymentGraph
-MATCH (p:Person)-[e:WORKS_FOR]->(c:Company)
+GRAPH NaryGraph
+MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company)
 WHERE e.IsFullTime = TRUE AND e.SalaryAmount >= 100000
-RETURN p.FullName, c.CompanyName, e.JobTitle, e.SalaryAmount, e.StartDate;</div>
+RETURN p.FullName, e.JobTitle, e.SalaryAmount, c.CompanyName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse Traversal:</strong><br>Query organization roster and employee headcount</td>
+          <td><strong>Temporal Employment Lookup:</strong><br>Find active employments (no end date)</td>
           <td>
             <div class="query-box">
-GRAPH EmploymentGraph
-MATCH (c:Company)-[emp:EMPLOYS]->(p:Person)
-WHERE c.CompanyName = 'Alphabet Inc.'
-RETURN p.FullName, emp.JobTitle, emp.StartDate;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Multi-Label Association Query:</strong><br>Query edge via ontological association class label</td>
-          <td>
-            <div class="query-box">
-GRAPH EmploymentGraph
-MATCH (p:Person)-[e:Employment]->(c:Company)
-RETURN p.FullName, e.EmploymentId, c.CompanyName;</div>
+GRAPH NaryGraph
+MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company)
+WHERE e.EndDate IS NULL
+RETURN p.FullName, c.CompanyName, e.StartDate;</div>
           </td>
         </tr>
       </tbody>
@@ -326,16 +514,15 @@ RETURN p.FullName, e.EmploymentId, c.CompanyName;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Duplicate Label Invariant:</strong> Table names are plural (<code>Persons</code>, <code>Companies</code>, <code>Employments</code>) and edge aliases are unique (<code>CompanyEmployees</code>), cleanly avoiding collision with singular GQL labels (<code>LABEL Person</code>, <code>LABEL Company</code>, <code>LABEL WORKS_FOR</code>, <code>LABEL EMPLOYS</code>) under <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Metadata Purity:</strong> All descriptions and single-word synonyms (e.g., <code>["individual", "worker", "employee"]</code>) are isolated within <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code> without polluting exposed data properties.</li>
-        <li><strong>Datatype &amp; Nullability Fidelity:</strong> <code>xsd:decimal</code> maps to <code>NUMERIC</code>, <code>xsd:date</code> maps to <code>DATE</code>, and SHACL <code>sh:minCount 1</code> is strictly enforced as <code>NOT NULL</code> on mandatory attributes.</li>
-        <li><strong>Referential Integrity:</strong> Physical foreign keys (<code>FK_Employments_Person</code>, <code>FK_Employments_Company</code>) enforce relational integrity matching GQL edge source and destination key specifications.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Element tables use plural names (<code>Persons</code>, <code>Companies</code>, <code>Employments</code>) while explicit labels use singular/distinct names (<code>Person</code>, <code>Company</code>, <code>EMPLOYMENT</code>) alongside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Datatype &amp; Nullability Fidelity:</strong> All SHACL <code>sh:minCount 1</code> constraints map to <code>NOT NULL</code>; <code>xsd:decimal</code> maps to <code>NUMERIC</code>; <code>xsd:date</code> maps to <code>DATE</code>; <code>xsd:boolean</code> maps to <code>BOOL</code>.</li>
+        <li><strong>Referential Integrity:</strong> <code>FK_Employments_Employee</code> and <code>FK_Employments_Employer</code> strictly enforce edge endpoint validity.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -494,10 +681,9 @@ ex:EmploymentShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class Pattern with Flattened Inheritance
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (Google Cloud Spanner)
+-- ============================================================================
 
 CREATE TABLE Persons (
   PersonId STRING(MAX) NOT NULL,
@@ -511,63 +697,46 @@ CREATE TABLE Companies (
 
 CREATE TABLE Employments (
   EmploymentId STRING(MAX) NOT NULL,
-  PersonId STRING(MAX) NOT NULL,
-  CompanyId STRING(MAX) NOT NULL,
+  EmployeeId STRING(MAX) NOT NULL,
+  EmployerId STRING(MAX) NOT NULL,
   JobTitle STRING(MAX) NOT NULL,
   SalaryAmount NUMERIC NOT NULL,
   StartDate DATE NOT NULL,
   EndDate DATE,
   IsFullTime BOOL,
-  CONSTRAINT FK_Employments_Person FOREIGN KEY (PersonId) REFERENCES Persons (PersonId),
-  CONSTRAINT FK_Employments_Company FOREIGN KEY (CompanyId) REFERENCES Companies (CompanyId)
+  CONSTRAINT FK_Employments_Employee FOREIGN KEY (EmployeeId) REFERENCES Persons (PersonId),
+  CONSTRAINT FK_Employments_Employer FOREIGN KEY (EmployerId) REFERENCES Companies (CompanyId)
 ) PRIMARY KEY (EmploymentId);
 
--- =============================================================================
--- Google Cloud Spanner Logical Property Graph Schema
--- Mapping W3C N-ary Association Class &#x27;Employment&#x27; to Attributed Edge Tables
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Google Cloud Spanner Graph)
+-- ============================================================================
 
-CREATE PROPERTY GRAPH EmploymentGraph
+CREATE OR REPLACE PROPERTY GRAPH NaryGraph
   NODE TABLES (
     Persons
-      KEY (PersonId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual person who can be an employee.&quot;,
-        synonyms = [&quot;individual&quot;, &quot;worker&quot;, &quot;employee&quot;, &quot;human&quot;, &quot;candidate&quot;]
+        description = &quot;Represents a person.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;employee&quot;, &quot;worker&quot;, &quot;human&quot;]
       ) NO PROPERTIES
       LABEL Person PROPERTIES (PersonId, FullName),
-
     Companies
-      KEY (CompanyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a corporate entity or organization acting as an employer.&quot;,
-        synonyms = [&quot;organization&quot;, &quot;employer&quot;, &quot;enterprise&quot;, &quot;business&quot;, &quot;firm&quot;]
+        description = &quot;Represents a company or organization.&quot;,
+        synonyms = [&quot;organization&quot;, &quot;employer&quot;, &quot;firm&quot;, &quot;business&quot;]
       ) NO PROPERTIES
       LABEL Company PROPERTIES (CompanyId, CompanyName)
   )
   EDGE TABLES (
-    -- Forward Edge: Person -&gt; WORKS_FOR -&gt; Company
     Employments
       KEY (EmploymentId)
-      SOURCE KEY (PersonId) REFERENCES Persons (PersonId)
-      DESTINATION KEY (CompanyId) REFERENCES Companies (CompanyId)
+      SOURCE KEY (EmployeeId) REFERENCES Persons (PersonId)
+      DESTINATION KEY (EmployerId) REFERENCES Companies (CompanyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an employment contract linking an employee to their employing organization.&quot;,
-        synonyms = [&quot;works&quot;, &quot;employed&quot;, &quot;contracted&quot;, &quot;serves&quot;]
+        description = &quot;Represents an employment relationship between a person and a company.&quot;,
+        synonyms = [&quot;employed&quot;, &quot;works&quot;, &quot;employment&quot;, &quot;hired&quot;]
       ) NO PROPERTIES
-      LABEL WORKS_FOR PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime)
-      LABEL Employment PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime),
-
-    -- Inverse Edge: Company -&gt; EMPLOYS -&gt; Person
-    Employments AS CompanyEmployees
-      KEY (EmploymentId)
-      SOURCE KEY (CompanyId) REFERENCES Companies (CompanyId)
-      DESTINATION KEY (PersonId) REFERENCES Persons (PersonId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents the employer relationship from a company to its hired personnel.&quot;,
-        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;staffs&quot;, &quot;engages&quot;]
-      ) NO PROPERTIES
-      LABEL EMPLOYS PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime)
+      LABEL EMPLOYMENT PROPERTIES (EmploymentId, JobTitle, SalaryAmount, StartDate, EndDate, IsFullTime)
   );</code></pre>
       </div>
     </details>

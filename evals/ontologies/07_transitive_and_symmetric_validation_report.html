@@ -112,6 +112,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -141,11 +142,11 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>transitive_symmetric.ttl</code></div>
+          <div>Ontology: <code>ex:TransitiveAndSymmetricOntology</code></div>
+          <div>SHACL: <code>None</code></div>
           <div>Target Graph: <code>TransitiveAndSymmetricGraph</code></div>
-          <div>Dialect: <code>GoogleSQL / Cloud Spanner GQL</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -154,7 +155,7 @@
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
+        <div class="num">2</div>
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
@@ -162,8 +163,8 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
-        <div class="label">Inherited Properties</div>
+        <div class="num">4</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,28 +172,254 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Divisions", "label": "Divisions\n:Division :Department", "group": "polymorphic", "meta": {"table": "Divisions", "pks": ["DivisionId"], "fks": [], "columns": ["DivisionId", "DepartmentName", "BudgetCode"], "labels": ["Division", "Department"], "labelProps": {"Division": ["DivisionId", "DepartmentName", "BudgetCode"], "Department": ["DivisionId", "DepartmentName", "BudgetCode"]}, "description": "Interleaved child entity of Department representing hierarchical departmental structure.", "synonyms": ["division", "department", "unit", "branch"]}}, {"id": "Researchers", "label": "Researchers\n:Researcher", "group": "concrete", "meta": {"table": "Researchers", "pks": ["ResearcherId"], "fks": [], "columns": ["ResearcherId", "ResearcherName", "OrcidId"], "labels": ["Researcher"], "labelProps": {"Researcher": ["ResearcherId", "ResearcherName", "OrcidId"]}, "description": "Entity participating in symmetric collaboration networks.", "synonyms": ["researcher", "scientist", "scholar", "investigator"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Divisions", "to": "Divisions", "label": "SUB_DEPARTMENT_OF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "DivisionSubDepartments", "alias": "DivisionSubDepartments", "source": "Divisions (DivisionId)", "target": "Divisions (ParentDivisionId)", "labels": ["SUB_DEPARTMENT_OF"], "kind": "Bridge / Association Table", "description": "Transitive parent-child link between departments.", "synonyms": ["parent", "reports", "belongs", "under"]}}, {"id": "e_1", "from": "Researchers", "to": "Researchers", "label": "COLLABORATES_WITH", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ResearcherCollaborations", "alias": "ResearcherCollaborations", "source": "Researchers (ResearcherId)", "target": "Researchers (CollaboratorId)", "labels": ["COLLABORATES_WITH"], "kind": "Bridge / Association Table", "description": "Symmetric collaboration relationship between researchers.", "synonyms": ["collaborates", "partners", "coauthors", "works"]}}, {"id": "e_2", "from": "Researchers", "to": "Divisions", "label": "MEMBER_OF_DEPARTMENT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ResearcherDepartments", "alias": "ResearcherDepartments", "source": "Researchers (ResearcherId)", "target": "Divisions (DivisionId)", "labels": ["MEMBER_OF_DEPARTMENT"], "kind": "Bridge / Association Table", "description": "Links a researcher to the department they belong to.", "synonyms": ["member", "belongs", "affiliated", "works"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Departments["<b>Departments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
-    Divisions["<b>Divisions</b><br><i>&laquo;Interleaved Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DivisionId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ BudgetCode: STRING(MAX)"]:::concrete
-    Researchers["<b>Researchers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ResearcherId: STRING(36) [PK]<br>+ ResearcherName: STRING(MAX)<br>+ OrcidId: STRING(MAX)"]:::concrete
+    Department[&quot;&lt;b&gt;ex:Department&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DepartmentName: STRING(MAX)&lt;br&gt;+ BudgetCode: STRING(MAX)&quot;]:::abstract
+    Divisions[&quot;&lt;b&gt;Divisions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DivisionId: STRING(36) [PK]&lt;br&gt;+ DepartmentName: STRING(MAX)&lt;br&gt;+ BudgetCode: STRING(MAX)&quot;]:::concrete
+    Researchers[&quot;&lt;b&gt;Researchers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ResearcherId: STRING(36) [PK]&lt;br&gt;+ ResearcherName: STRING(MAX)&lt;br&gt;+ OrcidId: STRING(MAX)&quot;]:::concrete
 
-    Departments -->|SUB_DEPARTMENT_OF &laquo;Transitive&raquo;| Departments
-    Researchers -->|COLLABORATES_WITH &laquo;Symmetric&raquo;| Researchers
-    Researchers -->|MEMBER_OF_DEPARTMENT| Departments
-    Departments -.->|Interleaved Hierarchy| Divisions
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node Table</strong></div>
-      <div><span style="display:inline-block; width:12px; height:12px; border-bottom: 2px dashed #0284c7; vertical-align:middle; margin-right:5px;"></span><strong>Physical Table Interleaving / Edge Traversal</strong></div>
-    </div>
+    Department -.-&gt;|Table-Per-Concrete| Divisions
+    Divisions --&gt;|SUB_DEPARTMENT_OF| Divisions
+    Researchers --&gt;|COLLABORATES_WITH| Researchers
+    Researchers --&gt;|MEMBER_OF_DEPARTMENT| Divisions
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -206,31 +433,18 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Department</code></td>
-          <td><code>Departments</code></td>
-          <td>
-            <span class="label-pill">:Department</span>
-          </td>
-          <td>
-            <code>DepartmentId STRING(36) [PK]</code><br>
-            <code>DepartmentName STRING(MAX)</code><br>
-            <code>BudgetCode STRING(MAX)</code>
-          </td>
-          <td>Root entity table for departmental hierarchies; defines parent primary key for co-located child interleaving.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Division</code></td>
+          <td><code>ex:Division</code><br><small style="color:var(--muted)">rdfs:subClassOf ex:Department</small></td>
           <td><code>Divisions</code></td>
           <td>
             <span class="label-pill">:Division</span>
+            <span class="label-pill">:Department</span>
           </td>
           <td>
-            <code>DepartmentId STRING(36) [PK]</code><br>
             <code>DivisionId STRING(36) [PK]</code><br>
             <code>DepartmentName STRING(MAX)</code><br>
             <code>BudgetCode STRING(MAX)</code>
           </td>
-          <td>Subclass of <code>Department</code> mapped as an interleaved child table (<code>INTERLEAVE IN PARENT Departments</code>). Inherits <code>DepartmentName</code> and <code>BudgetCode</code>. Composite primary key strictly aligns with parent.</td>
+          <td>Table-Per-Concrete-Class flattening: inherits <code>DepartmentName</code> and <code>BudgetCode</code> from abstract <code>ex:Department</code>; exposes both <code>:Division</code> and <code>:Department</code> labels with uniform property signatures.</td>
         </tr>
         <tr>
           <td><code>ex:Researcher</code></td>
@@ -243,7 +457,7 @@ flowchart TD
             <code>ResearcherName STRING(MAX)</code><br>
             <code>OrcidId STRING(MAX)</code>
           </td>
-          <td>Independent node entity participating in symmetric social networks and departmental memberships.</td>
+          <td>Direct 1:1 concrete class mapping with surrogate <code>ResearcherId</code> primary key and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
         </tr>
       </tbody>
     </table>
@@ -266,12 +480,12 @@ flowchart TD
             <code>ex:subDepartmentOf</code><br>
             <small style="color:var(--muted)">owl:TransitiveProperty</small>
           </td>
-          <td><code>Departments</code> &rarr; <code>Departments</code></td>
-          <td><code>DepartmentSubDepartments</code></td>
+          <td><code>Divisions</code> &rarr; <code>Divisions</code></td>
+          <td><code>DivisionSubDepartments</code></td>
           <td>
             <span class="label-pill">:SUB_DEPARTMENT_OF</span>
           </td>
-          <td>Directed physical edge table representing direct parent-child relationships. Transitive closure is queried dynamically using Spanner GQL variable-length path matching (<code>-[SUB_DEPARTMENT_OF]->+</code>).</td>
+          <td>Interleaved child table (<code>INTERLEAVE IN PARENT Divisions ON DELETE CASCADE</code>) with aligned composite PK <code>(DivisionId, ParentDivisionId)</code>; supports recursive GQL path matching.</td>
         </tr>
         <tr>
           <td>
@@ -283,19 +497,19 @@ flowchart TD
           <td>
             <span class="label-pill">:COLLABORATES_WITH</span>
           </td>
-          <td>Symmetric collaboration relationship. Physical relational storage maintains canonical single-row directed pairs; GQL supports bidirectional traversal via undirected pattern matching (<code>-(:COLLABORATES_WITH)-</code>).</td>
+          <td>Single physical edge table storing one row per collaboration pair; GQL undirected pattern <code>-[:COLLABORATES_WITH]-</code> enables bidirectional traversal.</td>
         </tr>
         <tr>
           <td>
             <code>ex:memberOfDepartment</code><br>
             <small style="color:var(--muted)">owl:ObjectProperty</small>
           </td>
-          <td><code>Researchers</code> &rarr; <code>Departments</code></td>
-          <td><code>ResearcherDepartmentMemberships</code></td>
+          <td><code>Researchers</code> &rarr; <code>Divisions</code></td>
+          <td><code>ResearcherDepartments</code></td>
           <td>
             <span class="label-pill">:MEMBER_OF_DEPARTMENT</span>
           </td>
-          <td>N:M membership association table joining researchers to parent organizational departments.</td>
+          <td>Standard associative edge table connecting <code>Researchers(ResearcherId)</code> to concrete leaf <code>Divisions(DivisionId)</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -311,34 +525,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Transitive Path Traversal:</strong><br>Query full departmental ancestor hierarchy (<code>owl:TransitiveProperty</code>)</td>
+          <td><strong>Transitive Hierarchy Traversal:</strong><br>Traverse variable-length <code>SUB_DEPARTMENT_OF</code> paths</td>
           <td>
-            <div class="query-box">
-GRAPH TransitiveAndSymmetricGraph
-MATCH (child:Department {DepartmentName: 'Artificial Intelligence Lab'})
-      -[:SUB_DEPARTMENT_OF]->+ (ancestor:Department)
-RETURN child.DepartmentName, ancestor.DepartmentName;</div>
+            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
+MATCH (child:Division)-[:SUB_DEPARTMENT_OF]->{1,5}(ancestor:Department)
+RETURN child.DepartmentName AS ChildDept, ancestor.DepartmentName AS AncestorDept;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric Graph Traversal:</strong><br>Traverse bidirectional co-author network (<code>owl:SymmetricProperty</code>)</td>
+          <td><strong>Symmetric Collaboration Query:</strong><br>Bidirectional traversal over single physical edge table</td>
           <td>
-            <div class="query-box">
-GRAPH TransitiveAndSymmetricGraph
-MATCH (r1:Researcher {ResearcherName: 'Dr. Jane Smith'})
-      -[:COLLABORATES_WITH]-(r2:Researcher)
-RETURN r1.ResearcherName, r2.ResearcherName;</div>
+            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
+MATCH (r1:Researcher)-[:COLLABORATES_WITH]-(r2:Researcher)
+WHERE r1.ResearcherName = 'Alice'
+RETURN r2.ResearcherName, r2.OrcidId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Organizational Query:</strong><br>Find all researchers collaborating across departments</td>
+          <td><strong>Cross-Entity Membership:</strong><br>Find researchers and their departments</td>
           <td>
-            <div class="query-box">
-GRAPH TransitiveAndSymmetricGraph
-MATCH (r1:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d1:Department),
-      (r1)-[:COLLABORATES_WITH]-(r2:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d2:Department)
-WHERE d1.DepartmentId != d2.DepartmentId
-RETURN r1.ResearcherName, d1.DepartmentName, r2.ResearcherName, d2.DepartmentName;</div>
+            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
+MATCH (r:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d:Department)
+RETURN r.ResearcherName, d.DepartmentName, d.BudgetCode;</div>
           </td>
         </tr>
       </tbody>
@@ -348,16 +556,16 @@ RETURN r1.ResearcherName, d1.DepartmentName, r2.ResearcherName, d2.DepartmentNam
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Interleaved Primary Key Alignment:</strong> <code>Divisions</code> primary key <code>(DepartmentId, DivisionId)</code> strictly prefixes parent <code>Departments</code> primary key <code>(DepartmentId)</code>.</li>
-        <li><strong>Duplicate Label Invariant:</strong> Element table names use plural SQL conventions (<code>Departments</code>, <code>Divisions</code>, <code>Researchers</code>), avoiding collisions with singular GQL labels (<code>LABEL Department</code>, <code>LABEL Division</code>, <code>LABEL Researcher</code>).</li>
-        <li><strong>Label Property Signature Uniformity:</strong> All exposed properties strictly match declared relational column types without signature drift across definitions.</li>
-        <li><strong>Metadata Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid single-word synonyms without URI/QName prefix pollution.</li>
+        <li><strong>Interleaved PK Alignment:</strong> <code>DivisionSubDepartments</code> declares <code>INTERLEAVE IN PARENT Divisions ON DELETE CASCADE</code> with <code>PRIMARY KEY (DivisionId, ParentDivisionId)</code>, matching <code>Divisions (DivisionId)</code>.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>:Division</code> and <code>:Department</code> on <code>Divisions</code> expose identical property names and types <code>(DivisionId, DepartmentName, BudgetCode)</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>Divisions</code>, <code>Researchers</code>) are cleanly separated from singular graph labels (<code>:Division</code>, <code>:Researcher</code>).</li>
+        <li><strong>Annotation Hygiene:</strong> All <code>DEFAULT LABEL OPTIONS</code> use clean single-word <code>synonyms</code> arrays without QNames or property pollution.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -444,35 +652,27 @@ ex:orcidId a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
-CREATE TABLE Departments (
-  DepartmentId STRING(36) NOT NULL,
-  DepartmentName STRING(MAX),
-  BudgetCode STRING(MAX)
-) PRIMARY KEY (DepartmentId);
-
 CREATE TABLE Divisions (
-  DepartmentId STRING(36) NOT NULL,
   DivisionId STRING(36) NOT NULL,
   DepartmentName STRING(MAX),
   BudgetCode STRING(MAX)
-) PRIMARY KEY (DepartmentId, DivisionId),
-  INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
+) PRIMARY KEY (DivisionId);
+
+CREATE TABLE DivisionSubDepartments (
+  DivisionId STRING(36) NOT NULL,
+  ParentDivisionId STRING(36) NOT NULL,
+  CONSTRAINT FK_SubDepartment_Parent FOREIGN KEY (ParentDivisionId) REFERENCES Divisions (DivisionId)
+) PRIMARY KEY (DivisionId, ParentDivisionId),
+  INTERLEAVE IN PARENT Divisions ON DELETE CASCADE;
 
 CREATE TABLE Researchers (
   ResearcherId STRING(36) NOT NULL,
   ResearcherName STRING(MAX),
   OrcidId STRING(MAX)
 ) PRIMARY KEY (ResearcherId);
-
-CREATE TABLE DepartmentSubDepartments (
-  ChildDepartmentId STRING(36) NOT NULL,
-  ParentDepartmentId STRING(36) NOT NULL,
-  CONSTRAINT FK_DepartmentSub_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId),
-  CONSTRAINT FK_DepartmentSub_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (ChildDepartmentId, ParentDepartmentId);
 
 CREATE TABLE ResearcherCollaborations (
   ResearcherId STRING(36) NOT NULL,
@@ -481,71 +681,56 @@ CREATE TABLE ResearcherCollaborations (
   CONSTRAINT FK_Collab_Collaborator FOREIGN KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
 ) PRIMARY KEY (ResearcherId, CollaboratorId);
 
-CREATE TABLE ResearcherDepartmentMemberships (
+CREATE TABLE ResearcherDepartments (
   ResearcherId STRING(36) NOT NULL,
-  DepartmentId STRING(36) NOT NULL,
+  DivisionId STRING(36) NOT NULL,
   CONSTRAINT FK_Member_Researcher FOREIGN KEY (ResearcherId) REFERENCES Researchers (ResearcherId),
-  CONSTRAINT FK_Member_Department FOREIGN KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (ResearcherId, DepartmentId);
+  CONSTRAINT FK_Member_Division FOREIGN KEY (DivisionId) REFERENCES Divisions (DivisionId)
+) PRIMARY KEY (ResearcherId, DivisionId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- Logical Property Graph Schema
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH TransitiveAndSymmetricGraph
   NODE TABLES (
-    Departments
-      KEY (DepartmentId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents hierarchical departmental structure.&quot;,
-        synonyms = [&quot;department&quot;, &quot;unit&quot;, &quot;faculty&quot;, &quot;division&quot;]
-      ) NO PROPERTIES
-      LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
-
     Divisions
-      KEY (DepartmentId, DivisionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Interleaved child entity of Department.&quot;,
-        synonyms = [&quot;division&quot;, &quot;subdivision&quot;, &quot;section&quot;, &quot;branch&quot;]
+        description = &quot;Interleaved child entity of Department representing hierarchical departmental structure.&quot;,
+        synonyms = [&quot;division&quot;, &quot;department&quot;, &quot;unit&quot;, &quot;branch&quot;]
       ) NO PROPERTIES
-      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode),
-
+      LABEL Division PROPERTIES (DivisionId, DepartmentName, BudgetCode)
+      LABEL Department PROPERTIES (DivisionId, DepartmentName, BudgetCode),
     Researchers
-      KEY (ResearcherId)
       DEFAULT LABEL OPTIONS (
         description = &quot;Entity participating in symmetric collaboration networks.&quot;,
-        synonyms = [&quot;researcher&quot;, &quot;scholar&quot;, &quot;scientist&quot;, &quot;investigator&quot;, &quot;academic&quot;]
+        synonyms = [&quot;researcher&quot;, &quot;scientist&quot;, &quot;scholar&quot;, &quot;investigator&quot;]
       ) NO PROPERTIES
       LABEL Researcher PROPERTIES (ResearcherId, ResearcherName, OrcidId)
   )
   EDGE TABLES (
-    DepartmentSubDepartments
-      KEY (ChildDepartmentId, ParentDepartmentId)
-      SOURCE KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+    DivisionSubDepartments
+      SOURCE KEY (DivisionId) REFERENCES Divisions (DivisionId)
+      DESTINATION KEY (ParentDivisionId) REFERENCES Divisions (DivisionId)
       DEFAULT LABEL OPTIONS (
         description = &quot;Transitive parent-child link between departments.&quot;,
-        synonyms = [&quot;parent&quot;, &quot;subdepartment&quot;, &quot;hierarchy&quot;, &quot;branch&quot;]
+        synonyms = [&quot;parent&quot;, &quot;reports&quot;, &quot;belongs&quot;, &quot;under&quot;]
       ) NO PROPERTIES
       LABEL SUB_DEPARTMENT_OF NO PROPERTIES,
-
     ResearcherCollaborations
-      KEY (ResearcherId, CollaboratorId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
       DESTINATION KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Symmetric collaboration link between researchers.&quot;,
+        description = &quot;Symmetric collaboration relationship between researchers.&quot;,
         synonyms = [&quot;collaborates&quot;, &quot;partners&quot;, &quot;coauthors&quot;, &quot;works&quot;]
       ) NO PROPERTIES
       LABEL COLLABORATES_WITH NO PROPERTIES,
-
-    ResearcherDepartmentMemberships
-      KEY (ResearcherId, DepartmentId)
+    ResearcherDepartments
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (DivisionId) REFERENCES Divisions (DivisionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a researcher with their parent department.&quot;,
-        synonyms = [&quot;member&quot;, &quot;affiliated&quot;, &quot;belongs&quot;, &quot;joins&quot;]
+        description = &quot;Links a researcher to the department they belong to.&quot;,
+        synonyms = [&quot;member&quot;, &quot;belongs&quot;, &quot;affiliated&quot;, &quot;works&quot;]
       ) NO PROPERTIES
       LABEL MEMBER_OF_DEPARTMENT NO PROPERTIES
   );</code></pre>

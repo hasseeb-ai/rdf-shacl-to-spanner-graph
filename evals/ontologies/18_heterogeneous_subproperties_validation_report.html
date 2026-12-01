@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Containment Hierarchy Domain</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - ContainmentGraph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -131,21 +134,57 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Header Banner & Health Matrix -->
+    <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:containment.ttl</code></div>
-          <div>SHACL: <code>ex:containment-shapes.ttl</code></div>
-          <div>Target DDL: <code>ContainmentGraph.sql</code></div>
+          <div>Ontology: <code>containment.ttl</code></div>
+          <div>SHACL: <code>containment-shacl.ttl</code></div>
+          <div>Target DDL: <code>ContainmentGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED / PASS</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -156,7 +195,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">2</div>
-        <div class="label">Edge Tables</div>
+        <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
         <div class="num">10</div>
@@ -168,33 +207,260 @@
       </div>
     </div>
 
-    <!-- 1. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Buildings", "label": "Buildings\n:Building :SpatialEntity", "group": "polymorphic", "meta": {"table": "Buildings", "pks": ["BuildingId"], "fks": [], "columns": ["BuildingId", "BuildingName"], "labels": ["Building", "SpatialEntity"], "labelProps": {"Building": ["BuildingId", "BuildingName"], "SpatialEntity": []}, "description": "Represents a physical building structure.", "synonyms": ["building", "structure", "edifice"]}}, {"id": "Apartments", "label": "Apartments\n:Apartment :SpatialEntity", "group": "polymorphic", "meta": {"table": "Apartments", "pks": ["ApartmentId"], "fks": [], "columns": ["ApartmentId", "ApartmentNumber", "LocatedOnFloor"], "labels": ["Apartment", "SpatialEntity"], "labelProps": {"Apartment": ["ApartmentId", "ApartmentNumber", "LocatedOnFloor"], "SpatialEntity": []}, "description": "Represents an individual apartment unit within a building.", "synonyms": ["apartment", "unit", "flat", "suite"]}}, {"id": "States", "label": "States\n:State :SpatialEntity", "group": "polymorphic", "meta": {"table": "States", "pks": ["StateId"], "fks": [], "columns": ["StateId", "StateName"], "labels": ["State", "SpatialEntity"], "labelProps": {"State": ["StateId", "StateName"], "SpatialEntity": []}, "description": "Represents a state or province administrative region.", "synonyms": ["state", "province", "region", "territory"]}}, {"id": "Cities", "label": "Cities\n:City :SpatialEntity", "group": "polymorphic", "meta": {"table": "Cities", "pks": ["CityId"], "fks": [], "columns": ["CityId", "CityName", "EstablishedDate"], "labels": ["City", "SpatialEntity"], "labelProps": {"City": ["CityId", "CityName", "EstablishedDate"], "SpatialEntity": []}, "description": "Represents a city or municipality.", "synonyms": ["city", "municipality", "town", "metropolis"]}}, {"id": "__abs_SpatialEntity", "label": "SpatialEntity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "SpatialEntity (Abstract)", "pks": [], "columns": [], "labels": ["SpatialEntity"], "labelProps": {"SpatialEntity": []}, "description": "Abstract OWL superclass label :SpatialEntity flattened into 4 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Buildings", "to": "Apartments", "label": "BUILDING_CONTAINS_APARTMENT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "BuildingApartments", "alias": "BuildingApartments", "source": "Buildings (BuildingId)", "target": "Apartments (ApartmentId)", "labels": ["BUILDING_CONTAINS_APARTMENT", "CONTAINS"], "kind": "Bridge / Association Table", "description": "Relates a building to an apartment located within it.", "synonyms": ["contains", "houses", "includes", "holds"]}}, {"id": "e_1", "from": "States", "to": "Cities", "label": "STATE_CONTAINS_CITY", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "StateCities", "alias": "StateCities", "source": "States (StateId)", "target": "Cities (CityId)", "labels": ["STATE_CONTAINS_CITY", "CONTAINS"], "kind": "Bridge / Association Table", "description": "Relates a state or province to a city located within it.", "synonyms": ["contains", "encompasses", "includes", "governs"]}}, {"id": "inh_0", "from": "Buildings", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Buildings", "target": "SpatialEntity (NO PROPERTIES)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "Buildings inherits :SpatialEntity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "Apartments", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Apartments", "target": "SpatialEntity (NO PROPERTIES)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "Apartments inherits :SpatialEntity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_2", "from": "States", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "States", "target": "SpatialEntity (NO PROPERTIES)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "States inherits :SpatialEntity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_3", "from": "Cities", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Cities", "target": "SpatialEntity (NO PROPERTIES)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "Cities inherits :SpatialEntity properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    SpatialEntity["<b>SpatialEntity</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Building["<b>Buildings</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ BuildingId: STRING(MAX) [PK]<br>+ BuildingName: STRING(MAX)"]:::concrete
-    Apartment["<b>Apartments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ApartmentId: STRING(MAX) [PK]<br>+ ApartmentNumber: STRING(MAX)<br>+ LocatedOnFloor: INT64"]:::concrete
-    State["<b>States</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ StateId: STRING(MAX) [PK]<br>+ StateName: STRING(MAX)"]:::concrete
-    City["<b>Cities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CityId: STRING(MAX) [PK]<br>+ CityName: STRING(MAX)<br>+ EstablishedDate: DATE"]:::concrete
+    SpatialEntity[&quot;&lt;b&gt;SpatialEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;No Physical Table&quot;]:::abstract
 
-    SpatialEntity -.->|Table-Per-Concrete| Building
-    SpatialEntity -.->|Table-Per-Concrete| Apartment
-    SpatialEntity -.->|Table-Per-Concrete| State
-    SpatialEntity -.->|Table-Per-Concrete| City
+    Buildings[&quot;&lt;b&gt;Buildings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BuildingId: STRING(MAX) [PK]&lt;br&gt;+ BuildingName: STRING(MAX)&quot;]:::concrete
+    Apartments[&quot;&lt;b&gt;Apartments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ApartmentId: STRING(MAX) [PK]&lt;br&gt;+ ApartmentNumber: STRING(MAX)&lt;br&gt;+ LocatedOnFloor: INT64&quot;]:::concrete
+    States[&quot;&lt;b&gt;States&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ StateId: STRING(MAX) [PK]&lt;br&gt;+ StateName: STRING(MAX)&quot;]:::concrete
+    Cities[&quot;&lt;b&gt;Cities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CityId: STRING(MAX) [PK]&lt;br&gt;+ CityName: STRING(MAX)&lt;br&gt;+ EstablishedDate: DATE&quot;]:::concrete
 
-    Building -->|BUILDING_CONTAINS_APARTMENT / CONTAINS| Apartment
-    State -->|STATE_CONTAINS_CITY / CONTAINS| City
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
-    </div>
+    SpatialEntity -.-&gt;|Table-Per-Concrete| Buildings
+    SpatialEntity -.-&gt;|Table-Per-Concrete| Apartments
+    SpatialEntity -.-&gt;|Table-Per-Concrete| States
+    SpatialEntity -.-&gt;|Table-Per-Concrete| Cities
 
-    <!-- 2. Node Table Mapping -->
+    Buildings --&gt;|BUILDING_CONTAINS_APARTMENT / CONTAINS| Apartments
+    States --&gt;|STATE_CONTAINS_CITY / CONTAINS| Cities
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -208,63 +474,63 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Building</code><br><code>ex:BuildingShape</code></td>
+          <td><code>ex:Building</code><br><small style="color:var(--muted)"><code>ex:BuildingShape</code></small></td>
           <td><code>Buildings</code></td>
           <td>
             <span class="label-pill">:Building</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>BuildingId STRING(MAX) [PK] NOT NULL</code><br>
+            <code>BuildingId STRING(MAX) NOT NULL [PK]</code><br>
             <code>BuildingName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Table-per-concrete implementation. Abstract superclass <code>ex:SpatialEntity</code> accumulated as unpropertied label (<code>NO PROPERTIES</code>). Metadata descriptions preserved via <code>DEFAULT LABEL OPTIONS</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>:SpatialEntity</code> (<code>NO PROPERTIES</code>) for uniform polymorphic querying; <code>NOT NULL</code> enforced from SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Apartment</code><br><code>ex:ApartmentShape</code></td>
+          <td><code>ex:Apartment</code><br><small style="color:var(--muted)"><code>ex:ApartmentShape</code></small></td>
           <td><code>Apartments</code></td>
           <td>
             <span class="label-pill">:Apartment</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>ApartmentId STRING(MAX) [PK] NOT NULL</code><br>
+            <code>ApartmentId STRING(MAX) NOT NULL [PK]</code><br>
             <code>ApartmentNumber STRING(MAX) NOT NULL</code><br>
             <code>LocatedOnFloor INT64 NOT NULL</code>
           </td>
-          <td><code>xsd:integer</code> accurately converted to Spanner <code>INT64</code>. Multi-label accumulation with <code>SpatialEntity NO PROPERTIES</code> to uphold the Spanner Engine Uniform Signature Rule.</td>
+          <td>Table-Per-Concrete-Class; <code>LocatedOnFloor</code> isolated strictly to <code>Apartments</code> (no leakage to sibling tables); <code>xsd:integer</code> mapped to <code>INT64</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:State</code><br><code>ex:StateShape</code></td>
+          <td><code>ex:State</code><br><small style="color:var(--muted)"><code>ex:StateShape</code></small></td>
           <td><code>States</code></td>
           <td>
             <span class="label-pill">:State</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>StateId STRING(MAX) [PK] NOT NULL</code><br>
+            <code>StateId STRING(MAX) NOT NULL [PK]</code><br>
             <code>StateName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Concrete spatial unit. Plural physical table naming prevents label collision with singular <code>LABEL State</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>:SpatialEntity</code> (<code>NO PROPERTIES</code>); <code>DEFAULT LABEL OPTIONS</code> preserves description and single-word synonyms.</td>
         </tr>
         <tr>
-          <td><code>ex:City</code><br><code>ex:CityShape</code></td>
+          <td><code>ex:City</code><br><small style="color:var(--muted)"><code>ex:CityShape</code></small></td>
           <td><code>Cities</code></td>
           <td>
             <span class="label-pill">:City</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>CityId STRING(MAX) [PK] NOT NULL</code><br>
+            <code>CityId STRING(MAX) NOT NULL [PK]</code><br>
             <code>CityName STRING(MAX) NOT NULL</code><br>
-            <code>EstablishedDate DATE NULL</code>
+            <code>EstablishedDate DATE</code>
           </td>
-          <td>Optional property (SHACL <code>minCount 0</code> / maxCount 1) accurately mapped as nullable <code>DATE</code> column. Leaf properties isolated from sibling tables.</td>
+          <td>Table-Per-Concrete-Class; <code>EstablishedDate</code> is nullable (no <code>sh:minCount 1</code> in SHACL) and mapped from <code>xsd:date</code> to <code>DATE</code>.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 3. Relationship & Edge Mapping -->
+    <!-- 4. Relationship & Edge Mapping -->
     <h2>3. Relationship &amp; Edge Mapping</h2>
     <table>
       <thead>
@@ -286,9 +552,9 @@ flowchart TD
           <td><code>BuildingApartments</code></td>
           <td>
             <span class="label-pill">:BUILDING_CONTAINS_APARTMENT</span>
-            <span class="label-pill">:CONTAINS</span>
+            <span class="label-pill">:`CONTAINS`</span>
           </td>
-          <td>Physical junction table with composite PK and foreign keys. Exposes both leaf subproperty label and backticked parent label <code>`CONTAINS`</code> (with <code>NO PROPERTIES</code>).</td>
+          <td>Composite PK <code>(BuildingId, ApartmentId)</code> with FKs to <code>Buildings</code> and <code>Apartments</code>; multi-label subproperty accumulation exposes both specific and abstract <code>`CONTAINS`</code> labels.</td>
         </tr>
         <tr>
           <td>
@@ -299,14 +565,14 @@ flowchart TD
           <td><code>StateCities</code></td>
           <td>
             <span class="label-pill">:STATE_CONTAINS_CITY</span>
-            <span class="label-pill">:CONTAINS</span>
+            <span class="label-pill">:`CONTAINS`</span>
           </td>
-          <td>Disparate containment hierarchy branch. Exposes common root label <code>`CONTAINS`</code> allowing polymorphic universal containment traversals across heterogeneous domains.</td>
+          <td>Composite PK <code>(StateId, CityId)</code> with FKs to <code>States</code> and <code>Cities</code>; shares uniform <code>NO PROPERTIES</code> signature on <code>`CONTAINS`</code> with <code>BuildingApartments</code>.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 4. Sample GQL Queries & Engine Invariants -->
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -317,33 +583,22 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Root Traversal:</strong><br>Traverse universal containment across all domains using the abstract parent label</td>
+          <td><strong>Polymorphic Containment Query:</strong><br>Traverse abstract <code>`CONTAINS`</code> across all <code>SpatialEntity</code> types</td>
           <td>
             <div class="query-box">
 GRAPH ContainmentGraph
 MATCH (parent:SpatialEntity)-[:`CONTAINS`]->(child:SpatialEntity)
-RETURN parent.BuildingId, parent.StateId, child.ApartmentId, child.CityId;</div>
+RETURN LABELS(parent) AS ParentType, LABELS(child) AS ChildType;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Heterogeneous Multi-Hop Query:</strong><br>Query state-to-city and building-to-apartment in a unified query</td>
-          <td>
-            <div class="query-box">
-GRAPH ContainmentGraph
-MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City),
-      (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment)
-WHERE a.LocatedOnFloor > 2
-RETURN s.StateName, c.CityName, b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Specific Subproperty Traversal:</strong><br>Query specific architectural containment branch</td>
+          <td><strong>Specialized Subproperty Traversal:</strong><br>Query specific <code>Building</code> &rarr; <code>Apartment</code> containment</td>
           <td>
             <div class="query-box">
 GRAPH ContainmentGraph
 MATCH (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment)
-RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor
-ORDER BY a.LocatedOnFloor ASC;</div>
+WHERE a.LocatedOnFloor >= 3
+RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
           </td>
         </tr>
       </tbody>
@@ -353,16 +608,18 @@ ORDER BY a.LocatedOnFloor ASC;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Signature Rule:</strong> Verified. The shared superclass label <code>SpatialEntity</code> and subproperty root label <code>`CONTAINS`</code> declare identical property signatures (<code>NO PROPERTIES</code>) across all element tables.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> Verified. The GQL keyword <code>`CONTAINS`</code> is correctly enclosed in backticks in all DDL edge declarations and GQL queries.</li>
-        <li><strong>Table Name vs. Label Collision:</strong> Verified. Element tables use pluralized names (<code>Buildings</code>, <code>Apartments</code>, <code>States</code>, <code>Cities</code>, <code>BuildingApartments</code>, <code>StateCities</code>) while labels use singular domain names (<code>Building</code>, <code>BUILDING_CONTAINS_APARTMENT</code>), preventing compiler duplicate label collisions.</li>
-        <li><strong>Cardinality &amp; Datatype Integrity:</strong> SHACL <code>minCount 1</code> constraints match SQL <code>NOT NULL</code> clauses, and XSD datatypes (<code>xsd:integer</code>, <code>xsd:date</code>) map accurately to Spanner native types (<code>INT64</code>, <code>DATE</code>).</li>
+        <li><strong>Uniform Signature Rule:</strong> <code>SpatialEntity</code> (across all 4 node tables) and <code>`CONTAINS`</code> (across both edge tables) uniformly declare <code>NO PROPERTIES</code>, preventing signature mismatch errors.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL reserved keyword <code>CONTAINS</code> is properly backtick-escaped (<code>LABEL `CONTAINS` NO PROPERTIES</code>).</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical table names are plural (<code>Buildings</code>, <code>Apartments</code>, <code>States</code>, <code>Cities</code>, <code>BuildingApartments</code>, <code>StateCities</code>) while explicit labels are singular/distinct, avoiding <code>DEFAULT LABEL</code> collisions.</li>
+        <li><strong>Referential Integrity:</strong> Foreign keys strictly enforce <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> constraints on all edge tables.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -555,7 +812,7 @@ ex:CityShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE Buildings (
@@ -580,6 +837,10 @@ CREATE TABLE Cities (
   EstablishedDate DATE
 ) PRIMARY KEY (CityId);
 
+-- =============================================================================
+-- Relationship / Edge Tables
+-- =============================================================================
+
 CREATE TABLE BuildingApartments (
   BuildingId STRING(MAX) NOT NULL,
   ApartmentId STRING(MAX) NOT NULL,
@@ -595,40 +856,40 @@ CREATE TABLE StateCities (
 ) PRIMARY KEY (StateId, CityId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- Logical Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH ContainmentGraph
+CREATE OR REPLACE PROPERTY GRAPH ContainmentGraph
   NODE TABLES (
     Buildings
       KEY (BuildingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a physical building structure within a spatial domain.&quot;,
-        synonyms = [&quot;structure&quot;, &quot;facility&quot;, &quot;edifice&quot;, &quot;property&quot;]
+        description = &quot;Represents a physical building structure.&quot;,
+        synonyms = [&quot;building&quot;, &quot;structure&quot;, &quot;edifice&quot;]
       ) NO PROPERTIES
       LABEL Building PROPERTIES (BuildingId, BuildingName)
       LABEL SpatialEntity NO PROPERTIES,
     Apartments
       KEY (ApartmentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual residential apartment unit located within a building.&quot;,
-        synonyms = [&quot;unit&quot;, &quot;flat&quot;, &quot;suite&quot;, &quot;residence&quot;]
+        description = &quot;Represents an individual apartment unit within a building.&quot;,
+        synonyms = [&quot;apartment&quot;, &quot;unit&quot;, &quot;flat&quot;, &quot;suite&quot;]
       ) NO PROPERTIES
       LABEL Apartment PROPERTIES (ApartmentId, ApartmentNumber, LocatedOnFloor)
       LABEL SpatialEntity NO PROPERTIES,
     States
       KEY (StateId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a state or provincial administrative division.&quot;,
-        synonyms = [&quot;province&quot;, &quot;region&quot;, &quot;territory&quot;, &quot;jurisdiction&quot;]
+        description = &quot;Represents a state or province administrative region.&quot;,
+        synonyms = [&quot;state&quot;, &quot;province&quot;, &quot;region&quot;, &quot;territory&quot;]
       ) NO PROPERTIES
       LABEL State PROPERTIES (StateId, StateName)
       LABEL SpatialEntity NO PROPERTIES,
     Cities
       KEY (CityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an incorporated city or municipal spatial area.&quot;,
-        synonyms = [&quot;municipality&quot;, &quot;town&quot;, &quot;metro&quot;, &quot;settlement&quot;]
+        description = &quot;Represents a city or municipality.&quot;,
+        synonyms = [&quot;city&quot;, &quot;municipality&quot;, &quot;town&quot;, &quot;metropolis&quot;]
       ) NO PROPERTIES
       LABEL City PROPERTIES (CityId, CityName, EstablishedDate)
       LABEL SpatialEntity NO PROPERTIES
@@ -639,8 +900,8 @@ CREATE PROPERTY GRAPH ContainmentGraph
       SOURCE KEY (BuildingId) REFERENCES Buildings (BuildingId)
       DESTINATION KEY (ApartmentId) REFERENCES Apartments (ApartmentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a building to the apartment units contained within it.&quot;,
-        synonyms = [&quot;houses&quot;, &quot;encloses&quot;, &quot;includes&quot;]
+        description = &quot;Relates a building to an apartment located within it.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;houses&quot;, &quot;includes&quot;, &quot;holds&quot;]
       ) NO PROPERTIES
       LABEL BUILDING_CONTAINS_APARTMENT NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES,
@@ -649,8 +910,8 @@ CREATE PROPERTY GRAPH ContainmentGraph
       SOURCE KEY (StateId) REFERENCES States (StateId)
       DESTINATION KEY (CityId) REFERENCES Cities (CityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates an administrative state to the cities within its jurisdiction.&quot;,
-        synonyms = [&quot;governs&quot;, &quot;encompasses&quot;, &quot;includes&quot;]
+        description = &quot;Relates a state or province to a city located within it.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;encompasses&quot;, &quot;includes&quot;, &quot;governs&quot;]
       ) NO PROPERTIES
       LABEL STATE_CONTAINS_CITY NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES

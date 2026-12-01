@@ -144,8 +144,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:InversePropertiesOntology</code></div>
-          <div>SHACL: <code>None (Implicit in RDFS/OWL)</code></div>
-          <div>Target DDL: <code>EnterpriseManagementGraph.sql</code></div>
+          <div>SHACL: <code>None</code></div>
+          <div>Target Graph: <code>InversePropertiesGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -163,7 +163,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Propagated Properties</div>
+        <div class="label">Mapped Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -173,22 +173,249 @@
 
     <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Enterprises", "label": "Enterprises\n:Enterprise", "group": "concrete", "meta": {"table": "Enterprises", "pks": ["EnterpriseId"], "fks": [], "columns": ["EnterpriseId", "EnterpriseName"], "labels": ["Enterprise"], "labelProps": {"Enterprise": ["EnterpriseId", "EnterpriseName"]}, "description": "Concrete leaf class representing an enterprise.", "synonyms": ["company", "organization", "firm", "business"]}}, {"id": "Contractors", "label": "Contractors\n:Contractor", "group": "concrete", "meta": {"table": "Contractors", "pks": ["ContractorId"], "fks": [], "columns": ["ContractorId", "ContractorName", "HourlyRate"], "labels": ["Contractor"], "labelProps": {"Contractor": ["ContractorId", "ContractorName", "HourlyRate"]}, "description": "Concrete leaf class representing a contractor.", "synonyms": ["vendor", "consultant", "freelancer", "supplier"]}}, {"id": "Projects", "label": "Projects\n:Project", "group": "concrete", "meta": {"table": "Projects", "pks": ["ProjectId"], "fks": [], "columns": ["ProjectId", "ProjectName"], "labels": ["Project"], "labelProps": {"Project": ["ProjectId", "ProjectName"]}, "description": "Concrete leaf class representing a project.", "synonyms": ["initiative", "engagement", "program", "workstream"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Enterprises", "to": "Contractors", "label": "CONTRACTS_WITH", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "EnterpriseContractors", "alias": "EnterpriseContractors", "source": "Enterprises (EnterpriseId)", "target": "Contractors (ContractorId)", "labels": ["CONTRACTS_WITH"], "kind": "Bridge / Association Table", "description": "Forward edge indicating an enterprise contracts with a contractor.", "synonyms": ["hires", "engages", "retains", "employs"]}}, {"id": "e_1", "from": "Contractors", "to": "Enterprises", "label": "CONTRACTED_BY", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "EnterpriseContractors", "alias": "ContractorEnterprises", "source": "Contractors (ContractorId)", "target": "Enterprises (EnterpriseId)", "labels": ["CONTRACTED_BY"], "kind": "Bridge / Association Table", "description": "Inverse edge indicating a contractor is contracted by an enterprise.", "synonyms": ["serves", "supports", "works", "supplies"]}}, {"id": "e_2", "from": "Contractors", "to": "Projects", "label": "ASSIGNED_TO_PROJECT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ContractorProjects", "alias": "ContractorProjects", "source": "Contractors (ContractorId)", "target": "Projects (ProjectId)", "labels": ["ASSIGNED_TO_PROJECT"], "kind": "Bridge / Association Table", "description": "Forward edge indicating a contractor is assigned to a project.", "synonyms": ["assigned", "allocated", "staffed", "dedicated"]}}, {"id": "e_3", "from": "Projects", "to": "Contractors", "label": "HAS_ASSIGNED_CONTRACTOR", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ContractorProjects", "alias": "ProjectContractors", "source": "Projects (ProjectId)", "target": "Contractors (ContractorId)", "labels": ["HAS_ASSIGNED_CONTRACTOR"], "kind": "Bridge / Association Table", "description": "Inverse edge indicating a project has an assigned contractor.", "synonyms": ["includes", "uses", "retains", "engages"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
 
-    Enterprises["<b>Enterprises</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ EnterpriseId: STRING(36) [PK]<br>+ EnterpriseName: STRING(MAX)"]:::concrete
-    Contractors["<b>Contractors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ContractorId: STRING(36) [PK]<br>+ ContractorName: STRING(MAX)<br>+ HourlyRate: NUMERIC"]:::concrete
-    Projects["<b>Projects</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ProjectId: STRING(36) [PK]<br>+ ProjectName: STRING(MAX)"]:::concrete
+    Enterprises[&quot;&lt;b&gt;Enterprises&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EnterpriseId: STRING(36) [PK]&lt;br&gt;+ EnterpriseName: STRING(MAX)&quot;]:::concrete
+    Contractors[&quot;&lt;b&gt;Contractors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ContractorId: STRING(36) [PK]&lt;br&gt;+ ContractorName: STRING(MAX)&lt;br&gt;+ HourlyRate: NUMERIC&quot;]:::concrete
+    Projects[&quot;&lt;b&gt;Projects&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProjectId: STRING(36) [PK]&lt;br&gt;+ ProjectName: STRING(MAX)&quot;]:::concrete
 
-    Enterprises -->|CONTRACTS_WITH| Contractors
-    Contractors -->|CONTRACTED_BY| Enterprises
-    Contractors -->|ASSIGNED_TO_PROJECT| Projects
-    Projects -->|HAS_ASSIGNED_CONTRACTOR| Contractors
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node &amp; Edge Target)</div>
-    </div>
+    Enterprises --&gt;|CONTRACTS_WITH| Contractors
+    Contractors --&gt;|CONTRACTED_BY| Enterprises
+    Contractors --&gt;|ASSIGNED_TO_PROJECT| Projects
+    Projects --&gt;|HAS_ASSIGNED_CONTRACTOR| Contractors
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -213,7 +440,7 @@ flowchart TD
             <code>EnterpriseId STRING(36) [PK]</code><br>
             <code>EnterpriseName STRING(MAX)</code>
           </td>
-          <td>Mapped 1:1 using Table-Per-Concrete-Class pattern. Plural table name prevents label collision with singular <code>LABEL Enterprise</code>. Annotation comments mapped cleanly to <code>DEFAULT LABEL OPTIONS</code>.</td>
+          <td>Concrete leaf class mapped 1:1 to pluralized physical table. <code>DEFAULT LABEL OPTIONS</code> preserves description and single-word synonyms.</td>
         </tr>
         <tr>
           <td><code>ex:Contractor</code></td>
@@ -226,7 +453,7 @@ flowchart TD
             <code>ContractorName STRING(MAX)</code><br>
             <code>HourlyRate NUMERIC</code>
           </td>
-          <td>Direct physical mapping. <code>xsd:decimal</code> typed property <code>ex:hourlyRate</code> mapped to Spanner high-precision <code>NUMERIC</code>.</td>
+          <td>Concrete leaf class mapped 1:1 to pluralized physical table. <code>xsd:decimal</code> mapped to Spanner <code>NUMERIC</code>.</td>
         </tr>
         <tr>
           <td><code>ex:Project</code></td>
@@ -238,7 +465,7 @@ flowchart TD
             <code>ProjectId STRING(36) [PK]</code><br>
             <code>ProjectName STRING(MAX)</code>
           </td>
-          <td>Direct physical mapping with surrogate UUID primary key and string name property.</td>
+          <td>Concrete leaf class mapped 1:1 to pluralized physical table.</td>
         </tr>
       </tbody>
     </table>
@@ -259,50 +486,50 @@ flowchart TD
         <tr>
           <td>
             <code>ex:contractsWith</code><br>
-            <small style="color:var(--muted)">Forward edge (owl:inverseOf ex:contractedBy)</small>
+            <small style="color:var(--muted)"><code>owl:inverseOf ex:contractedBy</code></small>
           </td>
           <td><code>Enterprises</code> &rarr; <code>Contractors</code></td>
           <td><code>EnterpriseContractors</code></td>
           <td>
             <span class="label-pill">:CONTRACTS_WITH</span>
           </td>
-          <td>Physical join table storage. Defines forward relationship with <code>SOURCE KEY (EnterpriseId)</code> and <code>DESTINATION KEY (ContractorId)</code>.</td>
+          <td>Forward edge backed by deduplicated junction table <code>EnterpriseContractors</code> with composite PK <code>(EnterpriseId, ContractorId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:contractedBy</code><br>
-            <small style="color:var(--muted)">Inverse edge (owl:inverseOf ex:contractsWith)</small>
+            <small style="color:var(--muted)">Inverse of <code>ex:contractsWith</code></small>
           </td>
           <td><code>Contractors</code> &rarr; <code>Enterprises</code></td>
-          <td><code>EnterpriseContractors AS EnterpriseContractorsContractedBy</code></td>
+          <td><code>EnterpriseContractors AS ContractorEnterprises</code></td>
           <td>
             <span class="label-pill">:CONTRACTED_BY</span>
           </td>
-          <td>Storage deduplication: Reuses <code>EnterpriseContractors</code> physical table using the Spanner LPG <code>AS</code> aliasing clause with inverted <code>SOURCE KEY (ContractorId)</code> and <code>DESTINATION KEY (EnterpriseId)</code>.</td>
+          <td>Inverse edge reusing <code>EnterpriseContractors</code> physical storage with inverted <code>SOURCE KEY (ContractorId)</code> and <code>DESTINATION KEY (EnterpriseId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:assignedToProject</code><br>
-            <small style="color:var(--muted)">Forward edge (owl:inverseOf ex:hasAssignedContractor)</small>
+            <small style="color:var(--muted)"><code>owl:inverseOf ex:hasAssignedContractor</code></small>
           </td>
           <td><code>Contractors</code> &rarr; <code>Projects</code></td>
           <td><code>ContractorProjects</code></td>
           <td>
             <span class="label-pill">:ASSIGNED_TO_PROJECT</span>
           </td>
-          <td>Physical join table storage. Defines forward relationship from Contractor to Project.</td>
+          <td>Forward edge backed by deduplicated junction table <code>ContractorProjects</code> with composite PK <code>(ContractorId, ProjectId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasAssignedContractor</code><br>
-            <small style="color:var(--muted)">Inverse edge (owl:inverseOf ex:assignedToProject)</small>
+            <small style="color:var(--muted)">Inverse of <code>ex:assignedToProject</code></small>
           </td>
           <td><code>Projects</code> &rarr; <code>Contractors</code></td>
-          <td><code>ContractorProjects AS ProjectAssignedContractors</code></td>
+          <td><code>ContractorProjects AS ProjectContractors</code></td>
           <td>
             <span class="label-pill">:HAS_ASSIGNED_CONTRACTOR</span>
           </td>
-          <td>Storage deduplication: Reuses <code>ContractorProjects</code> physical table via <code>AS</code> aliasing with inverted source/destination keys.</td>
+          <td>Inverse edge reusing <code>ContractorProjects</code> physical storage with inverted <code>SOURCE KEY (ProjectId)</code> and <code>DESTINATION KEY (ContractorId)</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -318,20 +545,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Bidirectional Edge Traversal:</strong><br>Querying forward and inverse edges across shared physical storage</td>
+          <td><strong>Forward &amp; Inverse Traversal:</strong><br>Navigate from Enterprise to Contractor and back via inverse edge</td>
           <td>
             <div class="query-box">
-GRAPH EnterpriseManagementGraph
-MATCH (e:Enterprise)-[:CONTRACTS_WITH]->(c:Contractor)-[:ASSIGNED_TO_PROJECT]->(p:Project)
+GRAPH InversePropertiesGraph
+MATCH (e:Enterprise)-[:CONTRACTS_WITH]-&gt;(c:Contractor)-[:ASSIGNED_TO_PROJECT]-&gt;(p:Project)
 RETURN e.EnterpriseName, c.ContractorName, c.HourlyRate, p.ProjectName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Reverse Graph Traversal:</strong><br>Navigating from Project back to Enterprise using aliased inverse edges</td>
+          <td><strong>Inverse Edge Navigation:</strong><br>Query directly from Project to Enterprise using aliased inverse edges</td>
           <td>
             <div class="query-box">
-GRAPH EnterpriseManagementGraph
-MATCH (p:Project)-[:HAS_ASSIGNED_CONTRACTOR]->(c:Contractor)-[:CONTRACTED_BY]->(e:Enterprise)
+GRAPH InversePropertiesGraph
+MATCH (p:Project)-[:HAS_ASSIGNED_CONTRACTOR]-&gt;(c:Contractor)-[:CONTRACTED_BY]-&gt;(e:Enterprise)
 RETURN p.ProjectName, c.ContractorName, e.EnterpriseName;</div>
           </td>
         </tr>
@@ -342,16 +569,15 @@ RETURN p.ProjectName, c.ContractorName, e.EnterpriseName;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Physical Storage Deduplication:</strong> Inverse property pairs (<code>contractsWith</code> / <code>contractedBy</code> and <code>assignedToProject</code> / <code>hasAssignedContractor</code>) share singular physical tables without redundant relational tables.</li>
-        <li><strong>Unique Element Table Aliasing:</strong> Inverse edge definitions correctly employ the <code>AS &lt;AliasName&gt;</code> syntax to eliminate duplicate edge element table naming conflicts.</li>
-        <li><strong>No Label Collision:</strong> Relational tables use plural names (<code>Enterprises</code>, <code>Contractors</code>, <code>Projects</code>) while GQL node labels use singular forms (<code>LABEL Enterprise</code>, etc.), avoiding Spanner duplicate label errors with <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Clean Annotation Metadata:</strong> <code>synonyms</code> in <code>DEFAULT LABEL OPTIONS</code> contain exclusively single-word clean literals without RDF ontology prefixes or QNames.</li>
+        <li><strong>Inverse Edge Deduplication:</strong> Both <code>owl:inverseOf</code> pairs share single physical junction tables (<code>EnterpriseContractors</code>, <code>ContractorProjects</code>) with zero redundant storage.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical table names are pluralized (<code>Enterprises</code>, <code>Contractors</code>, <code>Projects</code>) and edge aliases are distinct (<code>ContractorEnterprises</code>, <code>ProjectContractors</code>), preventing collisions with <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Referential Integrity:</strong> All junction tables enforce explicit <code>FOREIGN KEY</code> constraints referencing parent primary keys.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -446,13 +672,8 @@ ex:hourlyRate a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational &amp; Property Graph Schema DDL
--- Generated from OWL Ontology: Inverse Properties &amp; Edge Aliasing Test Ontology
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
-
--- -----------------------------------------------------------------------------
--- 1. Physical Relational Schema (Table-Per-Concrete-Class Pattern)
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Enterprises (
   EnterpriseId STRING(36) NOT NULL,
@@ -470,7 +691,7 @@ CREATE TABLE Projects (
   ProjectName STRING(MAX)
 ) PRIMARY KEY (ProjectId);
 
--- Physical Edge Table for Inverse Pair: ex:contractsWith / ex:contractedBy
+-- Deduplicated junction tables for owl:inverseOf object properties
 CREATE TABLE EnterpriseContractors (
   EnterpriseId STRING(36) NOT NULL,
   ContractorId STRING(36) NOT NULL,
@@ -478,7 +699,6 @@ CREATE TABLE EnterpriseContractors (
   CONSTRAINT FK_EnterpriseContractors_Contractor FOREIGN KEY (ContractorId) REFERENCES Contractors (ContractorId)
 ) PRIMARY KEY (EnterpriseId, ContractorId);
 
--- Physical Edge Table for Inverse Pair: ex:assignedToProject / ex:hasAssignedContractor
 CREATE TABLE ContractorProjects (
   ContractorId STRING(36) NOT NULL,
   ProjectId STRING(36) NOT NULL,
@@ -486,78 +706,62 @@ CREATE TABLE ContractorProjects (
   CONSTRAINT FK_ContractorProjects_Project FOREIGN KEY (ProjectId) REFERENCES Projects (ProjectId)
 ) PRIMARY KEY (ContractorId, ProjectId);
 
--- -----------------------------------------------------------------------------
--- 2. Logical Property Graph Schema (GQL-Compliant Property Graph)
--- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 2. Logical Property Graph Schema
+-- =============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH EnterpriseManagementGraph
+CREATE PROPERTY GRAPH InversePropertiesGraph
   NODE TABLES (
     Enterprises
-      KEY (EnterpriseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an enterprise organization or corporate entity.&quot;,
-        synonyms = [&quot;company&quot;, &quot;corporation&quot;, &quot;firm&quot;, &quot;business&quot;, &quot;organization&quot;]
+        description = &quot;Concrete leaf class representing an enterprise.&quot;,
+        synonyms = [&quot;company&quot;, &quot;organization&quot;, &quot;firm&quot;, &quot;business&quot;]
       ) NO PROPERTIES
       LABEL Enterprise PROPERTIES (EnterpriseId, EnterpriseName),
-
     Contractors
-      KEY (ContractorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an independent contractor or vendor providing professional services.&quot;,
-        synonyms = [&quot;contractor&quot;, &quot;freelancer&quot;, &quot;vendor&quot;, &quot;consultant&quot;, &quot;worker&quot;]
+        description = &quot;Concrete leaf class representing a contractor.&quot;,
+        synonyms = [&quot;vendor&quot;, &quot;consultant&quot;, &quot;freelancer&quot;, &quot;supplier&quot;]
       ) NO PROPERTIES
       LABEL Contractor PROPERTIES (ContractorId, ContractorName, HourlyRate),
-
     Projects
-      KEY (ProjectId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an initiative, project, or defined engagement.&quot;,
-        synonyms = [&quot;project&quot;, &quot;initiative&quot;, &quot;engagement&quot;, &quot;assignment&quot;, &quot;task&quot;]
+        description = &quot;Concrete leaf class representing a project.&quot;,
+        synonyms = [&quot;initiative&quot;, &quot;engagement&quot;, &quot;program&quot;, &quot;workstream&quot;]
       ) NO PROPERTIES
       LABEL Project PROPERTIES (ProjectId, ProjectName)
   )
   EDGE TABLES (
-    -- Forward Edge: Enterprise -&gt; contractsWith -&gt; Contractor
     EnterpriseContractors
-      KEY (EnterpriseId, ContractorId)
       SOURCE KEY (EnterpriseId) REFERENCES Enterprises (EnterpriseId)
       DESTINATION KEY (ContractorId) REFERENCES Contractors (ContractorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links an enterprise to a contractor it has engaged or contracted with.&quot;,
-        synonyms = [&quot;contracts&quot;, &quot;employs&quot;, &quot;engages&quot;, &quot;hires&quot;]
+        description = &quot;Forward edge indicating an enterprise contracts with a contractor.&quot;,
+        synonyms = [&quot;hires&quot;, &quot;engages&quot;, &quot;retains&quot;, &quot;employs&quot;]
       ) NO PROPERTIES
       LABEL CONTRACTS_WITH NO PROPERTIES,
-
-    -- Inverse Edge: Contractor -&gt; contractedBy -&gt; Enterprise
-    EnterpriseContractors AS EnterpriseContractorsContractedBy
-      KEY (ContractorId, EnterpriseId)
+    EnterpriseContractors AS ContractorEnterprises
       SOURCE KEY (ContractorId) REFERENCES Contractors (ContractorId)
       DESTINATION KEY (EnterpriseId) REFERENCES Enterprises (EnterpriseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Inverse link connecting a contractor back to the engaging enterprise.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;works&quot;]
+        description = &quot;Inverse edge indicating a contractor is contracted by an enterprise.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;works&quot;, &quot;supplies&quot;]
       ) NO PROPERTIES
       LABEL CONTRACTED_BY NO PROPERTIES,
-
-    -- Forward Edge: Contractor -&gt; assignedToProject -&gt; Project
     ContractorProjects
-      KEY (ContractorId, ProjectId)
       SOURCE KEY (ContractorId) REFERENCES Contractors (ContractorId)
       DESTINATION KEY (ProjectId) REFERENCES Projects (ProjectId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a contractor is assigned to work on a specific project.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;works&quot;, &quot;contributes&quot;, &quot;allocates&quot;]
+        description = &quot;Forward edge indicating a contractor is assigned to a project.&quot;,
+        synonyms = [&quot;assigned&quot;, &quot;allocated&quot;, &quot;staffed&quot;, &quot;dedicated&quot;]
       ) NO PROPERTIES
       LABEL ASSIGNED_TO_PROJECT NO PROPERTIES,
-
-    -- Inverse Edge: Project -&gt; hasAssignedContractor -&gt; Contractor
-    ContractorProjects AS ProjectAssignedContractors
-      KEY (ProjectId, ContractorId)
+    ContractorProjects AS ProjectContractors
       SOURCE KEY (ProjectId) REFERENCES Projects (ProjectId)
       DESTINATION KEY (ContractorId) REFERENCES Contractors (ContractorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Inverse link connecting a project to its assigned contractors.&quot;,
-        synonyms = [&quot;utilizes&quot;, &quot;staffs&quot;, &quot;engages&quot;, &quot;includes&quot;]
+        description = &quot;Inverse edge indicating a project has an assigned contractor.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;uses&quot;, &quot;retains&quot;, &quot;engages&quot;]
       ) NO PROPERTIES
       LABEL HAS_ASSIGNED_CONTRACTOR NO PROPERTIES
   );</code></pre>

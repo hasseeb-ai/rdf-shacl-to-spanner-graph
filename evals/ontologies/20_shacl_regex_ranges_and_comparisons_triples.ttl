@@ -1,0 +1,22 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/logistics#> .
+
+ex:Warehouse_WH-LON1 a ex:Warehouse ;
+    ex:warehouseCode "WH-LON1" ;
+    ex:isoCountryCode "GB" .
+
+ex:Carrier_FDX a ex:Carrier ;
+    ex:carrierCode "FDX" ;
+    ex:carrierName "Fast Express Logistics" .
+
+ex:Shipment_GB-100201 a ex:Shipment ;
+    ex:trackingCode "GB-100201" ;
+    ex:customsTariffCode "84713001" ;
+    ex:weightKg "125.5"^^xsd:double ;
+    ex:priorityTier 2 ;
+    ex:dispatchedDate "2026-11-01"^^xsd:date ;
+    ex:promisedDeliveryDate "2026-11-04"^^xsd:date ;
+    ex:quotedPriceUsd "420.00"^^xsd:decimal ;
+    ex:maxBudgetUsd "500.00"^^xsd:decimal ;
+    ex:dispatchedFrom ex:Warehouse_WH-LON1 ;
+    ex:handledBy ex:Carrier_FDX .

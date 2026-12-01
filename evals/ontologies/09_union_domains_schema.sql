@@ -1,62 +1,58 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Table-Per-Concrete-Class Pattern with Flattened Inheritance & Union Domains
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE NaturalPersons (
-  NaturalPersonId STRING(36) NOT NULL,
+  NaturalPersonsId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
   ContactEmail STRING(MAX),
   BirthDate DATE
-) PRIMARY KEY (NaturalPersonId);
+) PRIMARY KEY (NaturalPersonsId);
 
 CREATE TABLE Corporations (
-  CorporationId STRING(36) NOT NULL,
+  CorporationsId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
   ContactEmail STRING(MAX),
   IncorporationNumber STRING(MAX)
-) PRIMARY KEY (CorporationId);
+) PRIMARY KEY (CorporationsId);
 
 CREATE TABLE NonProfits (
-  NonProfitId STRING(36) NOT NULL,
+  NonProfitsId STRING(36) NOT NULL,
   TaxIdentifier STRING(MAX),
   CharityRegistrationId STRING(MAX)
-) PRIMARY KEY (NonProfitId);
+) PRIMARY KEY (NonProfitsId);
 
 -- =============================================================================
 -- Logical Property Graph Schema
--- Property Graph with Multi-Label Inheritance & Uniform Superclass Signatures
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH UnionDomainsGraph
   NODE TABLES (
     NaturalPersons
-      KEY (NaturalPersonId)
+      KEY (NaturalPersonsId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual human being acting as a legal subject.",
+        description = "Represents a natural person who is an individual legal subject.",
         synonyms = ["person", "individual", "human", "citizen"]
       ) NO PROPERTIES
-      LABEL NaturalPerson PROPERTIES (NaturalPersonId, TaxIdentifier, ContactEmail, BirthDate)
-      LABEL Individual NO PROPERTIES
+      LABEL NaturalPerson PROPERTIES (NaturalPersonsId, TaxIdentifier, ContactEmail, BirthDate)
+      LABEL Individual PROPERTIES (TaxIdentifier)
       LABEL LegalSubject NO PROPERTIES,
-
     Corporations
-      KEY (CorporationId)
+      KEY (CorporationsId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a legally incorporated business entity or company.",
-        synonyms = ["corporation", "company", "firm", "enterprise"]
+        description = "Represents a corporate organization that is a legal subject.",
+        synonyms = ["corporation", "company", "enterprise", "business"]
       ) NO PROPERTIES
-      LABEL Corporation PROPERTIES (CorporationId, TaxIdentifier, ContactEmail, IncorporationNumber)
-      LABEL Organization NO PROPERTIES
+      LABEL Corporation PROPERTIES (CorporationsId, TaxIdentifier, ContactEmail, IncorporationNumber)
+      LABEL Organization PROPERTIES (TaxIdentifier)
       LABEL LegalSubject NO PROPERTIES,
-
     NonProfits
-      KEY (NonProfitId)
+      KEY (NonProfitsId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a non-profit organization or charitable institution.",
-        synonyms = ["charity", "nonprofit", "foundation", "institution"]
+        description = "Represents a non-profit organization that is a legal subject.",
+        synonyms = ["nonprofit", "charity", "foundation", "association"]
       ) NO PROPERTIES
-      LABEL NonProfit PROPERTIES (NonProfitId, TaxIdentifier, CharityRegistrationId)
-      LABEL Organization NO PROPERTIES
+      LABEL NonProfit PROPERTIES (NonProfitsId, TaxIdentifier, CharityRegistrationId)
+      LABEL Organization PROPERTIES (TaxIdentifier)
       LABEL LegalSubject NO PROPERTIES
   );

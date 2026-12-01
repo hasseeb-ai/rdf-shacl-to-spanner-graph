@@ -1,0 +1,101 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex:   <http://example.org/incidents#> .
+
+<http://example.org/incidents> a owl:Ontology ;
+    rdfs:label "Unified SKOS Flat, Hierarchical & Cross-Scheme Incident Taxonomy Ontology"@en ;
+    rdfs:comment "Tests the Unified SKOS 4-Table Pattern (ConceptSchemes, Concepts, ConceptBroaderEdges, ConceptRelatedEdges) across a flat vocabulary, a 3-level hierarchy with ExtraAttributes JSON and multi-notation, SHACL leaf-only IsAssignable FKs (both broader minCount>=1 and SPARQL topConceptOf!=OTHER), and cross-scheme skos:related edges."@en .
+
+# =============================================================================
+# Domain Classes
+# =============================================================================
+
+ex:Service a owl:Class ;
+    rdfs:label "Service"@en ;
+    rdfs:comment "Production cloud microservice or platform component."@en .
+
+ex:Incident a owl:Class ;
+    rdfs:label "Incident"@en ;
+    rdfs:comment "Operational outage or degradation ticket classified via SKOS taxonomies."@en .
+
+ex:RemediationAction a owl:Class ;
+    rdfs:label "Remediation Action"@en ;
+    rdfs:comment "Mitigation action taken to resolve an operational incident."@en .
+
+# =============================================================================
+# Domain Object Properties
+# =============================================================================
+
+ex:affectsService a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range ex:Service ;
+    rdfs:label "affects service"@en .
+
+ex:resolvedByAction a owl:ObjectProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range ex:RemediationAction ;
+    rdfs:label "resolved by action"@en .
+
+# =============================================================================
+# SKOS Taxonomy Object Properties (rdfs:range skos:Concept)
+# =============================================================================
+
+ex:hasSeverity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has severity"@en ;
+    rdfs:comment "Flat SKOS controlled vocabulary for incident severity (scheme: severity)."@en .
+
+ex:hasCategory a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has category"@en ;
+    rdfs:comment "3-level hierarchical SKOS taxonomy for root-cause category (scheme: incident-category; leaf-only assignable)."@en .
+
+ex:hasActionType a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has action type"@en ;
+    rdfs:comment "Hierarchical SKOS taxonomy for remediation actions (scheme: remediation-action; leaf-only or OTHER)."@en .
+
+# =============================================================================
+# Datatype Properties
+# =============================================================================
+
+ex:serviceId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Service ;
+    rdfs:range xsd:string ;
+    rdfs:label "service ID"@en .
+
+ex:serviceName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Service ;
+    rdfs:range xsd:string ;
+    rdfs:label "service name"@en .
+
+ex:incidentId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:string ;
+    rdfs:label "incident ID"@en .
+
+ex:summary a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:string ;
+    rdfs:label "summary"@en .
+
+ex:openedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "opened time UTC"@en .
+
+ex:actionId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range xsd:string ;
+    rdfs:label "action ID"@en .
+
+ex:executedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "executed time UTC"@en .

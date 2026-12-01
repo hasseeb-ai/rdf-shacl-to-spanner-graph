@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SHACL Advanced Constraints &amp; Nested Shapes</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SHACL Advanced Constraints</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +87,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -144,8 +141,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:ShaclAdvancedConstraintsOntology</code></div>
-          <div>SHACL: <code>ex:PostalAddressShape, ex:PaymentAccountShape</code></div>
-          <div>Target DDL: <code>FinancialAccountGraph</code></div>
+          <div>SHACL: <code>ex:PaymentAccountShape, ex:PostalAddressShape</code></div>
+          <div>Target Graph: <code>ShaclAdvancedConstraintsGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -163,7 +160,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">8</div>
-        <div class="label">Flattened / SHACL Props</div>
+        <div class="label">Mapped Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,54 +168,298 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "IndividualParties", "label": "IndividualParties\n:IndividualParty :Party", "group": "polymorphic", "meta": {"table": "IndividualParties", "pks": ["IndividualPartyId"], "fks": [], "columns": ["IndividualPartyId"], "labels": ["IndividualParty", "Party"], "labelProps": {"IndividualParty": ["IndividualPartyId"], "Party": []}, "description": "Represents an individual party.", "synonyms": ["individual", "person", "customer", "party"]}}, {"id": "CorporateParties", "label": "CorporateParties\n:CorporateParty :Party", "group": "polymorphic", "meta": {"table": "CorporateParties", "pks": ["CorporatePartyId"], "fks": [], "columns": ["CorporatePartyId"], "labels": ["CorporateParty", "Party"], "labelProps": {"CorporateParty": ["CorporatePartyId"], "Party": []}, "description": "Represents a corporate party.", "synonyms": ["corporation", "company", "business", "party"]}}, {"id": "PaymentAccounts", "label": "PaymentAccounts\n:PaymentAccount", "group": "concrete", "meta": {"table": "PaymentAccounts", "pks": ["PaymentAccountId"], "fks": [], "columns": ["PaymentAccountId", "AccountNumber", "AccountStatus", "TierLevel", "BillingAddress_StreetLine", "BillingAddress_CityName", "BillingAddress_PostalCode", "BillingAddress_CountryIso", "OwnerPartyId"], "labels": ["PaymentAccount"], "labelProps": {"PaymentAccount": ["PaymentAccountId", "AccountNumber", "AccountStatus", "TierLevel", "BillingAddress_StreetLine", "BillingAddress_CityName", "BillingAddress_PostalCode", "BillingAddress_CountryIso", "OwnerPartyId"]}, "description": "Represents a payment account with status, tier level, billing address, and owner party.", "synonyms": ["account", "wallet", "ledger"]}}, {"id": "__abs_Party", "label": "Party\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Party (Abstract)", "pks": [], "columns": [], "labels": ["Party"], "labelProps": {"Party": []}, "description": "Abstract OWL superclass label :Party flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "PaymentAccounts", "to": "IndividualParties", "label": "HAS_OWNER_PARTY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "PaymentAccounts", "alias": "PaymentAccountHasIndividualOwner", "source": "PaymentAccounts (PaymentAccountId)", "target": "IndividualParties (OwnerPartyId)", "labels": ["HAS_OWNER_PARTY"], "kind": "Embedded 1:N FK", "description": "Connects a payment account to its individual owner party.", "synonyms": ["owned", "belongs", "holder"]}}, {"id": "e_1", "from": "PaymentAccounts", "to": "CorporateParties", "label": "HAS_OWNER_PARTY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "PaymentAccounts", "alias": "PaymentAccountHasCorporateOwner", "source": "PaymentAccounts (PaymentAccountId)", "target": "CorporateParties (OwnerPartyId)", "labels": ["HAS_OWNER_PARTY"], "kind": "Embedded 1:N FK", "description": "Connects a payment account to its corporate owner party.", "synonyms": ["owned", "belongs", "holder"]}}, {"id": "inh_0", "from": "IndividualParties", "to": "__abs_Party", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "IndividualParties", "target": "Party (NO PROPERTIES)", "labels": ["subClassOf", "Party"], "kind": "Property Inheritance (Flattened)", "description": "IndividualParties inherits :Party properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "CorporateParties", "to": "__abs_Party", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "CorporateParties", "target": "Party (NO PROPERTIES)", "labels": ["subClassOf", "Party"], "kind": "Property Inheritance (Flattened)", "description": "CorporateParties inherits :Party properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party["<b>ex:Party</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ PartyId: STRING(36)"]:::abstract
-    PostalAddressShape["<b>ex:PostalAddressShape</b><br><i>&laquo;Nested NodeShape (sh:node)&raquo;</i><br>+ streetLine: STRING(120)<br>+ cityName: STRING(80)<br>+ postalCode: STRING(20)<br>+ countryIso: STRING(2)"]:::abstract
+    Party[&quot;&lt;b&gt;Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;(No Physical Table)&quot;]:::abstract
+    IndividualParties[&quot;&lt;b&gt;IndividualParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IndividualPartyId: STRING(36) [PK]&quot;]:::concrete
+    CorporateParties[&quot;&lt;b&gt;CorporateParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporatePartyId: STRING(36) [PK]&quot;]:::concrete
+    PaymentAccounts[&quot;&lt;b&gt;PaymentAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PaymentAccountId: STRING(36) [PK]&lt;br&gt;+ AccountNumber: STRING(34)&lt;br&gt;+ AccountStatus: STRING(MAX)&lt;br&gt;+ TierLevel: STRING(MAX)&lt;br&gt;+ BillingAddress_*: STRING&lt;br&gt;+ OwnerPartyId: STRING(36)&quot;]:::concrete
 
-    IndividualParties["<b>IndividualParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartyId: STRING(36) [PK]"]:::concrete
-    CorporateParties["<b>CorporateParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartyId: STRING(36) [PK]"]:::concrete
-    PaymentAccounts["<b>PaymentAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PaymentAccountId: STRING(36) [PK]<br>+ AccountNumber: STRING(34)<br>+ AccountStatus: STRING(MAX) [sh:in]<br>+ TierLevel: STRING(MAX) [sh:hasValue]<br>+ BillingAddress_*: STRING(...)<br>+ OwnerPartyId: STRING(36)"]:::concrete
-
-    Party -.->|Table-Per-Concrete| IndividualParties
-    Party -.->|Table-Per-Concrete| CorporateParties
-    PostalAddressShape -.->|sh:node Flattening| PaymentAccounts
-
-    PaymentAccounts -->|HAS_OWNER_PARTY| IndividualParties
-    PaymentAccounts -->|HAS_OWNER_PARTY| CorporateParties
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract Class / Nested Shape</strong> (Flattened / Embedded)</div>
-    </div>
+    Party -.-&gt;|Table-Per-Concrete| IndividualParties
+    Party -.-&gt;|Table-Per-Concrete| CorporateParties
+    PaymentAccounts --&gt;|HAS_OWNER_PARTY| IndividualParties
+    PaymentAccounts --&gt;|HAS_OWNER_PARTY| CorporateParties
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / SHACL Shape</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Physical Columns &amp; Constraints</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
+          <td><code>ex:Party</code></td>
+          <td><em>(Suppressed Abstract Class)</em></td>
+          <td><span class="label-pill">:Party</span></td>
+          <td><em>None</em></td>
+          <td>Abstract superclass omitted as a standalone physical table; preserved as <code>LABEL Party NO PROPERTIES</code> on concrete leaf node tables.</td>
+        </tr>
+        <tr>
+          <td><code>ex:IndividualParty</code></td>
+          <td><code>IndividualParties</code></td>
           <td>
-            <code>ex:PaymentAccount</code><br>
-            <small style="color:var(--muted)">Targeted by <code>ex:PaymentAccountShape</code></small>
+            <span class="label-pill">:IndividualParty</span>
+            <span class="label-pill">:Party</span>
           </td>
+          <td><code>IndividualPartyId STRING(36) [PK]</code></td>
+          <td>Table-Per-Concrete-Class with multi-label accumulation (<code>IndividualParty</code> + <code>Party</code>) and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
+        </tr>
+        <tr>
+          <td><code>ex:CorporateParty</code></td>
+          <td><code>CorporateParties</code></td>
+          <td>
+            <span class="label-pill">:CorporateParty</span>
+            <span class="label-pill">:Party</span>
+          </td>
+          <td><code>CorporatePartyId STRING(36) [PK]</code></td>
+          <td>Table-Per-Concrete-Class with multi-label accumulation (<code>CorporateParty</code> + <code>Party</code>) and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
+        </tr>
+        <tr>
+          <td><code>ex:PaymentAccount</code><br><code>ex:PaymentAccountShape</code><br><code>ex:PostalAddressShape</code></td>
           <td><code>PaymentAccounts</code></td>
-          <td>
-            <span class="label-pill">:PaymentAccount</span>
-          </td>
+          <td><span class="label-pill">:PaymentAccount</span></td>
           <td>
             <code>PaymentAccountId STRING(36) [PK]</code><br>
             <code>AccountNumber STRING(34) NOT NULL</code><br>
@@ -228,64 +469,9 @@ flowchart TD
             <code>BillingAddress_CityName STRING(80)</code><br>
             <code>BillingAddress_PostalCode STRING(20)</code><br>
             <code>BillingAddress_CountryIso STRING(2)</code><br>
-            <code>OwnerPartyId STRING(36) NOT NULL</code><br>
-            <code style="color:#15803d;">CK_PaymentAccounts_AccountStatus</code> (Enum validation)<br>
-            <code style="color:#15803d;">CK_PaymentAccounts_TierLevel</code> (Default constraint)
+            <code>OwnerPartyId STRING(36) NOT NULL</code>
           </td>
-          <td>
-            <strong>Nested Shape Flattening &amp; Constraint Preservation:</strong>
-            <code>ex:PostalAddressShape</code> embedded into prefix-isolated columns (<code>BillingAddress_*</code>) with <code>minCount 0</code> handling (nullable). SHACL <code>sh:in</code> mapped to SQL <code>CHECK</code> constraint and <code>sh:hasValue</code> mapped to SQL column <code>DEFAULT</code> + <code>CHECK</code>.
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:IndividualParty</code><br>
-            <small style="color:var(--muted)"><code>rdfs:subClassOf ex:Party</code></small>
-          </td>
-          <td><code>IndividualParties</code></td>
-          <td>
-            <span class="label-pill">:IndividualParty</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td>
-            <code>PartyId STRING(36) [PK]</code>
-          </td>
-          <td>
-            <strong>Table-Per-Concrete Realization:</strong>
-            Concrete leaf of abstract <code>ex:Party</code>. Accumulates abstract superclass label <code>:Party</code>. Provides identical property signature (<code>PartyId</code>) to enforce the Spanner Graph Engine uniform label invariant.
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:CorporateParty</code><br>
-            <small style="color:var(--muted)"><code>rdfs:subClassOf ex:Party</code></small>
-          </td>
-          <td><code>CorporateParties</code></td>
-          <td>
-            <span class="label-pill">:CorporateParty</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td>
-            <code>PartyId STRING(36) [PK]</code>
-          </td>
-          <td>
-            <strong>Table-Per-Concrete Realization:</strong>
-            Concrete leaf of abstract <code>ex:Party</code>. Accumulates abstract superclass label <code>:Party</code> with identical property signature (<code>PartyId</code>).
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:Party</code><br>
-            <small style="color:var(--muted)">Abstract Superclass</small>
-          </td>
-          <td><em>None (Abstract)</em></td>
-          <td>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td><em>N/A (Flattened into leaf tables)</em></td>
-          <td>
-            <strong>Abstract Class Suppression:</strong> Standalone physical table suppressed to avoid sparse joins. Realized polymorphically via multi-label inheritance in <code>IndividualParties</code> and <code>CorporateParties</code>.
-          </td>
+          <td>SHACL <code>sh:in</code> mapped to <code>CK_PaymentAccounts_AccountStatus</code>; <code>sh:hasValue</code> mapped to <code>DEFAULT ('STANDARD')</code> + <code>CK_PaymentAccounts_TierLevel</code>; <code>sh:node ex:PostalAddressShape</code> flattened into nullable <code>BillingAddress_*</code> columns.</td>
         </tr>
       </tbody>
     </table>
@@ -306,32 +492,22 @@ flowchart TD
         <tr>
           <td>
             <code>ex:hasOwnerParty</code><br>
-            <small style="color:var(--muted)">Domain: PaymentAccount, Range: Abstract Party</small>
+            <small style="color:var(--muted)">Polymorphic range <code>ex:Party</code></small>
           </td>
           <td><code>PaymentAccounts</code> &rarr; <code>IndividualParties</code></td>
-          <td><code>PaymentAccounts AS PaymentAccountOwnedByIndividual</code></td>
-          <td>
-            <span class="label-pill">:HAS_OWNER_PARTY</span>
-          </td>
-          <td>
-            <strong>Polymorphic Edge Splitting (Target: Individual):</strong>
-            Physical foreign key omitted at table level due to polymorphic range, but strongly bound in LPG via aliased edge table referencing <code>IndividualParties (PartyId)</code>.
-          </td>
+          <td><code>PaymentAccountHasIndividualOwner</code></td>
+          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
+          <td>Polymorphic foreign key column <code>OwnerPartyId</code> (SQL FK omitted) wired as an edge table targeting <code>IndividualParties(IndividualPartyId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:hasOwnerParty</code><br>
-            <small style="color:var(--muted)">Domain: PaymentAccount, Range: Abstract Party</small>
+            <small style="color:var(--muted)">Polymorphic range <code>ex:Party</code></small>
           </td>
           <td><code>PaymentAccounts</code> &rarr; <code>CorporateParties</code></td>
-          <td><code>PaymentAccounts AS PaymentAccountOwnedByCorporate</code></td>
-          <td>
-            <span class="label-pill">:HAS_OWNER_PARTY</span>
-          </td>
-          <td>
-            <strong>Polymorphic Edge Splitting (Target: Corporate):</strong>
-            Secondary edge declaration reusing <code>PaymentAccounts</code> storage to connect to <code>CorporateParties (PartyId)</code>. Exposes uniform edge label <code>HAS_OWNER_PARTY</code>.
-          </td>
+          <td><code>PaymentAccountHasCorporateOwner</code></td>
+          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
+          <td>Polymorphic foreign key column <code>OwnerPartyId</code> (SQL FK omitted) wired as an edge table targeting <code>CorporateParties(CorporatePartyId)</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -347,32 +523,22 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Range Traversal:</strong><br>Query across abstract superclass label <code>:Party</code></td>
+          <td><strong>Polymorphic Owner Traversal:</strong><br>Traverse from PaymentAccount to any Party subtype</td>
           <td>
             <div class="query-box">
-GRAPH FinancialAccountGraph
-MATCH (acct:PaymentAccount)-[:HAS_OWNER_PARTY]->(owner:Party)
-RETURN acct.AccountNumber, acct.AccountStatus, owner.PartyId;</div>
+GRAPH ShaclAdvancedConstraintsGraph
+MATCH (a:PaymentAccount)-[:HAS_OWNER_PARTY]->(p:Party)
+RETURN a.AccountNumber, a.AccountStatus, LABELS(p) AS OwnerType;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Concrete Leaf Traversal:</strong><br>Target specific individual owners with active accounts</td>
+          <td><strong>Flattened Nested Shape Query:</strong><br>Filter by embedded PostalAddressShape fields</td>
           <td>
             <div class="query-box">
-GRAPH FinancialAccountGraph
-MATCH (acct:PaymentAccount)-[:HAS_OWNER_PARTY]->(ind:IndividualParty)
-WHERE acct.AccountStatus = 'ACTIVE'
-RETURN acct.PaymentAccountId, acct.BillingAddress_CityName, ind.PartyId;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Flattened Shape &amp; Filter Validation:</strong><br>Query nested address attributes</td>
-          <td>
-            <div class="query-box">
-GRAPH FinancialAccountGraph
-MATCH (acct:PaymentAccount)
-WHERE acct.BillingAddress_CountryIso = 'US' AND acct.TierLevel = 'STANDARD'
-RETURN acct.AccountNumber, acct.BillingAddress_StreetLine, acct.BillingAddress_PostalCode;</div>
+GRAPH ShaclAdvancedConstraintsGraph
+MATCH (a:PaymentAccount)
+WHERE a.BillingAddress_CountryIso = 'US' AND a.AccountStatus = 'ACTIVE'
+RETURN a.AccountNumber, a.BillingAddress_CityName, a.TierLevel;</div>
           </td>
         </tr>
       </tbody>
@@ -382,16 +548,15 @@ RETURN acct.AccountNumber, acct.BillingAddress_StreetLine, acct.BillingAddress_P
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared abstract label <code>LABEL Party PROPERTIES (PartyId)</code> exposes an identical column signature (<code>PartyId STRING(36)</code>) across both <code>IndividualParties</code> and <code>CorporateParties</code>.</li>
-        <li><strong>Label Collision Avoidance:</strong> Table names are pluralized (<code>PaymentAccounts</code>, <code>IndividualParties</code>, <code>CorporateParties</code>), preventing duplicate label collisions with singular class labels (<code>PaymentAccount</code>, <code>IndividualParty</code>, <code>CorporateParty</code>) when <code>DEFAULT LABEL</code> is declared.</li>
-        <li><strong>Metadata Annotation Preservation:</strong> Single-word clean synonyms (e.g. <code>["account", "ledger", "deposit"]</code>) and detailed semantic descriptions are correctly placed inside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Constraint Integrity:</strong> GoogleSQL <code>CHECK</code> expressions accurately enforce SHACL <code>sh:in</code> enumerations and <code>sh:hasValue</code> literal defaults.</li>
+        <li>All shared labels (<code>Party</code> across <code>IndividualParties</code>/<code>CorporateParties</code>, and <code>HAS_OWNER_PARTY</code> across both edge aliases) expose uniform <code>NO PROPERTIES</code> signatures.</li>
+        <li>No duplicate label collisions: physical table names are pluralized while explicit class labels are singular, and edge aliases differ from <code>HAS_OWNER_PARTY</code>.</li>
+        <li>SHACL constraints (<code>sh:in</code>, <code>sh:hasValue</code>, <code>sh:maxLength</code>, <code>sh:minCount</code>) are enforced via GoogleSQL <code>CHECK</code> constraints, <code>DEFAULT</code> clauses, <code>STRING(n)</code> bounds, and <code>NOT NULL</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -555,17 +720,13 @@ ex:PaymentAccountShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- =============================================================================
-
-CREATE TABLE IndividualParties (
-  PartyId STRING(36) NOT NULL
-) PRIMARY KEY (PartyId);
+        <pre><code>CREATE TABLE IndividualParties (
+  IndividualPartyId STRING(36) NOT NULL
+) PRIMARY KEY (IndividualPartyId);
 
 CREATE TABLE CorporateParties (
-  PartyId STRING(36) NOT NULL
-) PRIMARY KEY (PartyId);
+  CorporatePartyId STRING(36) NOT NULL
+) PRIMARY KEY (CorporatePartyId);
 
 CREATE TABLE PaymentAccounts (
   PaymentAccountId STRING(36) NOT NULL,
@@ -581,17 +742,29 @@ CREATE TABLE PaymentAccounts (
   CONSTRAINT CK_PaymentAccounts_TierLevel CHECK (TierLevel = &#x27;STANDARD&#x27;)
 ) PRIMARY KEY (PaymentAccountId);
 
--- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- =============================================================================
-
-CREATE PROPERTY GRAPH FinancialAccountGraph
+CREATE PROPERTY GRAPH ShaclAdvancedConstraintsGraph
   NODE TABLES (
+    IndividualParties
+      KEY (IndividualPartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents an individual party.&quot;,
+        synonyms = [&quot;individual&quot;, &quot;person&quot;, &quot;customer&quot;, &quot;party&quot;]
+      ) NO PROPERTIES
+      LABEL IndividualParty PROPERTIES (IndividualPartyId)
+      LABEL Party NO PROPERTIES,
+    CorporateParties
+      KEY (CorporatePartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a corporate party.&quot;,
+        synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;business&quot;, &quot;party&quot;]
+      ) NO PROPERTIES
+      LABEL CorporateParty PROPERTIES (CorporatePartyId)
+      LABEL Party NO PROPERTIES,
     PaymentAccounts
       KEY (PaymentAccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a customer payment account record with status, tier, and billing details.&quot;,
-        synonyms = [&quot;account&quot;, &quot;ledger&quot;, &quot;deposit&quot;]
+        description = &quot;Represents a payment account with status, tier level, billing address, and owner party.&quot;,
+        synonyms = [&quot;account&quot;, &quot;wallet&quot;, &quot;ledger&quot;]
       ) NO PROPERTIES
       LABEL PaymentAccount PROPERTIES (
         PaymentAccountId,
@@ -603,41 +776,25 @@ CREATE PROPERTY GRAPH FinancialAccountGraph
         BillingAddress_PostalCode,
         BillingAddress_CountryIso,
         OwnerPartyId
-      ),
-    IndividualParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual person participating as an account owner.&quot;,
-        synonyms = [&quot;individual&quot;, &quot;person&quot;, &quot;client&quot;, &quot;member&quot;]
-      ) NO PROPERTIES
-      LABEL IndividualParty PROPERTIES (PartyId)
-      LABEL Party PROPERTIES (PartyId),
-    CorporateParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a corporate organization participating as an account owner.&quot;,
-        synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;enterprise&quot;, &quot;business&quot;]
-      ) NO PROPERTIES
-      LABEL CorporateParty PROPERTIES (PartyId)
-      LABEL Party PROPERTIES (PartyId)
+      )
   )
   EDGE TABLES (
-    PaymentAccounts AS PaymentAccountOwnedByIndividual
-      KEY (PaymentAccountId)
+    PaymentAccounts AS PaymentAccountHasIndividualOwner
+      KEY (PaymentAccountId, OwnerPartyId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (PartyId)
+      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (IndividualPartyId)
       DEFAULT LABEL OPTIONS (
         description = &quot;Connects a payment account to its individual owner party.&quot;,
-        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;belongs&quot;]
+        synonyms = [&quot;owned&quot;, &quot;belongs&quot;, &quot;holder&quot;]
       ) NO PROPERTIES
       LABEL HAS_OWNER_PARTY NO PROPERTIES,
-    PaymentAccounts AS PaymentAccountOwnedByCorporate
-      KEY (PaymentAccountId)
+    PaymentAccounts AS PaymentAccountHasCorporateOwner
+      KEY (PaymentAccountId, OwnerPartyId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (PartyId)
+      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (CorporatePartyId)
       DEFAULT LABEL OPTIONS (
         description = &quot;Connects a payment account to its corporate owner party.&quot;,
-        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;belongs&quot;]
+        synonyms = [&quot;owned&quot;, &quot;belongs&quot;, &quot;holder&quot;]
       ) NO PROPERTIES
       LABEL HAS_OWNER_PARTY NO PROPERTIES
   );</code></pre>

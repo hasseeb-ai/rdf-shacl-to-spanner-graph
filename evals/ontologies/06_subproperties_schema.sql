@@ -1,86 +1,105 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class with Flattened Superclass Properties
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Node Table: SoftwareEngineers (inherits from Professional)
 CREATE TABLE SoftwareEngineers (
   SoftwareEngineerId STRING(36) NOT NULL,
   ProfessionalName STRING(MAX),
   GitHandle STRING(MAX)
 ) PRIMARY KEY (SoftwareEngineerId);
 
--- Concrete Node Table: TechnicalProjects (inherits from Initiative)
 CREATE TABLE TechnicalProjects (
   TechnicalProjectId STRING(36) NOT NULL,
   InitiativeTitle STRING(MAX)
 ) PRIMARY KEY (TechnicalProjectId);
 
--- Edge Table: EngineerWritesCodeForProjects (ex:writesCodeFor subproperty)
-CREATE TABLE EngineerWritesCodeForProjects (
+CREATE TABLE ProfessionalInitiativeAssociations (
   SoftwareEngineerId STRING(36) NOT NULL,
   TechnicalProjectId STRING(36) NOT NULL,
-  CONSTRAINT FK_WritesCode_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
-  CONSTRAINT FK_WritesCode_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+  CONSTRAINT FK_Assoc_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Assoc_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
 ) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
 
--- Edge Table: EngineerArchitectsForProjects (ex:architectFor subproperty)
-CREATE TABLE EngineerArchitectsForProjects (
+CREATE TABLE ProfessionalInitiativeContributions (
   SoftwareEngineerId STRING(36) NOT NULL,
   TechnicalProjectId STRING(36) NOT NULL,
-  CONSTRAINT FK_Architect_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
-  CONSTRAINT FK_Architect_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+  CONSTRAINT FK_Contrib_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Contrib_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
+
+CREATE TABLE SoftwareEngineerProjectCodeContributions (
+  SoftwareEngineerId STRING(36) NOT NULL,
+  TechnicalProjectId STRING(36) NOT NULL,
+  CONSTRAINT FK_Code_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Code_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
+
+CREATE TABLE SoftwareEngineerProjectArchitectures (
+  SoftwareEngineerId STRING(36) NOT NULL,
+  TechnicalProjectId STRING(36) NOT NULL,
+  CONSTRAINT FK_Arch_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Arch_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
 ) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- Property Graph with Multi-Label Inheritance & Subproperty Label Accumulation
+-- 2. Logical Property Graph Schema
 -- =============================================================================
 
 CREATE PROPERTY GRAPH SubpropertiesGraph
   NODE TABLES (
-    -- Software Engineers: maps leaf class and superclass labels
     SoftwareEngineers
-      KEY (SoftwareEngineerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a software engineer professional who writes code or architects technical projects.",
+        description = "A software engineer who designs, develops, or contributes to technical projects.",
         synonyms = ["engineer", "developer", "programmer", "coder"]
       ) NO PROPERTIES
       LABEL SoftwareEngineer PROPERTIES (SoftwareEngineerId, ProfessionalName, GitHandle)
-      LABEL Professional PROPERTIES (SoftwareEngineerId, ProfessionalName),
+      LABEL Professional PROPERTIES (ProfessionalName),
 
-    -- Technical Projects: maps leaf class and superclass labels
     TechnicalProjects
-      KEY (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a technical project or strategic initiative.",
-        synonyms = ["project", "initiative", "endeavor", "program"]
+        description = "A technical project or engineering initiative.",
+        synonyms = ["project", "initiative", "effort", "program"]
       ) NO PROPERTIES
       LABEL TechnicalProject PROPERTIES (TechnicalProjectId, InitiativeTitle)
-      LABEL Initiative PROPERTIES (TechnicalProjectId, InitiativeTitle)
+      LABEL Initiative PROPERTIES (InitiativeTitle)
   )
   EDGE TABLES (
-    -- Leaf Subproperty: writesCodeFor -> contributesToInitiative -> associatedWithInitiative
-    EngineerWritesCodeForProjects
-      KEY (SoftwareEngineerId, TechnicalProjectId)
+    ProfessionalInitiativeAssociations
       SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
       DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a software engineer to a technical project for which they develop and write code.",
-        synonyms = ["codes", "programs", "develops", "implements"]
+        description = "Broadest association between a professional and an initiative.",
+        synonyms = ["associated", "linked", "involved", "related"]
+      ) NO PROPERTIES
+      LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
+
+    ProfessionalInitiativeContributions
+      SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
+      DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a professional actively contributes to an initiative.",
+        synonyms = ["contributes", "supports", "assists", "participates"]
+      ) NO PROPERTIES
+      LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES
+      LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
+
+    SoftwareEngineerProjectCodeContributions
+      SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
+      DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a software engineer writes code for a technical project.",
+        synonyms = ["codes", "develops", "implements", "programs"]
       ) NO PROPERTIES
       LABEL WRITES_CODE_FOR NO PROPERTIES
       LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES
       LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
 
-    -- Leaf Subproperty: architectFor -> contributesToInitiative -> associatedWithInitiative
-    EngineerArchitectsForProjects
-      KEY (SoftwareEngineerId, TechnicalProjectId)
+    SoftwareEngineerProjectArchitectures
       SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
       DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a software engineer acting as an architect to a technical project.",
-        synonyms = ["architects", "designs", "structures", "leads"]
+        description = "Indicates that a software engineer serves as an architect for a technical project.",
+        synonyms = ["architects", "designs", "leads", "structures"]
       ) NO PROPERTIES
       LABEL ARCHITECT_FOR NO PROPERTIES
       LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES

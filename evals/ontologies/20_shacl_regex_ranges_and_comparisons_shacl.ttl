@@ -1,0 +1,112 @@
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/logistics#> .
+
+ex:WarehouseShape a sh:NodeShape ;
+    sh:targetClass ex:Warehouse ;
+    sh:property [
+        sh:path ex:warehouseCode ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 12 ;
+        sh:pattern "^WH-[A-Z0-9]{3,6}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:isoCountryCode ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 2 ;
+        sh:pattern "^[A-Z]{2}$" ;
+    ] .
+
+ex:CarrierShape a sh:NodeShape ;
+    sh:targetClass ex:Carrier ;
+    sh:property [
+        sh:path ex:carrierCode ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 8 ;
+        sh:pattern "^[A-Z]{2,4}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:carrierName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 128 ;
+    ] .
+
+ex:ShipmentShape a sh:NodeShape ;
+    sh:targetClass ex:Shipment ;
+    sh:property [
+        sh:path ex:trackingCode ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 16 ;
+        sh:pattern "^[A-Z]{2}-[0-9]{6}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:customsTariffCode ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:maxLength 10 ;
+        sh:pattern "^[0-9]{6,10}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:weightKg ;
+        sh:datatype xsd:double ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minExclusive 0.0 ;
+        sh:maxInclusive 25000.0 ;
+    ] ;
+    sh:property [
+        sh:path ex:priorityTier ;
+        sh:datatype xsd:integer ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 5 ;
+    ] ;
+    sh:property [
+        sh:path ex:dispatchedDate ;
+        sh:datatype xsd:date ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:lessThanOrEquals ex:promisedDeliveryDate ;
+    ] ;
+    sh:property [
+        sh:path ex:promisedDeliveryDate ;
+        sh:datatype xsd:date ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:quotedPriceUsd ;
+        sh:datatype xsd:decimal ;
+        sh:maxCount 1 ;
+        sh:minInclusive 0.0 ;
+        sh:lessThanOrEquals ex:maxBudgetUsd ;
+    ] ;
+    sh:property [
+        sh:path ex:maxBudgetUsd ;
+        sh:datatype xsd:decimal ;
+        sh:maxCount 1 ;
+        sh:minExclusive 0.0 ;
+    ] ;
+    sh:property [
+        sh:path ex:dispatchedFrom ;
+        sh:class ex:Warehouse ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:handledBy ;
+        sh:class ex:Carrier ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .

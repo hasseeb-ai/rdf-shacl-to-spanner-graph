@@ -1,0 +1,23 @@
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:    <http://example.org/incidents#> .
+@prefix txsev: <http://example.org/taxonomy/severity/> .
+@prefix txcat: <http://example.org/taxonomy/incident-category/> .
+@prefix txact: <http://example.org/taxonomy/remediation-action/> .
+
+ex:Service_SVC-AUTH a ex:Service ;
+    ex:serviceId "SVC-AUTH" ;
+    ex:serviceName "Identity Auth API" .
+
+ex:RemediationAction_ACT-01 a ex:RemediationAction ;
+    ex:actionId "ACT-01" ;
+    ex:executedTimeUtc "2026-11-20T14:05:00Z"^^xsd:dateTime ;
+    ex:hasActionType txact:FAILOVER .
+
+ex:Incident_INC-501 a ex:Incident ;
+    ex:incidentId "INC-501" ;
+    ex:summary "Primary auth node thermal throttle triggered failover" ;
+    ex:openedTimeUtc "2026-11-20T14:00:00Z"^^xsd:dateTime ;
+    ex:affectsService ex:Service_SVC-AUTH ;
+    ex:hasSeverity txsev:CRITICAL ;
+    ex:hasCategory txcat:CPU_OVERHEAT ;
+    ex:resolvedByAction ex:RemediationAction_ACT-01 .

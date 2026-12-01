@@ -1,121 +1,152 @@
--- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- =============================================================================
+-- ============================================================================
+-- Physical Relational Schema (Table-Per-Concrete-Class)
+-- ============================================================================
 
-CREATE TABLE Countries (
-  CountryId STRING(36) NOT NULL
-) PRIMARY KEY (CountryId);
+CREATE TABLE Persons (
+  PersonId STRING(36) NOT NULL
+) PRIMARY KEY (PersonId);
 
-CREATE TABLE Cities (
-  CityId STRING(36) NOT NULL,
-  CountryId STRING(36) NOT NULL,
-  CONSTRAINT FK_Cities_Country FOREIGN KEY (CountryId) REFERENCES Countries (CountryId)
-) PRIMARY KEY (CityId);
+CREATE TABLE Facilities (
+  FacilityId STRING(36) NOT NULL
+) PRIMARY KEY (FacilityId);
 
 CREATE TABLE Organizations (
   OrgId STRING(36) NOT NULL
 ) PRIMARY KEY (OrgId);
 
-CREATE TABLE Facilities (
-  FacilityId STRING(36) NOT NULL,
-  OrgId STRING(36) NOT NULL,
-  CityId STRING(36) NOT NULL,
-  CONSTRAINT FK_Facilities_Org FOREIGN KEY (OrgId) REFERENCES Organizations (OrgId),
-  CONSTRAINT FK_Facilities_City FOREIGN KEY (CityId) REFERENCES Cities (CityId)
-) PRIMARY KEY (FacilityId);
+CREATE TABLE Cities (
+  CityId STRING(36) NOT NULL
+) PRIMARY KEY (CityId);
 
-CREATE TABLE Persons (
+CREATE TABLE Countries (
+  CountryId STRING(36) NOT NULL
+) PRIMARY KEY (CountryId);
+
+-- Object Property Edge Tables
+
+CREATE TABLE PersonWorksAtFacilities (
   PersonId STRING(36) NOT NULL,
   FacilityId STRING(36) NOT NULL,
-  CONSTRAINT FK_Persons_Facility FOREIGN KEY (FacilityId) REFERENCES Facilities (FacilityId)
-) PRIMARY KEY (PersonId);
+  CONSTRAINT FK_PersonWorksAt_Person FOREIGN KEY (PersonId) REFERENCES Persons (PersonId),
+  CONSTRAINT FK_PersonWorksAt_Facility FOREIGN KEY (FacilityId) REFERENCES Facilities (FacilityId)
+) PRIMARY KEY (PersonId, FacilityId);
 
--- =============================================================================
--- Google Cloud Spanner Logical Property Graph Schema
--- Note: Property chain axioms (ex:employedByOrg, ex:facilityInCountry) are
--- evaluated dynamically via GQL multi-hop graph path queries.
--- =============================================================================
+CREATE TABLE FacilityOfOrganizations (
+  FacilityId STRING(36) NOT NULL,
+  OrgId STRING(36) NOT NULL,
+  CONSTRAINT FK_FacilityOf_Facility FOREIGN KEY (FacilityId) REFERENCES Facilities (FacilityId),
+  CONSTRAINT FK_FacilityOf_Org FOREIGN KEY (OrgId) REFERENCES Organizations (OrgId)
+) PRIMARY KEY (FacilityId, OrgId);
 
-CREATE PROPERTY GRAPH PropChainGraph
+CREATE TABLE FacilityLocatedInCities (
+  FacilityId STRING(36) NOT NULL,
+  CityId STRING(36) NOT NULL,
+  CONSTRAINT FK_FacilityLocated_Facility FOREIGN KEY (FacilityId) REFERENCES Facilities (FacilityId),
+  CONSTRAINT FK_FacilityLocated_City FOREIGN KEY (CityId) REFERENCES Cities (CityId)
+) PRIMARY KEY (FacilityId, CityId);
+
+CREATE TABLE CityInCountries (
+  CityId STRING(36) NOT NULL,
+  CountryId STRING(36) NOT NULL,
+  CONSTRAINT FK_CityIn_City FOREIGN KEY (CityId) REFERENCES Cities (CityId),
+  CONSTRAINT FK_CityIn_Country FOREIGN KEY (CountryId) REFERENCES Countries (CountryId)
+) PRIMARY KEY (CityId, CountryId);
+
+-- ============================================================================
+-- Logical Property Graph Schema
+-- ============================================================================
+
+CREATE OR REPLACE PROPERTY GRAPH PropertyChainGraph
   NODE TABLES (
     Persons
       KEY (PersonId)
       DEFAULT LABEL OPTIONS (
-        description = "An individual person or employee in the organization.",
-        synonyms = ["individual", "employee", "member", "worker"]
+        description = "Represents an individual person.",
+        synonyms = ["individual", "employee", "worker", "human"]
       ) NO PROPERTIES
       LABEL Person PROPERTIES (PersonId),
 
     Facilities
       KEY (FacilityId)
       DEFAULT LABEL OPTIONS (
-        description = "A physical campus, building, or operational facility.",
-        synonyms = ["campus", "building", "site", "location"]
+        description = "Represents a physical facility or campus.",
+        synonyms = ["campus", "site", "building", "workplace"]
       ) NO PROPERTIES
       LABEL Facility PROPERTIES (FacilityId),
 
     Organizations
       KEY (OrgId)
       DEFAULT LABEL OPTIONS (
-        description = "A corporate entity or governing organization.",
-        synonyms = ["company", "enterprise", "institution", "corporation"]
+        description = "Represents an organization or company.",
+        synonyms = ["company", "enterprise", "employer", "firm"]
       ) NO PROPERTIES
       LABEL Organization PROPERTIES (OrgId),
 
     Cities
       KEY (CityId)
       DEFAULT LABEL OPTIONS (
-        description = "A municipal urban area or city.",
-        synonyms = ["municipality", "town", "metro", "urban"]
+        description = "Represents a city.",
+        synonyms = ["municipality", "town", "urban", "metropolis"]
       ) NO PROPERTIES
       LABEL City PROPERTIES (CityId),
 
     Countries
       KEY (CountryId)
       DEFAULT LABEL OPTIONS (
-        description = "A sovereign nation or country.",
-        synonyms = ["nation", "state", "territory", "sovereignty"]
+        description = "Represents a country or nation.",
+        synonyms = ["nation", "state", "territory", "sovereign"]
       ) NO PROPERTIES
       LABEL Country PROPERTIES (CountryId)
   )
   EDGE TABLES (
-    Persons AS PersonWorksAtFacility
-      KEY (PersonId)
+    PersonWorksAtFacilities
+      KEY (PersonId, FacilityId)
       SOURCE KEY (PersonId) REFERENCES Persons (PersonId)
       DESTINATION KEY (FacilityId) REFERENCES Facilities (FacilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Specifies the physical facility where a person works.",
-        synonyms = ["operates", "stationed", "assigned"]
+        description = "Links a person to the facility where they work.",
+        synonyms = ["works", "occupies", "attends", "stationed"]
       ) NO PROPERTIES
       LABEL WORKS_AT NO PROPERTIES,
 
-    Facilities AS FacilityOfOrganization
-      KEY (FacilityId)
+    FacilityOfOrganizations
+      KEY (FacilityId, OrgId)
       SOURCE KEY (FacilityId) REFERENCES Facilities (FacilityId)
       DESTINATION KEY (OrgId) REFERENCES Organizations (OrgId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the parent organization that owns or operates a facility.",
-        synonyms = ["belongs", "owned", "affiliated"]
+        description = "Links a facility to the organization that owns or operates it.",
+        synonyms = ["belongs", "operated", "owned", "affiliated"]
       ) NO PROPERTIES
       LABEL FACILITY_OF NO PROPERTIES,
 
-    Facilities AS FacilityLocatedInCity
-      KEY (FacilityId)
+    FacilityLocatedInCities
+      KEY (FacilityId, CityId)
       SOURCE KEY (FacilityId) REFERENCES Facilities (FacilityId)
       DESTINATION KEY (CityId) REFERENCES Cities (CityId)
       DEFAULT LABEL OPTIONS (
-        description = "Specifies the city in which a facility is situated.",
-        synonyms = ["located", "situated", "based"]
+        description = "Links a facility to the city in which it is located.",
+        synonyms = ["located", "situated", "placed", "based"]
       ) NO PROPERTIES
       LABEL LOCATED_IN_CITY NO PROPERTIES,
 
-    Cities AS CityInCountry
-      KEY (CityId)
+    CityInCountries
+      KEY (CityId, CountryId)
       SOURCE KEY (CityId) REFERENCES Cities (CityId)
       DESTINATION KEY (CountryId) REFERENCES Countries (CountryId)
       DEFAULT LABEL OPTIONS (
-        description = "Specifies the country encompassing a city.",
-        synonyms = ["within", "inside", "bounded"]
+        description = "Links a city to the country in which it is located.",
+        synonyms = ["within", "inside", "part", "located"]
       ) NO PROPERTIES
       LABEL IN_COUNTRY NO PROPERTIES
   );
+
+-- ============================================================================
+-- Non-Translatable OWL Capabilities (Property Chain Axioms)
+-- ============================================================================
+-- 1. ex:employedByOrg (owl:propertyChainAxiom ( ex:worksAt ex:facilityOf )):
+--    Not materialized as a physical FK. Evaluate dynamically via GQL:
+--    MATCH (p:Person)-[:WORKS_AT]->(:Facility)-[:FACILITY_OF]->(o:Organization)
+--
+-- 2. ex:facilityInCountry (owl:propertyChainAxiom ( ex:locatedInCity ex:inCountry )):
+--    Not materialized as a physical FK. Evaluate dynamically via GQL:
+--    MATCH (f:Facility)-[:LOCATED_IN_CITY]->(:City)-[:IN_COUNTRY]->(c:Country)

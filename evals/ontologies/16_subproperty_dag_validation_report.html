@@ -109,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -141,8 +142,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>subpropdag.ttl</code></div>
-          <div>Domain: <strong>Multi-Parent Subproperty DAG (Aviation Routes)</strong></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>SHACL: <code>None</code></div>
+          <div>Target DDL: <code>SubpropDagGraph.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -156,11 +157,11 @@
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Edge Tables</div>
+        <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Subproperty Edge Labels</div>
+        <div class="num">3</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,38 +169,252 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Airports", "label": "Airports\n:Airport", "group": "concrete", "meta": {"table": "Airports", "pks": ["AirportId"], "fks": [], "columns": ["AirportId", "AirportCode", "AirportName", "CityServiced"], "labels": ["Airport"], "labelProps": {"Airport": ["AirportId", "AirportCode", "AirportName", "CityServiced"]}, "description": "Represents an airport facility servicing commercial and direct flight routes.", "synonyms": ["airport", "airfield", "hub", "terminal"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Airports", "to": "Airports", "label": "CONNECTS_TO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AirportConnectsTo", "alias": "AirportConnectsTo", "source": "Airports (FromAirportId)", "target": "Airports (ToAirportId)", "labels": ["CONNECTS_TO"], "kind": "Bridge / Association Table", "description": "Represents a root route connection between two airports.", "synonyms": ["connects", "links", "routes"]}}, {"id": "e_1", "from": "Airports", "to": "Airports", "label": "OPERATES_COMMERCIAL_ROUTE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AirportOperatesCommercialRoute", "alias": "AirportOperatesCommercialRoute", "source": "Airports (FromAirportId)", "target": "Airports (ToAirportId)", "labels": ["OPERATES_COMMERCIAL_ROUTE", "CONNECTS_TO"], "kind": "Bridge / Association Table", "description": "Represents an operated commercial route between two airports.", "synonyms": ["operates", "services", "flies"]}}, {"id": "e_2", "from": "Airports", "to": "Airports", "label": "SCHEDULES_DIRECT_ROUTE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AirportSchedulesDirectRoute", "alias": "AirportSchedulesDirectRoute", "source": "Airports (FromAirportId)", "target": "Airports (ToAirportId)", "labels": ["SCHEDULES_DIRECT_ROUTE", "CONNECTS_TO"], "kind": "Bridge / Association Table", "description": "Represents a scheduled direct route between two airports.", "synonyms": ["schedules", "plans", "directs"]}}, {"id": "e_3", "from": "Airports", "to": "Airports", "label": "DIRECT_NONSTOP_COMMERCIAL_FLIGHT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AirportDirectNonstopCommercialFlight", "alias": "AirportDirectNonstopCommercialFlight", "source": "Airports (FromAirportId)", "target": "Airports (ToAirportId)", "labels": ["DIRECT_NONSTOP_COMMERCIAL_FLIGHT", "OPERATES_COMMERCIAL_ROUTE", "SCHEDULES_DIRECT_ROUTE", "CONNECTS_TO"], "kind": "Bridge / Association Table", "description": "Represents a direct nonstop commercial flight inheriting from both commercial and direct route hierarchies.", "synonyms": ["nonstop", "direct", "commercial", "flight"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef edgeTable fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#92400e;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Airports["<b>Airports</b><br><i>&laquo;Spanner Node Table&raquo;</i><br>+AirportCode: STRING(50) [PK]<br>+AirportName: STRING(MAX)<br>+CityServiced: STRING(MAX)"]:::concrete
+    Airports[&quot;&lt;b&gt;Airports&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AirportId: STRING(36) [PK]&lt;br&gt;+ AirportCode: STRING(MAX)&lt;br&gt;+ AirportName: STRING(MAX)&lt;br&gt;+ CityServiced: STRING(MAX)&quot;]:::concrete
 
-    AirportConnections["<b>AirportConnections</b><br><i>&laquo;Edge Table&raquo;</i><br><b>Labels:</b> :CONNECTS_TO"]:::edgeTable
-    CommercialRoutes["<b>CommercialRoutes</b><br><i>&laquo;Edge Table&raquo;</i><br><b>Labels:</b> :OPERATES_COMMERCIAL_ROUTE, :CONNECTS_TO"]:::edgeTable
-    DirectRoutes["<b>DirectRoutes</b><br><i>&laquo;Edge Table&raquo;</i><br><b>Labels:</b> :SCHEDULES_DIRECT_ROUTE, :CONNECTS_TO"]:::edgeTable
-    DirectNonstopCommercialFlights["<b>DirectNonstopCommercialFlights</b><br><i>&laquo;Multi-Parent Edge Table&raquo;</i><br><b>Labels:</b> :DIRECT_NONSTOP_COMMERCIAL_FLIGHT,<br>:OPERATES_COMMERCIAL_ROUTE,<br>:SCHEDULES_DIRECT_ROUTE,<br>:CONNECTS_TO"]:::edgeTable
+    Airports --&gt;|CONNECTS_TO| Airports
+    Airports --&gt;|OPERATES_COMMERCIAL_ROUTE| Airports
+    Airports --&gt;|SCHEDULES_DIRECT_ROUTE| Airports
+    Airports --&gt;|DIRECT_NONSTOP_COMMERCIAL_FLIGHT| Airports
+    &lt;/div&gt;</code></pre></div></details>
 
-    Airports -->|SOURCE| AirportConnections
-    AirportConnections -->|DESTINATION| Airports
-
-    Airports -->|SOURCE| CommercialRoutes
-    CommercialRoutes -->|DESTINATION| Airports
-
-    Airports -->|SOURCE| DirectRoutes
-    DirectRoutes -->|DESTINATION| Airports
-
-    Airports -->|SOURCE| DirectNonstopCommercialFlights
-    DirectNonstopCommercialFlights -->|DESTINATION| Airports
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Node Table</strong></div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:1.5px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Subproperty Edge Tables (DAG Realization)</strong></div>
-    </div>
-
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -207,7 +422,7 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Primary Key &amp; Flattened Properties</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -219,11 +434,12 @@ flowchart TD
             <span class="label-pill">:Airport</span>
           </td>
           <td>
-            <code>AirportCode STRING(50) [PK]</code><br>
+            <code>AirportId STRING(36) [PK, NOT NULL]</code><br>
+            <code>AirportCode STRING(MAX)</code><br>
             <code>AirportName STRING(MAX)</code><br>
             <code>CityServiced STRING(MAX)</code>
           </td>
-          <td>Concrete entity mapping with natural primary key <code>AirportCode</code>. <code>DEFAULT LABEL OPTIONS</code> encapsulates metadata description and single-word synonyms without namespace clutter.</td>
+          <td>100% concrete class coverage. Functional datatype properties (<code>ex:airportCode</code>, <code>ex:airportName</code>, <code>ex:cityServiced</code>) mapped to scalar <code>STRING(MAX)</code> columns. <code>DEFAULT LABEL OPTIONS</code> preserves description and single-word synonyms without polluting <code>PROPERTIES</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -235,8 +451,8 @@ flowchart TD
         <tr>
           <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Physical Edge Table</th>
-          <th>Exposed GQL Edge Labels (DAG Multi-Label)</th>
+          <th>Edge Table / Alias</th>
+          <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
       </thead>
@@ -244,55 +460,55 @@ flowchart TD
         <tr>
           <td>
             <code>ex:connectsTo</code><br>
-            <small style="color:var(--muted)">Root Object Property</small>
+            <small style="color:var(--muted)">Root object property</small>
           </td>
           <td><code>Airports</code> &rarr; <code>Airports</code></td>
-          <td><code>AirportConnections</code></td>
+          <td><code>AirportConnectsTo</code></td>
           <td>
             <span class="label-pill">:CONNECTS_TO</span>
           </td>
-          <td>Root transport connection edge. Dual foreign keys enforce referential integrity to <code>Airports(AirportCode)</code>.</td>
+          <td>Root edge table with composite PK <code>(FromAirportId, ToAirportId)</code> and FKs referencing <code>Airports(AirportId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:operatesCommercialRoute</code><br>
-            <small style="color:var(--muted)">rdfs:subPropertyOf ex:connectsTo</small>
+            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:connectsTo</code></small>
           </td>
           <td><code>Airports</code> &rarr; <code>Airports</code></td>
-          <td><code>CommercialRoutes</code></td>
+          <td><code>AirportOperatesCommercialRoute</code></td>
           <td>
             <span class="label-pill">:OPERATES_COMMERCIAL_ROUTE</span>
             <span class="label-pill">:CONNECTS_TO</span>
           </td>
-          <td>Subproperty branch: inherits root label <code>:CONNECTS_TO</code> to enable polymorphic route traversal queries.</td>
+          <td>Multi-label edge accumulation: exposes both its own label and inherited parent label <code>CONNECTS_TO</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:schedulesDirectRoute</code><br>
-            <small style="color:var(--muted)">rdfs:subPropertyOf ex:connectsTo</small>
+            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:connectsTo</code></small>
           </td>
           <td><code>Airports</code> &rarr; <code>Airports</code></td>
-          <td><code>DirectRoutes</code></td>
+          <td><code>AirportSchedulesDirectRoute</code></td>
           <td>
             <span class="label-pill">:SCHEDULES_DIRECT_ROUTE</span>
             <span class="label-pill">:CONNECTS_TO</span>
           </td>
-          <td>Orthogonal subproperty branch: inherits root label <code>:CONNECTS_TO</code>.</td>
+          <td>Multi-label edge accumulation: exposes both its own label and inherited parent label <code>CONNECTS_TO</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:directNonstopCommercialFlight</code><br>
-            <small style="color:var(--muted)">rdfs:subPropertyOf ex:operatesCommercialRoute, ex:schedulesDirectRoute</small>
+            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:operatesCommercialRoute, ex:schedulesDirectRoute</code></small>
           </td>
           <td><code>Airports</code> &rarr; <code>Airports</code></td>
-          <td><code>DirectNonstopCommercialFlights</code></td>
+          <td><code>AirportDirectNonstopCommercialFlight</code></td>
           <td>
             <span class="label-pill">:DIRECT_NONSTOP_COMMERCIAL_FLIGHT</span>
             <span class="label-pill">:OPERATES_COMMERCIAL_ROUTE</span>
             <span class="label-pill">:SCHEDULES_DIRECT_ROUTE</span>
             <span class="label-pill">:CONNECTS_TO</span>
           </td>
-          <td><strong>Multi-Parent DAG Convergence:</strong> Edge table accumulates labels from both orthogonal parents (<code>:OPERATES_COMMERCIAL_ROUTE</code> and <code>:SCHEDULES_DIRECT_ROUTE</code>) as well as the root (<code>:CONNECTS_TO</code>).</td>
+          <td>Multi-parent DAG flattening: accumulates all 4 transitive labels from both orthogonal subproperty branches.</td>
         </tr>
       </tbody>
     </table>
@@ -308,39 +524,19 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Root Edge Polymorphic Traversal:</strong><br>Query all connections regardless of route tier</td>
+          <td><strong>Polymorphic Root Route Query:</strong><br>Matches all routes across the entire subproperty DAG</td>
           <td>
-            <div class="query-box">
-GRAPH AirportRouteGraph
-MATCH (a:Airport {AirportCode: 'JFK'})-[:CONNECTS_TO]->(b:Airport)
-RETURN b.AirportCode, b.AirportName, b.CityServiced;</div>
+            <div class="query-box">GRAPH SubpropDagGraph
+MATCH (src:Airport)-[:CONNECTS_TO]->(dst:Airport)
+RETURN src.AirportCode, dst.AirportCode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Orthogonal Branch Traversal:</strong><br>Query all commercial routes (including nonstop flights)</td>
+          <td><strong>Multi-Parent Leaf Traversal:</strong><br>Matches only direct nonstop commercial flights</td>
           <td>
-            <div class="query-box">
-GRAPH AirportRouteGraph
-MATCH (a:Airport {AirportCode: 'SFO'})-[:OPERATES_COMMERCIAL_ROUTE]->(b:Airport)
-RETURN a.AirportCode AS Origin, b.AirportCode AS Destination;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Multi-Parent Intersection Traversal:</strong><br>Query edges matching both parent branches simultaneously</td>
-          <td>
-            <div class="query-box">
-GRAPH AirportRouteGraph
-MATCH (a:Airport)-[:OPERATES_COMMERCIAL_ROUTE&SCHEDULES_DIRECT_ROUTE]->(b:Airport)
-RETURN a.AirportCode AS Origin, b.AirportCode AS Destination;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Specific Leaf Edge Traversal:</strong><br>Query only direct nonstop commercial flights</td>
-          <td>
-            <div class="query-box">
-GRAPH AirportRouteGraph
-MATCH (a:Airport)-[:DIRECT_NONSTOP_COMMERCIAL_FLIGHT]->(b:Airport)
-RETURN a.AirportName AS OriginName, b.AirportName AS DestName;</div>
+            <div class="query-box">GRAPH SubpropDagGraph
+MATCH (src:Airport)-[:DIRECT_NONSTOP_COMMERCIAL_FLIGHT]->(dst:Airport)
+RETURN src.AirportName, dst.AirportName, dst.CityServiced;</div>
           </td>
         </tr>
       </tbody>
@@ -350,18 +546,15 @@ RETURN a.AirportName AS OriginName, b.AirportName AS DestName;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> All subproperty edge labels (<code>CONNECTS_TO</code>, <code>OPERATES_COMMERCIAL_ROUTE</code>, <code>SCHEDULES_DIRECT_ROUTE</code>, <code>DIRECT_NONSTOP_COMMERCIAL_FLIGHT</code>) consistently expose <code>NO PROPERTIES</code> across all edge tables, ensuring strict type-uniformity compliance across union operations.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Table names are pluralized (<code>Airports</code>, <code>AirportConnections</code>, <code>CommercialRoutes</code>, <code>DirectRoutes</code>, <code>DirectNonstopCommercialFlights</code>), while explicit GQL labels use singular uppercase conventions (<code>Airport</code>, <code>CONNECTS_TO</code>, etc.), avoiding compiler name collisions with implicit default labels.</li>
-        <li><strong>Metadata Integrity:</strong> All <code>DEFAULT LABEL OPTIONS</code> define concise descriptions and single-word synonym arrays without RDF namespace prefixes.</li>
-        <li><strong>Referential Keys:</strong> All composite edge primary keys and foreign keys map strictly to <code>Airports(AirportCode)</code>.</li>
+        <li><strong>Uniform Label Signature:</strong> All shared edge labels (<code>CONNECTS_TO</code>, <code>OPERATES_COMMERCIAL_ROUTE</code>, <code>SCHEDULES_DIRECT_ROUTE</code>) uniformly declare <code>NO PROPERTIES</code> across all edge tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical table names (<code>Airports</code>, <code>AirportConnectsTo</code>, etc.) are distinct from explicit <code>LABEL</code> names (<code>Airport</code>, <code>CONNECTS_TO</code>, etc.), preventing <code>DEFAULT LABEL</code> collisions.</li>
+        <li><strong>Referential Integrity:</strong> All 4 edge tables enforce composite primary keys and foreign keys referencing <code>Airports(AirportId)</code>.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -428,100 +621,99 @@ ex:cityServiced a owl:DatatypeProperty, owl:FunctionalProperty ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL DDL
--- Table-Per-Concrete-Class schema with subproperty DAG relational tables
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
+-- ============================================================================
 
 CREATE TABLE Airports (
-  AirportCode STRING(50) NOT NULL,
+  AirportId STRING(36) NOT NULL,
+  AirportCode STRING(MAX),
   AirportName STRING(MAX),
   CityServiced STRING(MAX)
-) PRIMARY KEY (AirportCode);
+) PRIMARY KEY (AirportId);
 
-CREATE TABLE AirportConnections (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_AirportConn_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_AirportConn_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportConnectsTo (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_ConnectsTo_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_ConnectsTo_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE CommercialRoutes (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_CommRoute_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_CommRoute_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportOperatesCommercialRoute (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_OperatesCommercialRoute_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_OperatesCommercialRoute_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE DirectRoutes (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_DirectRoute_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_DirectRoute_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportSchedulesDirectRoute (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_SchedulesDirectRoute_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_SchedulesDirectRoute_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE DirectNonstopCommercialFlights (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_NonstopFlight_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_NonstopFlight_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportDirectNonstopCommercialFlight (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_DirectNonstopCommercialFlight_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_DirectNonstopCommercialFlight_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
--- GQL Graph with Multi-Parent Subproperty DAG Multi-Label Accumulation
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph)
+-- ============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH AirportRouteGraph
+CREATE OR REPLACE PROPERTY GRAPH SubpropDagGraph
   NODE TABLES (
     Airports
-      KEY (AirportCode)
+      KEY (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;An airport facility providing flight connections and transport services.&quot;,
-        synonyms = [&quot;aerodrome&quot;, &quot;airfield&quot;, &quot;terminal&quot;, &quot;station&quot;]
+        description = &quot;Represents an airport facility servicing commercial and direct flight routes.&quot;,
+        synonyms = [&quot;airport&quot;, &quot;airfield&quot;, &quot;hub&quot;, &quot;terminal&quot;]
       ) NO PROPERTIES
-      LABEL Airport PROPERTIES (AirportCode, AirportName, CityServiced)
+      LABEL Airport PROPERTIES (AirportId, AirportCode, AirportName, CityServiced)
   )
   EDGE TABLES (
-    AirportConnections
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportConnectsTo
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Root transport connection connecting an origin airport to a destination airport.&quot;,
-        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;, &quot;joins&quot;]
+        description = &quot;Represents a root route connection between two airports.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
       ) NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    CommercialRoutes
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportOperatesCommercialRoute
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Commercial airline route operating between two airports.&quot;,
+        description = &quot;Represents an operated commercial route between two airports.&quot;,
         synonyms = [&quot;operates&quot;, &quot;services&quot;, &quot;flies&quot;]
       ) NO PROPERTIES
       LABEL OPERATES_COMMERCIAL_ROUTE NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    DirectRoutes
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportSchedulesDirectRoute
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Direct flight route scheduled between two airports.&quot;,
-        synonyms = [&quot;schedules&quot;, &quot;directs&quot;, &quot;routes&quot;]
+        description = &quot;Represents a scheduled direct route between two airports.&quot;,
+        synonyms = [&quot;schedules&quot;, &quot;plans&quot;, &quot;directs&quot;]
       ) NO PROPERTIES
       LABEL SCHEDULES_DIRECT_ROUTE NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    DirectNonstopCommercialFlights
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportDirectNonstopCommercialFlight
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Direct nonstop commercial flight connecting two airports inheriting from multiple route hierarchies.&quot;,
-        synonyms = [&quot;flies&quot;, &quot;nonstop&quot;, &quot;express&quot;]
+        description = &quot;Represents a direct nonstop commercial flight inheriting from both commercial and direct route hierarchies.&quot;,
+        synonyms = [&quot;nonstop&quot;, &quot;direct&quot;, &quot;commercial&quot;, &quot;flight&quot;]
       ) NO PROPERTIES
       LABEL DIRECT_NONSTOP_COMMERCIAL_FLIGHT NO PROPERTIES
       LABEL OPERATES_COMMERCIAL_ROUTE NO PROPERTIES

@@ -1,0 +1,166 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <http://example.org/assets#> .
+
+<http://example.org/assets> a owl:Ontology ;
+    rdfs:label "Deprecated OWL Term Exclusion & Root Thing Hygiene Ontology"@en ;
+    rdfs:comment "Tests Golden Rule 6 (exclude owl:deprecated true classes and properties), SHACL Rule 12 (skip legacy SHACL shapes targeting deprecated properties), and Golden Rule 7 (omit universal root Thing label while keeping meaningful mid-tier labels Entity and Event)."@en .
+
+# =============================================================================
+# Class Hierarchy (Universal Root Thing -> Mid-Tier Superclasses -> Concrete Leaves)
+# =============================================================================
+
+ex:Thing a owl:Class ;
+    rdfs:label "Thing"@en ;
+    rdfs:comment "Ontology-wide universal root class; intentionally omitted as an LPG label."@en .
+
+ex:Entity a owl:Class ;
+    rdfs:subClassOf ex:Thing ;
+    rdfs:label "Entity"@en ;
+    rdfs:comment "Abstract domain entity superclass."@en .
+
+ex:Event a owl:Class ;
+    rdfs:subClassOf ex:Thing ;
+    rdfs:label "Event"@en ;
+    rdfs:comment "Abstract operational event superclass."@en .
+
+ex:Country a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label "Country"@en ;
+    rdfs:comment "ISO 3166 sovereign country."@en .
+
+ex:Facility a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label "Facility"@en ;
+    rdfs:comment "Industrial operating site or depot."@en .
+
+ex:Asset a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label "Asset"@en ;
+    rdfs:comment "Tracked physical machine or component."@en .
+
+ex:Inspection a owl:Class ;
+    rdfs:subClassOf ex:Event ;
+    rdfs:label "Inspection"@en ;
+    rdfs:comment "Scheduled safety or quality inspection performed on an asset."@en .
+
+ex:LegacyEquipment a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    owl:deprecated true ;
+    rdfs:label "Legacy Equipment (Deprecated)"@en ;
+    rdfs:comment "Deprecated class replaced by ex:Asset; must NOT produce a physical table or graph node."@en .
+
+# =============================================================================
+# Active Object Properties
+# =============================================================================
+
+ex:locatedInCountry a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range ex:Country ;
+    rdfs:label "located in country"@en ;
+    rdfs:comment "Replaces deprecated ex:facilityCountryCode string property."@en .
+
+ex:housedAt a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range ex:Facility ;
+    rdfs:label "housed at"@en .
+
+ex:inspectsAsset a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range ex:Asset ;
+    rdfs:label "inspects asset"@en .
+
+# =============================================================================
+# Active Datatype Properties
+# =============================================================================
+
+ex:isoAlpha2Code a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label "ISO alpha-2 code"@en .
+
+ex:isoAlpha3Code a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label "ISO alpha-3 code"@en .
+
+ex:countryName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label "country name"@en .
+
+ex:facilityId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    rdfs:label "facility ID"@en .
+
+ex:facilityName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    rdfs:label "facility name"@en .
+
+ex:assetId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    rdfs:label "asset ID"@en .
+
+ex:serialNumber a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    rdfs:label "serial number"@en .
+
+ex:inspectionId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:string ;
+    rdfs:label "inspection ID"@en .
+
+ex:inspectedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "inspected time UTC"@en .
+
+ex:utcOffsetMinutes a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:integer ;
+    rdfs:label "UTC offset minutes"@en .
+
+ex:passed a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "passed"@en .
+
+# =============================================================================
+# Deprecated Datatype Properties (MUST BE EXCLUDED from Physical DDL & LPG)
+# =============================================================================
+
+ex:isoCountryCode3 a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment "Deprecated; replaced by ex:isoAlpha3Code."@en .
+
+ex:legacyFacilityName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment "Deprecated; replaced by ex:facilityName."@en .
+
+ex:facilityCountryCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment "Deprecated; replaced by ex:locatedInCountry relationship."@en .
+
+ex:legacySerial a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment "Deprecated; replaced by ex:serialNumber."@en .
+
+ex:inspectedAtLocal a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment "Deprecated local timestamp string; replaced by ex:inspectedTimeUtc + ex:utcOffsetMinutes."@en .

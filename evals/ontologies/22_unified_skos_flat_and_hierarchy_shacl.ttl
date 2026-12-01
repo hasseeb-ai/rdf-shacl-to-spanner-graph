@@ -1,0 +1,123 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:    <http://example.org/incidents#> .
+@prefix txsev: <http://example.org/taxonomy/severity/> .
+@prefix txcat: <http://example.org/taxonomy/incident-category/> .
+@prefix txact: <http://example.org/taxonomy/remediation-action/> .
+
+ex:InSeverityScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txsev:scheme ;
+    ] .
+
+ex:InCategoryScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txcat:scheme ;
+    ] .
+
+ex:InActionScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txact:scheme ;
+    ] .
+
+ex:NotCategoryGroup a sh:NodeShape ;
+    sh:property [
+        sh:path skos:broader ;
+        sh:minCount 1 ;
+    ] .
+
+ex:ServiceShape a sh:NodeShape ;
+    sh:targetClass ex:Service ;
+    sh:property [
+        sh:path ex:serviceId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:serviceName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:IncidentShape a sh:NodeShape ;
+    sh:targetClass ex:Incident ;
+    sh:property [
+        sh:path ex:incidentId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:summary ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:openedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:affectsService ;
+        sh:class ex:Service ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasSeverity ;
+        sh:node ex:InSeverityScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasCategory ;
+        sh:node ex:InCategoryScheme ;
+        sh:node ex:NotCategoryGroup ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:RemediationActionShape a sh:NodeShape ;
+    sh:targetClass ex:RemediationAction ;
+    sh:property [
+        sh:path ex:actionId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:executedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasActionType ;
+        sh:node ex:InActionScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:sparql [
+        sh:message "RemediationAction must reference a specific leaf action concept or txact:OTHER." ;
+        sh:select """
+            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+            PREFIX ex: <http://example.org/incidents#>
+            PREFIX txact: <http://example.org/taxonomy/remediation-action/>
+            SELECT $this WHERE {
+                $this ex:hasActionType ?c .
+                ?c skos:topConceptOf txact:scheme .
+                FILTER (?c != txact:OTHER)
+            }
+        """ ;
+    ] .

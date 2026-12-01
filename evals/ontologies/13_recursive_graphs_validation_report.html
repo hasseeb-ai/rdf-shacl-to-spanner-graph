@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL to Spanner LPG Mapping) - Recursive Self-Referencing Graph</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Recursive Self-Referencing Graph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -109,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -138,11 +139,11 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>http://example.org/recursive</code></div>
-          <div>Target Graph: <code>RecursiveGraph</code></div>
-          <div>Status: <strong>Strict Compliance Verified</strong></div>
+          <div>Ontology: <code>recursive.ttl</code></div>
+          <div>SHACL: <code>None</code></div>
+          <div>Target DDL: <code>RecursiveGraph (Spanner GoogleSQL)</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -160,7 +161,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">6</div>
-        <div class="label">Datatype Properties</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,33 +169,259 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology Diagram -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Employees", "label": "Employees\n:Employee", "group": "concrete", "meta": {"table": "Employees", "pks": ["EmployeeId"], "fks": [{"cols": ["ManagerId"], "ref_table": "Employees", "ref_cols": ["EmployeeId"]}], "columns": ["EmployeeId", "EmployeeName", "JobTitle", "ManagerId"], "labels": ["Employee"], "labelProps": {"Employee": ["EmployeeId", "EmployeeName", "JobTitle"]}, "description": "Represents an employee in the organization.", "synonyms": ["staff", "worker", "personnel", "member"]}}, {"id": "Components", "label": "Components\n:Component", "group": "concrete", "meta": {"table": "Components", "pks": ["ComponentId"], "fks": [], "columns": ["ComponentId", "ComponentName", "SemanticVersion"], "labels": ["Component"], "labelProps": {"Component": ["ComponentId", "ComponentName", "SemanticVersion"]}, "description": "Represents a software component in a dependency tree.", "synonyms": ["module", "package", "library", "artifact"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Employees", "to": "Employees", "label": "REPORTS_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Employees", "alias": "EmployeeReportsTo", "source": "Employees (EmployeeId)", "target": "Employees (ManagerId)", "labels": ["REPORTS_TO"], "kind": "Embedded 1:N FK", "description": "Indicates that an employee reports to a manager.", "synonyms": ["reports", "answers", "subordinate"]}}, {"id": "e_1", "from": "Components", "to": "Components", "label": "DEPENDS_ON", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ComponentDependencies", "alias": "ComponentDependencies", "source": "Components (ComponentId)", "target": "Components (DependsOnComponentId)", "labels": ["DEPENDS_ON"], "kind": "Bridge / Association Table", "description": "Indicates that a software component depends on another component.", "synonyms": ["requires", "imports", "uses", "needs"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    EmployeeNode["<b>Employees</b><br><i>&laquo;Node &amp; Relational Table&raquo;</i><br>+ EmployeeId: STRING(100) [PK]<br>+ EmployeeName: STRING(MAX)<br>+ JobTitle: STRING(MAX)<br>+ ReportsToEmployeeId: STRING(100) [FK]"]:::concrete
-    ComponentNode["<b>Components</b><br><i>&laquo;Node &amp; Relational Table&raquo;</i><br>+ ComponentId: STRING(100) [PK]<br>+ ComponentName: STRING(MAX)<br>+ SemanticVersion: STRING(MAX)"]:::concrete
-    ComponentDepEdge["<b>ComponentDependencies</b><br><i>&laquo;Adjacency Edge Table&raquo;</i><br>+ ComponentId: STRING(100) [FK]<br>+ DependsOnComponentId: STRING(100) [FK]"]:::concrete
+    Employees[&quot;&lt;b&gt;Employees&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EmployeeId: STRING(36) [PK]&lt;br&gt;+ EmployeeName: STRING(MAX)&lt;br&gt;+ JobTitle: STRING(MAX)&lt;br&gt;+ ManagerId: STRING(36) [FK]&quot;]:::concrete
+    Components[&quot;&lt;b&gt;Components&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ComponentId: STRING(36) [PK]&lt;br&gt;+ ComponentName: STRING(MAX)&lt;br&gt;+ SemanticVersion: STRING(MAX)&quot;]:::concrete
 
-    EmployeeNode -->|REPORTS_TO (1:1 / 1:N Self-Ref)| EmployeeNode
-    ComponentNode -->|ComponentId| ComponentDepEdge
-    ComponentDepEdge -->|DEPENDS_ON (N:M Self-Ref)| ComponentNode
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table &amp; Graph Element</strong></div>
-    </div>
+    Employees --&gt;|REPORTS_TO| Employees
+    Components --&gt;|DEPENDS_ON| Components
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node & Class Mapping -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Physical Columns &amp; Constraints</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -206,12 +433,11 @@ flowchart TD
             <span class="label-pill">:Employee</span>
           </td>
           <td>
-            <code>EmployeeId STRING(100) NOT NULL [PK]</code><br>
+            <code>EmployeeId STRING(36) [PK]</code><br>
             <code>EmployeeName STRING(MAX)</code><br>
-            <code>JobTitle STRING(MAX)</code><br>
-            <code>ReportsToEmployeeId STRING(100) [FK]</code>
+            <code>JobTitle STRING(MAX)</code>
           </td>
-          <td>Direct physical mapping. Embedded nullable foreign key <code>ReportsToEmployeeId</code> accommodates functional 1:N hierarchy without requiring an external join table.</td>
+          <td>Direct concrete class-to-table mapping. Self-referencing <code>ManagerId</code> FK is kept internal to the table for <code>REPORTS_TO</code> edge traversal without polluting node properties.</td>
         </tr>
         <tr>
           <td><code>ex:Component</code></td>
@@ -220,11 +446,11 @@ flowchart TD
             <span class="label-pill">:Component</span>
           </td>
           <td>
-            <code>ComponentId STRING(100) NOT NULL [PK]</code><br>
+            <code>ComponentId STRING(36) [PK]</code><br>
             <code>ComponentName STRING(MAX)</code><br>
             <code>SemanticVersion STRING(MAX)</code>
           </td>
-          <td>Standard entity table mapping with surrogate/natural primary key constraint.</td>
+          <td>Direct concrete class-to-table mapping with all 3 functional <code>xsd:string</code> properties mapped to scalar columns.</td>
         </tr>
       </tbody>
     </table>
@@ -245,26 +471,26 @@ flowchart TD
         <tr>
           <td>
             <code>ex:reportsTo</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty (Self-referencing tree)</small>
+            <small style="color:var(--muted)">owl:FunctionalProperty (Many-to-One)</small>
           </td>
           <td><code>Employees</code> &rarr; <code>Employees</code></td>
           <td><code>Employees AS EmployeeReportsTo</code></td>
           <td>
             <span class="label-pill">:REPORTS_TO</span>
           </td>
-          <td>In-situ edge realization using table aliasing (<code>Employees AS EmployeeReportsTo</code>). Avoids join overhead by routing source from <code>EmployeeId</code> to destination <code>ReportsToEmployeeId</code>.</td>
+          <td>Functional self-referencing relationship optimized as an inline foreign key (<code>ManagerId</code>) on <code>Employees</code>, aliased as <code>EmployeeReportsTo</code> in the property graph.</td>
         </tr>
         <tr>
           <td>
             <code>ex:dependsOn</code><br>
-            <small style="color:var(--muted)">owl:ObjectProperty (N:M recursive DAG)</small>
+            <small style="color:var(--muted)">Non-functional (Many-to-Many)</small>
           </td>
           <td><code>Components</code> &rarr; <code>Components</code></td>
           <td><code>ComponentDependencies</code></td>
           <td>
             <span class="label-pill">:DEPENDS_ON</span>
           </td>
-          <td>Dedicated binary junction table <code>ComponentDependencies</code> with composite primary key enabling arbitrary recursive acyclic or cyclic graph dependencies.</td>
+          <td>Many-to-many self-referencing relationship materialized as a dedicated junction table with composite PK <code>(ComponentId, DependsOnComponentId)</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -280,30 +506,19 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Management Chain Traversal:</strong><br>Traverse employee hierarchy upwards to find direct and indirect managers</td>
+          <td><strong>Recursive Org Chart Traversal:</strong><br>Find multi-level management chains</td>
           <td>
-            <div class="query-box">
-GRAPH RecursiveGraph
-MATCH (emp:Employee {EmployeeId: 'EMP_102'})-[:REPORTS_TO]->{1,5}(mgr:Employee)
-RETURN emp.EmployeeName AS Employee, mgr.EmployeeName AS Manager;</div>
+            <div class="query-box">GRAPH RecursiveGraph
+MATCH (e:Employee)-[:REPORTS_TO]->{1,5}(m:Employee)
+RETURN e.EmployeeName AS employee, m.EmployeeName AS manager;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Dependency Tree:</strong><br>Query all upstream software dependencies using variable-length paths</td>
+          <td><strong>Transitive Dependency Tree:</strong><br>Find all direct and indirect software dependencies</td>
           <td>
-            <div class="query-box">
-GRAPH RecursiveGraph
-MATCH (c:Component {ComponentName: 'AuthService'})-[:DEPENDS_ON]->+(dep:Component)
-RETURN DISTINCT dep.ComponentName, dep.SemanticVersion;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Cycle Detection in Dependencies:</strong><br>Identify circular dependencies across components</td>
-          <td>
-            <div class="query-box">
-GRAPH RecursiveGraph
-MATCH (c:Component)-[:DEPENDS_ON]->+(c)
-RETURN c.ComponentName AS CyclicComponent;</div>
+            <div class="query-box">GRAPH RecursiveGraph
+MATCH (c:Component)-[:DEPENDS_ON]->+(dep:Component)
+RETURN c.ComponentName, dep.ComponentName, dep.SemanticVersion;</div>
           </td>
         </tr>
       </tbody>
@@ -313,16 +528,15 @@ RETURN c.ComponentName AS CyclicComponent;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>No Duplicate Label Collisions:</strong> Physical table names (<code>Employees</code>, <code>Components</code>) are distinct from singular node labels (<code>Employee</code>, <code>Component</code>) when using <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Table Alias Invariant:</strong> The edge table alias <code>EmployeeReportsTo</code> cleanly isolates the recursive edge definition on <code>Employees</code> without conflicting with the node definition.</li>
-        <li><strong>Synonym Hygiene:</strong> All synonyms in <code>DEFAULT LABEL OPTIONS</code> are arrays of single-word plain string literals with no ontology prefixes.</li>
-        <li><strong>Key Integrity:</strong> Self-referential source/destination foreign keys strictly align with referenced primary key column data types.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables/aliases (<code>Employees</code>, <code>Components</code>, <code>EmployeeReportsTo</code>, <code>ComponentDependencies</code>) are distinct from explicit <code>LABEL</code> names (<code>Employee</code>, <code>Component</code>, <code>REPORTS_TO</code>, <code>DEPENDS_ON</code>).</li>
+        <li><strong>Annotation Hygiene:</strong> <code>DEFAULT LABEL OPTIONS</code> use clean descriptions and single-word <code>synonyms</code> arrays without ontology prefixes or QNames.</li>
+        <li><strong>Referential Integrity:</strong> All <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> clauses align with target <code>PRIMARY KEY</code> definitions.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -390,75 +604,69 @@ ex:semanticVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Relational DDL &amp; Property Graph Definition
--- Generated from: Recursive Self-Referencing Graph Ontology
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
+-- ============================================================================
 
--- -----------------------------------------------------------------------------
--- 1. Physical Relational Tables
--- -----------------------------------------------------------------------------
-
--- Concrete leaf class table for ex:Employee
 CREATE TABLE Employees (
-  EmployeeId STRING(100) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
   EmployeeName STRING(MAX),
   JobTitle STRING(MAX),
-  ReportsToEmployeeId STRING(100),
-  CONSTRAINT FK_Employees_ReportsTo FOREIGN KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
+  ManagerId STRING(36),
+  CONSTRAINT FK_Employees_ReportsTo FOREIGN KEY (ManagerId) REFERENCES Employees (EmployeeId)
 ) PRIMARY KEY (EmployeeId);
 
--- Concrete leaf class table for ex:Component
 CREATE TABLE Components (
-  ComponentId STRING(100) NOT NULL,
+  ComponentId STRING(36) NOT NULL,
   ComponentName STRING(MAX),
   SemanticVersion STRING(MAX)
 ) PRIMARY KEY (ComponentId);
 
--- Adjacency list table for N:M relationship ex:dependsOn
 CREATE TABLE ComponentDependencies (
-  ComponentId STRING(100) NOT NULL,
-  DependsOnComponentId STRING(100) NOT NULL,
-  CONSTRAINT FK_ComponentDependencies_Component FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
-  CONSTRAINT FK_ComponentDependencies_DependsOn FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
+  ComponentId STRING(36) NOT NULL,
+  DependsOnComponentId STRING(36) NOT NULL,
+  CONSTRAINT FK_ComponentDependencies_Source FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
+  CONSTRAINT FK_ComponentDependencies_Target FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
 ) PRIMARY KEY (ComponentId, DependsOnComponentId);
 
--- -----------------------------------------------------------------------------
--- 2. Logical Property Graph Schema
--- -----------------------------------------------------------------------------
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph DDL)
+-- ============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH RecursiveGraph
+CREATE PROPERTY GRAPH RecursiveGraph
   NODE TABLES (
     Employees
+      KEY (EmployeeId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual employee within the organizational hierarchy.&quot;,
-        synonyms = [&quot;worker&quot;, &quot;staff&quot;, &quot;person&quot;, &quot;member&quot;]
+        description = &quot;Represents an employee in the organization.&quot;,
+        synonyms = [&quot;staff&quot;, &quot;worker&quot;, &quot;personnel&quot;, &quot;member&quot;]
       ) NO PROPERTIES
       LABEL Employee PROPERTIES (EmployeeId, EmployeeName, JobTitle),
     Components
+      KEY (ComponentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a software component or module in the dependency graph.&quot;,
-        synonyms = [&quot;module&quot;, &quot;package&quot;, &quot;library&quot;, &quot;service&quot;]
+        description = &quot;Represents a software component in a dependency tree.&quot;,
+        synonyms = [&quot;module&quot;, &quot;package&quot;, &quot;library&quot;, &quot;artifact&quot;]
       ) NO PROPERTIES
       LABEL Component PROPERTIES (ComponentId, ComponentName, SemanticVersion)
   )
   EDGE TABLES (
-    -- Direct self-referencing hierarchy edge for ex:reportsTo
     Employees AS EmployeeReportsTo
+      KEY (EmployeeId)
       SOURCE KEY (EmployeeId) REFERENCES Employees (EmployeeId)
-      DESTINATION KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
+      DESTINATION KEY (ManagerId) REFERENCES Employees (EmployeeId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Specifies the manager or supervisor to whom the employee reports.&quot;,
-        synonyms = [&quot;manages&quot;, &quot;supervises&quot;, &quot;leads&quot;]
+        description = &quot;Indicates that an employee reports to a manager.&quot;,
+        synonyms = [&quot;reports&quot;, &quot;answers&quot;, &quot;subordinate&quot;]
       ) NO PROPERTIES
       LABEL REPORTS_TO NO PROPERTIES,
-    -- Direct self-referencing dependency edge for ex:dependsOn
     ComponentDependencies
+      KEY (ComponentId, DependsOnComponentId)
       SOURCE KEY (ComponentId) REFERENCES Components (ComponentId)
       DESTINATION KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Specifies a required prerequisite or upstream software component dependency.&quot;,
-        synonyms = [&quot;requires&quot;, &quot;uses&quot;, &quot;needs&quot;, &quot;imports&quot;]
+        description = &quot;Indicates that a software component depends on another component.&quot;,
+        synonyms = [&quot;requires&quot;, &quot;imports&quot;, &quot;uses&quot;, &quot;needs&quot;]
       ) NO PROPERTIES
       LABEL DEPENDS_ON NO PROPERTIES
   );</code></pre>

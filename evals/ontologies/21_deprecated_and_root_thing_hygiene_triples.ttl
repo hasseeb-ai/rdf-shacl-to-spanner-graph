@@ -1,0 +1,24 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/assets#> .
+
+ex:Country_DE a ex:Country ;
+    ex:isoAlpha2Code "DE" ;
+    ex:isoAlpha3Code "DEU" ;
+    ex:countryName "Germany" .
+
+ex:Facility_FAC-01 a ex:Facility ;
+    ex:facilityId "FAC-01" ;
+    ex:facilityName "Munich Maintenance Hub" ;
+    ex:locatedInCountry ex:Country_DE .
+
+ex:Asset_AST-100 a ex:Asset ;
+    ex:assetId "AST-100" ;
+    ex:serialNumber "SN-10452" ;
+    ex:housedAt ex:Facility_FAC-01 .
+
+ex:Inspection_INS-900 a ex:Inspection ;
+    ex:inspectionId "INS-900" ;
+    ex:inspectedTimeUtc "2026-11-15T09:30:00Z"^^xsd:dateTime ;
+    ex:utcOffsetMinutes 60 ;
+    ex:passed true ;
+    ex:inspectsAsset ex:Asset_AST-100 .

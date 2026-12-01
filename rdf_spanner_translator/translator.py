@@ -412,13 +412,14 @@ def _extract_default_label_options(ddl_content: str) -> dict[str, dict]:
 
     for block in (pg_m.group(1) or "", pg_m.group(2) or ""):
         for entry in _split_top_level_commas(block):
-            hdr = re.match(r"^`?(\w+)`?(?:\s+AS\s+`?(\w+)`?)?", entry.strip(), re.IGNORECASE)
+            cleaned_entry = re.sub(r"--[^\n]*", "", entry).strip()
+            hdr = re.match(r"^`?(\w+)`?(?:\s+AS\s+`?(\w+)`?)?", cleaned_entry, re.IGNORECASE)
             if not hdr:
                 continue
             key_name = hdr.group(2) or hdr.group(1)
             desc = ""
             syns: list[str] = []
-            opt_m = re.search(r"DEFAULT\s+LABEL\s+OPTIONS\s*\((.*?)\)", entry, re.IGNORECASE | re.DOTALL)
+            opt_m = re.search(r"DEFAULT\s+LABEL\s+OPTIONS\s*\((.*?)\)", cleaned_entry, re.IGNORECASE | re.DOTALL)
             if opt_m:
                 opt_body = opt_m.group(1)
                 d_m = re.search(r'description\s*=\s*"((?:[^"\\]|\\.)*)"', opt_body, re.IGNORECASE | re.DOTALL)
@@ -451,14 +452,15 @@ def _extract_node_label_properties(ddl_content: str) -> dict[str, dict[str, list
     from .triple_loader import _split_top_level_commas
 
     for entry in _split_top_level_commas(pg_m.group(1) or ""):
-        hdr = re.match(r"^`?(\w+)`?", entry.strip(), re.IGNORECASE)
+        cleaned_entry = re.sub(r"--[^\n]*", "", entry).strip()
+        hdr = re.match(r"^`?(\w+)`?", cleaned_entry, re.IGNORECASE)
         if not hdr:
             continue
         t_name = hdr.group(1)
         lbl_map: dict[str, list[str]] = {}
         for lm in re.finditer(
             r"(?<!DEFAULT\s)\bLABEL\s+`?(\w+)`?\s+(?:(NO\s+PROPERTIES)|PROPERTIES\s*\(([^)]*)\))",
-            entry,
+            cleaned_entry,
             re.IGNORECASE | re.DOTALL,
         ):
             lbl = lm.group(1)

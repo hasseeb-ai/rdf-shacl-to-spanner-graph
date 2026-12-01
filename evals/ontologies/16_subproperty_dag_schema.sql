@@ -1,97 +1,96 @@
--- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL DDL
--- Table-Per-Concrete-Class schema with subproperty DAG relational tables
--- =============================================================================
+-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
+-- ============================================================================
 
 CREATE TABLE Airports (
-  AirportCode STRING(50) NOT NULL,
+  AirportId STRING(36) NOT NULL,
+  AirportCode STRING(MAX),
   AirportName STRING(MAX),
   CityServiced STRING(MAX)
-) PRIMARY KEY (AirportCode);
+) PRIMARY KEY (AirportId);
 
-CREATE TABLE AirportConnections (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_AirportConn_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_AirportConn_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportConnectsTo (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_ConnectsTo_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_ConnectsTo_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE CommercialRoutes (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_CommRoute_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_CommRoute_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportOperatesCommercialRoute (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_OperatesCommercialRoute_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_OperatesCommercialRoute_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE DirectRoutes (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_DirectRoute_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_DirectRoute_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportSchedulesDirectRoute (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_SchedulesDirectRoute_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_SchedulesDirectRoute_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
-CREATE TABLE DirectNonstopCommercialFlights (
-  OriginAirportCode STRING(50) NOT NULL,
-  DestinationAirportCode STRING(50) NOT NULL,
-  CONSTRAINT FK_NonstopFlight_Origin FOREIGN KEY (OriginAirportCode) REFERENCES Airports (AirportCode),
-  CONSTRAINT FK_NonstopFlight_Dest FOREIGN KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
-) PRIMARY KEY (OriginAirportCode, DestinationAirportCode);
+CREATE TABLE AirportDirectNonstopCommercialFlight (
+  FromAirportId STRING(36) NOT NULL,
+  ToAirportId STRING(36) NOT NULL,
+  CONSTRAINT FK_DirectNonstopCommercialFlight_From FOREIGN KEY (FromAirportId) REFERENCES Airports (AirportId),
+  CONSTRAINT FK_DirectNonstopCommercialFlight_To FOREIGN KEY (ToAirportId) REFERENCES Airports (AirportId)
+) PRIMARY KEY (FromAirportId, ToAirportId);
 
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
--- GQL Graph with Multi-Parent Subproperty DAG Multi-Label Accumulation
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph)
+-- ============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH AirportRouteGraph
+CREATE OR REPLACE PROPERTY GRAPH SubpropDagGraph
   NODE TABLES (
     Airports
-      KEY (AirportCode)
+      KEY (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = "An airport facility providing flight connections and transport services.",
-        synonyms = ["aerodrome", "airfield", "terminal", "station"]
+        description = "Represents an airport facility servicing commercial and direct flight routes.",
+        synonyms = ["airport", "airfield", "hub", "terminal"]
       ) NO PROPERTIES
-      LABEL Airport PROPERTIES (AirportCode, AirportName, CityServiced)
+      LABEL Airport PROPERTIES (AirportId, AirportCode, AirportName, CityServiced)
   )
   EDGE TABLES (
-    AirportConnections
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportConnectsTo
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = "Root transport connection connecting an origin airport to a destination airport.",
-        synonyms = ["connects", "links", "routes", "joins"]
+        description = "Represents a root route connection between two airports.",
+        synonyms = ["connects", "links", "routes"]
       ) NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    CommercialRoutes
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportOperatesCommercialRoute
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = "Commercial airline route operating between two airports.",
+        description = "Represents an operated commercial route between two airports.",
         synonyms = ["operates", "services", "flies"]
       ) NO PROPERTIES
       LABEL OPERATES_COMMERCIAL_ROUTE NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    DirectRoutes
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportSchedulesDirectRoute
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = "Direct flight route scheduled between two airports.",
-        synonyms = ["schedules", "directs", "routes"]
+        description = "Represents a scheduled direct route between two airports.",
+        synonyms = ["schedules", "plans", "directs"]
       ) NO PROPERTIES
       LABEL SCHEDULES_DIRECT_ROUTE NO PROPERTIES
       LABEL CONNECTS_TO NO PROPERTIES,
 
-    DirectNonstopCommercialFlights
-      KEY (OriginAirportCode, DestinationAirportCode)
-      SOURCE KEY (OriginAirportCode) REFERENCES Airports (AirportCode)
-      DESTINATION KEY (DestinationAirportCode) REFERENCES Airports (AirportCode)
+    AirportDirectNonstopCommercialFlight
+      KEY (FromAirportId, ToAirportId)
+      SOURCE KEY (FromAirportId) REFERENCES Airports (AirportId)
+      DESTINATION KEY (ToAirportId) REFERENCES Airports (AirportId)
       DEFAULT LABEL OPTIONS (
-        description = "Direct nonstop commercial flight connecting two airports inheriting from multiple route hierarchies.",
-        synonyms = ["flies", "nonstop", "express"]
+        description = "Represents a direct nonstop commercial flight inheriting from both commercial and direct route hierarchies.",
+        synonyms = ["nonstop", "direct", "commercial", "flight"]
       ) NO PROPERTIES
       LABEL DIRECT_NONSTOP_COMMERCIAL_FLIGHT NO PROPERTIES
       LABEL OPERATES_COMMERCIAL_ROUTE NO PROPERTIES

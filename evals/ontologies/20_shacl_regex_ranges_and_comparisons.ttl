@@ -1,0 +1,105 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <http://example.org/logistics#> .
+
+<http://example.org/logistics> a owl:Ontology ;
+    rdfs:label "Logistics SLA & SHACL CHECK Constraints Ontology"@en ;
+    rdfs:comment "Tests SHACL Rules 9-11: sh:pattern regex CHECKs (REGEXP_CONTAINS), numeric/date range CHECKs (minInclusive/maxInclusive/minExclusive/maxExclusive), and same-row property comparison CHECKs (lessThan/lessThanOrEquals) with NULL-safe guards."@en .
+
+# =============================================================================
+# Classes
+# =============================================================================
+
+ex:Warehouse a owl:Class ;
+    rdfs:label "Warehouse"@en ;
+    rdfs:comment "Regional logistics fulfillment warehouse."@en .
+
+ex:Carrier a owl:Class ;
+    rdfs:label "Carrier"@en ;
+    rdfs:comment "Freight or parcel delivery carrier."@en .
+
+ex:Shipment a owl:Class ;
+    rdfs:label "Shipment"@en ;
+    rdfs:comment "Tracked logistics consignment with strict SLA, pricing, weight, and formatting constraints."@en .
+
+# =============================================================================
+# Object Properties
+# =============================================================================
+
+ex:dispatchedFrom a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range ex:Warehouse ;
+    rdfs:label "dispatched from"@en ;
+    rdfs:comment "Origin warehouse for the shipment."@en .
+
+ex:handledBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range ex:Carrier ;
+    rdfs:label "handled by"@en ;
+    rdfs:comment "Carrier responsible for transporting the shipment."@en .
+
+# =============================================================================
+# Datatype Properties
+# =============================================================================
+
+ex:warehouseCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Warehouse ;
+    rdfs:range xsd:string ;
+    rdfs:label "warehouse code"@en .
+
+ex:isoCountryCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Warehouse ;
+    rdfs:range xsd:string ;
+    rdfs:label "ISO country code"@en .
+
+ex:carrierCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Carrier ;
+    rdfs:range xsd:string ;
+    rdfs:label "carrier code"@en .
+
+ex:carrierName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Carrier ;
+    rdfs:range xsd:string ;
+    rdfs:label "carrier name"@en .
+
+ex:trackingCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:string ;
+    rdfs:label "tracking code"@en .
+
+ex:customsTariffCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:string ;
+    rdfs:label "customs tariff code"@en .
+
+ex:weightKg a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:double ;
+    rdfs:label "weight kg"@en .
+
+ex:priorityTier a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:integer ;
+    rdfs:label "priority tier"@en .
+
+ex:dispatchedDate a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:date ;
+    rdfs:label "dispatched date"@en .
+
+ex:promisedDeliveryDate a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:date ;
+    rdfs:label "promised delivery date"@en .
+
+ex:quotedPriceUsd a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "quoted price USD"@en .
+
+ex:maxBudgetUsd a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Shipment ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "max budget USD"@en .

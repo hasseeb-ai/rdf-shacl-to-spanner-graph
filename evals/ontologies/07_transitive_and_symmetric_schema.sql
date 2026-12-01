@@ -1,33 +1,25 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
-CREATE TABLE Departments (
-  DepartmentId STRING(36) NOT NULL,
-  DepartmentName STRING(MAX),
-  BudgetCode STRING(MAX)
-) PRIMARY KEY (DepartmentId);
-
 CREATE TABLE Divisions (
-  DepartmentId STRING(36) NOT NULL,
   DivisionId STRING(36) NOT NULL,
   DepartmentName STRING(MAX),
   BudgetCode STRING(MAX)
-) PRIMARY KEY (DepartmentId, DivisionId),
-  INTERLEAVE IN PARENT Departments ON DELETE CASCADE;
+) PRIMARY KEY (DivisionId);
+
+CREATE TABLE DivisionSubDepartments (
+  DivisionId STRING(36) NOT NULL,
+  ParentDivisionId STRING(36) NOT NULL,
+  CONSTRAINT FK_SubDepartment_Parent FOREIGN KEY (ParentDivisionId) REFERENCES Divisions (DivisionId)
+) PRIMARY KEY (DivisionId, ParentDivisionId),
+  INTERLEAVE IN PARENT Divisions ON DELETE CASCADE;
 
 CREATE TABLE Researchers (
   ResearcherId STRING(36) NOT NULL,
   ResearcherName STRING(MAX),
   OrcidId STRING(MAX)
 ) PRIMARY KEY (ResearcherId);
-
-CREATE TABLE DepartmentSubDepartments (
-  ChildDepartmentId STRING(36) NOT NULL,
-  ParentDepartmentId STRING(36) NOT NULL,
-  CONSTRAINT FK_DepartmentSub_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId),
-  CONSTRAINT FK_DepartmentSub_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (ChildDepartmentId, ParentDepartmentId);
 
 CREATE TABLE ResearcherCollaborations (
   ResearcherId STRING(36) NOT NULL,
@@ -36,71 +28,56 @@ CREATE TABLE ResearcherCollaborations (
   CONSTRAINT FK_Collab_Collaborator FOREIGN KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
 ) PRIMARY KEY (ResearcherId, CollaboratorId);
 
-CREATE TABLE ResearcherDepartmentMemberships (
+CREATE TABLE ResearcherDepartments (
   ResearcherId STRING(36) NOT NULL,
-  DepartmentId STRING(36) NOT NULL,
+  DivisionId STRING(36) NOT NULL,
   CONSTRAINT FK_Member_Researcher FOREIGN KEY (ResearcherId) REFERENCES Researchers (ResearcherId),
-  CONSTRAINT FK_Member_Department FOREIGN KEY (DepartmentId) REFERENCES Departments (DepartmentId)
-) PRIMARY KEY (ResearcherId, DepartmentId);
+  CONSTRAINT FK_Member_Division FOREIGN KEY (DivisionId) REFERENCES Divisions (DivisionId)
+) PRIMARY KEY (ResearcherId, DivisionId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- Logical Property Graph Schema
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH TransitiveAndSymmetricGraph
   NODE TABLES (
-    Departments
-      KEY (DepartmentId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents hierarchical departmental structure.",
-        synonyms = ["department", "unit", "faculty", "division"]
-      ) NO PROPERTIES
-      LABEL Department PROPERTIES (DepartmentId, DepartmentName, BudgetCode),
-
     Divisions
-      KEY (DepartmentId, DivisionId)
       DEFAULT LABEL OPTIONS (
-        description = "Interleaved child entity of Department.",
-        synonyms = ["division", "subdivision", "section", "branch"]
+        description = "Interleaved child entity of Department representing hierarchical departmental structure.",
+        synonyms = ["division", "department", "unit", "branch"]
       ) NO PROPERTIES
-      LABEL Division PROPERTIES (DepartmentId, DivisionId, DepartmentName, BudgetCode),
-
+      LABEL Division PROPERTIES (DivisionId, DepartmentName, BudgetCode)
+      LABEL Department PROPERTIES (DivisionId, DepartmentName, BudgetCode),
     Researchers
-      KEY (ResearcherId)
       DEFAULT LABEL OPTIONS (
         description = "Entity participating in symmetric collaboration networks.",
-        synonyms = ["researcher", "scholar", "scientist", "investigator", "academic"]
+        synonyms = ["researcher", "scientist", "scholar", "investigator"]
       ) NO PROPERTIES
       LABEL Researcher PROPERTIES (ResearcherId, ResearcherName, OrcidId)
   )
   EDGE TABLES (
-    DepartmentSubDepartments
-      KEY (ChildDepartmentId, ParentDepartmentId)
-      SOURCE KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+    DivisionSubDepartments
+      SOURCE KEY (DivisionId) REFERENCES Divisions (DivisionId)
+      DESTINATION KEY (ParentDivisionId) REFERENCES Divisions (DivisionId)
       DEFAULT LABEL OPTIONS (
         description = "Transitive parent-child link between departments.",
-        synonyms = ["parent", "subdepartment", "hierarchy", "branch"]
+        synonyms = ["parent", "reports", "belongs", "under"]
       ) NO PROPERTIES
       LABEL SUB_DEPARTMENT_OF NO PROPERTIES,
-
     ResearcherCollaborations
-      KEY (ResearcherId, CollaboratorId)
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
       DESTINATION KEY (CollaboratorId) REFERENCES Researchers (ResearcherId)
       DEFAULT LABEL OPTIONS (
-        description = "Symmetric collaboration link between researchers.",
+        description = "Symmetric collaboration relationship between researchers.",
         synonyms = ["collaborates", "partners", "coauthors", "works"]
       ) NO PROPERTIES
       LABEL COLLABORATES_WITH NO PROPERTIES,
-
-    ResearcherDepartmentMemberships
-      KEY (ResearcherId, DepartmentId)
+    ResearcherDepartments
       SOURCE KEY (ResearcherId) REFERENCES Researchers (ResearcherId)
-      DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (DivisionId) REFERENCES Divisions (DivisionId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a researcher with their parent department.",
-        synonyms = ["member", "affiliated", "belongs", "joins"]
+        description = "Links a researcher to the department they belong to.",
+        synonyms = ["member", "belongs", "affiliated", "works"]
       ) NO PROPERTIES
       LABEL MEMBER_OF_DEPARTMENT NO PROPERTIES
   );

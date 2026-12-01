@@ -1,56 +1,47 @@
 -- =============================================================================
--- Google Cloud Spanner Relational & Property Graph Schema
--- Ontology: Simple Inheritance & Top-Down Propagation Test Ontology
--- =============================================================================
-
--- =============================================================================
--- Physical Relational Schema (Table-Per-Concrete-Class Pattern)
--- Top-down inheritance flattens Vehicle and MotorVehicle properties into leaf tables.
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE Cars (
-  CarId STRING(36) NOT NULL,
-  Vin STRING(MAX) NOT NULL,
+  CarsId STRING(36) NOT NULL,
+  Vin STRING(MAX),
   Manufacturer STRING(MAX),
   EngineDisplacementCc INT64,
   FuelType STRING(MAX),
   SeatingCapacity INT64,
   HasSunroof BOOL
-) PRIMARY KEY (CarId);
+) PRIMARY KEY (CarsId);
 
 CREATE TABLE Trucks (
-  TruckId STRING(36) NOT NULL,
-  Vin STRING(MAX) NOT NULL,
+  TrucksId STRING(36) NOT NULL,
+  Vin STRING(MAX),
   Manufacturer STRING(MAX),
   EngineDisplacementCc INT64,
   FuelType STRING(MAX),
   PayloadCapacityKg NUMERIC,
   AxleCount INT64
-) PRIMARY KEY (TruckId);
+) PRIMARY KEY (TrucksId);
 
 -- =============================================================================
 -- Logical Property Graph Schema
--- Multi-label hierarchies modeled with uniform shared label signatures.
 -- =============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH VehicleGraph
+CREATE PROPERTY GRAPH SimpleInheritanceGraph
   NODE TABLES (
     Cars
-      KEY (CarId)
       DEFAULT LABEL OPTIONS (
-        description = "Concrete leaf class representing passenger cars.",
-        synonyms = ["car", "automobile", "auto", "sedan"]
+        description = "Concrete leaf class representing a passenger car.",
+        synonyms = ["car", "automobile", "sedan", "vehicle"]
       ) NO PROPERTIES
-      LABEL Car PROPERTIES (CarId, Vin, Manufacturer, EngineDisplacementCc, FuelType, SeatingCapacity, HasSunroof)
+      LABEL Car PROPERTIES (CarsId, Vin, Manufacturer, EngineDisplacementCc, FuelType, SeatingCapacity, HasSunroof)
       LABEL MotorVehicle PROPERTIES (Vin, Manufacturer, EngineDisplacementCc, FuelType)
       LABEL Vehicle PROPERTIES (Vin, Manufacturer),
     Trucks
-      KEY (TruckId)
       DEFAULT LABEL OPTIONS (
-        description = "Concrete leaf class representing commercial and freight trucks.",
-        synonyms = ["truck", "lorry", "hauler", "pickup"]
+        description = "Concrete leaf class representing a cargo truck.",
+        synonyms = ["truck", "lorry", "hauler", "vehicle"]
       ) NO PROPERTIES
-      LABEL Truck PROPERTIES (TruckId, Vin, Manufacturer, EngineDisplacementCc, FuelType, PayloadCapacityKg, AxleCount)
+      LABEL Truck PROPERTIES (TrucksId, Vin, Manufacturer, EngineDisplacementCc, FuelType, PayloadCapacityKg, AxleCount)
       LABEL MotorVehicle PROPERTIES (Vin, Manufacturer, EngineDisplacementCc, FuelType)
       LABEL Vehicle PROPERTIES (Vin, Manufacturer)
   );

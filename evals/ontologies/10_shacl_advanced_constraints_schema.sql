@@ -1,14 +1,10 @@
--- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- =============================================================================
-
 CREATE TABLE IndividualParties (
-  PartyId STRING(36) NOT NULL
-) PRIMARY KEY (PartyId);
+  IndividualPartyId STRING(36) NOT NULL
+) PRIMARY KEY (IndividualPartyId);
 
 CREATE TABLE CorporateParties (
-  PartyId STRING(36) NOT NULL
-) PRIMARY KEY (PartyId);
+  CorporatePartyId STRING(36) NOT NULL
+) PRIMARY KEY (CorporatePartyId);
 
 CREATE TABLE PaymentAccounts (
   PaymentAccountId STRING(36) NOT NULL,
@@ -24,17 +20,29 @@ CREATE TABLE PaymentAccounts (
   CONSTRAINT CK_PaymentAccounts_TierLevel CHECK (TierLevel = 'STANDARD')
 ) PRIMARY KEY (PaymentAccountId);
 
--- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- =============================================================================
-
-CREATE PROPERTY GRAPH FinancialAccountGraph
+CREATE PROPERTY GRAPH ShaclAdvancedConstraintsGraph
   NODE TABLES (
+    IndividualParties
+      KEY (IndividualPartyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents an individual party.",
+        synonyms = ["individual", "person", "customer", "party"]
+      ) NO PROPERTIES
+      LABEL IndividualParty PROPERTIES (IndividualPartyId)
+      LABEL Party NO PROPERTIES,
+    CorporateParties
+      KEY (CorporatePartyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a corporate party.",
+        synonyms = ["corporation", "company", "business", "party"]
+      ) NO PROPERTIES
+      LABEL CorporateParty PROPERTIES (CorporatePartyId)
+      LABEL Party NO PROPERTIES,
     PaymentAccounts
       KEY (PaymentAccountId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a customer payment account record with status, tier, and billing details.",
-        synonyms = ["account", "ledger", "deposit"]
+        description = "Represents a payment account with status, tier level, billing address, and owner party.",
+        synonyms = ["account", "wallet", "ledger"]
       ) NO PROPERTIES
       LABEL PaymentAccount PROPERTIES (
         PaymentAccountId,
@@ -46,41 +54,25 @@ CREATE PROPERTY GRAPH FinancialAccountGraph
         BillingAddress_PostalCode,
         BillingAddress_CountryIso,
         OwnerPartyId
-      ),
-    IndividualParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents an individual person participating as an account owner.",
-        synonyms = ["individual", "person", "client", "member"]
-      ) NO PROPERTIES
-      LABEL IndividualParty PROPERTIES (PartyId)
-      LABEL Party PROPERTIES (PartyId),
-    CorporateParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents a corporate organization participating as an account owner.",
-        synonyms = ["corporation", "company", "enterprise", "business"]
-      ) NO PROPERTIES
-      LABEL CorporateParty PROPERTIES (PartyId)
-      LABEL Party PROPERTIES (PartyId)
+      )
   )
   EDGE TABLES (
-    PaymentAccounts AS PaymentAccountOwnedByIndividual
-      KEY (PaymentAccountId)
+    PaymentAccounts AS PaymentAccountHasIndividualOwner
+      KEY (PaymentAccountId, OwnerPartyId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (PartyId)
+      DESTINATION KEY (OwnerPartyId) REFERENCES IndividualParties (IndividualPartyId)
       DEFAULT LABEL OPTIONS (
         description = "Connects a payment account to its individual owner party.",
-        synonyms = ["owns", "holds", "belongs"]
+        synonyms = ["owned", "belongs", "holder"]
       ) NO PROPERTIES
       LABEL HAS_OWNER_PARTY NO PROPERTIES,
-    PaymentAccounts AS PaymentAccountOwnedByCorporate
-      KEY (PaymentAccountId)
+    PaymentAccounts AS PaymentAccountHasCorporateOwner
+      KEY (PaymentAccountId, OwnerPartyId)
       SOURCE KEY (PaymentAccountId) REFERENCES PaymentAccounts (PaymentAccountId)
-      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (PartyId)
+      DESTINATION KEY (OwnerPartyId) REFERENCES CorporateParties (CorporatePartyId)
       DEFAULT LABEL OPTIONS (
         description = "Connects a payment account to its corporate owner party.",
-        synonyms = ["owns", "holds", "belongs"]
+        synonyms = ["owned", "belongs", "holder"]
       ) NO PROPERTIES
       LABEL HAS_OWNER_PARTY NO PROPERTIES
   );

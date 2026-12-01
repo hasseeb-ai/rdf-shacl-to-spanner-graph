@@ -1,5 +1,5 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE Buildings (
@@ -24,6 +24,10 @@ CREATE TABLE Cities (
   EstablishedDate DATE
 ) PRIMARY KEY (CityId);
 
+-- =============================================================================
+-- Relationship / Edge Tables
+-- =============================================================================
+
 CREATE TABLE BuildingApartments (
   BuildingId STRING(MAX) NOT NULL,
   ApartmentId STRING(MAX) NOT NULL,
@@ -39,40 +43,40 @@ CREATE TABLE StateCities (
 ) PRIMARY KEY (StateId, CityId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- Logical Property Graph Schema
 -- =============================================================================
 
-CREATE PROPERTY GRAPH ContainmentGraph
+CREATE OR REPLACE PROPERTY GRAPH ContainmentGraph
   NODE TABLES (
     Buildings
       KEY (BuildingId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a physical building structure within a spatial domain.",
-        synonyms = ["structure", "facility", "edifice", "property"]
+        description = "Represents a physical building structure.",
+        synonyms = ["building", "structure", "edifice"]
       ) NO PROPERTIES
       LABEL Building PROPERTIES (BuildingId, BuildingName)
       LABEL SpatialEntity NO PROPERTIES,
     Apartments
       KEY (ApartmentId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual residential apartment unit located within a building.",
-        synonyms = ["unit", "flat", "suite", "residence"]
+        description = "Represents an individual apartment unit within a building.",
+        synonyms = ["apartment", "unit", "flat", "suite"]
       ) NO PROPERTIES
       LABEL Apartment PROPERTIES (ApartmentId, ApartmentNumber, LocatedOnFloor)
       LABEL SpatialEntity NO PROPERTIES,
     States
       KEY (StateId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a state or provincial administrative division.",
-        synonyms = ["province", "region", "territory", "jurisdiction"]
+        description = "Represents a state or province administrative region.",
+        synonyms = ["state", "province", "region", "territory"]
       ) NO PROPERTIES
       LABEL State PROPERTIES (StateId, StateName)
       LABEL SpatialEntity NO PROPERTIES,
     Cities
       KEY (CityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an incorporated city or municipal spatial area.",
-        synonyms = ["municipality", "town", "metro", "settlement"]
+        description = "Represents a city or municipality.",
+        synonyms = ["city", "municipality", "town", "metropolis"]
       ) NO PROPERTIES
       LABEL City PROPERTIES (CityId, CityName, EstablishedDate)
       LABEL SpatialEntity NO PROPERTIES
@@ -83,8 +87,8 @@ CREATE PROPERTY GRAPH ContainmentGraph
       SOURCE KEY (BuildingId) REFERENCES Buildings (BuildingId)
       DESTINATION KEY (ApartmentId) REFERENCES Apartments (ApartmentId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a building to the apartment units contained within it.",
-        synonyms = ["houses", "encloses", "includes"]
+        description = "Relates a building to an apartment located within it.",
+        synonyms = ["contains", "houses", "includes", "holds"]
       ) NO PROPERTIES
       LABEL BUILDING_CONTAINS_APARTMENT NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES,
@@ -93,8 +97,8 @@ CREATE PROPERTY GRAPH ContainmentGraph
       SOURCE KEY (StateId) REFERENCES States (StateId)
       DESTINATION KEY (CityId) REFERENCES Cities (CityId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates an administrative state to the cities within its jurisdiction.",
-        synonyms = ["governs", "encompasses", "includes"]
+        description = "Relates a state or province to a city located within it.",
+        synonyms = ["contains", "encompasses", "includes", "governs"]
       ) NO PROPERTIES
       LABEL STATE_CONTAINS_CITY NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES

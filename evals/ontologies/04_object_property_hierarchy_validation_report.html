@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Object Property Hierarchy &amp; Range Restrictions</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Object Property Hierarchy</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -138,11 +141,11 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>object_property_hierarchy.ttl</code></div>
-          <div>Graph Model: <code>SupplyChainGraph</code></div>
-          <div>Target Engine: <code>Google Cloud Spanner (GoogleSQL / GQL)</code></div>
+          <div>Ontology: <code>ex:ObjectPropertyHierarchyOntology</code></div>
+          <div>SHACL: <code>None</code></div>
+          <div>Target Graph: <code>SupplyChainGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -156,7 +159,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">7</div>
-        <div class="label">Edge Tables</div>
+        <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
         <div class="num">6</div>
@@ -164,66 +167,289 @@
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Schema Invariant Errors</div>
+        <div class="label">Schema Warnings</div>
       </div>
     </div>
 
     <!-- 2. Visual Topology (Diagram First!) -->
-    <h2>1. Visual Graph Schema &amp; Propagation Topology</h2>
-    <div class="mermaid">
+    <h2>1. Visual Graph Schema</h2>
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Suppliers", "label": "Suppliers\n:Supplier :Organization", "group": "polymorphic", "meta": {"table": "Suppliers", "pks": ["SupplierId"], "fks": [], "columns": ["SupplierId", "OrgName"], "labels": ["Supplier", "Organization"], "labelProps": {"Supplier": ["SupplierId", "OrgName"], "Organization": ["OrganizationId", "OrgName"]}, "description": "A supplier organization that provides goods and operates at warehouses.", "synonyms": ["vendor", "provider", "manufacturer", "producer"]}}, {"id": "Distributors", "label": "Distributors\n:Distributor :Organization", "group": "polymorphic", "meta": {"table": "Distributors", "pks": ["DistributorId"], "fks": [], "columns": ["DistributorId", "OrgName"], "labels": ["Distributor", "Organization"], "labelProps": {"Distributor": ["DistributorId", "OrgName"], "Organization": ["OrganizationId", "OrgName"]}, "description": "A distributor organization that receives supplies and operates at retail hubs.", "synonyms": ["wholesaler", "reseller", "dealer", "shipper"]}}, {"id": "Warehouses", "label": "Warehouses\n:Warehouse :Facility", "group": "polymorphic", "meta": {"table": "Warehouses", "pks": ["WarehouseId"], "fks": [], "columns": ["WarehouseId", "FacilityCode"], "labels": ["Warehouse", "Facility"], "labelProps": {"Warehouse": ["WarehouseId", "FacilityCode"], "Facility": ["FacilityId", "FacilityCode"]}, "description": "A warehouse facility used for storing cargo and supporting supplier operations.", "synonyms": ["depot", "storehouse", "storage", "repository"]}}, {"id": "RetailHubs", "label": "RetailHubs\n:RetailHub :Facility", "group": "polymorphic", "meta": {"table": "RetailHubs", "pks": ["RetailHubId"], "fks": [], "columns": ["RetailHubId", "FacilityCode"], "labels": ["RetailHub", "Facility"], "labelProps": {"RetailHub": ["RetailHubId", "FacilityCode"], "Facility": ["FacilityId", "FacilityCode"]}, "description": "A retail hub facility where distributors operate and store cargo.", "synonyms": ["hub", "outlet", "center", "store"]}}, {"id": "PerishableCargos", "label": "PerishableCargos\n:PerishableCargo :Cargo", "group": "polymorphic", "meta": {"table": "PerishableCargos", "pks": ["PerishableCargoId"], "fks": [], "columns": ["PerishableCargoId", "CargoDescription"], "labels": ["PerishableCargo", "Cargo"], "labelProps": {"PerishableCargo": ["PerishableCargoId", "CargoDescription"], "Cargo": ["CargoId", "CargoDescription"]}, "description": "Cargo consisting of perishable goods requiring controlled storage.", "synonyms": ["perishables", "produce", "fresh", "freight"]}}, {"id": "DryCargos", "label": "DryCargos\n:DryCargo :Cargo", "group": "polymorphic", "meta": {"table": "DryCargos", "pks": ["DryCargoId"], "fks": [], "columns": ["DryCargoId", "CargoDescription"], "labels": ["DryCargo", "Cargo"], "labelProps": {"DryCargo": ["DryCargoId", "CargoDescription"], "Cargo": ["CargoId", "CargoDescription"]}, "description": "Cargo consisting of non-perishable dry goods.", "synonyms": ["drygoods", "bulk", "merchandise", "freight"]}}, {"id": "__abs_Organization", "label": "Organization\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Organization (Abstract)", "pks": [], "columns": ["OrganizationId", "OrgName"], "labels": ["Organization"], "labelProps": {"Organization": ["OrganizationId", "OrgName"]}, "description": "Abstract OWL superclass label :Organization flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_Facility", "label": "Facility\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Facility (Abstract)", "pks": [], "columns": ["FacilityId", "FacilityCode"], "labels": ["Facility"], "labelProps": {"Facility": ["FacilityId", "FacilityCode"]}, "description": "Abstract OWL superclass label :Facility flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_Cargo", "label": "Cargo\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Cargo (Abstract)", "pks": [], "columns": ["CargoId", "CargoDescription"], "labels": ["Cargo"], "labelProps": {"Cargo": ["CargoId", "CargoDescription"]}, "description": "Abstract OWL superclass label :Cargo flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Suppliers", "to": "Warehouses", "label": "OPERATES_AT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "SupplierOperatesAtWarehouses", "alias": "SupplierOperatesAtWarehouses", "source": "Suppliers (SupplierId)", "target": "Warehouses (WarehouseId)", "labels": ["OPERATES_AT"], "kind": "Bridge / Association Table", "description": "Indicates that a supplier operates at a specific warehouse.", "synonyms": ["operates", "uses", "occupies", "ships"]}}, {"id": "e_1", "from": "Distributors", "to": "RetailHubs", "label": "OPERATES_AT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "DistributorOperatesAtRetailHubs", "alias": "DistributorOperatesAtRetailHubs", "source": "Distributors (DistributorId)", "target": "RetailHubs (RetailHubId)", "labels": ["OPERATES_AT"], "kind": "Bridge / Association Table", "description": "Indicates that a distributor operates at a specific retail hub.", "synonyms": ["operates", "uses", "occupies", "ships"]}}, {"id": "e_2", "from": "Suppliers", "to": "Distributors", "label": "SUPPLIES_TO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "SupplierSuppliesToDistributors", "alias": "SupplierSuppliesToDistributors", "source": "Suppliers (SupplierId)", "target": "Distributors (DistributorId)", "labels": ["SUPPLIES_TO"], "kind": "Bridge / Association Table", "description": "Indicates that a supplier provides goods to a distributor.", "synonyms": ["supplies", "delivers", "sells", "provides"]}}, {"id": "e_3", "from": "Warehouses", "to": "PerishableCargos", "label": "STORES_CARGO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "WarehouseStoresPerishableCargos", "alias": "WarehouseStoresPerishableCargos", "source": "Warehouses (WarehouseId)", "target": "PerishableCargos (PerishableCargoId)", "labels": ["STORES_CARGO"], "kind": "Bridge / Association Table", "description": "Indicates that a warehouse stores perishable cargo.", "synonyms": ["stores", "holds", "houses", "keeps"]}}, {"id": "e_4", "from": "Warehouses", "to": "DryCargos", "label": "STORES_CARGO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "WarehouseStoresDryCargos", "alias": "WarehouseStoresDryCargos", "source": "Warehouses (WarehouseId)", "target": "DryCargos (DryCargoId)", "labels": ["STORES_CARGO"], "kind": "Bridge / Association Table", "description": "Indicates that a warehouse stores dry cargo.", "synonyms": ["stores", "holds", "houses", "keeps"]}}, {"id": "e_5", "from": "RetailHubs", "to": "PerishableCargos", "label": "STORES_CARGO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "RetailHubStoresPerishableCargos", "alias": "RetailHubStoresPerishableCargos", "source": "RetailHubs (RetailHubId)", "target": "PerishableCargos (PerishableCargoId)", "labels": ["STORES_CARGO"], "kind": "Bridge / Association Table", "description": "Indicates that a retail hub stores perishable cargo.", "synonyms": ["stores", "holds", "houses", "keeps"]}}, {"id": "e_6", "from": "RetailHubs", "to": "DryCargos", "label": "STORES_CARGO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "RetailHubStoresDryCargos", "alias": "RetailHubStoresDryCargos", "source": "RetailHubs (RetailHubId)", "target": "DryCargos (DryCargoId)", "labels": ["STORES_CARGO"], "kind": "Bridge / Association Table", "description": "Indicates that a retail hub stores dry cargo.", "synonyms": ["stores", "holds", "houses", "keeps"]}}, {"id": "inh_0", "from": "Suppliers", "to": "__abs_Organization", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Suppliers", "target": "Organization (OrganizationId, OrgName)", "labels": ["subClassOf", "Organization"], "kind": "Property Inheritance (Flattened)", "description": "Suppliers inherits :Organization properties (OrganizationId, OrgName).", "synonyms": []}}, {"id": "inh_1", "from": "Distributors", "to": "__abs_Organization", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Distributors", "target": "Organization (OrganizationId, OrgName)", "labels": ["subClassOf", "Organization"], "kind": "Property Inheritance (Flattened)", "description": "Distributors inherits :Organization properties (OrganizationId, OrgName).", "synonyms": []}}, {"id": "inh_2", "from": "Warehouses", "to": "__abs_Facility", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Warehouses", "target": "Facility (FacilityId, FacilityCode)", "labels": ["subClassOf", "Facility"], "kind": "Property Inheritance (Flattened)", "description": "Warehouses inherits :Facility properties (FacilityId, FacilityCode).", "synonyms": []}}, {"id": "inh_3", "from": "RetailHubs", "to": "__abs_Facility", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RetailHubs", "target": "Facility (FacilityId, FacilityCode)", "labels": ["subClassOf", "Facility"], "kind": "Property Inheritance (Flattened)", "description": "RetailHubs inherits :Facility properties (FacilityId, FacilityCode).", "synonyms": []}}, {"id": "inh_4", "from": "PerishableCargos", "to": "__abs_Cargo", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "PerishableCargos", "target": "Cargo (CargoId, CargoDescription)", "labels": ["subClassOf", "Cargo"], "kind": "Property Inheritance (Flattened)", "description": "PerishableCargos inherits :Cargo properties (CargoId, CargoDescription).", "synonyms": []}}, {"id": "inh_5", "from": "DryCargos", "to": "__abs_Cargo", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "DryCargos", "target": "Cargo (CargoId, CargoDescription)", "labels": ["subClassOf", "Cargo"], "kind": "Property Inheritance (Flattened)", "description": "DryCargos inherits :Cargo properties (CargoId, CargoDescription).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Organization["<b>Organization</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ OrgName: STRING(MAX)"]:::abstract
-    Facility["<b>Facility</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ FacilityCode: STRING(MAX)"]:::abstract
-    Cargo["<b>Cargo</b><br><i>&laquo;Abstract Superclass&raquo;</i><br>+ CargoDescription: STRING(MAX)"]:::abstract
+    Organization[&quot;&lt;b&gt;Organization&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrgName: STRING(MAX)&quot;]:::abstract
+    Facility[&quot;&lt;b&gt;Facility&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FacilityCode: STRING(MAX)&quot;]:::abstract
+    Cargo[&quot;&lt;b&gt;Cargo&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CargoDescription: STRING(MAX)&quot;]:::abstract
 
-    Suppliers["<b>Suppliers</b><br><i>&laquo;Node Table&raquo;</i><br>+ SupplierId: STRING(36) [PK]<br>+ OrgName: STRING(MAX)"]:::concrete
-    Distributors["<b>Distributors</b><br><i>&laquo;Node Table&raquo;</i><br>+ DistributorId: STRING(36) [PK]<br>+ OrgName: STRING(MAX)"]:::concrete
-    Warehouses["<b>Warehouses</b><br><i>&laquo;Node Table&raquo;</i><br>+ WarehouseId: STRING(36) [PK]<br>+ FacilityCode: STRING(MAX)"]:::concrete
-    RetailHubs["<b>RetailHubs</b><br><i>&laquo;Node Table&raquo;</i><br>+ RetailHubId: STRING(36) [PK]<br>+ FacilityCode: STRING(MAX)"]:::concrete
-    PerishableCargos["<b>PerishableCargos</b><br><i>&laquo;Node Table&raquo;</i><br>+ PerishableCargoId: STRING(36) [PK]<br>+ CargoDescription: STRING(MAX)"]:::concrete
-    DryCargos["<b>DryCargos</b><br><i>&laquo;Node Table&raquo;</i><br>+ DryCargoId: STRING(36) [PK]<br>+ CargoDescription: STRING(MAX)"]:::concrete
+    Suppliers[&quot;&lt;b&gt;Suppliers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SupplierId: STRING(36) [PK]&lt;br&gt;+ OrgName: STRING(MAX)&quot;]:::concrete
+    Distributors[&quot;&lt;b&gt;Distributors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DistributorId: STRING(36) [PK]&lt;br&gt;+ OrgName: STRING(MAX)&quot;]:::concrete
+    Warehouses[&quot;&lt;b&gt;Warehouses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WarehouseId: STRING(36) [PK]&lt;br&gt;+ FacilityCode: STRING(MAX)&quot;]:::concrete
+    RetailHubs[&quot;&lt;b&gt;RetailHubs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ RetailHubId: STRING(36) [PK]&lt;br&gt;+ FacilityCode: STRING(MAX)&quot;]:::concrete
+    PerishableCargos[&quot;&lt;b&gt;PerishableCargos&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PerishableCargoId: STRING(36) [PK]&lt;br&gt;+ CargoDescription: STRING(MAX)&quot;]:::concrete
+    DryCargos[&quot;&lt;b&gt;DryCargos&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DryCargoId: STRING(36) [PK]&lt;br&gt;+ CargoDescription: STRING(MAX)&quot;]:::concrete
 
-    Organization -.->|Table-Per-Concrete| Suppliers
-    Organization -.->|Table-Per-Concrete| Distributors
-    Facility -.->|Table-Per-Concrete| Warehouses
-    Facility -.->|Table-Per-Concrete| RetailHubs
-    Cargo -.->|Table-Per-Concrete| PerishableCargos
-    Cargo -.->|Table-Per-Concrete| DryCargos
+    Organization -.-&gt;|Table-Per-Concrete| Suppliers
+    Organization -.-&gt;|Table-Per-Concrete| Distributors
+    Facility -.-&gt;|Table-Per-Concrete| Warehouses
+    Facility -.-&gt;|Table-Per-Concrete| RetailHubs
+    Cargo -.-&gt;|Table-Per-Concrete| PerishableCargos
+    Cargo -.-&gt;|Table-Per-Concrete| DryCargos
 
-    Suppliers -->|OPERATES_AT (allValuesFrom)| Warehouses
-    Distributors -->|OPERATES_AT (allValuesFrom)| RetailHubs
-    Suppliers -->|SUPPLIES_TO| Distributors
-    Warehouses -->|STORES_CARGO| PerishableCargos
-    Warehouses -->|STORES_CARGO| DryCargos
-    RetailHubs -->|STORES_CARGO| PerishableCargos
-    RetailHubs -->|STORES_CARGO| DryCargos
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
-    </div>
+    Suppliers --&gt;|SUPPLIES_TO| Distributors
+    Suppliers --&gt;|OPERATES_AT| Warehouses
+    Distributors --&gt;|OPERATES_AT| RetailHubs
+    Warehouses --&gt;|STORES_CARGO| PerishableCargos
+    Warehouses --&gt;|STORES_CARGO| DryCargos
+    RetailHubs --&gt;|STORES_CARGO| PerishableCargos
+    RetailHubs --&gt;|STORES_CARGO| DryCargos
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping Guide</h2>
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Hierarchy</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Aliased Properties</th>
-          <th>Mapping &amp; Engine Fidelity Strategy</th>
+          <th>Flattened &amp; Inherited Columns</th>
+          <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Supplier</code><br>
-            <small style="color:var(--muted)">&sube; ex:Organization</small>
-          </td>
+          <td><code>ex:Supplier</code><br><small style="color:var(--muted)">subClassOf <code>ex:Organization</code></small></td>
           <td><code>Suppliers</code></td>
           <td>
             <span class="label-pill">:Supplier</span>
@@ -231,16 +457,12 @@ flowchart TD
           </td>
           <td>
             <code>SupplierId STRING(36) [PK]</code><br>
-            <code>OrgName STRING(MAX)</code><br>
-            <small>Aliased: <code>SupplierId AS OrgId</code></small>
+            <code>OrgName STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class. Top-down inheritance flattens <code>OrgName</code>. Uniform signature enforced for abstract <code>:Organization</code> label via <code>OrgId</code> alias.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>OrgName</code> from <code>ex:Organization</code>; aliases <code>SupplierId AS OrganizationId</code> for uniform <code>:Organization</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Distributor</code><br>
-            <small style="color:var(--muted)">&sube; ex:Organization</small>
-          </td>
+          <td><code>ex:Distributor</code><br><small style="color:var(--muted)">subClassOf <code>ex:Organization</code></small></td>
           <td><code>Distributors</code></td>
           <td>
             <span class="label-pill">:Distributor</span>
@@ -248,16 +470,12 @@ flowchart TD
           </td>
           <td>
             <code>DistributorId STRING(36) [PK]</code><br>
-            <code>OrgName STRING(MAX)</code><br>
-            <small>Aliased: <code>DistributorId AS OrgId</code></small>
+            <code>OrgName STRING(MAX)</code>
           </td>
-          <td>Table-Per-Concrete-Class. Top-down inheritance flattens <code>OrgName</code>. Uniform signature matched with <code>Suppliers</code> under <code>:Organization</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>OrgName</code> from <code>ex:Organization</code>; aliases <code>DistributorId AS OrganizationId</code> for uniform <code>:Organization</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Warehouse</code><br>
-            <small style="color:var(--muted)">&sube; ex:Facility</small>
-          </td>
+          <td><code>ex:Warehouse</code><br><small style="color:var(--muted)">subClassOf <code>ex:Facility</code></small></td>
           <td><code>Warehouses</code></td>
           <td>
             <span class="label-pill">:Warehouse</span>
@@ -265,16 +483,12 @@ flowchart TD
           </td>
           <td>
             <code>WarehouseId STRING(36) [PK]</code><br>
-            <code>FacilityCode STRING(MAX)</code><br>
-            <small>Aliased: <code>WarehouseId AS FacilityId</code></small>
+            <code>FacilityCode STRING(MAX)</code>
           </td>
-          <td>Top-down propagation of <code>FacilityCode</code>. Uniform signature enforced for abstract <code>:Facility</code> label via <code>FacilityId</code> alias.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>FacilityCode</code> from <code>ex:Facility</code>; aliases <code>WarehouseId AS FacilityId</code> for uniform <code>:Facility</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:RetailHub</code><br>
-            <small style="color:var(--muted)">&sube; ex:Facility</small>
-          </td>
+          <td><code>ex:RetailHub</code><br><small style="color:var(--muted)">subClassOf <code>ex:Facility</code></small></td>
           <td><code>RetailHubs</code></td>
           <td>
             <span class="label-pill">:RetailHub</span>
@@ -282,16 +496,12 @@ flowchart TD
           </td>
           <td>
             <code>RetailHubId STRING(36) [PK]</code><br>
-            <code>FacilityCode STRING(MAX)</code><br>
-            <small>Aliased: <code>RetailHubId AS FacilityId</code></small>
+            <code>FacilityCode STRING(MAX)</code>
           </td>
-          <td>Top-down propagation of <code>FacilityCode</code>. Uniform signature matched with <code>Warehouses</code> under <code>:Facility</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>FacilityCode</code> from <code>ex:Facility</code>; aliases <code>RetailHubId AS FacilityId</code> for uniform <code>:Facility</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:PerishableCargo</code><br>
-            <small style="color:var(--muted)">&sube; ex:Cargo</small>
-          </td>
+          <td><code>ex:PerishableCargo</code><br><small style="color:var(--muted)">subClassOf <code>ex:Cargo</code></small></td>
           <td><code>PerishableCargos</code></td>
           <td>
             <span class="label-pill">:PerishableCargo</span>
@@ -299,16 +509,12 @@ flowchart TD
           </td>
           <td>
             <code>PerishableCargoId STRING(36) [PK]</code><br>
-            <code>CargoDescription STRING(MAX)</code><br>
-            <small>Aliased: <code>PerishableCargoId AS CargoId</code></small>
+            <code>CargoDescription STRING(MAX)</code>
           </td>
-          <td>Top-down propagation of <code>CargoDescription</code>. Uniform signature enforced for abstract <code>:Cargo</code> label via <code>CargoId</code> alias.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>CargoDescription</code> from <code>ex:Cargo</code>; aliases <code>PerishableCargoId AS CargoId</code> for uniform <code>:Cargo</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:DryCargo</code><br>
-            <small style="color:var(--muted)">&sube; ex:Cargo</small>
-          </td>
+          <td><code>ex:DryCargo</code><br><small style="color:var(--muted)">subClassOf <code>ex:Cargo</code></small></td>
           <td><code>DryCargos</code></td>
           <td>
             <span class="label-pill">:DryCargo</span>
@@ -316,96 +522,95 @@ flowchart TD
           </td>
           <td>
             <code>DryCargoId STRING(36) [PK]</code><br>
-            <code>CargoDescription STRING(MAX)</code><br>
-            <small>Aliased: <code>DryCargoId AS CargoId</code></small>
+            <code>CargoDescription STRING(MAX)</code>
           </td>
-          <td>Top-down propagation of <code>CargoDescription</code>. Uniform signature matched with <code>PerishableCargos</code> under <code>:Cargo</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>CargoDescription</code> from <code>ex:Cargo</code>; aliases <code>DryCargoId AS CargoId</code> for uniform <code>:Cargo</code> label signature.</td>
         </tr>
       </tbody>
     </table>
 
     <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping Guide</h2>
+    <h2>3. Relationship &amp; Edge Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>Object Property &amp; Axiom</th>
-          <th>Physical Source &rarr; Destination</th>
-          <th>Edge Table Name</th>
-          <th>Exposed GQL Edge Label</th>
-          <th>Restriction &amp; Implementation Semantics</th>
+          <th>Object Property &amp; Semantics</th>
+          <th>Source &rarr; Target</th>
+          <th>Edge Table / Alias</th>
+          <th>Exposed GQL Edge Labels</th>
+          <th>Implementation Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>
             <code>ex:operatesAt</code><br>
-            <small style="color:var(--muted)"><code>owl:allValuesFrom ex:Warehouse</code></small>
+            <small style="color:var(--muted)">owl:allValuesFrom <code>ex:Warehouse</code> on <code>ex:Supplier</code></small>
           </td>
           <td><code>Suppliers</code> &rarr; <code>Warehouses</code></td>
-          <td><code>SupplierWarehouses</code></td>
+          <td><code>SupplierOperatesAtWarehouses</code></td>
           <td><span class="label-pill">:OPERATES_AT</span></td>
-          <td>Localized range restriction: Suppliers can only associate with Warehouses, enforced at physical relational level via foreign key.</td>
+          <td>Localized range restriction enforced structurally; cross-product to <code>RetailHubs</code> is excluded.</td>
         </tr>
         <tr>
           <td>
             <code>ex:operatesAt</code><br>
-            <small style="color:var(--muted)"><code>owl:allValuesFrom ex:RetailHub</code></small>
+            <small style="color:var(--muted)">owl:allValuesFrom <code>ex:RetailHub</code> on <code>ex:Distributor</code></small>
           </td>
           <td><code>Distributors</code> &rarr; <code>RetailHubs</code></td>
-          <td><code>DistributorRetailHubs</code></td>
+          <td><code>DistributorOperatesAtRetailHubs</code></td>
           <td><span class="label-pill">:OPERATES_AT</span></td>
-          <td>Localized range restriction: Distributors can only associate with RetailHubs, enforced via dedicated intersection table.</td>
+          <td>Localized range restriction enforced structurally; cross-product to <code>Warehouses</code> is excluded.</td>
         </tr>
         <tr>
           <td>
             <code>ex:suppliesTo</code><br>
-            <small style="color:var(--muted)">Bottom-up property</small>
+            <small style="color:var(--muted)">Bottom-up domain (<code>Supplier</code>) &amp; range (<code>Distributor</code>)</small>
           </td>
           <td><code>Suppliers</code> &rarr; <code>Distributors</code></td>
-          <td><code>SupplierDistributors</code></td>
+          <td><code>SupplierSuppliesToDistributors</code></td>
           <td><span class="label-pill">:SUPPLIES_TO</span></td>
-          <td>Restricted bottom-up domain (<code>Supplier</code>) and range (<code>Distributor</code>). No leakage to sibling or parent classes.</td>
+          <td>Direct concrete-to-concrete edge table; isolated from sibling <code>Distributors</code> as source.</td>
         </tr>
         <tr>
           <td>
             <code>ex:storesCargo</code><br>
-            <small style="color:var(--muted)">Polymorphic Domain/Range Decomp</small>
+            <small style="color:var(--muted)">Top-down domain (<code>Facility</code>) &amp; range (<code>Cargo</code>)</small>
           </td>
           <td><code>Warehouses</code> &rarr; <code>PerishableCargos</code></td>
-          <td><code>WarehousePerishableCargos</code></td>
+          <td><code>WarehouseStoresPerishableCargos</code></td>
           <td><span class="label-pill">:STORES_CARGO</span></td>
-          <td>Concrete pair realization of abstract relationship <code>Facility -> Cargo</code>.</td>
+          <td>Cartesian expansion of abstract domain &amp; range onto concrete leaf tables.</td>
         </tr>
         <tr>
           <td>
             <code>ex:storesCargo</code><br>
-            <small style="color:var(--muted)">Polymorphic Domain/Range Decomp</small>
+            <small style="color:var(--muted)">Top-down domain (<code>Facility</code>) &amp; range (<code>Cargo</code>)</small>
           </td>
           <td><code>Warehouses</code> &rarr; <code>DryCargos</code></td>
-          <td><code>WarehouseDryCargos</code></td>
+          <td><code>WarehouseStoresDryCargos</code></td>
           <td><span class="label-pill">:STORES_CARGO</span></td>
-          <td>Concrete pair realization of abstract relationship <code>Facility -> Cargo</code>.</td>
+          <td>Cartesian expansion of abstract domain &amp; range onto concrete leaf tables.</td>
         </tr>
         <tr>
           <td>
             <code>ex:storesCargo</code><br>
-            <small style="color:var(--muted)">Polymorphic Domain/Range Decomp</small>
+            <small style="color:var(--muted)">Top-down domain (<code>Facility</code>) &amp; range (<code>Cargo</code>)</small>
           </td>
           <td><code>RetailHubs</code> &rarr; <code>PerishableCargos</code></td>
-          <td><code>RetailHubPerishableCargos</code></td>
+          <td><code>RetailHubStoresPerishableCargos</code></td>
           <td><span class="label-pill">:STORES_CARGO</span></td>
-          <td>Concrete pair realization of abstract relationship <code>Facility -> Cargo</code>.</td>
+          <td>Cartesian expansion of abstract domain &amp; range onto concrete leaf tables.</td>
         </tr>
         <tr>
           <td>
             <code>ex:storesCargo</code><br>
-            <small style="color:var(--muted)">Polymorphic Domain/Range Decomp</small>
+            <small style="color:var(--muted)">Top-down domain (<code>Facility</code>) &amp; range (<code>Cargo</code>)</small>
           </td>
           <td><code>RetailHubs</code> &rarr; <code>DryCargos</code></td>
-          <td><code>RetailHubDryCargos</code></td>
+          <td><code>RetailHubStoresDryCargos</code></td>
           <td><span class="label-pill">:STORES_CARGO</span></td>
-          <td>Concrete pair realization of abstract relationship <code>Facility -> Cargo</code>.</td>
+          <td>Cartesian expansion of abstract domain &amp; range onto concrete leaf tables.</td>
         </tr>
       </tbody>
     </table>
@@ -421,30 +626,19 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Query:</strong><br>Query all organizations and facilities regardless of concrete subtype</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass labels</td>
           <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (org:Organization)-[:OPERATES_AT]->(fac:Facility)
-RETURN org.OrgId, org.OrgName, fac.FacilityId, fac.FacilityCode;</div>
+            <div class="query-box">GRAPH SupplyChainGraph
+MATCH (o:Organization)-[:OPERATES_AT]->(f:Facility)
+RETURN o.OrgName, f.FacilityCode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Supply Chain Traversal:</strong><br>Trace goods flow from supplier to distributor down to stored cargo</td>
+          <td><strong>Multi-Hop Supply Chain Traversal:</strong><br>Navigate concrete &amp; abstract labels</td>
           <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (s:Supplier)-[:SUPPLIES_TO]->(d:Distributor)-[:OPERATES_AT]->(rh:RetailHub)-[:STORES_CARGO]->(c:Cargo)
-RETURN s.OrgName AS Supplier, d.OrgName AS Distributor, rh.FacilityCode AS Hub, c.CargoDescription AS Cargo;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Localized Restriction Verification:</strong><br>Confirm suppliers only connect to warehouses</td>
-          <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (s:Supplier)-[:OPERATES_AT]->(w:Warehouse)
-RETURN s.OrgName, w.FacilityCode;</div>
+            <div class="query-box">GRAPH SupplyChainGraph
+MATCH (s:Supplier)-[:SUPPLIES_TO]->(d:Distributor)-[:OPERATES_AT]->(r:RetailHub)-[:STORES_CARGO]->(c:Cargo)
+RETURN s.OrgName AS Supplier, d.OrgName AS Distributor, r.FacilityCode AS Hub, c.CargoDescription;</div>
           </td>
         </tr>
       </tbody>
@@ -454,16 +648,16 @@ RETURN s.OrgName, w.FacilityCode;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity (PASS):</strong> Shared labels <code>:Organization</code>, <code>:Facility</code>, and <code>:Cargo</code> declare identical column projections and data types across all implementing tables via column aliasing (e.g. <code>SupplierId AS OrgId</code> and <code>DistributorId AS OrgId</code>).</li>
-        <li><strong>No Duplicate Label Collision (PASS):</strong> Relational element tables are pluralized (<code>Suppliers</code>, <code>Distributors</code>, <code>Warehouses</code>, etc.) while explicit node labels are singular (<code>Supplier</code>, <code>Distributor</code>), preventing name collisions with implicit <code>DEFAULT LABEL</code>.</li>
-        <li><strong>Annotation Preservation (PASS):</strong> Human-readable descriptions and semantic single-word synonyms are cleanly placed inside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Referential Integrity (PASS):</strong> All edge tables declare composite primary keys matching source/destination keys with valid foreign key constraints to node base tables.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared abstract labels (<code>:Organization</code>, <code>:Facility</code>, <code>:Cargo</code>) alias concrete PKs to uniform property names (<code>OrganizationId</code>, <code>FacilityId</code>, <code>CargoId</code>) with identical types.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (e.g. <code>Suppliers</code>, <code>Warehouses</code>) while explicit labels use singular names (e.g. <code>Supplier</code>, <code>Warehouse</code>).</li>
+        <li><strong>Metadata Hygiene:</strong> <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> is cleanly applied to all 6 node tables and 7 edge tables with single-word synonyms.</li>
+        <li><strong>Referential Integrity:</strong> All 7 edge tables enforce composite primary keys and explicit <code>FOREIGN KEY</code> constraints to their respective concrete node tables.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -602,238 +796,200 @@ ex:cargoDescription a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- PHYSICAL RELATIONAL SCHEMA (Google Cloud Spanner SQL)
--- Pattern: Table-Per-Concrete-Class with Flattened Top-Down Superclass Properties
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Subclass: Supplier (Inherits from Organization)
 CREATE TABLE Suppliers (
   SupplierId STRING(36) NOT NULL,
   OrgName STRING(MAX)
 ) PRIMARY KEY (SupplierId);
 
--- Concrete Subclass: Distributor (Inherits from Organization)
 CREATE TABLE Distributors (
   DistributorId STRING(36) NOT NULL,
   OrgName STRING(MAX)
 ) PRIMARY KEY (DistributorId);
 
--- Concrete Subclass: Warehouse (Inherits from Facility)
 CREATE TABLE Warehouses (
   WarehouseId STRING(36) NOT NULL,
   FacilityCode STRING(MAX)
 ) PRIMARY KEY (WarehouseId);
 
--- Concrete Subclass: RetailHub (Inherits from Facility)
 CREATE TABLE RetailHubs (
   RetailHubId STRING(36) NOT NULL,
   FacilityCode STRING(MAX)
 ) PRIMARY KEY (RetailHubId);
 
--- Concrete Subclass: PerishableCargo (Inherits from Cargo)
 CREATE TABLE PerishableCargos (
   PerishableCargoId STRING(36) NOT NULL,
   CargoDescription STRING(MAX)
 ) PRIMARY KEY (PerishableCargoId);
 
--- Concrete Subclass: DryCargo (Inherits from Cargo)
 CREATE TABLE DryCargos (
   DryCargoId STRING(36) NOT NULL,
   CargoDescription STRING(MAX)
 ) PRIMARY KEY (DryCargoId);
 
 -- =============================================================================
--- RELATIONSHIP &amp; INTERSECTION TABLES
+-- 2. Relationship / Edge Tables
 -- =============================================================================
 
--- Localized Range Restriction: Supplier operatesAt ONLY Warehouse (owl:allValuesFrom ex:Warehouse)
-CREATE TABLE SupplierWarehouses (
+-- Localized Range Restriction: Supplier operatesAt Warehouse
+CREATE TABLE SupplierOperatesAtWarehouses (
   SupplierId STRING(36) NOT NULL,
   WarehouseId STRING(36) NOT NULL,
-  CONSTRAINT FK_SupplierWarehouses_Supplier FOREIGN KEY (SupplierId) REFERENCES Suppliers (SupplierId),
-  CONSTRAINT FK_SupplierWarehouses_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+  CONSTRAINT FK_SupplierOperatesAt_Supplier FOREIGN KEY (SupplierId) REFERENCES Suppliers (SupplierId),
+  CONSTRAINT FK_SupplierOperatesAt_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
 ) PRIMARY KEY (SupplierId, WarehouseId);
 
--- Localized Range Restriction: Distributor operatesAt ONLY RetailHub (owl:allValuesFrom ex:RetailHub)
-CREATE TABLE DistributorRetailHubs (
+-- Localized Range Restriction: Distributor operatesAt RetailHub
+CREATE TABLE DistributorOperatesAtRetailHubs (
   DistributorId STRING(36) NOT NULL,
   RetailHubId STRING(36) NOT NULL,
-  CONSTRAINT FK_DistributorRetailHubs_Distributor FOREIGN KEY (DistributorId) REFERENCES Distributors (DistributorId),
-  CONSTRAINT FK_DistributorRetailHubs_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId)
+  CONSTRAINT FK_DistributorOperatesAt_Distributor FOREIGN KEY (DistributorId) REFERENCES Distributors (DistributorId),
+  CONSTRAINT FK_DistributorOperatesAt_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId)
 ) PRIMARY KEY (DistributorId, RetailHubId);
 
--- Bottom-Up Object Property: suppliesTo (Domain: Supplier, Range: Distributor)
-CREATE TABLE SupplierDistributors (
+-- Bottom-Up Domain &amp; Range: Supplier suppliesTo Distributor
+CREATE TABLE SupplierSuppliesToDistributors (
   SupplierId STRING(36) NOT NULL,
   DistributorId STRING(36) NOT NULL,
-  CONSTRAINT FK_SupplierDistributors_Supplier FOREIGN KEY (SupplierId) REFERENCES Suppliers (SupplierId),
-  CONSTRAINT FK_SupplierDistributors_Distributor FOREIGN KEY (DistributorId) REFERENCES Distributors (DistributorId)
+  CONSTRAINT FK_SupplierSuppliesTo_Supplier FOREIGN KEY (SupplierId) REFERENCES Suppliers (SupplierId),
+  CONSTRAINT FK_SupplierSuppliesTo_Distributor FOREIGN KEY (DistributorId) REFERENCES Distributors (DistributorId)
 ) PRIMARY KEY (SupplierId, DistributorId);
 
--- Object Property: storesCargo (Domain: Facility -&gt; Warehouses, Range: Cargo -&gt; PerishableCargo)
-CREATE TABLE WarehousePerishableCargos (
+-- Top-Down Domain &amp; Range: Facility storesCargo Cargo
+CREATE TABLE WarehouseStoresPerishableCargos (
   WarehouseId STRING(36) NOT NULL,
-  CargoId STRING(36) NOT NULL,
-  CONSTRAINT FK_WhPerishable_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_WhPerishable_Cargo FOREIGN KEY (CargoId) REFERENCES PerishableCargos (PerishableCargoId)
-) PRIMARY KEY (WarehouseId, CargoId);
+  PerishableCargoId STRING(36) NOT NULL,
+  CONSTRAINT FK_WarehouseStoresPerishable_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId),
+  CONSTRAINT FK_WarehouseStoresPerishable_Cargo FOREIGN KEY (PerishableCargoId) REFERENCES PerishableCargos (PerishableCargoId)
+) PRIMARY KEY (WarehouseId, PerishableCargoId);
 
--- Object Property: storesCargo (Domain: Facility -&gt; Warehouses, Range: Cargo -&gt; DryCargo)
-CREATE TABLE WarehouseDryCargos (
+CREATE TABLE WarehouseStoresDryCargos (
   WarehouseId STRING(36) NOT NULL,
-  CargoId STRING(36) NOT NULL,
-  CONSTRAINT FK_WhDry_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_WhDry_Cargo FOREIGN KEY (CargoId) REFERENCES DryCargos (DryCargoId)
-) PRIMARY KEY (WarehouseId, CargoId);
+  DryCargoId STRING(36) NOT NULL,
+  CONSTRAINT FK_WarehouseStoresDry_Warehouse FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId),
+  CONSTRAINT FK_WarehouseStoresDry_Cargo FOREIGN KEY (DryCargoId) REFERENCES DryCargos (DryCargoId)
+) PRIMARY KEY (WarehouseId, DryCargoId);
 
--- Object Property: storesCargo (Domain: Facility -&gt; RetailHubs, Range: Cargo -&gt; PerishableCargo)
-CREATE TABLE RetailHubPerishableCargos (
+CREATE TABLE RetailHubStoresPerishableCargos (
   RetailHubId STRING(36) NOT NULL,
-  CargoId STRING(36) NOT NULL,
-  CONSTRAINT FK_RhPerishable_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId),
-  CONSTRAINT FK_RhPerishable_Cargo FOREIGN KEY (CargoId) REFERENCES PerishableCargos (PerishableCargoId)
-) PRIMARY KEY (RetailHubId, CargoId);
+  PerishableCargoId STRING(36) NOT NULL,
+  CONSTRAINT FK_RetailHubStoresPerishable_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId),
+  CONSTRAINT FK_RetailHubStoresPerishable_Cargo FOREIGN KEY (PerishableCargoId) REFERENCES PerishableCargos (PerishableCargoId)
+) PRIMARY KEY (RetailHubId, PerishableCargoId);
 
--- Object Property: storesCargo (Domain: Facility -&gt; RetailHubs, Range: Cargo -&gt; DryCargo)
-CREATE TABLE RetailHubDryCargos (
+CREATE TABLE RetailHubStoresDryCargos (
   RetailHubId STRING(36) NOT NULL,
-  CargoId STRING(36) NOT NULL,
-  CONSTRAINT FK_RhDry_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId),
-  CONSTRAINT FK_RhDry_Cargo FOREIGN KEY (CargoId) REFERENCES DryCargos (DryCargoId)
-) PRIMARY KEY (RetailHubId, CargoId);
+  DryCargoId STRING(36) NOT NULL,
+  CONSTRAINT FK_RetailHubStoresDry_RetailHub FOREIGN KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId),
+  CONSTRAINT FK_RetailHubStoresDry_Cargo FOREIGN KEY (DryCargoId) REFERENCES DryCargos (DryCargoId)
+) PRIMARY KEY (RetailHubId, DryCargoId);
 
 -- =============================================================================
--- LOGICAL PROPERTY GRAPH SCHEMA
+-- 3. Logical Property Graph Schema
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SupplyChainGraph
   NODE TABLES (
     Suppliers
-      KEY (SupplierId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a goods or materials supplier organization.&quot;,
-        synonyms = [&quot;supplier&quot;, &quot;vendor&quot;, &quot;provider&quot;]
+        description = &quot;A supplier organization that provides goods and operates at warehouses.&quot;,
+        synonyms = [&quot;vendor&quot;, &quot;provider&quot;, &quot;manufacturer&quot;, &quot;producer&quot;]
       ) NO PROPERTIES
       LABEL Supplier PROPERTIES (SupplierId, OrgName)
-      LABEL Organization PROPERTIES (SupplierId AS OrgId, OrgName),
-
+      LABEL Organization PROPERTIES (SupplierId AS OrganizationId, OrgName),
     Distributors
-      KEY (DistributorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an intermediary distributor organization in the supply network.&quot;,
-        synonyms = [&quot;distributor&quot;, &quot;wholesaler&quot;, &quot;dealer&quot;]
+        description = &quot;A distributor organization that receives supplies and operates at retail hubs.&quot;,
+        synonyms = [&quot;wholesaler&quot;, &quot;reseller&quot;, &quot;dealer&quot;, &quot;shipper&quot;]
       ) NO PROPERTIES
       LABEL Distributor PROPERTIES (DistributorId, OrgName)
-      LABEL Organization PROPERTIES (DistributorId AS OrgId, OrgName),
-
+      LABEL Organization PROPERTIES (DistributorId AS OrganizationId, OrgName),
     Warehouses
-      KEY (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a storage and logistics warehouse facility.&quot;,
-        synonyms = [&quot;warehouse&quot;, &quot;depot&quot;, &quot;storage&quot;]
+        description = &quot;A warehouse facility used for storing cargo and supporting supplier operations.&quot;,
+        synonyms = [&quot;depot&quot;, &quot;storehouse&quot;, &quot;storage&quot;, &quot;repository&quot;]
       ) NO PROPERTIES
       LABEL Warehouse PROPERTIES (WarehouseId, FacilityCode)
       LABEL Facility PROPERTIES (WarehouseId AS FacilityId, FacilityCode),
-
     RetailHubs
-      KEY (RetailHubId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a retail fulfillment center or store facility.&quot;,
-        synonyms = [&quot;retailhub&quot;, &quot;store&quot;, &quot;outlet&quot;]
+        description = &quot;A retail hub facility where distributors operate and store cargo.&quot;,
+        synonyms = [&quot;hub&quot;, &quot;outlet&quot;, &quot;center&quot;, &quot;store&quot;]
       ) NO PROPERTIES
       LABEL RetailHub PROPERTIES (RetailHubId, FacilityCode)
       LABEL Facility PROPERTIES (RetailHubId AS FacilityId, FacilityCode),
-
     PerishableCargos
-      KEY (PerishableCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents time-sensitive and temperature-controlled freight items.&quot;,
-        synonyms = [&quot;perishable&quot;, &quot;produce&quot;, &quot;food&quot;]
+        description = &quot;Cargo consisting of perishable goods requiring controlled storage.&quot;,
+        synonyms = [&quot;perishables&quot;, &quot;produce&quot;, &quot;fresh&quot;, &quot;freight&quot;]
       ) NO PROPERTIES
       LABEL PerishableCargo PROPERTIES (PerishableCargoId, CargoDescription)
       LABEL Cargo PROPERTIES (PerishableCargoId AS CargoId, CargoDescription),
-
     DryCargos
-      KEY (DryCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents non-perishable freight and bulk dry goods.&quot;,
-        synonyms = [&quot;drycargo&quot;, &quot;freight&quot;, &quot;goods&quot;]
+        description = &quot;Cargo consisting of non-perishable dry goods.&quot;,
+        synonyms = [&quot;drygoods&quot;, &quot;bulk&quot;, &quot;merchandise&quot;, &quot;freight&quot;]
       ) NO PROPERTIES
       LABEL DryCargo PROPERTIES (DryCargoId, CargoDescription)
       LABEL Cargo PROPERTIES (DryCargoId AS CargoId, CargoDescription)
   )
   EDGE TABLES (
-    -- Supplier operatesAt Warehouse (owl:allValuesFrom restriction)
-    SupplierWarehouses
-      KEY (SupplierId, WarehouseId)
+    SupplierOperatesAtWarehouses
       SOURCE KEY (SupplierId) REFERENCES Suppliers (SupplierId)
       DESTINATION KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a supplier organization to the warehouse facility it operates at.&quot;,
-        synonyms = [&quot;operates&quot;, &quot;manages&quot;, &quot;serves&quot;]
+        description = &quot;Indicates that a supplier operates at a specific warehouse.&quot;,
+        synonyms = [&quot;operates&quot;, &quot;uses&quot;, &quot;occupies&quot;, &quot;ships&quot;]
       ) NO PROPERTIES
       LABEL OPERATES_AT NO PROPERTIES,
-
-    -- Distributor operatesAt RetailHub (owl:allValuesFrom restriction)
-    DistributorRetailHubs
-      KEY (DistributorId, RetailHubId)
+    DistributorOperatesAtRetailHubs
       SOURCE KEY (DistributorId) REFERENCES Distributors (DistributorId)
       DESTINATION KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a distributor organization to the retail hub facility it operates at.&quot;,
-        synonyms = [&quot;operates&quot;, &quot;manages&quot;, &quot;serves&quot;]
+        description = &quot;Indicates that a distributor operates at a specific retail hub.&quot;,
+        synonyms = [&quot;operates&quot;, &quot;uses&quot;, &quot;occupies&quot;, &quot;ships&quot;]
       ) NO PROPERTIES
       LABEL OPERATES_AT NO PROPERTIES,
-
-    -- Supplier suppliesTo Distributor (Bottom-up object property)
-    SupplierDistributors
-      KEY (SupplierId, DistributorId)
+    SupplierSuppliesToDistributors
       SOURCE KEY (SupplierId) REFERENCES Suppliers (SupplierId)
       DESTINATION KEY (DistributorId) REFERENCES Distributors (DistributorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a supplier delivers goods or products to a distributor.&quot;,
-        synonyms = [&quot;supplies&quot;, &quot;delivers&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that a supplier provides goods to a distributor.&quot;,
+        synonyms = [&quot;supplies&quot;, &quot;delivers&quot;, &quot;sells&quot;, &quot;provides&quot;]
       ) NO PROPERTIES
       LABEL SUPPLIES_TO NO PROPERTIES,
-
-    -- storesCargo edges across concrete Facility and Cargo subclasses
-    WarehousePerishableCargos
-      KEY (WarehouseId, CargoId)
+    WarehouseStoresPerishableCargos
       SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (CargoId) REFERENCES PerishableCargos (PerishableCargoId)
+      DESTINATION KEY (PerishableCargoId) REFERENCES PerishableCargos (PerishableCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates perishable cargo held in warehouse inventory.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates that a warehouse stores perishable cargo.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;houses&quot;, &quot;keeps&quot;]
       ) NO PROPERTIES
       LABEL STORES_CARGO NO PROPERTIES,
-
-    WarehouseDryCargos
-      KEY (WarehouseId, CargoId)
+    WarehouseStoresDryCargos
       SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (CargoId) REFERENCES DryCargos (DryCargoId)
+      DESTINATION KEY (DryCargoId) REFERENCES DryCargos (DryCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates dry cargo held in warehouse inventory.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates that a warehouse stores dry cargo.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;houses&quot;, &quot;keeps&quot;]
       ) NO PROPERTIES
       LABEL STORES_CARGO NO PROPERTIES,
-
-    RetailHubPerishableCargos
-      KEY (RetailHubId, CargoId)
+    RetailHubStoresPerishableCargos
       SOURCE KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId)
-      DESTINATION KEY (CargoId) REFERENCES PerishableCargos (PerishableCargoId)
+      DESTINATION KEY (PerishableCargoId) REFERENCES PerishableCargos (PerishableCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates perishable cargo stocked at a retail hub.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates that a retail hub stores perishable cargo.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;houses&quot;, &quot;keeps&quot;]
       ) NO PROPERTIES
       LABEL STORES_CARGO NO PROPERTIES,
-
-    RetailHubDryCargos
-      KEY (RetailHubId, CargoId)
+    RetailHubStoresDryCargos
       SOURCE KEY (RetailHubId) REFERENCES RetailHubs (RetailHubId)
-      DESTINATION KEY (CargoId) REFERENCES DryCargos (DryCargoId)
+      DESTINATION KEY (DryCargoId) REFERENCES DryCargos (DryCargoId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates dry cargo stocked at a retail hub.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates that a retail hub stores dry cargo.&quot;,
+        synonyms = [&quot;stores&quot;, &quot;holds&quot;, &quot;houses&quot;, &quot;keeps&quot;]
       ) NO PROPERTIES
       LABEL STORES_CARGO NO PROPERTIES
   );</code></pre>

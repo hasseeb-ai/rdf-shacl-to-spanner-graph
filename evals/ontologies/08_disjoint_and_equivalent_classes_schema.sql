@@ -1,45 +1,40 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture Pattern: Table-Per-Concrete-Class with Flattened Inheritance
+-- Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE IndividualCustomers (
-  CustomerId STRING(36) NOT NULL,
+  IndividualCustomerId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
   CustomerSince DATE,
   Ssn STRING(MAX),
-  IsHighValue BOOL AS (AccountBalance > 500000.00) STORED
-) PRIMARY KEY (CustomerId);
+  IsHighValueAccount BOOL AS (AccountBalance > 500000.00) STORED
+) PRIMARY KEY (IndividualCustomerId);
 
 CREATE TABLE CorporateCustomers (
-  CustomerId STRING(36) NOT NULL,
+  CorporateCustomerId STRING(36) NOT NULL,
   AccountBalance NUMERIC,
   CustomerSince DATE,
   TaxRegistrationNumber STRING(MAX)
-) PRIMARY KEY (CustomerId);
+) PRIMARY KEY (CorporateCustomerId);
 
 -- =============================================================================
--- Google Cloud Spanner Logical Property Graph Schema
--- Compliant with ISO/GQL and Spanner Graph DDL Standards
+-- Logical Property Graph Schema
 -- =============================================================================
 
 CREATE PROPERTY GRAPH DisjointAndEquivalentClassesGraph
   NODE TABLES (
     IndividualCustomers
-      KEY (CustomerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual person customer entity with personal banking details.",
-        synonyms = ["person", "client", "individual", "consumer"]
+        description = "Represents an individual retail customer, disjoint from corporate customers.",
+        synonyms = ["individual", "person", "client", "consumer"]
       ) NO PROPERTIES
-      LABEL IndividualCustomer PROPERTIES (CustomerId, AccountBalance, CustomerSince, Ssn, IsHighValue)
-      LABEL Customer PROPERTIES (CustomerId, AccountBalance, CustomerSince),
-
+      LABEL IndividualCustomer PROPERTIES (IndividualCustomerId, AccountBalance, CustomerSince, Ssn, IsHighValueAccount)
+      LABEL Customer PROPERTIES (IndividualCustomerId AS CustomerId, AccountBalance, CustomerSince),
     CorporateCustomers
-      KEY (CustomerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a corporate or business customer entity with tax registration details.",
-        synonyms = ["company", "business", "enterprise", "organization"]
+        description = "Represents a corporate or business customer, disjoint from individual customers.",
+        synonyms = ["corporate", "business", "enterprise", "company"]
       ) NO PROPERTIES
-      LABEL CorporateCustomer PROPERTIES (CustomerId, AccountBalance, CustomerSince, TaxRegistrationNumber)
-      LABEL Customer PROPERTIES (CustomerId, AccountBalance, CustomerSince)
+      LABEL CorporateCustomer PROPERTIES (CorporateCustomerId, AccountBalance, CustomerSince, TaxRegistrationNumber)
+      LABEL Customer PROPERTIES (CorporateCustomerId AS CustomerId, AccountBalance, CustomerSince)
   );

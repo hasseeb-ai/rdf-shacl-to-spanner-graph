@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Comprehensive Multi-Feature Architecture</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - ComprehensiveTestOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -109,7 +112,6 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-      white-space: pre;
     }
 
     .label-pill {
@@ -132,6 +134,42 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -141,79 +179,307 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>comprehensive-test-ontology.ttl</code></div>
-          <div>SHACL: <code>comprehensive-shapes.shacl.ttl</code></div>
-          <div>Target DDL: <code>spanner-schema.sql</code></div>
+          <div>Ontology: <code>ex:ComprehensiveTestOntology</code></div>
+          <div>SHACL: <code>ManagerShape, CorporationShape, DigitalAssetShape</code></div>
+          <div>Target Graph: <code>ComprehensiveTestGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED / COMPLIANT</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">6</div>
-        <div class="label">Node Tables Mapped</div>
+        <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">12</div>
-        <div class="label">Edge Table Mappings</div>
+        <div class="num">13</div>
+        <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">100%</div>
-        <div class="label">Concrete Class Coverage</div>
+        <div class="num">17</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Engine Invariant Warnings</div>
+        <div class="label">Schema Warnings</div>
       </div>
     </div>
 
-    <!-- 2. Visual Topology Diagram -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Managers", "label": "Managers\n:Manager :Employee :LeadSpecialist +2", "group": "polymorphic", "meta": {"table": "Managers", "pks": ["EntityIdentifier"], "fks": [], "columns": ["EntityIdentifier", "LegalName", "BadgeNumber", "SpecialtyDomain", "ManagementLevel"], "labels": ["Manager", "Employee", "LeadSpecialist", "Individual", "LegalEntity"], "labelProps": {"Manager": ["EntityIdentifier", "LegalName", "BadgeNumber", "SpecialtyDomain", "ManagementLevel"], "Employee": ["EntityIdentifier", "LegalName", "BadgeNumber"], "LeadSpecialist": ["EntityIdentifier", "LegalName", "SpecialtyDomain"], "Individual": ["EntityIdentifier", "LegalName"], "LegalEntity": ["EntityIdentifier", "LegalName"]}, "description": "Diamond multiple inheritance concrete class representing a manager who is both an employee and a lead specialist.", "synonyms": ["manager", "supervisor", "director", "lead"]}}, {"id": "RegularStaffs", "label": "RegularStaffs\n:RegularStaff :Employee :Individual +1", "group": "polymorphic", "meta": {"table": "RegularStaffs", "pks": ["EntityIdentifier"], "fks": [], "columns": ["EntityIdentifier", "LegalName", "BadgeNumber"], "labels": ["RegularStaff", "Employee", "Individual", "LegalEntity"], "labelProps": {"RegularStaff": ["EntityIdentifier", "LegalName", "BadgeNumber"], "Employee": ["EntityIdentifier", "LegalName", "BadgeNumber"], "Individual": ["EntityIdentifier", "LegalName"], "LegalEntity": ["EntityIdentifier", "LegalName"]}, "description": "Concrete leaf class representing regular staff employees.", "synonyms": ["staff", "worker", "personnel", "employee"]}}, {"id": "Corporations", "label": "Corporations\n:Corporation :Organization :LegalEntity", "group": "polymorphic", "meta": {"table": "Corporations", "pks": ["EntityIdentifier"], "fks": [], "columns": ["EntityIdentifier", "LegalName"], "labels": ["Corporation", "Organization", "LegalEntity"], "labelProps": {"Corporation": ["EntityIdentifier", "LegalName"], "Organization": ["EntityIdentifier", "LegalName"], "LegalEntity": ["EntityIdentifier", "LegalName"]}, "description": "Concrete leaf class representing a corporate legal entity, disjoint from non-governmental organizations.", "synonyms": ["corporation", "company", "enterprise", "firm"]}}, {"id": "NonGovernmentalOrgs", "label": "NonGovernmentalOrgs\n:NonGovernmentalOrg :Organization :LegalEntity", "group": "polymorphic", "meta": {"table": "NonGovernmentalOrgs", "pks": ["EntityIdentifier"], "fks": [], "columns": ["EntityIdentifier", "LegalName"], "labels": ["NonGovernmentalOrg", "Organization", "LegalEntity"], "labelProps": {"NonGovernmentalOrg": ["EntityIdentifier", "LegalName"], "Organization": ["EntityIdentifier", "LegalName"], "LegalEntity": ["EntityIdentifier", "LegalName"]}, "description": "Concrete leaf class representing a non-governmental organization.", "synonyms": ["ngo", "nonprofit", "charity", "organization"]}}, {"id": "DigitalAssets", "label": "DigitalAssets\n:DigitalAsset :Asset", "group": "polymorphic", "meta": {"table": "DigitalAssets", "pks": ["DigitalAssetId"], "fks": [], "columns": ["DigitalAssetId", "AppraisalValue", "IsHighValue"], "labels": ["DigitalAsset", "Asset"], "labelProps": {"DigitalAsset": ["DigitalAssetId", "AppraisalValue", "IsHighValue"], "Asset": []}, "description": "Concrete leaf class representing a digital asset with an appraisal value and high-value classification.", "synonyms": ["asset", "digital", "property", "holding"]}}, {"id": "Departments", "label": "Departments\n:Department", "group": "concrete", "meta": {"table": "Departments", "pks": ["DepartmentId"], "fks": [], "columns": ["DepartmentId", "DepartmentName"], "labels": ["Department"], "labelProps": {"Department": ["DepartmentId", "DepartmentName"]}, "description": "Organizational department participating in a self-referencing transitive hierarchy.", "synonyms": ["department", "division", "unit", "team"]}}, {"id": "__abs_Employee", "label": "Employee\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Employee (Abstract)", "pks": [], "columns": ["EntityIdentifier", "LegalName", "BadgeNumber"], "labels": ["Employee"], "labelProps": {"Employee": ["EntityIdentifier", "LegalName", "BadgeNumber"]}, "description": "Abstract OWL superclass label :Employee flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_Individual", "label": "Individual\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Individual (Abstract)", "pks": [], "columns": ["EntityIdentifier", "LegalName"], "labels": ["Individual"], "labelProps": {"Individual": ["EntityIdentifier", "LegalName"]}, "description": "Abstract OWL superclass label :Individual flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_LegalEntity", "label": "LegalEntity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "LegalEntity (Abstract)", "pks": [], "columns": ["EntityIdentifier", "LegalName"], "labels": ["LegalEntity"], "labelProps": {"LegalEntity": ["EntityIdentifier", "LegalName"]}, "description": "Abstract OWL superclass label :LegalEntity flattened into 4 concrete tables.", "synonyms": []}}, {"id": "__abs_Organization", "label": "Organization\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Organization (Abstract)", "pks": [], "columns": ["EntityIdentifier", "LegalName"], "labels": ["Organization"], "labelProps": {"Organization": ["EntityIdentifier", "LegalName"]}, "description": "Abstract OWL superclass label :Organization flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Corporations", "to": "Managers", "label": "EMPLOYS_WORKER", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CorporationManagers", "alias": "CorporationManagers", "source": "Corporations (OrganizationId)", "target": "Managers (EmployeeId)", "labels": ["EMPLOYS_WORKER"], "kind": "Bridge / Association Table", "description": "Links a corporation to a manager it employs.", "synonyms": ["employs", "hires", "retains", "engages"]}}, {"id": "e_1", "from": "Corporations", "to": "RegularStaffs", "label": "EMPLOYS_WORKER", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CorporationRegularStaffs", "alias": "CorporationRegularStaffs", "source": "Corporations (OrganizationId)", "target": "RegularStaffs (EmployeeId)", "labels": ["EMPLOYS_WORKER"], "kind": "Bridge / Association Table", "description": "Links a corporation to regular staff it employs.", "synonyms": ["employs", "hires", "retains", "engages"]}}, {"id": "e_2", "from": "NonGovernmentalOrgs", "to": "Managers", "label": "EMPLOYS_WORKER", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "NgoManagers", "alias": "NgoManagers", "source": "NonGovernmentalOrgs (OrganizationId)", "target": "Managers (EmployeeId)", "labels": ["EMPLOYS_WORKER"], "kind": "Bridge / Association Table", "description": "Links a non-governmental organization to a manager it employs.", "synonyms": ["employs", "hires", "retains", "engages"]}}, {"id": "e_3", "from": "NonGovernmentalOrgs", "to": "RegularStaffs", "label": "EMPLOYS_WORKER", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "NgoRegularStaffs", "alias": "NgoRegularStaffs", "source": "NonGovernmentalOrgs (OrganizationId)", "target": "RegularStaffs (EmployeeId)", "labels": ["EMPLOYS_WORKER"], "kind": "Bridge / Association Table", "description": "Links a non-governmental organization to regular staff it employs.", "synonyms": ["employs", "hires", "retains", "engages"]}}, {"id": "e_4", "from": "Managers", "to": "Corporations", "label": "WORKS_FOR_ORGANIZATION", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CorporationManagers", "alias": "ManagerWorksForCorporation", "source": "Managers (EmployeeId)", "target": "Corporations (OrganizationId)", "labels": ["WORKS_FOR_ORGANIZATION"], "kind": "Bridge / Association Table", "description": "Links a manager to the corporation they work for.", "synonyms": ["works", "serves", "belongs", "reports"]}}, {"id": "e_5", "from": "RegularStaffs", "to": "Corporations", "label": "WORKS_FOR_ORGANIZATION", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "CorporationRegularStaffs", "alias": "StaffWorksForCorporation", "source": "RegularStaffs (EmployeeId)", "target": "Corporations (OrganizationId)", "labels": ["WORKS_FOR_ORGANIZATION"], "kind": "Bridge / Association Table", "description": "Links regular staff to the corporation they work for.", "synonyms": ["works", "serves", "belongs", "reports"]}}, {"id": "e_6", "from": "Managers", "to": "NonGovernmentalOrgs", "label": "WORKS_FOR_ORGANIZATION", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "NgoManagers", "alias": "ManagerWorksForNgo", "source": "Managers (EmployeeId)", "target": "NonGovernmentalOrgs (OrganizationId)", "labels": ["WORKS_FOR_ORGANIZATION"], "kind": "Bridge / Association Table", "description": "Links a manager to the non-governmental organization they work for.", "synonyms": ["works", "serves", "belongs", "reports"]}}, {"id": "e_7", "from": "RegularStaffs", "to": "NonGovernmentalOrgs", "label": "WORKS_FOR_ORGANIZATION", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "NgoRegularStaffs", "alias": "StaffWorksForNgo", "source": "RegularStaffs (EmployeeId)", "target": "NonGovernmentalOrgs (OrganizationId)", "labels": ["WORKS_FOR_ORGANIZATION"], "kind": "Bridge / Association Table", "description": "Links regular staff to the non-governmental organization they work for.", "synonyms": ["works", "serves", "belongs", "reports"]}}, {"id": "e_8", "from": "Managers", "to": "Managers", "label": "COLLABORATES_ON_PROJECT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ManagerCollaborations", "alias": "ManagerCollaborations", "source": "Managers (EmployeeAId)", "target": "Managers (EmployeeBId)", "labels": ["COLLABORATES_ON_PROJECT", "INTERACTS_WITH"], "kind": "Bridge / Association Table", "description": "Symmetric collaboration relationship between managers on a project.", "synonyms": ["collaborates", "partners", "cooperates", "interacts"]}}, {"id": "e_9", "from": "RegularStaffs", "to": "RegularStaffs", "label": "COLLABORATES_ON_PROJECT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "RegularStaffCollaborations", "alias": "RegularStaffCollaborations", "source": "RegularStaffs (EmployeeAId)", "target": "RegularStaffs (EmployeeBId)", "labels": ["COLLABORATES_ON_PROJECT", "INTERACTS_WITH"], "kind": "Bridge / Association Table", "description": "Symmetric collaboration relationship between regular staff on a project.", "synonyms": ["collaborates", "partners", "cooperates", "interacts"]}}, {"id": "e_10", "from": "Managers", "to": "RegularStaffs", "label": "COLLABORATES_ON_PROJECT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ManagerRegularStaffCollaborations", "alias": "ManagerRegularStaffCollaborations", "source": "Managers (ManagerId)", "target": "RegularStaffs (RegularStaffId)", "labels": ["COLLABORATES_ON_PROJECT", "INTERACTS_WITH"], "kind": "Bridge / Association Table", "description": "Symmetric collaboration relationship between a manager and regular staff on a project.", "synonyms": ["collaborates", "partners", "cooperates", "interacts"]}}, {"id": "e_11", "from": "Managers", "to": "RegularStaffs", "label": "SUPERVISES_STAFF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ManagerSupervisesStaff", "alias": "ManagerSupervisesStaff", "source": "Managers (ManagerId)", "target": "RegularStaffs (RegularStaffId)", "labels": ["SUPERVISES_STAFF", "INTERACTS_WITH"], "kind": "Bridge / Association Table", "description": "Links a manager to the regular staff they supervise.", "synonyms": ["supervises", "manages", "oversees", "directs"]}}, {"id": "e_12", "from": "Departments", "to": "Departments", "label": "PARENT_DEPARTMENT_OF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "DepartmentHierarchies", "alias": "DepartmentHierarchies", "source": "Departments (ParentDepartmentId)", "target": "Departments (ChildDepartmentId)", "labels": ["PARENT_DEPARTMENT_OF"], "kind": "Bridge / Association Table", "description": "Transitive hierarchical relationship from a parent department to a child department.", "synonyms": ["contains", "oversees", "parents", "groups"]}}, {"id": "inh_0", "from": "Managers", "to": "__abs_Employee", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Managers", "target": "Employee (EntityIdentifier, LegalName, BadgeNumber)", "labels": ["subClassOf", "Employee"], "kind": "Property Inheritance (Flattened)", "description": "Managers inherits :Employee properties (EntityIdentifier, LegalName, BadgeNumber).", "synonyms": []}}, {"id": "inh_1", "from": "RegularStaffs", "to": "__abs_Employee", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RegularStaffs", "target": "Employee (EntityIdentifier, LegalName, BadgeNumber)", "labels": ["subClassOf", "Employee"], "kind": "Property Inheritance (Flattened)", "description": "RegularStaffs inherits :Employee properties (EntityIdentifier, LegalName, BadgeNumber).", "synonyms": []}}, {"id": "inh_2", "from": "Managers", "to": "__abs_Individual", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Managers", "target": "Individual (EntityIdentifier, LegalName)", "labels": ["subClassOf", "Individual"], "kind": "Property Inheritance (Flattened)", "description": "Managers inherits :Individual properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_3", "from": "RegularStaffs", "to": "__abs_Individual", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RegularStaffs", "target": "Individual (EntityIdentifier, LegalName)", "labels": ["subClassOf", "Individual"], "kind": "Property Inheritance (Flattened)", "description": "RegularStaffs inherits :Individual properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_4", "from": "Managers", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Managers", "target": "LegalEntity (EntityIdentifier, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "Managers inherits :LegalEntity properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_5", "from": "RegularStaffs", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RegularStaffs", "target": "LegalEntity (EntityIdentifier, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "RegularStaffs inherits :LegalEntity properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_6", "from": "Corporations", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Corporations", "target": "LegalEntity (EntityIdentifier, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "Corporations inherits :LegalEntity properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_7", "from": "NonGovernmentalOrgs", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "NonGovernmentalOrgs", "target": "LegalEntity (EntityIdentifier, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "NonGovernmentalOrgs inherits :LegalEntity properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_8", "from": "Corporations", "to": "__abs_Organization", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Corporations", "target": "Organization (EntityIdentifier, LegalName)", "labels": ["subClassOf", "Organization"], "kind": "Property Inheritance (Flattened)", "description": "Corporations inherits :Organization properties (EntityIdentifier, LegalName).", "synonyms": []}}, {"id": "inh_9", "from": "NonGovernmentalOrgs", "to": "__abs_Organization", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "NonGovernmentalOrgs", "target": "Organization (EntityIdentifier, LegalName)", "labels": ["subClassOf", "Organization"], "kind": "Property Inheritance (Flattened)", "description": "NonGovernmentalOrgs inherits :Organization properties (EntityIdentifier, LegalName).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    LegalEntity["<b>LegalEntity</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ EntityIdentifier: STRING(36)<br>+ LegalName: STRING"]:::abstract
-    Individual["<b>Individual</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Employee["<b>Employee</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ BadgeNumber: STRING"]:::abstract
-    LeadSpecialist["<b>LeadSpecialist</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ SpecialtyDomain: STRING"]:::abstract
-    Organization["<b>Organization</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Asset["<b>Asset</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    LegalEntity[&quot;&lt;b&gt;LegalEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING&lt;br&gt;+LegalName: STRING&quot;]:::abstract
+    Individual[&quot;&lt;b&gt;Individual&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Organization[&quot;&lt;b&gt;Organization&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Employee[&quot;&lt;b&gt;Employee&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+BadgeNumber: STRING&quot;]:::abstract
+    LeadSpecialist[&quot;&lt;b&gt;LeadSpecialist&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+SpecialtyDomain: STRING&quot;]:::abstract
+    Asset[&quot;&lt;b&gt;Asset&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
 
-    Managers["<b>Managers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ManagerId: STRING(36) [PK]<br>+ EntityIdentifier: STRING(36)<br>+ LegalName: STRING(100)<br>+ BadgeNumber: STRING(20)<br>+ SpecialtyDomain: STRING(MAX)<br>+ ManagementLevel: INT64"]:::concrete
-    RegularStaffMembers["<b>RegularStaffMembers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ StaffId: STRING(36) [PK]<br>+ EntityIdentifier: STRING(36)<br>+ LegalName: STRING(MAX)<br>+ BadgeNumber: STRING(MAX)"]:::concrete
-    Corporations["<b>Corporations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CorporationId: STRING(36) [PK]<br>+ EntityIdentifier: STRING(36)<br>+ LegalName: STRING(MAX)"]:::concrete
-    NonGovernmentalOrgs["<b>NonGovernmentalOrgs</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ NgoId: STRING(36) [PK]<br>+ EntityIdentifier: STRING(36)<br>+ LegalName: STRING(MAX)"]:::concrete
-    DigitalAssets["<b>DigitalAssets</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DigitalAssetId: STRING(36) [PK]<br>+ AppraisalValue: NUMERIC<br>+ IsHighValue: BOOL [STORED]"]:::concrete
-    Departments["<b>Departments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DepartmentId: STRING(36) [PK]<br>+ DepartmentName: STRING(MAX)<br>+ ParentDepartmentId: STRING(36) [FK]"]:::concrete
+    Managers[&quot;&lt;b&gt;Managers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(100)&lt;br&gt;+BadgeNumber: STRING(20)&lt;br&gt;+SpecialtyDomain: STRING(MAX)&lt;br&gt;+ManagementLevel: INT64&quot;]:::concrete
+    RegularStaffs[&quot;&lt;b&gt;RegularStaffs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&lt;br&gt;+BadgeNumber: STRING(MAX)&quot;]:::concrete
+    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&quot;]:::concrete
+    NonGovernmentalOrgs[&quot;&lt;b&gt;NonGovernmentalOrgs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&quot;]:::concrete
+    DigitalAssets[&quot;&lt;b&gt;DigitalAssets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+DigitalAssetId: STRING(36) [PK]&lt;br&gt;+AppraisalValue: NUMERIC&lt;br&gt;+IsHighValue: BOOL [STORED]&quot;]:::concrete
+    Departments[&quot;&lt;b&gt;Departments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+DepartmentId: STRING(36) [PK]&lt;br&gt;+DepartmentName: STRING(MAX)&quot;]:::concrete
 
-    LegalEntity -.->|Flattened to| Corporations
-    LegalEntity -.->|Flattened to| NonGovernmentalOrgs
-    LegalEntity -.->|Taxonomy| Individual
-    Individual -.->|Taxonomy| Employee
-    Individual -.->|Taxonomy| LeadSpecialist
-    Employee -.->|Diamond Inheritance| Managers
-    LeadSpecialist -.->|Diamond Inheritance| Managers
-    Employee -.->|Flattened to| RegularStaffMembers
-    Asset -.->|Flattened to| DigitalAssets
+    LegalEntity --&gt;|rdfs:subClassOf| Individual
+    LegalEntity --&gt;|rdfs:subClassOf| Organization
+    Individual --&gt;|rdfs:subClassOf| Employee
+    Individual --&gt;|rdfs:subClassOf| LeadSpecialist
 
-    Corporations -->|EMPLOYS_WORKER| Managers
-    Corporations -->|EMPLOYS_WORKER| RegularStaffMembers
-    NonGovernmentalOrgs -->|EMPLOYS_WORKER| Managers
-    NonGovernmentalOrgs -->|EMPLOYS_WORKER| RegularStaffMembers
-    Managers -->|SUPERVISES_STAFF| RegularStaffMembers
-    Managers -->|COLLABORATES_ON_PROJECT| RegularStaffMembers
-    Departments -->|PARENT_DEPARTMENT_OF| Departments
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Superclass</strong> (Flattened &amp; Suppressed)</div>
-    </div>
+    Employee -.-&gt;|Table-Per-Concrete| Managers
+    LeadSpecialist -.-&gt;|Table-Per-Concrete| Managers
+    Employee -.-&gt;|Table-Per-Concrete| RegularStaffs
+    Organization -.-&gt;|Table-Per-Concrete| Corporations
+    Organization -.-&gt;|Table-Per-Concrete| NonGovernmentalOrgs
+    Asset -.-&gt;|Table-Per-Concrete| DigitalAssets
 
-    <!-- 3. Node & Class Mapping -->
+    Corporations --&gt;|EMPLOYS_WORKER| Managers
+    Corporations --&gt;|EMPLOYS_WORKER| RegularStaffs
+    NonGovernmentalOrgs --&gt;|EMPLOYS_WORKER| Managers
+    NonGovernmentalOrgs --&gt;|EMPLOYS_WORKER| RegularStaffs
+    Managers --&gt;|SUPERVISES_STAFF| RegularStaffs
+    Managers --&gt;|COLLABORATES_ON_PROJECT| RegularStaffs
+    Departments --&gt;|PARENT_DEPARTMENT_OF| Departments
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -227,7 +493,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Manager</code><br><small style="color:var(--muted)">Diamond Multiple Inheritance: <code>ex:Employee</code> &amp; <code>ex:LeadSpecialist</code></small></td>
+          <td><code>ex:Manager</code><br><small style="color:var(--muted)">Shape: <code>ex:ManagerShape</code></small></td>
           <td><code>Managers</code></td>
           <td>
             <span class="label-pill">:Manager</span>
@@ -237,18 +503,17 @@ flowchart TD
             <span class="label-pill">:LegalEntity</span>
           </td>
           <td>
-            <code>ManagerId STRING(36) [PK]</code><br>
-            <code>EntityIdentifier STRING(36) NOT NULL</code><br>
+            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
             <code>LegalName STRING(100) NOT NULL</code><br>
             <code>BadgeNumber STRING(20) NOT NULL</code><br>
             <code>SpecialtyDomain STRING(MAX) NOT NULL</code><br>
             <code>ManagementLevel INT64 NOT NULL</code>
           </td>
-          <td>Table-per-concrete-class resolution of multiple inheritance. Single-word synonyms and clean label property projection aliases ensuring uniform signature with <code>RegularStaffMembers</code>.</td>
+          <td>Diamond multiple inheritance flattened from <code>Employee</code> &amp; <code>LeadSpecialist</code>. SHACL <code>minCount 1</code> &amp; <code>maxLength</code> enforced via <code>NOT NULL</code> and bounded <code>STRING(n)</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:RegularStaff</code><br><small style="color:var(--muted)">Single Inheritance: <code>ex:Employee</code> &rarr; <code>ex:Individual</code> &rarr; <code>ex:LegalEntity</code></small></td>
-          <td><code>RegularStaffMembers</code></td>
+          <td><code>ex:RegularStaff</code></td>
+          <td><code>RegularStaffs</code></td>
           <td>
             <span class="label-pill">:RegularStaff</span>
             <span class="label-pill">:Employee</span>
@@ -256,15 +521,14 @@ flowchart TD
             <span class="label-pill">:LegalEntity</span>
           </td>
           <td>
-            <code>StaffId STRING(36) [PK]</code><br>
-            <code>EntityIdentifier STRING(36) NOT NULL</code><br>
-            <code>LegalName STRING(MAX) NOT NULL</code><br>
-            <code>BadgeNumber STRING(MAX) NOT NULL</code>
+            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
+            <code>LegalName STRING(MAX)</code><br>
+            <code>BadgeNumber STRING(MAX)</code>
           </td>
-          <td>Complete top-down property propagation from <code>Employee</code> and <code>LegalEntity</code>. Properties from sibling <code>LeadSpecialist</code> are strictly isolated.</td>
+          <td>Top-down property propagation from <code>LegalEntity</code> &amp; <code>Employee</code>; bottom-up isolation prevents <code>SpecialtyDomain</code> or <code>ManagementLevel</code> leakage.</td>
         </tr>
         <tr>
-          <td><code>ex:Corporation</code><br><small style="color:var(--muted)">Disjoint from <code>ex:NonGovernmentalOrg</code></small></td>
+          <td><code>ex:Corporation</code><br><small style="color:var(--muted)">Shape: <code>ex:CorporationShape</code></small></td>
           <td><code>Corporations</code></td>
           <td>
             <span class="label-pill">:Corporation</span>
@@ -272,14 +536,13 @@ flowchart TD
             <span class="label-pill">:LegalEntity</span>
           </td>
           <td>
-            <code>CorporationId STRING(36) [PK]</code><br>
-            <code>EntityIdentifier STRING(36) NOT NULL</code><br>
+            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
             <code>LegalName STRING(MAX) NOT NULL</code>
           </td>
-          <td>Concrete leaf table realizing abstract <code>Organization</code> and <code>LegalEntity</code>. Uniform property alias signature for polymorphic organization querying.</td>
+          <td>Disjoint concrete leaf under <code>Organization</code>; SHACL <code>minCount 1</code> enforced on <code>LegalName</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:NonGovernmentalOrg</code><br><small style="color:var(--muted)">Disjoint from <code>ex:Corporation</code></small></td>
+          <td><code>ex:NonGovernmentalOrg</code></td>
           <td><code>NonGovernmentalOrgs</code></td>
           <td>
             <span class="label-pill">:NonGovernmentalOrg</span>
@@ -287,38 +550,36 @@ flowchart TD
             <span class="label-pill">:LegalEntity</span>
           </td>
           <td>
-            <code>NgoId STRING(36) [PK]</code><br>
-            <code>EntityIdentifier STRING(36) NOT NULL</code><br>
-            <code>LegalName STRING(MAX) NOT NULL</code>
+            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
+            <code>LegalName STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table. Sibling isolation maintained; identical shared property types guarantee seamless GQL polymorphic traversal across <code>:Organization</code>.</td>
+          <td>Disjoint concrete leaf under <code>Organization</code>; inherits <code>EntityIdentifier</code> and <code>LegalName</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:DigitalAsset</code><br><small style="color:var(--muted)">Equivalent: <code>ex:HighValueAsset</code></small></td>
+          <td><code>ex:DigitalAsset</code><br><small style="color:var(--muted)">+ <code>ex:HighValueAsset</code><br>Shape: <code>ex:DigitalAssetShape</code></small></td>
           <td><code>DigitalAssets</code></td>
           <td>
             <span class="label-pill">:DigitalAsset</span>
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>DigitalAssetId STRING(36) [PK]</code><br>
+            <code>DigitalAssetId STRING(36) NOT NULL [PK]</code><br>
             <code>AppraisalValue NUMERIC NOT NULL</code><br>
             <code>IsHighValue BOOL AS (AppraisalValue &gt; 100000.00) STORED</code>
           </td>
-          <td>Equivalent class constraint compiled into GoogleSQL deterministic stored generated column (<code>STORED</code>), enabling indexable high-performance filtering.</td>
+          <td><code>owl:equivalentClass</code> restriction on <code>ex:HighValueAsset</code> materialized as a GoogleSQL <code>STORED</code> generated column.</td>
         </tr>
         <tr>
-          <td><code>ex:Department</code><br><small style="color:var(--muted)">Transitive Hierarchy Class</small></td>
+          <td><code>ex:Department</code></td>
           <td><code>Departments</code></td>
           <td>
             <span class="label-pill">:Department</span>
           </td>
           <td>
-            <code>DepartmentId STRING(36) [PK]</code><br>
-            <code>DepartmentName STRING(MAX) NOT NULL</code><br>
-            <code>ParentDepartmentId STRING(36) [FK]</code>
+            <code>DepartmentId STRING(36) NOT NULL [PK]</code><br>
+            <code>DepartmentName STRING(MAX)</code>
           </td>
-          <td>Self-referencing foreign key structure supporting recursive and variable-length GQL graph traversals.</td>
+          <td>Standalone concrete class supporting self-referencing transitive hierarchy.</td>
         </tr>
       </tbody>
     </table>
@@ -338,49 +599,77 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:employsWorker</code> / <code>ex:worksForOrganization</code><br>
-            <small style="color:var(--muted)"><code>owl:inverseOf</code> pair between <code>ex:Organization</code> &amp; <code>ex:Employee</code></small>
-          </td>
-          <td><code>Corporations</code> &rarr; <code>Managers</code><br><code>Corporations</code> &rarr; <code>RegularStaffMembers</code><br><code>NonGovernmentalOrgs</code> &rarr; <code>Managers</code><br><code>NonGovernmentalOrgs</code> &rarr; <code>RegularStaffMembers</code></td>
-          <td>
-            <code>CorporationEmployees</code><br>
-            <code>NonGovernmentalOrgEmployees</code><br>
-            <small style="color:var(--muted)">(with inverted aliases for inverse traversals)</small>
+            <code>ex:employsWorker</code><br>
+            <small style="color:var(--muted)">Abstract Domain: <code>Organization</code><br>Abstract Range: <code>Employee</code></small>
           </td>
           <td>
-            <span class="label-pill">:EMPLOYS_WORKER</span>
-            <span class="label-pill">:WORKS_FOR_ORGANIZATION</span>
+            <code>Corporations</code> &rarr; <code>Managers</code><br>
+            <code>Corporations</code> &rarr; <code>RegularStaffs</code><br>
+            <code>NonGovernmentalOrgs</code> &rarr; <code>Managers</code><br>
+            <code>NonGovernmentalOrgs</code> &rarr; <code>RegularStaffs</code>
           </td>
-          <td>Physical junction table storage shared by forward and inverse edges. Abstract domain and range expanded to all 4 concrete endpoint pairs.</td>
+          <td>
+            <code>CorporationManagers</code><br>
+            <code>CorporationRegularStaffs</code><br>
+            <code>NgoManagers</code><br>
+            <code>NgoRegularStaffs</code>
+          </td>
+          <td><span class="label-pill">:EMPLOYS_WORKER</span></td>
+          <td>Polymorphic Cartesian expansion across concrete <code>Organization</code> and <code>Employee</code> leaf tables.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:worksForOrganization</code><br>
+            <small style="color:var(--muted)"><code>owl:inverseOf ex:employsWorker</code></small>
+          </td>
+          <td>
+            <code>Managers</code> &rarr; <code>Corporations</code><br>
+            <code>RegularStaffs</code> &rarr; <code>Corporations</code><br>
+            <code>Managers</code> &rarr; <code>NonGovernmentalOrgs</code><br>
+            <code>RegularStaffs</code> &rarr; <code>NonGovernmentalOrgs</code>
+          </td>
+          <td>
+            <code>ManagerWorksForCorporation</code><br>
+            <code>StaffWorksForCorporation</code><br>
+            <code>ManagerWorksForNgo</code><br>
+            <code>StaffWorksForNgo</code>
+          </td>
+          <td><span class="label-pill">:WORKS_FOR_ORGANIZATION</span></td>
+          <td>Zero-duplication storage reuse: aliased over the 4 physical employment tables with inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:collaboratesOnProject</code><br>
+            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code><br><code>rdfs:subPropertyOf ex:interactsWith</code></small>
+          </td>
+          <td>
+            <code>Managers</code> &rarr; <code>Managers</code><br>
+            <code>RegularStaffs</code> &rarr; <code>RegularStaffs</code><br>
+            <code>Managers</code> &rarr; <code>RegularStaffs</code>
+          </td>
+          <td>
+            <code>ManagerCollaborations</code><br>
+            <code>RegularStaffCollaborations</code><br>
+            <code>ManagerRegularStaffCollaborations</code>
+          </td>
+          <td>
+            <span class="label-pill">:COLLABORATES_ON_PROJECT</span>
+            <span class="label-pill">:INTERACTS_WITH</span>
+          </td>
+          <td>Multi-label subproperty accumulation; symmetric traversal supported in GQL via undirected edge patterns <code>-[:COLLABORATES_ON_PROJECT]-</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:supervisesStaff</code><br>
             <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:interactsWith</code></small>
           </td>
-          <td><code>Managers</code> &rarr; <code>RegularStaffMembers</code></td>
+          <td><code>Managers</code> &rarr; <code>RegularStaffs</code></td>
           <td><code>ManagerSupervisesStaff</code></td>
           <td>
             <span class="label-pill">:SUPERVISES_STAFF</span>
             <span class="label-pill">:INTERACTS_WITH</span>
           </td>
-          <td>Accumulates both child label and parent label (<code>INTERACTS_WITH</code>), allowing queries at either abstraction level.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:collaboratesOnProject</code><br>
-            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code> &amp; <code>rdfs:subPropertyOf ex:interactsWith</code></small>
-          </td>
-          <td><code>Managers</code> &harr; <code>RegularStaffMembers</code></td>
-          <td>
-            <code>EmployeeProjectCollaborations AS CollabManagerToStaff</code><br>
-            <code>EmployeeProjectCollaborations AS CollabStaffToManager</code>
-          </td>
-          <td>
-            <span class="label-pill">:COLLABORATES_ON_PROJECT</span>
-            <span class="label-pill">:INTERACTS_WITH</span>
-          </td>
-          <td>Single physical relational table mapped bilaterally to provide symmetric traversal and subproperty label accumulation.</td>
+          <td>Multi-label subproperty accumulation enables polymorphic <code>:INTERACTS_WITH</code> queries across both collaboration and supervision.</td>
         </tr>
         <tr>
           <td>
@@ -388,16 +677,14 @@ flowchart TD
             <small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small>
           </td>
           <td><code>Departments</code> &rarr; <code>Departments</code></td>
-          <td><code>Departments AS DepartmentHierarchy</code></td>
-          <td>
-            <span class="label-pill">:PARENT_DEPARTMENT_OF</span>
-          </td>
-          <td>Direct node table self-edge binding using <code>ParentDepartmentId</code> to enable variable-length path traversal (<code>-[:PARENT_DEPARTMENT_OF*]-&gt;</code>).</td>
+          <td><code>DepartmentHierarchies</code></td>
+          <td><span class="label-pill">:PARENT_DEPARTMENT_OF</span></td>
+          <td>Self-referencing edge table supporting variable-length GQL path quantifiers (<code>-&gt;{1,5}</code>).</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 5. GQL Query Cheatsheet & Engine Invariants -->
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -408,53 +695,55 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Traversal:</strong><br>Query across abstract superclass labels (<code>LegalEntity</code>)</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>LegalEntity</code> label</td>
           <td>
-            <div class="query-box">GRAPH ComprehensiveTestGraph
+            <div class="query-box">
+GRAPH ComprehensiveTestGraph
 MATCH (e:LegalEntity)
-RETURN e.LegalEntityId, e.EntityIdentifier, e.LegalName;</div>
+RETURN e.EntityIdentifier, e.LegalName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse Property Navigation:</strong><br>Traverse workers back to their organization without data duplication</td>
+          <td><strong>Inverse &amp; Subproperty Traversal:</strong><br>Find organizations and all <code>INTERACTS_WITH</code> edges</td>
           <td>
-            <div class="query-box">GRAPH ComprehensiveTestGraph
-MATCH (emp:Employee)-[:WORKS_FOR_ORGANIZATION]->(org:Organization)
-RETURN emp.LegalName, org.LegalName;</div>
+            <div class="query-box">
+GRAPH ComprehensiveTestGraph
+MATCH (emp:Employee)-[:WORKS_FOR_ORGANIZATION]->(org:Organization),
+      (emp)-[:INTERACTS_WITH]-(peer:Individual)
+RETURN org.LegalName AS Org, emp.LegalName AS Employee, peer.LegalName AS Peer;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Path Traversal:</strong><br>Find all sub-departments at any hierarchy depth</td>
+          <td><strong>Transitive Hierarchy &amp; Stored Column:</strong><br>Multi-hop department traversal &amp; high-value assets</td>
           <td>
-            <div class="query-box">GRAPH ComprehensiveTestGraph
-MATCH (root:Department {DepartmentName: 'Executive'})-[:PARENT_DEPARTMENT_OF*1..5]->(sub:Department)
-RETURN root.DepartmentName AS HeadOffice, sub.DepartmentName AS Unit;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Subproperty Hierarchy Match:</strong><br>Retrieve all interactions (both supervisions and project collaborations)</td>
-          <td>
-            <div class="query-box">GRAPH ComprehensiveTestGraph
-MATCH (src:Individual)-[:INTERACTS_WITH]->(dst:Individual)
-RETURN src.LegalName, dst.LegalName;</div>
+            <div class="query-box">
+GRAPH ComprehensiveTestGraph
+MATCH (root:Department)-[:PARENT_DEPARTMENT_OF]->{1,5}(sub:Department)
+RETURN root.DepartmentName, sub.DepartmentName;
+
+GRAPH ComprehensiveTestGraph
+MATCH (a:DigitalAsset) WHERE a.IsHighValue = TRUE
+RETURN a.DigitalAssetId, a.AppraisalValue;</div>
           </td>
         </tr>
       </tbody>
     </table>
 
+    <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
-      <strong>Spanner Graph Engine Invariant Verifications:</strong>
+      <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared labels <code>Employee</code>, <code>Individual</code>, <code>LegalEntity</code>, and <code>Organization</code> expose identically named and typed properties across all underlying concrete tables.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Managers</code>, <code>Corporations</code>, <code>Departments</code>), preventing collision with singular graph labels (<code>Manager</code>, <code>Corporation</code>, <code>Department</code>) under <code>DEFAULT LABEL</code>.</li>
-        <li><strong>Stored Generated Columns:</strong> <code>IsHighValue</code> uses deterministic GoogleSQL syntax (<code>AS (...) STORED</code>) with zero runtime performance penalty during graph traversal.</li>
-        <li><strong>Annotation Preservation:</strong> Class and relationship descriptions and synonym arrays cleanly isolate lexical metadata without contaminating queryable property signatures.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared labels (<code>LegalEntity</code>, <code>Individual</code>, <code>Employee</code>, <code>Organization</code>) expose identical property names and compatible types across all participating node tables; all edge labels use <code>NO PROPERTIES</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (<code>Managers</code>, <code>Corporations</code>, etc.) while explicit labels use singular names (<code>Manager</code>, <code>Corporation</code>, etc.), preventing <code>DEFAULT LABEL</code> collisions.</li>
+        <li><strong>Stored Generated Columns &amp; Annotations:</strong> <code>IsHighValue</code> uses valid GoogleSQL <code>AS (...) STORED</code> syntax; all <code>DEFAULT LABEL OPTIONS</code> use clean single-word <code>synonyms</code> arrays.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -731,289 +1020,305 @@ ex:DigitalAssetShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- 1. PHYSICAL RELATIONAL DDL (GOOGLE CLOUD SPANNER)
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Table: Managers (Diamond Multiple Inheritance)
 CREATE TABLE Managers (
-  ManagerId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
   LegalName STRING(100) NOT NULL,
   BadgeNumber STRING(20) NOT NULL,
   SpecialtyDomain STRING(MAX) NOT NULL,
   ManagementLevel INT64 NOT NULL
-) PRIMARY KEY (ManagerId);
+) PRIMARY KEY (EntityIdentifier);
 
--- Concrete Table: RegularStaffMembers
-CREATE TABLE RegularStaffMembers (
-  StaffId STRING(36) NOT NULL,
+CREATE TABLE RegularStaffs (
   EntityIdentifier STRING(36) NOT NULL,
-  LegalName STRING(MAX) NOT NULL,
-  BadgeNumber STRING(MAX) NOT NULL
-) PRIMARY KEY (StaffId);
+  LegalName STRING(MAX),
+  BadgeNumber STRING(MAX)
+) PRIMARY KEY (EntityIdentifier);
 
--- Concrete Table: Corporations (Disjoint from NonGovernmentalOrgs)
 CREATE TABLE Corporations (
-  CorporationId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
   LegalName STRING(MAX) NOT NULL
-) PRIMARY KEY (CorporationId);
+) PRIMARY KEY (EntityIdentifier);
 
--- Concrete Table: NonGovernmentalOrgs (Disjoint from Corporations)
 CREATE TABLE NonGovernmentalOrgs (
-  NgoId STRING(36) NOT NULL,
   EntityIdentifier STRING(36) NOT NULL,
-  LegalName STRING(MAX) NOT NULL
-) PRIMARY KEY (NgoId);
+  LegalName STRING(MAX)
+) PRIMARY KEY (EntityIdentifier);
 
--- Concrete Table: DigitalAssets (with Stored Generated Column for Equivalent Class)
 CREATE TABLE DigitalAssets (
   DigitalAssetId STRING(36) NOT NULL,
   AppraisalValue NUMERIC NOT NULL,
   IsHighValue BOOL AS (AppraisalValue &gt; 100000.00) STORED
 ) PRIMARY KEY (DigitalAssetId);
 
--- Concrete Table: Departments (Self-Referencing Transitive Hierarchy)
 CREATE TABLE Departments (
   DepartmentId STRING(36) NOT NULL,
-  DepartmentName STRING(MAX) NOT NULL,
-  ParentDepartmentId STRING(36),
-  CONSTRAINT FK_Department_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
+  DepartmentName STRING(MAX)
 ) PRIMARY KEY (DepartmentId);
 
--- Relational Edge Table: Corporation to Employees (Managers + Regular Staff)
-CREATE TABLE CorporationEmployees (
-  CorporationId STRING(36) NOT NULL,
-  EmployeeId STRING(36) NOT NULL,
-  CONSTRAINT FK_CorpEmp_Corp FOREIGN KEY (CorporationId) REFERENCES Corporations (CorporationId)
-) PRIMARY KEY (CorporationId, EmployeeId);
+-- =============================================================================
+-- 2. Relationship / Edge Tables
+-- =============================================================================
 
--- Relational Edge Table: NonGovernmentalOrg to Employees (Managers + Regular Staff)
-CREATE TABLE NonGovernmentalOrgEmployees (
-  NgoId STRING(36) NOT NULL,
+-- Inverse Properties: employsWorker &lt;-&gt; worksForOrganization
+CREATE TABLE CorporationManagers (
+  OrganizationId STRING(36) NOT NULL,
   EmployeeId STRING(36) NOT NULL,
-  CONSTRAINT FK_NgoEmp_Ngo FOREIGN KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
-) PRIMARY KEY (NgoId, EmployeeId);
+  CONSTRAINT FK_CorpMgr_Org FOREIGN KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier),
+  CONSTRAINT FK_CorpMgr_Emp FOREIGN KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
+) PRIMARY KEY (OrganizationId, EmployeeId);
 
--- Relational Edge Table: Manager Supervises Regular Staff (Subproperty of interactsWith)
+CREATE TABLE CorporationRegularStaffs (
+  OrganizationId STRING(36) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
+  CONSTRAINT FK_CorpStaff_Org FOREIGN KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier),
+  CONSTRAINT FK_CorpStaff_Emp FOREIGN KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
+) PRIMARY KEY (OrganizationId, EmployeeId);
+
+CREATE TABLE NgoManagers (
+  OrganizationId STRING(36) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
+  CONSTRAINT FK_NgoMgr_Org FOREIGN KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier),
+  CONSTRAINT FK_NgoMgr_Emp FOREIGN KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
+) PRIMARY KEY (OrganizationId, EmployeeId);
+
+CREATE TABLE NgoRegularStaffs (
+  OrganizationId STRING(36) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
+  CONSTRAINT FK_NgoStaff_Org FOREIGN KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier),
+  CONSTRAINT FK_NgoStaff_Emp FOREIGN KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
+) PRIMARY KEY (OrganizationId, EmployeeId);
+
+-- Subproperty: collaboratesOnProject (Symmetric, subPropertyOf interactsWith)
+CREATE TABLE ManagerCollaborations (
+  EmployeeAId STRING(36) NOT NULL,
+  EmployeeBId STRING(36) NOT NULL,
+  CONSTRAINT FK_MgrCollab_A FOREIGN KEY (EmployeeAId) REFERENCES Managers (EntityIdentifier),
+  CONSTRAINT FK_MgrCollab_B FOREIGN KEY (EmployeeBId) REFERENCES Managers (EntityIdentifier)
+) PRIMARY KEY (EmployeeAId, EmployeeBId);
+
+CREATE TABLE RegularStaffCollaborations (
+  EmployeeAId STRING(36) NOT NULL,
+  EmployeeBId STRING(36) NOT NULL,
+  CONSTRAINT FK_StaffCollab_A FOREIGN KEY (EmployeeAId) REFERENCES RegularStaffs (EntityIdentifier),
+  CONSTRAINT FK_StaffCollab_B FOREIGN KEY (EmployeeBId) REFERENCES RegularStaffs (EntityIdentifier)
+) PRIMARY KEY (EmployeeAId, EmployeeBId);
+
+CREATE TABLE ManagerRegularStaffCollaborations (
+  ManagerId STRING(36) NOT NULL,
+  RegularStaffId STRING(36) NOT NULL,
+  CONSTRAINT FK_MgrStaffCollab_Mgr FOREIGN KEY (ManagerId) REFERENCES Managers (EntityIdentifier),
+  CONSTRAINT FK_MgrStaffCollab_Staff FOREIGN KEY (RegularStaffId) REFERENCES RegularStaffs (EntityIdentifier)
+) PRIMARY KEY (ManagerId, RegularStaffId);
+
+-- Subproperty: supervisesStaff (subPropertyOf interactsWith)
 CREATE TABLE ManagerSupervisesStaff (
   ManagerId STRING(36) NOT NULL,
-  StaffId STRING(36) NOT NULL,
-  CONSTRAINT FK_Supervise_Manager FOREIGN KEY (ManagerId) REFERENCES Managers (ManagerId),
-  CONSTRAINT FK_Supervise_Staff FOREIGN KEY (StaffId) REFERENCES RegularStaffMembers (StaffId)
-) PRIMARY KEY (ManagerId, StaffId);
+  RegularStaffId STRING(36) NOT NULL,
+  CONSTRAINT FK_Supervises_Mgr FOREIGN KEY (ManagerId) REFERENCES Managers (EntityIdentifier),
+  CONSTRAINT FK_Supervises_Staff FOREIGN KEY (RegularStaffId) REFERENCES RegularStaffs (EntityIdentifier)
+) PRIMARY KEY (ManagerId, RegularStaffId);
 
--- Relational Edge Table: Employee Collaborates On Project (Symmetric Subproperty of interactsWith)
-CREATE TABLE EmployeeProjectCollaborations (
-  SourceEmployeeId STRING(36) NOT NULL,
-  TargetEmployeeId STRING(36) NOT NULL
-) PRIMARY KEY (SourceEmployeeId, TargetEmployeeId);
+-- Transitive Self-Referencing Property: parentDepartmentOf
+CREATE TABLE DepartmentHierarchies (
+  ParentDepartmentId STRING(36) NOT NULL,
+  ChildDepartmentId STRING(36) NOT NULL,
+  CONSTRAINT FK_Dept_Parent FOREIGN KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId),
+  CONSTRAINT FK_Dept_Child FOREIGN KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
+) PRIMARY KEY (ParentDepartmentId, ChildDepartmentId);
 
 -- =============================================================================
--- 2. LOGICAL PROPERTY GRAPH SCHEMA (GQL-COMPLIANT)
+-- 3. Property Graph Schema
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH ComprehensiveTestGraph
   NODE TABLES (
-    -- Node: Managers
     Managers
-      KEY (ManagerId)
+      KEY (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Diamond multiple inheritance node combining employee and lead specialist roles.&quot;,
-        synonyms = [&quot;lead&quot;, &quot;director&quot;, &quot;supervisor&quot;, &quot;executive&quot;]
+        description = &quot;Diamond multiple inheritance concrete class representing a manager who is both an employee and a lead specialist.&quot;,
+        synonyms = [&quot;manager&quot;, &quot;supervisor&quot;, &quot;director&quot;, &quot;lead&quot;]
       ) NO PROPERTIES
-      LABEL Manager PROPERTIES (ManagerId, EntityIdentifier, LegalName, BadgeNumber, SpecialtyDomain, ManagementLevel)
-      LABEL Employee PROPERTIES (ManagerId AS EmployeeId, EntityIdentifier, LegalName, BadgeNumber)
-      LABEL LeadSpecialist PROPERTIES (ManagerId AS SpecialistId, SpecialtyDomain)
-      LABEL Individual PROPERTIES (ManagerId AS IndividualId, EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (ManagerId AS LegalEntityId, EntityIdentifier, LegalName),
+      LABEL Manager PROPERTIES (EntityIdentifier, LegalName, BadgeNumber, SpecialtyDomain, ManagementLevel)
+      LABEL Employee PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
+      LABEL LeadSpecialist PROPERTIES (EntityIdentifier, LegalName, SpecialtyDomain)
+      LABEL Individual PROPERTIES (EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
 
-    -- Node: RegularStaffMembers
-    RegularStaffMembers
-      KEY (StaffId)
+    RegularStaffs
+      KEY (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents individual staff members within an organization.&quot;,
-        synonyms = [&quot;worker&quot;, &quot;staff&quot;, &quot;associate&quot;, &quot;contributor&quot;]
+        description = &quot;Concrete leaf class representing regular staff employees.&quot;,
+        synonyms = [&quot;staff&quot;, &quot;worker&quot;, &quot;personnel&quot;, &quot;employee&quot;]
       ) NO PROPERTIES
-      LABEL RegularStaff PROPERTIES (StaffId, EntityIdentifier, LegalName, BadgeNumber)
-      LABEL Employee PROPERTIES (StaffId AS EmployeeId, EntityIdentifier, LegalName, BadgeNumber)
-      LABEL Individual PROPERTIES (StaffId AS IndividualId, EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (StaffId AS LegalEntityId, EntityIdentifier, LegalName),
+      LABEL RegularStaff PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
+      LABEL Employee PROPERTIES (EntityIdentifier, LegalName, BadgeNumber)
+      LABEL Individual PROPERTIES (EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
 
-    -- Node: Corporations
     Corporations
-      KEY (CorporationId)
+      KEY (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents incorporated commercial business entities.&quot;,
-        synonyms = [&quot;company&quot;, &quot;enterprise&quot;, &quot;business&quot;, &quot;firm&quot;]
+        description = &quot;Concrete leaf class representing a corporate legal entity, disjoint from non-governmental organizations.&quot;,
+        synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;enterprise&quot;, &quot;firm&quot;]
       ) NO PROPERTIES
-      LABEL Corporation PROPERTIES (CorporationId, EntityIdentifier, LegalName)
-      LABEL Organization PROPERTIES (CorporationId AS OrgId, EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (CorporationId AS LegalEntityId, EntityIdentifier, LegalName),
+      LABEL Corporation PROPERTIES (EntityIdentifier, LegalName)
+      LABEL Organization PROPERTIES (EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
 
-    -- Node: NonGovernmentalOrgs
     NonGovernmentalOrgs
-      KEY (NgoId)
+      KEY (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents non-profit and non-governmental entities.&quot;,
-        synonyms = [&quot;nonprofit&quot;, &quot;charity&quot;, &quot;ngo&quot;, &quot;foundation&quot;]
+        description = &quot;Concrete leaf class representing a non-governmental organization.&quot;,
+        synonyms = [&quot;ngo&quot;, &quot;nonprofit&quot;, &quot;charity&quot;, &quot;organization&quot;]
       ) NO PROPERTIES
-      LABEL NonGovernmentalOrg PROPERTIES (NgoId, EntityIdentifier, LegalName)
-      LABEL Organization PROPERTIES (NgoId AS OrgId, EntityIdentifier, LegalName)
-      LABEL LegalEntity PROPERTIES (NgoId AS LegalEntityId, EntityIdentifier, LegalName),
+      LABEL NonGovernmentalOrg PROPERTIES (EntityIdentifier, LegalName)
+      LABEL Organization PROPERTIES (EntityIdentifier, LegalName)
+      LABEL LegalEntity PROPERTIES (EntityIdentifier, LegalName),
 
-    -- Node: DigitalAssets
     DigitalAssets
       KEY (DigitalAssetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents valuation-tracked digital and intangible assets.&quot;,
-        synonyms = [&quot;token&quot;, &quot;artifact&quot;, &quot;resource&quot;, &quot;holding&quot;]
+        description = &quot;Concrete leaf class representing a digital asset with an appraisal value and high-value classification.&quot;,
+        synonyms = [&quot;asset&quot;, &quot;digital&quot;, &quot;property&quot;, &quot;holding&quot;]
       ) NO PROPERTIES
       LABEL DigitalAsset PROPERTIES (DigitalAssetId, AppraisalValue, IsHighValue)
-      LABEL Asset PROPERTIES (DigitalAssetId AS AssetId, AppraisalValue),
+      LABEL Asset NO PROPERTIES,
 
-    -- Node: Departments
     Departments
       KEY (DepartmentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an organizational department in a hierarchical tree.&quot;,
-        synonyms = [&quot;division&quot;, &quot;unit&quot;, &quot;section&quot;, &quot;branch&quot;]
+        description = &quot;Organizational department participating in a self-referencing transitive hierarchy.&quot;,
+        synonyms = [&quot;department&quot;, &quot;division&quot;, &quot;unit&quot;, &quot;team&quot;]
       ) NO PROPERTIES
       LABEL Department PROPERTIES (DepartmentId, DepartmentName)
   )
   EDGE TABLES (
-    -- Forward Edge: Corporation employs Manager
-    CorporationEmployees AS CorporationEmploysManager
-      KEY (CorporationId, EmployeeId)
-      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (EmployeeId) REFERENCES Managers (ManagerId)
+    -- Forward Edges: employsWorker (Organization -&gt; Employee)
+    CorporationManagers
+      SOURCE KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
+      DESTINATION KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a corporation employs a manager.&quot;,
-        synonyms = [&quot;hires&quot;, &quot;employs&quot;, &quot;staffs&quot;, &quot;engages&quot;]
+        description = &quot;Links a corporation to a manager it employs.&quot;,
+        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;retains&quot;, &quot;engages&quot;]
       ) NO PROPERTIES
       LABEL EMPLOYS_WORKER NO PROPERTIES,
 
-    -- Inverse Edge: Manager works for Corporation
-    CorporationEmployees AS ManagerWorksForCorporation
-      KEY (EmployeeId, CorporationId)
-      SOURCE KEY (EmployeeId) REFERENCES Managers (ManagerId)
-      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+    CorporationRegularStaffs
+      SOURCE KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
+      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a manager works for a corporation.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;assists&quot;, &quot;represents&quot;]
-      ) NO PROPERTIES
-      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
-
-    -- Forward Edge: Corporation employs Regular Staff
-    CorporationEmployees AS CorporationEmploysRegularStaff
-      KEY (CorporationId, EmployeeId)
-      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a corporation employs a staff member.&quot;,
-        synonyms = [&quot;hires&quot;, &quot;employs&quot;, &quot;staffs&quot;, &quot;engages&quot;]
+        description = &quot;Links a corporation to regular staff it employs.&quot;,
+        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;retains&quot;, &quot;engages&quot;]
       ) NO PROPERTIES
       LABEL EMPLOYS_WORKER NO PROPERTIES,
 
-    -- Inverse Edge: Regular Staff works for Corporation
-    CorporationEmployees AS RegularStaffWorksForCorporation
-      KEY (EmployeeId, CorporationId)
-      SOURCE KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+    NgoManagers
+      SOURCE KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier)
+      DESTINATION KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a staff member works for a corporation.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;assists&quot;, &quot;represents&quot;]
-      ) NO PROPERTIES
-      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
-
-    -- Forward Edge: NGO employs Manager
-    NonGovernmentalOrgEmployees AS NgoEmploysManager
-      KEY (NgoId, EmployeeId)
-      SOURCE KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
-      DESTINATION KEY (EmployeeId) REFERENCES Managers (ManagerId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that an NGO employs a manager.&quot;,
-        synonyms = [&quot;hires&quot;, &quot;employs&quot;, &quot;staffs&quot;, &quot;engages&quot;]
+        description = &quot;Links a non-governmental organization to a manager it employs.&quot;,
+        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;retains&quot;, &quot;engages&quot;]
       ) NO PROPERTIES
       LABEL EMPLOYS_WORKER NO PROPERTIES,
 
-    -- Inverse Edge: Manager works for NGO
-    NonGovernmentalOrgEmployees AS ManagerWorksForNgo
-      KEY (EmployeeId, NgoId)
-      SOURCE KEY (EmployeeId) REFERENCES Managers (ManagerId)
-      DESTINATION KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+    NgoRegularStaffs
+      SOURCE KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier)
+      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a manager works for an NGO.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;assists&quot;, &quot;represents&quot;]
-      ) NO PROPERTIES
-      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
-
-    -- Forward Edge: NGO employs Regular Staff
-    NonGovernmentalOrgEmployees AS NgoEmploysRegularStaff
-      KEY (NgoId, EmployeeId)
-      SOURCE KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
-      DESTINATION KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that an NGO employs a regular staff member.&quot;,
-        synonyms = [&quot;hires&quot;, &quot;employs&quot;, &quot;staffs&quot;, &quot;engages&quot;]
+        description = &quot;Links a non-governmental organization to regular staff it employs.&quot;,
+        synonyms = [&quot;employs&quot;, &quot;hires&quot;, &quot;retains&quot;, &quot;engages&quot;]
       ) NO PROPERTIES
       LABEL EMPLOYS_WORKER NO PROPERTIES,
 
-    -- Inverse Edge: Regular Staff works for NGO
-    NonGovernmentalOrgEmployees AS RegularStaffWorksForNgo
-      KEY (EmployeeId, NgoId)
-      SOURCE KEY (EmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DESTINATION KEY (NgoId) REFERENCES NonGovernmentalOrgs (NgoId)
+    -- Inverse Edges: worksForOrganization (Employee -&gt; Organization)
+    CorporationManagers AS ManagerWorksForCorporation
+      SOURCE KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
+      DESTINATION KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that a regular staff member works for an NGO.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;assists&quot;, &quot;represents&quot;]
+        description = &quot;Links a manager to the corporation they work for.&quot;,
+        synonyms = [&quot;works&quot;, &quot;serves&quot;, &quot;belongs&quot;, &quot;reports&quot;]
       ) NO PROPERTIES
       LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
 
-    -- Subproperty Edge: Manager Supervises Regular Staff (Subproperty of interactsWith)
+    CorporationRegularStaffs AS StaffWorksForCorporation
+      SOURCE KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
+      DESTINATION KEY (OrganizationId) REFERENCES Corporations (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links regular staff to the corporation they work for.&quot;,
+        synonyms = [&quot;works&quot;, &quot;serves&quot;, &quot;belongs&quot;, &quot;reports&quot;]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    NgoManagers AS ManagerWorksForNgo
+      SOURCE KEY (EmployeeId) REFERENCES Managers (EntityIdentifier)
+      DESTINATION KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a manager to the non-governmental organization they work for.&quot;,
+        synonyms = [&quot;works&quot;, &quot;serves&quot;, &quot;belongs&quot;, &quot;reports&quot;]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    NgoRegularStaffs AS StaffWorksForNgo
+      SOURCE KEY (EmployeeId) REFERENCES RegularStaffs (EntityIdentifier)
+      DESTINATION KEY (OrganizationId) REFERENCES NonGovernmentalOrgs (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links regular staff to the non-governmental organization they work for.&quot;,
+        synonyms = [&quot;works&quot;, &quot;serves&quot;, &quot;belongs&quot;, &quot;reports&quot;]
+      ) NO PROPERTIES
+      LABEL WORKS_FOR_ORGANIZATION NO PROPERTIES,
+
+    -- Subproperty Edges: collaboratesOnProject (subPropertyOf interactsWith)
+    ManagerCollaborations
+      SOURCE KEY (EmployeeAId) REFERENCES Managers (EntityIdentifier)
+      DESTINATION KEY (EmployeeBId) REFERENCES Managers (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Symmetric collaboration relationship between managers on a project.&quot;,
+        synonyms = [&quot;collaborates&quot;, &quot;partners&quot;, &quot;cooperates&quot;, &quot;interacts&quot;]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
+      LABEL INTERACTS_WITH NO PROPERTIES,
+
+    RegularStaffCollaborations
+      SOURCE KEY (EmployeeAId) REFERENCES RegularStaffs (EntityIdentifier)
+      DESTINATION KEY (EmployeeBId) REFERENCES RegularStaffs (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Symmetric collaboration relationship between regular staff on a project.&quot;,
+        synonyms = [&quot;collaborates&quot;, &quot;partners&quot;, &quot;cooperates&quot;, &quot;interacts&quot;]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
+      LABEL INTERACTS_WITH NO PROPERTIES,
+
+    ManagerRegularStaffCollaborations
+      SOURCE KEY (ManagerId) REFERENCES Managers (EntityIdentifier)
+      DESTINATION KEY (RegularStaffId) REFERENCES RegularStaffs (EntityIdentifier)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Symmetric collaboration relationship between a manager and regular staff on a project.&quot;,
+        synonyms = [&quot;collaborates&quot;, &quot;partners&quot;, &quot;cooperates&quot;, &quot;interacts&quot;]
+      ) NO PROPERTIES
+      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
+      LABEL INTERACTS_WITH NO PROPERTIES,
+
+    -- Subproperty Edge: supervisesStaff (subPropertyOf interactsWith)
     ManagerSupervisesStaff
-      KEY (ManagerId, StaffId)
-      SOURCE KEY (ManagerId) REFERENCES Managers (ManagerId)
-      DESTINATION KEY (StaffId) REFERENCES RegularStaffMembers (StaffId)
+      SOURCE KEY (ManagerId) REFERENCES Managers (EntityIdentifier)
+      DESTINATION KEY (RegularStaffId) REFERENCES RegularStaffs (EntityIdentifier)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Specifies a managerial supervision link over regular staff members.&quot;,
-        synonyms = [&quot;manages&quot;, &quot;directs&quot;, &quot;oversees&quot;, &quot;leads&quot;]
+        description = &quot;Links a manager to the regular staff they supervise.&quot;,
+        synonyms = [&quot;supervises&quot;, &quot;manages&quot;, &quot;oversees&quot;, &quot;directs&quot;]
       ) NO PROPERTIES
       LABEL SUPERVISES_STAFF NO PROPERTIES
       LABEL INTERACTS_WITH NO PROPERTIES,
 
-    -- Symmetric Subproperty Edge: Employee Collaborates On Project (Manager -&gt; RegularStaff)
-    EmployeeProjectCollaborations AS CollabManagerToStaff
-      KEY (SourceEmployeeId, TargetEmployeeId)
-      SOURCE KEY (SourceEmployeeId) REFERENCES Managers (ManagerId)
-      DESTINATION KEY (TargetEmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Denotes project collaboration between a manager and a staff member.&quot;,
-        synonyms = [&quot;partners&quot;, &quot;coordinates&quot;, &quot;assists&quot;, &quot;cooperates&quot;]
-      ) NO PROPERTIES
-      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
-      LABEL INTERACTS_WITH NO PROPERTIES,
-
-    -- Symmetric Subproperty Edge: Employee Collaborates On Project (RegularStaff -&gt; Manager)
-    EmployeeProjectCollaborations AS CollabStaffToManager
-      KEY (SourceEmployeeId, TargetEmployeeId)
-      SOURCE KEY (SourceEmployeeId) REFERENCES RegularStaffMembers (StaffId)
-      DESTINATION KEY (TargetEmployeeId) REFERENCES Managers (ManagerId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Denotes project collaboration between a staff member and a manager.&quot;,
-        synonyms = [&quot;partners&quot;, &quot;coordinates&quot;, &quot;assists&quot;, &quot;cooperates&quot;]
-      ) NO PROPERTIES
-      LABEL COLLABORATES_ON_PROJECT NO PROPERTIES
-      LABEL INTERACTS_WITH NO PROPERTIES,
-
-    -- Transitive Hierarchy Edge: Department Parent to Sub-Department
-    Departments AS DepartmentHierarchy
-      KEY (DepartmentId)
+    -- Transitive Edge: parentDepartmentOf
+    DepartmentHierarchies
       SOURCE KEY (ParentDepartmentId) REFERENCES Departments (DepartmentId)
-      DESTINATION KEY (DepartmentId) REFERENCES Departments (DepartmentId)
+      DESTINATION KEY (ChildDepartmentId) REFERENCES Departments (DepartmentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Hierarchical link connecting a parent department to a sub-department.&quot;,
-        synonyms = [&quot;contains&quot;, &quot;includes&quot;, &quot;encloses&quot;, &quot;branches&quot;]
+        description = &quot;Transitive hierarchical relationship from a parent department to a child department.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;oversees&quot;, &quot;parents&quot;, &quot;groups&quot;]
       ) NO PROPERTIES
       LABEL PARENT_DEPARTMENT_OF NO PROPERTIES
   );</code></pre>

@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semantic Validation (OWL/SHACL/SKOS to Spanner LPG Mapping) - Incident Taxonomy</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pass: #15803d;
+      --pass-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --fail: #cf222e;
+      --fail-bg: #ffebe9;
+      --code-bg: #f1f5f9;
+      --primary: #2563eb;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 40px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 22px; margin: 0; font-weight: 700; }
+    h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    
+    .status-badge {
+      padding: 6px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 20px;
+      background: var(--pass-bg);
+      color: var(--pass);
+      border: 1px solid rgba(21,128,61,0.2);
+    }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
+
+    /* Metric Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+    }
+    .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
+    .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+
+    /* Metadata Bar */
+    .meta-bar {
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .meta-bar strong { color: var(--text); }
+
+    /* Table Styles */
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
+    tr:nth-child(even) { background-color: #f8fafc; }
+    
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background-color: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0969da;
+    }
+    pre code { background: none; color: inherit; }
+    .query-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .label-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 1px;
+    }
+
+    .mermaid {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+      text-align: center;
+    }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. Header Banner & Health Matrix -->
+    <div class="header">
+      <div>
+        <h1>RDF/SHACL/SKOS to Spanner LPG Translation &amp; Validation</h1>
+        <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
+          <div>Ontology: <code>http://example.org/incidents</code></div>
+          <div>SHACL: <code>ServiceShape, IncidentShape, RemediationActionShape</code></div>
+          <div>Target Graph: <code>IncidentTaxonomyGraph</code></div>
+        </div>
+      </div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
+    </div>
+
+    <!-- Quick Metric Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="num">5</div>
+        <div class="label">Node Tables (3 Domain + 2 SKOS)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">9</div>
+        <div class="label">Edge Mappings</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">100%</div>
+        <div class="label">Class &amp; SKOS Coverage</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">0</div>
+        <div class="label">Schema Warnings</div>
+      </div>
+    </div>
+
+    <!-- 2. Visual Topology (Diagram First!) -->
+    <h2>1. Visual Graph Schema</h2>
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="taxonomy" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #99f6e4; border-radius:999px; background:#f0fdfa; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#ccfbf1; border:2px solid #0d9488; border-radius:2px;"></span>SKOS Taxonomy
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "ConceptSchemes", "label": "ConceptSchemes\n:ConceptScheme", "group": "taxonomy", "meta": {"table": "ConceptSchemes", "pks": ["SchemeCode"], "fks": [], "columns": ["SchemeCode", "SchemeIri", "PrefLabel", "Definition", "Creator", "ScopeNote", "VersionInfo"], "labels": ["ConceptScheme"], "labelProps": {"ConceptScheme": ["SchemeCode", "SchemeIri", "PrefLabel", "Definition", "Creator", "ScopeNote", "VersionInfo"]}, "description": "Controlled vocabulary or taxonomy scheme defining a set of SKOS concepts.", "synonyms": ["scheme", "taxonomy", "vocabulary", "classification"]}}, {"id": "Concepts", "label": "Concepts\n:SkosConcept", "group": "taxonomy", "meta": {"table": "Concepts", "pks": ["SchemeCode", "ConceptCode"], "fks": [{"cols": ["SchemeCode"], "ref_table": "ConceptSchemes", "ref_cols": ["SchemeCode"]}], "columns": ["SchemeCode", "ConceptCode", "ConceptIri", "PrefLabel", "Notations", "Definition", "ScopeNote", "IsTopConcept", "IsAssignable", "ExtraAttributes"], "labels": ["SkosConcept"], "labelProps": {"SkosConcept": ["SchemeCode", "ConceptCode", "ConceptIri", "PrefLabel", "Notations", "Definition", "ScopeNote", "IsTopConcept", "IsAssignable", "ExtraAttributes"]}, "description": "Controlled SKOS concept within a taxonomy scheme, supporting hierarchical broader/narrower and cross-scheme relations.", "synonyms": ["concept", "term", "category", "code"]}}, {"id": "Services", "label": "Services\n:Service", "group": "concrete", "meta": {"table": "Services", "pks": ["ServiceId"], "fks": [], "columns": ["ServiceId", "ServiceName"], "labels": ["Service"], "labelProps": {"Service": ["ServiceId", "ServiceName"]}, "description": "Production cloud microservice or platform component.", "synonyms": ["service", "microservice", "component", "application"]}}, {"id": "Incidents", "label": "Incidents\n:Incident", "group": "concrete", "meta": {"table": "Incidents", "pks": ["IncidentId"], "fks": [{"cols": ["AffectsServiceId"], "ref_table": "Services", "ref_cols": ["ServiceId"]}, {"cols": ["SeverityScheme", "Severity"], "ref_table": "Concepts", "ref_cols": ["SchemeCode", "ConceptCode"]}, {"cols": ["CategoryScheme", "Category", "CategoryAssignable"], "ref_table": "Concepts", "ref_cols": ["SchemeCode", "ConceptCode", "IsAssignable"]}], "columns": ["IncidentId", "Summary", "OpenedTimeUtc", "AffectsServiceId", "Severity", "SeverityScheme", "Category", "CategoryScheme", "CategoryAssignable"], "labels": ["Incident"], "labelProps": {"Incident": ["IncidentId", "Summary", "OpenedTimeUtc", "AffectsServiceId", "Severity", "Category"]}, "description": "Operational outage or degradation ticket classified via SKOS taxonomies.", "synonyms": ["incident", "outage", "ticket", "issue"]}}, {"id": "RemediationActions", "label": "RemediationActions\n:RemediationAction", "group": "concrete", "meta": {"table": "RemediationActions", "pks": ["ActionId"], "fks": [{"cols": ["ActionTypeScheme", "ActionType", "ActionTypeAssignable"], "ref_table": "Concepts", "ref_cols": ["SchemeCode", "ConceptCode", "IsAssignable"]}], "columns": ["ActionId", "ExecutedTimeUtc", "ActionType", "ActionTypeScheme", "ActionTypeAssignable"], "labels": ["RemediationAction"], "labelProps": {"RemediationAction": ["ActionId", "ExecutedTimeUtc", "ActionType"]}, "description": "Mitigation action taken to resolve an operational incident.", "synonyms": ["action", "remediation", "mitigation", "fix"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Concepts", "to": "ConceptSchemes", "label": "IN_SCHEME", "arrows": "to", "dashes": true, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "Concepts", "alias": "ConceptInSchemeEdge", "source": "Concepts (SchemeCode, ConceptCode)", "target": "ConceptSchemes (SchemeCode)", "labels": ["IN_SCHEME"], "kind": "SKOS Taxonomy Edge", "description": "Associates a SKOS concept with its containing concept scheme.", "synonyms": ["belongs", "member", "grouped", "classified"]}}, {"id": "e_1", "from": "Concepts", "to": "Concepts", "label": "BROADER", "arrows": "to", "dashes": false, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "ConceptBroaderEdges", "alias": "ConceptBroaderEdge", "source": "Concepts (SchemeCode, ConceptCode)", "target": "Concepts (SchemeCode, BroaderConceptCode)", "labels": ["BROADER"], "kind": "SKOS Taxonomy Edge", "description": "Links a narrower SKOS concept to its broader parent concept within the same scheme.", "synonyms": ["broader", "parent", "generalizes", "superclass"]}}, {"id": "e_2", "from": "Concepts", "to": "Concepts", "label": "NARROWER", "arrows": "to", "dashes": false, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "ConceptBroaderEdges", "alias": "ConceptNarrowerEdge", "source": "Concepts (SchemeCode, BroaderConceptCode)", "target": "Concepts (SchemeCode, ConceptCode)", "labels": ["NARROWER"], "kind": "SKOS Taxonomy Edge", "description": "Links a broader SKOS concept to its narrower child concept within the same scheme.", "synonyms": ["narrower", "child", "specializes", "subclass"]}}, {"id": "e_3", "from": "Concepts", "to": "Concepts", "label": "RELATED", "arrows": "to", "dashes": false, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "ConceptRelatedEdges", "alias": "ConceptRelatedEdge", "source": "Concepts (FromSchemeCode, FromConceptCode)", "target": "Concepts (ToSchemeCode, ToConceptCode)", "labels": ["RELATED"], "kind": "SKOS Taxonomy Edge", "description": "Associates a SKOS concept with a related or matching concept across schemes.", "synonyms": ["related", "matches", "linked", "associated"]}}, {"id": "e_4", "from": "Incidents", "to": "Services", "label": "AFFECTS_SERVICE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Incidents", "alias": "IncidentAffectsServiceEdge", "source": "Incidents (IncidentId)", "target": "Services (AffectsServiceId)", "labels": ["AFFECTS_SERVICE"], "kind": "Embedded 1:N FK", "description": "Links an operational incident to the production service it affects.", "synonyms": ["affects", "impacts", "disrupts", "targets"]}}, {"id": "e_5", "from": "Incidents", "to": "RemediationActions", "label": "RESOLVED_BY_ACTION", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "IncidentRemediationActions", "alias": "IncidentRemediationActions", "source": "Incidents (IncidentId)", "target": "RemediationActions (ActionId)", "labels": ["RESOLVED_BY_ACTION"], "kind": "Bridge / Association Table", "description": "Links an operational incident to a remediation action taken to resolve it.", "synonyms": ["resolved", "mitigated", "remediated", "fixed"]}}, {"id": "e_6", "from": "Incidents", "to": "Concepts", "label": "HAS_SEVERITY", "arrows": "to", "dashes": true, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "Incidents", "alias": "IncidentHasSeverityEdge", "source": "Incidents (IncidentId)", "target": "Concepts (SeverityScheme, Severity)", "labels": ["HAS_SEVERITY"], "kind": "SKOS Taxonomy Edge", "description": "Classifies an incident with a severity concept from the severity SKOS vocabulary.", "synonyms": ["severity", "priority", "impact", "level"]}}, {"id": "e_7", "from": "Incidents", "to": "Concepts", "label": "HAS_CATEGORY", "arrows": "to", "dashes": true, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "Incidents", "alias": "IncidentHasCategoryEdge", "source": "Incidents (IncidentId)", "target": "Concepts (CategoryScheme, Category)", "labels": ["HAS_CATEGORY"], "kind": "SKOS Taxonomy Edge", "description": "Classifies an incident with a leaf root-cause category concept from the incident-category SKOS taxonomy.", "synonyms": ["category", "cause", "classified", "type"]}}, {"id": "e_8", "from": "RemediationActions", "to": "Concepts", "label": "HAS_ACTION_TYPE", "arrows": "to", "dashes": true, "edgeKind": "taxonomy", "color": {"color": "#0d9488", "highlight": "#be123c"}, "meta": {"edge_table": "RemediationActions", "alias": "RemediationActionHasTypeEdge", "source": "RemediationActions (ActionId)", "target": "Concepts (ActionTypeScheme, ActionType)", "labels": ["HAS_ACTION_TYPE"], "kind": "SKOS Taxonomy Edge", "description": "Classifies a remediation action with an action type concept from the remediation-action SKOS taxonomy.", "synonyms": ["type", "kind", "classified", "category"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
+flowchart TD
+    classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
+    classDef skos fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;
+
+    Services[&quot;&lt;b&gt;Services&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: Service&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServiceId: STRING(36) [PK]&lt;br&gt;+ ServiceName: STRING(MAX)&quot;]:::concrete
+    Incidents[&quot;&lt;b&gt;Incidents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: Incident&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IncidentId: STRING(36) [PK]&lt;br&gt;+ Summary: STRING(MAX)&lt;br&gt;+ OpenedTimeUtc: TIMESTAMP&lt;br&gt;+ Severity: STRING(64)&lt;br&gt;+ Category: STRING(64)&quot;]:::concrete
+    RemediationActions[&quot;&lt;b&gt;RemediationActions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: RemediationAction&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ActionId: STRING(36) [PK]&lt;br&gt;+ ExecutedTimeUtc: TIMESTAMP&lt;br&gt;+ ActionType: STRING(64)&quot;]:::concrete
+    Concepts[&quot;&lt;b&gt;Concepts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Node: SkosConcept&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ ConceptCode: STRING(64) [PK]&lt;br&gt;+ PrefLabel: STRING(MAX)&lt;br&gt;+ IsAssignable: BOOL&lt;br&gt;+ ExtraAttributes: JSON&quot;]:::skos
+    ConceptSchemes[&quot;&lt;b&gt;ConceptSchemes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Node: ConceptScheme&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ SchemeIri: STRING(MAX)&lt;br&gt;+ PrefLabel: STRING(MAX)&quot;]:::skos
+
+    Incidents --&gt;|AFFECTS_SERVICE| Services
+    Incidents --&gt;|RESOLVED_BY_ACTION| RemediationActions
+    Incidents --&gt;|HAS_SEVERITY| Concepts
+    Incidents --&gt;|HAS_CATEGORY| Concepts
+    RemediationActions --&gt;|HAS_ACTION_TYPE| Concepts
+    Concepts --&gt;|IN_SCHEME| ConceptSchemes
+    Concepts --&gt;|BROADER / NARROWER| Concepts
+    Concepts --&gt;|RELATED| Concepts
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <h2>2. Node &amp; Class Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>OWL Class / SKOS Entity</th>
+          <th>Physical Spanner Table</th>
+          <th>Exposed GQL Labels</th>
+          <th>Flattened &amp; Inherited Columns</th>
+          <th>Mapping &amp; Optimization Strategy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ex:Service</code><br><small style="color:var(--muted)">SHACL: <code>ex:ServiceShape</code></small></td>
+          <td><code>Services</code></td>
+          <td><span class="label-pill">:Service</span></td>
+          <td>
+            <code>ServiceId STRING(36) NOT NULL [PK]</code><br>
+            <code>ServiceName STRING(MAX) NOT NULL</code>
+          </td>
+          <td>Table-per-concrete-class; <code>sh:maxLength 36</code> enforced on <code>ServiceId</code>; <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Incident</code><br><small style="color:var(--muted)">SHACL: <code>ex:IncidentShape</code></small></td>
+          <td><code>Incidents</code></td>
+          <td><span class="label-pill">:Incident</span></td>
+          <td>
+            <code>IncidentId STRING(36) NOT NULL [PK]</code><br>
+            <code>Summary STRING(MAX) NOT NULL</code><br>
+            <code>OpenedTimeUtc TIMESTAMP NOT NULL</code><br>
+            <code>AffectsServiceId STRING(36) NOT NULL</code><br>
+            <code>Severity STRING(64) NOT NULL</code><br>
+            <code>Category STRING(64) NOT NULL</code>
+          </td>
+          <td>Includes stored generated helper columns (<code>SeverityScheme</code>, <code>CategoryScheme</code>, <code>CategoryAssignable</code>) for composite SKOS FKs, cleanly omitted from <code>LABEL Incident PROPERTIES</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:RemediationAction</code><br><small style="color:var(--muted)">SHACL: <code>ex:RemediationActionShape</code></small></td>
+          <td><code>RemediationActions</code></td>
+          <td><span class="label-pill">:RemediationAction</span></td>
+          <td>
+            <code>ActionId STRING(36) NOT NULL [PK]</code><br>
+            <code>ExecutedTimeUtc TIMESTAMP NOT NULL</code><br>
+            <code>ActionType STRING(64) NOT NULL</code>
+          </td>
+          <td>Includes stored generated helper columns (<code>ActionTypeScheme</code>, <code>ActionTypeAssignable</code>) enforcing SHACL leaf-only / <code>OTHER</code> assignability via 3-column FK.</td>
+        </tr>
+        <tr>
+          <td><code>skos:ConceptScheme</code></td>
+          <td><code>ConceptSchemes</code></td>
+          <td><span class="label-pill">:ConceptScheme</span></td>
+          <td>
+            <code>SchemeCode STRING(64) NOT NULL [PK]</code><br>
+            <code>SchemeIri STRING(MAX) NOT NULL</code><br>
+            <code>PrefLabel STRING(MAX) NOT NULL</code><br>
+            <code>Definition, Creator, ScopeNote, VersionInfo</code>
+          </td>
+          <td>Unified SKOS 4-Table Pattern root scheme registry covering <code>severity</code>, <code>incident-category</code>, and <code>remediation-action</code>.</td>
+        </tr>
+        <tr>
+          <td><code>skos:Concept</code></td>
+          <td><code>Concepts</code></td>
+          <td><span class="label-pill">:SkosConcept</span></td>
+          <td>
+            <code>SchemeCode STRING(64) NOT NULL [PK]</code><br>
+            <code>ConceptCode STRING(64) NOT NULL [PK]</code><br>
+            <code>ConceptIri, PrefLabel, Notations ARRAY&lt;STRING(64)&gt;</code><br>
+            <code>IsTopConcept BOOL, IsAssignable BOOL</code><br>
+            <code>ExtraAttributes JSON</code>
+          </td>
+          <td>Unified SKOS concept store supporting multi-notation arrays, <code>IsAssignable</code> governance, and <code>ExtraAttributes</code> JSON (e.g., <code>escalationTeam</code>, <code>slaMinutes</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 4. Relationship & Edge Mapping -->
+    <h2>3. Relationship &amp; Edge Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Object Property / SKOS Relation</th>
+          <th>Source &rarr; Target</th>
+          <th>Edge Table / Alias</th>
+          <th>Exposed GQL Edge Labels</th>
+          <th>Implementation Strategy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ex:affectsService</code><br><small style="color:var(--muted)">owl:FunctionalProperty</small></td>
+          <td><code>Incidents</code> &rarr; <code>Services</code></td>
+          <td><code>IncidentAffectsServiceEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
+          <td><span class="label-pill">:AFFECTS_SERVICE</span></td>
+          <td>Embedded FK <code>AffectsServiceId</code> on <code>Incidents</code>; zero-join edge projection.</td>
+        </tr>
+        <tr>
+          <td><code>ex:resolvedByAction</code><br><small style="color:var(--muted)">Non-functional M:N</small></td>
+          <td><code>Incidents</code> &rarr; <code>RemediationActions</code></td>
+          <td><code>IncidentRemediationActions</code></td>
+          <td><span class="label-pill">:RESOLVED_BY_ACTION</span></td>
+          <td>Dedicated join table with composite PK <code>(IncidentId, ActionId)</code> and dual FKs.</td>
+        </tr>
+        <tr>
+          <td><code>ex:hasSeverity</code><br><small style="color:var(--muted)">SKOS flat vocabulary</small></td>
+          <td><code>Incidents</code> &rarr; <code>Concepts</code></td>
+          <td><code>IncidentHasSeverityEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
+          <td><span class="label-pill">:HAS_SEVERITY</span></td>
+          <td>Composite FK <code>(SeverityScheme, Severity)</code> referencing <code>Concepts(SchemeCode, ConceptCode)</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:hasCategory</code><br><small style="color:var(--muted)">SKOS 3-level hierarchy (leaf-only)</small></td>
+          <td><code>Incidents</code> &rarr; <code>Concepts</code></td>
+          <td><code>IncidentHasCategoryEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
+          <td><span class="label-pill">:HAS_CATEGORY</span></td>
+          <td>3-column FK <code>(CategoryScheme, Category, CategoryAssignable)</code> enforcing <code>IsAssignable = TRUE</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:hasActionType</code><br><small style="color:var(--muted)">SKOS 2-level hierarchy (leaf or OTHER)</small></td>
+          <td><code>RemediationActions</code> &rarr; <code>Concepts</code></td>
+          <td><code>RemediationActionHasTypeEdge</code><br><small style="color:var(--muted)">(via <code>RemediationActions</code>)</small></td>
+          <td><span class="label-pill">:HAS_ACTION_TYPE</span></td>
+          <td>3-column FK <code>(ActionTypeScheme, ActionType, ActionTypeAssignable)</code> enforcing <code>IsAssignable = TRUE</code>.</td>
+        </tr>
+        <tr>
+          <td><code>skos:inScheme</code></td>
+          <td><code>Concepts</code> &rarr; <code>ConceptSchemes</code></td>
+          <td><code>ConceptInSchemeEdge</code><br><small style="color:var(--muted)">(via <code>Concepts</code>)</small></td>
+          <td><span class="label-pill">:IN_SCHEME</span></td>
+          <td>Embedded FK <code>SchemeCode</code> on <code>Concepts</code> referencing <code>ConceptSchemes</code>.</td>
+        </tr>
+        <tr>
+          <td><code>skos:broader</code> / <code>skos:narrower</code></td>
+          <td><code>Concepts</code> &rarr; <code>Concepts</code></td>
+          <td><code>ConceptBroaderEdge</code> / <code>ConceptNarrowerEdge</code></td>
+          <td><span class="label-pill">:BROADER</span> <span class="label-pill">:NARROWER</span></td>
+          <td>Shared <code>ConceptBroaderEdges</code> table with inverted source/destination keys and self-loop <code>CHECK</code>.</td>
+        </tr>
+        <tr>
+          <td><code>skos:related</code></td>
+          <td><code>Concepts</code> &rarr; <code>Concepts</code></td>
+          <td><code>ConceptRelatedEdge</code></td>
+          <td><span class="label-pill">:RELATED</span></td>
+          <td><code>ConceptRelatedEdges</code> table exposing <code>RelationType</code> property with <code>CHECK</code> constraint.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Pattern / Capability</th>
+          <th>Spanner GQL Query Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Hierarchical SKOS Rollup:</strong><br>Find incidents under a parent category (e.g., <code>HARDWARE</code>)</td>
+          <td>
+            <div class="query-box">GRAPH IncidentTaxonomyGraph
+MATCH (i:Incident)-[:HAS_CATEGORY]->(c:SkosConcept)-[:BROADER*1..3]->(parent:SkosConcept)
+WHERE parent.SchemeCode = 'incident-category' AND parent.ConceptCode = 'HARDWARE'
+RETURN i.IncidentId, i.Summary, c.PrefLabel AS LeafCategory;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Cross-Scheme SKOS Recommendation:</strong><br>Traverse from incident category to recommended remediation action</td>
+          <td>
+            <div class="query-box">GRAPH IncidentTaxonomyGraph
+MATCH (i:Incident)-[:HAS_CATEGORY]->(cat:SkosConcept)-[r:RELATED]->(act:SkosConcept)
+WHERE cat.ConceptCode = 'CPU_OVERHEAT'
+RETURN i.IncidentId, cat.PrefLabel AS Cause, act.PrefLabel AS RecommendedAction, r.RelationType;</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Invariants Checklist -->
+    <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
+      <strong>Spanner Engine &amp; SKOS Invariant Verifications (Dimensions 1–8):</strong>
+      <ul style="margin: 6px 0 0 0; padding-left: 20px;">
+        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (<code>Services</code>, <code>Incidents</code>, <code>RemediationActions</code>, <code>ConceptSchemes</code>, <code>Concepts</code>) while graph labels use distinct singular names (<code>Service</code>, <code>Incident</code>, <code>RemediationAction</code>, <code>ConceptScheme</code>, <code>SkosConcept</code>).</li>
+        <li><strong>Unified SKOS 4-Table Pattern:</strong> <code>ConceptSchemes</code>, <code>Concepts</code>, <code>ConceptBroaderEdges</code>, and <code>ConceptRelatedEdges</code> are cleanly modeled with composite FKs and <code>CHECK</code> constraints.</li>
+        <li><strong>Helper Column Hygiene:</strong> Synthetic <code>*Scheme</code> and <code>*Assignable</code> stored generated columns are excluded from domain node <code>PROPERTIES (...)</code> lists.</li>
+        <li><strong>SHACL &amp; Datatype Fidelity:</strong> All <code>sh:minCount 1</code>, <code>sh:maxLength 36</code>, and leaf-only assignability rules are enforced via <code>NOT NULL</code>, <code>STRING(36)</code>, and 3-column FKs.</li>
+      </ul>
+    </div>
+  
+    <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
+    <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
+
+    <details class="code-details">
+      <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>@prefix rdf:  &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+@prefix owl:  &lt;http://www.w3.org/2002/07/owl#&gt; .
+@prefix xsd:  &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix skos: &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix ex:   &lt;http://example.org/incidents#&gt; .
+
+&lt;http://example.org/incidents&gt; a owl:Ontology ;
+    rdfs:label &quot;Unified SKOS Flat, Hierarchical &amp; Cross-Scheme Incident Taxonomy Ontology&quot;@en ;
+    rdfs:comment &quot;Tests the Unified SKOS 4-Table Pattern (ConceptSchemes, Concepts, ConceptBroaderEdges, ConceptRelatedEdges) across a flat vocabulary, a 3-level hierarchy with ExtraAttributes JSON and multi-notation, SHACL leaf-only IsAssignable FKs (both broader minCount&gt;=1 and SPARQL topConceptOf!=OTHER), and cross-scheme skos:related edges.&quot;@en .
+
+# =============================================================================
+# Domain Classes
+# =============================================================================
+
+ex:Service a owl:Class ;
+    rdfs:label &quot;Service&quot;@en ;
+    rdfs:comment &quot;Production cloud microservice or platform component.&quot;@en .
+
+ex:Incident a owl:Class ;
+    rdfs:label &quot;Incident&quot;@en ;
+    rdfs:comment &quot;Operational outage or degradation ticket classified via SKOS taxonomies.&quot;@en .
+
+ex:RemediationAction a owl:Class ;
+    rdfs:label &quot;Remediation Action&quot;@en ;
+    rdfs:comment &quot;Mitigation action taken to resolve an operational incident.&quot;@en .
+
+# =============================================================================
+# Domain Object Properties
+# =============================================================================
+
+ex:affectsService a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range ex:Service ;
+    rdfs:label &quot;affects service&quot;@en .
+
+ex:resolvedByAction a owl:ObjectProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range ex:RemediationAction ;
+    rdfs:label &quot;resolved by action&quot;@en .
+
+# =============================================================================
+# SKOS Taxonomy Object Properties (rdfs:range skos:Concept)
+# =============================================================================
+
+ex:hasSeverity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range skos:Concept ;
+    rdfs:label &quot;has severity&quot;@en ;
+    rdfs:comment &quot;Flat SKOS controlled vocabulary for incident severity (scheme: severity).&quot;@en .
+
+ex:hasCategory a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range skos:Concept ;
+    rdfs:label &quot;has category&quot;@en ;
+    rdfs:comment &quot;3-level hierarchical SKOS taxonomy for root-cause category (scheme: incident-category; leaf-only assignable).&quot;@en .
+
+ex:hasActionType a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range skos:Concept ;
+    rdfs:label &quot;has action type&quot;@en ;
+    rdfs:comment &quot;Hierarchical SKOS taxonomy for remediation actions (scheme: remediation-action; leaf-only or OTHER).&quot;@en .
+
+# =============================================================================
+# Datatype Properties
+# =============================================================================
+
+ex:serviceId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Service ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;service ID&quot;@en .
+
+ex:serviceName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Service ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;service name&quot;@en .
+
+ex:incidentId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;incident ID&quot;@en .
+
+ex:summary a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;summary&quot;@en .
+
+ex:openedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Incident ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label &quot;opened time UTC&quot;@en .
+
+ex:actionId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;action ID&quot;@en .
+
+ex:executedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:RemediationAction ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label &quot;executed time UTC&quot;@en .
+</code></pre>
+      </div>
+    </details>
+
+    <details class="code-details">
+      <summary>📄 View Companion SHACL Shapes (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>@prefix sh:    &lt;http://www.w3.org/ns/shacl#&gt; .
+@prefix skos:  &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix xsd:   &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix ex:    &lt;http://example.org/incidents#&gt; .
+@prefix txsev: &lt;http://example.org/taxonomy/severity/&gt; .
+@prefix txcat: &lt;http://example.org/taxonomy/incident-category/&gt; .
+@prefix txact: &lt;http://example.org/taxonomy/remediation-action/&gt; .
+
+ex:InSeverityScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txsev:scheme ;
+    ] .
+
+ex:InCategoryScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txcat:scheme ;
+    ] .
+
+ex:InActionScheme a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue txact:scheme ;
+    ] .
+
+ex:NotCategoryGroup a sh:NodeShape ;
+    sh:property [
+        sh:path skos:broader ;
+        sh:minCount 1 ;
+    ] .
+
+ex:ServiceShape a sh:NodeShape ;
+    sh:targetClass ex:Service ;
+    sh:property [
+        sh:path ex:serviceId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:serviceName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:IncidentShape a sh:NodeShape ;
+    sh:targetClass ex:Incident ;
+    sh:property [
+        sh:path ex:incidentId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:summary ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:openedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:affectsService ;
+        sh:class ex:Service ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasSeverity ;
+        sh:node ex:InSeverityScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasCategory ;
+        sh:node ex:InCategoryScheme ;
+        sh:node ex:NotCategoryGroup ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:RemediationActionShape a sh:NodeShape ;
+    sh:targetClass ex:RemediationAction ;
+    sh:property [
+        sh:path ex:actionId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:executedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasActionType ;
+        sh:node ex:InActionScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:sparql [
+        sh:message &quot;RemediationAction must reference a specific leaf action concept or txact:OTHER.&quot; ;
+        sh:select &quot;&quot;&quot;
+            PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;
+            PREFIX ex: &lt;http://example.org/incidents#&gt;
+            PREFIX txact: &lt;http://example.org/taxonomy/remediation-action/&gt;
+            SELECT $this WHERE {
+                $this ex:hasActionType ?c .
+                ?c skos:topConceptOf txact:scheme .
+                FILTER (?c != txact:OTHER)
+            }
+        &quot;&quot;&quot; ;
+    ] .
+</code></pre>
+      </div>
+    </details>
+
+    <details class="code-details">
+      <summary>📄 View Companion SKOS Taxonomies (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>@prefix skos:    &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix dcterms: &lt;http://purl.org/dc/terms/&gt; .
+@prefix owl:     &lt;http://www.w3.org/2002/07/owl#&gt; .
+@prefix xsd:     &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix ex:      &lt;http://example.org/incidents#&gt; .
+@prefix txsev:   &lt;http://example.org/taxonomy/severity/&gt; .
+@prefix txcat:   &lt;http://example.org/taxonomy/incident-category/&gt; .
+@prefix txact:   &lt;http://example.org/taxonomy/remediation-action/&gt; .
+
+# ===== Scheme 1: Severity (Flat) =====
+txsev:scheme a skos:ConceptScheme ;
+    skos:prefLabel &quot;Incident Severity&quot;@en ;
+    skos:definition &quot;Operational impact severity levels for incidents.&quot;@en ;
+    dcterms:creator &quot;SRE Governance&quot; ;
+    owl:versionInfo &quot;1.0.0&quot; ;
+    skos:hasTopConcept txsev:LOW , txsev:MEDIUM , txsev:HIGH , txsev:CRITICAL .
+
+txsev:LOW a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation &quot;LOW&quot; ; skos:prefLabel &quot;Low&quot;@en .
+txsev:MEDIUM a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation &quot;MEDIUM&quot; ; skos:prefLabel &quot;Medium&quot;@en .
+txsev:HIGH a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation &quot;HIGH&quot; ; skos:prefLabel &quot;High&quot;@en .
+txsev:CRITICAL a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation &quot;CRITICAL&quot; ; skos:prefLabel &quot;Critical&quot;@en .
+
+# ===== Scheme 2: Incident Category (3-Level Hierarchy, Leaf-Only Assignable) =====
+txcat:scheme a skos:ConceptScheme ;
+    skos:prefLabel &quot;Incident Root-Cause Category&quot;@en ;
+    skos:definition &quot;3-level hierarchical taxonomy of infrastructure root causes.&quot;@en ;
+    dcterms:creator &quot;Platform Engineering&quot; ;
+    owl:versionInfo &quot;1.0.0&quot; ;
+    skos:hasTopConcept txcat:HARDWARE , txcat:NETWORK .
+
+txcat:HARDWARE a skos:Concept ; skos:inScheme txcat:scheme ; skos:topConceptOf txcat:scheme ; skos:notation &quot;HARDWARE&quot; ; skos:prefLabel &quot;Hardware Failure&quot;@en .
+txcat:NETWORK a skos:Concept ; skos:inScheme txcat:scheme ; skos:topConceptOf txcat:scheme ; skos:notation &quot;NETWORK&quot; ; skos:prefLabel &quot;Network Failure&quot;@en .
+
+txcat:COMPUTE a skos:Concept ; skos:inScheme txcat:scheme ; skos:broader txcat:HARDWARE ; skos:notation &quot;COMPUTE&quot; ; skos:prefLabel &quot;Compute Subsystem&quot;@en .
+txcat:STORAGE a skos:Concept ; skos:inScheme txcat:scheme ; skos:broader txcat:HARDWARE ; skos:notation &quot;STORAGE&quot; ; skos:prefLabel &quot;Storage Subsystem&quot;@en .
+
+txcat:CPU_OVERHEAT a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:COMPUTE ;
+    skos:notation &quot;HW-01&quot; , &quot;CPU&quot; ;
+    skos:prefLabel &quot;CPU Thermal Throttling / Overheat&quot;@en ;
+    skos:scopeNote &quot;Requires immediate host drain.&quot;@en ;
+    ex:slaMinutes 15 ;
+    ex:escalationTeam &quot;Hardware-SRE&quot; ;
+    skos:related txact:FAILOVER .
+
+txcat:DISK_FAILURE a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:STORAGE ;
+    skos:notation &quot;HW-02&quot; , &quot;DSK&quot; ;
+    skos:prefLabel &quot;NVMe Disk Failure&quot;@en ;
+    ex:slaMinutes 30 ;
+    ex:escalationTeam &quot;Storage-SRE&quot; .
+
+txcat:LINK_FLAP a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:NETWORK ;
+    skos:notation &quot;NET-01&quot; ;
+    skos:prefLabel &quot;BGP Link Flap&quot;@en ;
+    ex:slaMinutes 10 ;
+    ex:escalationTeam &quot;NetOps&quot; .
+
+# ===== Scheme 3: Remediation Action (2-Level Hierarchy, Leaf-Only + OTHER Exception) =====
+txact:scheme a skos:ConceptScheme ;
+    skos:prefLabel &quot;Remediation Action Type&quot;@en ;
+    skos:definition &quot;Standard remediation actions grouped by automation mode.&quot;@en ;
+    dcterms:creator &quot;SRE Governance&quot; ;
+    owl:versionInfo &quot;1.0.0&quot; ;
+    skos:hasTopConcept txact:AUTOMATED , txact:MANUAL , txact:OTHER .
+
+txact:AUTOMATED a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation &quot;AUTOMATED&quot; ; skos:prefLabel &quot;Automated Remediation&quot;@en .
+txact:MANUAL a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation &quot;MANUAL&quot; ; skos:prefLabel &quot;Manual Intervention&quot;@en .
+txact:OTHER a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation &quot;OTHER&quot; ; skos:prefLabel &quot;Other Unclassified Action&quot;@en .
+
+txact:FAILOVER a skos:Concept ; skos:inScheme txact:scheme ; skos:broader txact:AUTOMATED ; skos:notation &quot;FAILOVER&quot; ; skos:prefLabel &quot;Automated Region Failover&quot;@en .
+txact:REPLACE_PART a skos:Concept ; skos:inScheme txact:scheme ; skos:broader txact:MANUAL ; skos:notation &quot;REPLACE_PART&quot; ; skos:prefLabel &quot;Physical Hardware Swap&quot;@en .
+</code></pre>
+      </div>
+    </details>
+
+    <details class="code-details">
+      <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
+      <div class="code-container">
+        <pre><code>-- =============================================================================
+-- Section 0: Unified SKOS 4-Table Pattern
+-- =============================================================================
+
+CREATE TABLE ConceptSchemes (
+  SchemeCode STRING(64) NOT NULL,
+  SchemeIri STRING(MAX) NOT NULL,
+  PrefLabel STRING(MAX) NOT NULL,
+  Definition STRING(MAX),
+  Creator STRING(MAX),
+  ScopeNote STRING(MAX),
+  VersionInfo STRING(32)
+) PRIMARY KEY (SchemeCode);
+
+CREATE TABLE Concepts (
+  SchemeCode STRING(64) NOT NULL,
+  ConceptCode STRING(64) NOT NULL,
+  ConceptIri STRING(MAX) NOT NULL,
+  PrefLabel STRING(MAX) NOT NULL,
+  Notations ARRAY&lt;STRING(64)&gt;,
+  Definition STRING(MAX),
+  ScopeNote STRING(MAX),
+  IsTopConcept BOOL NOT NULL,
+  IsAssignable BOOL NOT NULL,
+  ExtraAttributes JSON,
+  CONSTRAINT FK_Concepts_Scheme FOREIGN KEY (SchemeCode) REFERENCES ConceptSchemes (SchemeCode)
+) PRIMARY KEY (SchemeCode, ConceptCode);
+
+CREATE TABLE ConceptBroaderEdges (
+  SchemeCode STRING(64) NOT NULL,
+  ConceptCode STRING(64) NOT NULL,
+  BroaderConceptCode STRING(64) NOT NULL,
+  CONSTRAINT FK_ConceptBroader_Child FOREIGN KEY (SchemeCode, ConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+  CONSTRAINT FK_ConceptBroader_Parent FOREIGN KEY (SchemeCode, BroaderConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+  CONSTRAINT CK_ConceptBroader_NoSelfLoop CHECK (ConceptCode != BroaderConceptCode)
+) PRIMARY KEY (SchemeCode, ConceptCode, BroaderConceptCode);
+
+CREATE TABLE ConceptRelatedEdges (
+  FromSchemeCode STRING(64) NOT NULL,
+  FromConceptCode STRING(64) NOT NULL,
+  ToSchemeCode STRING(64) NOT NULL,
+  ToConceptCode STRING(64) NOT NULL,
+  RelationType STRING(32) NOT NULL,
+  CONSTRAINT FK_ConceptRelated_From FOREIGN KEY (FromSchemeCode, FromConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+  CONSTRAINT FK_ConceptRelated_To FOREIGN KEY (ToSchemeCode, ToConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+  CONSTRAINT CK_ConceptRelated_Type CHECK (RelationType IN (&#x27;RELATED&#x27;, &#x27;BROAD_MATCH&#x27;, &#x27;NARROW_MATCH&#x27;, &#x27;CLOSE_MATCH&#x27;, &#x27;EXACT_MATCH&#x27;, &#x27;RELATED_MATCH&#x27;))
+) PRIMARY KEY (FromSchemeCode, FromConceptCode, ToSchemeCode, ToConceptCode, RelationType);
+
+-- =============================================================================
+-- Section 1: Domain Physical Relational Tables
+-- =============================================================================
+
+CREATE TABLE Services (
+  ServiceId STRING(36) NOT NULL,
+  ServiceName STRING(MAX) NOT NULL
+) PRIMARY KEY (ServiceId);
+
+CREATE TABLE Incidents (
+  IncidentId STRING(36) NOT NULL,
+  Summary STRING(MAX) NOT NULL,
+  OpenedTimeUtc TIMESTAMP NOT NULL,
+  AffectsServiceId STRING(36) NOT NULL,
+  Severity STRING(64) NOT NULL,
+  SeverityScheme STRING(64) AS (IF(Severity IS NOT NULL, &#x27;severity&#x27;, NULL)) STORED,
+  Category STRING(64) NOT NULL,
+  CategoryScheme STRING(64) AS (IF(Category IS NOT NULL, &#x27;incident-category&#x27;, NULL)) STORED,
+  CategoryAssignable BOOL AS (IF(Category IS NOT NULL, TRUE, NULL)) STORED,
+  CONSTRAINT FK_Incidents_AffectsService FOREIGN KEY (AffectsServiceId) REFERENCES Services (ServiceId),
+  CONSTRAINT FK_Incidents_Severity FOREIGN KEY (SeverityScheme, Severity) REFERENCES Concepts (SchemeCode, ConceptCode),
+  CONSTRAINT FK_Incidents_Category FOREIGN KEY (CategoryScheme, Category, CategoryAssignable) REFERENCES Concepts (SchemeCode, ConceptCode, IsAssignable)
+) PRIMARY KEY (IncidentId);
+
+CREATE TABLE RemediationActions (
+  ActionId STRING(36) NOT NULL,
+  ExecutedTimeUtc TIMESTAMP NOT NULL,
+  ActionType STRING(64) NOT NULL,
+  ActionTypeScheme STRING(64) AS (IF(ActionType IS NOT NULL, &#x27;remediation-action&#x27;, NULL)) STORED,
+  ActionTypeAssignable BOOL AS (IF(ActionType IS NOT NULL, TRUE, NULL)) STORED,
+  CONSTRAINT FK_RemediationActions_ActionType FOREIGN KEY (ActionTypeScheme, ActionType, ActionTypeAssignable) REFERENCES Concepts (SchemeCode, ConceptCode, IsAssignable)
+) PRIMARY KEY (ActionId);
+
+CREATE TABLE IncidentRemediationActions (
+  IncidentId STRING(36) NOT NULL,
+  ActionId STRING(36) NOT NULL,
+  CONSTRAINT FK_IncidentRemediationActions_Incident FOREIGN KEY (IncidentId) REFERENCES Incidents (IncidentId),
+  CONSTRAINT FK_IncidentRemediationActions_Action FOREIGN KEY (ActionId) REFERENCES RemediationActions (ActionId)
+) PRIMARY KEY (IncidentId, ActionId);
+
+-- =============================================================================
+-- Section 2: Property Graph Definition
+-- =============================================================================
+
+CREATE OR REPLACE PROPERTY GRAPH IncidentTaxonomyGraph
+  NODE TABLES (
+    ConceptSchemes
+      KEY (SchemeCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Controlled vocabulary or taxonomy scheme defining a set of SKOS concepts.&quot;,
+        synonyms = [&quot;scheme&quot;, &quot;taxonomy&quot;, &quot;vocabulary&quot;, &quot;classification&quot;]
+      ) NO PROPERTIES
+      LABEL ConceptScheme PROPERTIES (SchemeCode, SchemeIri, PrefLabel, Definition, Creator, ScopeNote, VersionInfo),
+
+    Concepts
+      KEY (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Controlled SKOS concept within a taxonomy scheme, supporting hierarchical broader/narrower and cross-scheme relations.&quot;,
+        synonyms = [&quot;concept&quot;, &quot;term&quot;, &quot;category&quot;, &quot;code&quot;]
+      ) NO PROPERTIES
+      LABEL SkosConcept PROPERTIES (SchemeCode, ConceptCode, ConceptIri, PrefLabel, Notations, Definition, ScopeNote, IsTopConcept, IsAssignable, ExtraAttributes),
+
+    Services
+      KEY (ServiceId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Production cloud microservice or platform component.&quot;,
+        synonyms = [&quot;service&quot;, &quot;microservice&quot;, &quot;component&quot;, &quot;application&quot;]
+      ) NO PROPERTIES
+      LABEL Service PROPERTIES (ServiceId, ServiceName),
+
+    Incidents
+      KEY (IncidentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Operational outage or degradation ticket classified via SKOS taxonomies.&quot;,
+        synonyms = [&quot;incident&quot;, &quot;outage&quot;, &quot;ticket&quot;, &quot;issue&quot;]
+      ) NO PROPERTIES
+      LABEL Incident PROPERTIES (IncidentId, Summary, OpenedTimeUtc, AffectsServiceId, Severity, Category),
+
+    RemediationActions
+      KEY (ActionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Mitigation action taken to resolve an operational incident.&quot;,
+        synonyms = [&quot;action&quot;, &quot;remediation&quot;, &quot;mitigation&quot;, &quot;fix&quot;]
+      ) NO PROPERTIES
+      LABEL RemediationAction PROPERTIES (ActionId, ExecutedTimeUtc, ActionType)
+  )
+  EDGE TABLES (
+    Concepts AS ConceptInSchemeEdge
+      KEY (SchemeCode, ConceptCode)
+      SOURCE KEY (SchemeCode, ConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DESTINATION KEY (SchemeCode) REFERENCES ConceptSchemes (SchemeCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a SKOS concept with its containing concept scheme.&quot;,
+        synonyms = [&quot;belongs&quot;, &quot;member&quot;, &quot;grouped&quot;, &quot;classified&quot;]
+      ) NO PROPERTIES
+      LABEL IN_SCHEME NO PROPERTIES,
+
+    ConceptBroaderEdges AS ConceptBroaderEdge
+      KEY (SchemeCode, ConceptCode, BroaderConceptCode)
+      SOURCE KEY (SchemeCode, ConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DESTINATION KEY (SchemeCode, BroaderConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a narrower SKOS concept to its broader parent concept within the same scheme.&quot;,
+        synonyms = [&quot;broader&quot;, &quot;parent&quot;, &quot;generalizes&quot;, &quot;superclass&quot;]
+      ) NO PROPERTIES
+      LABEL BROADER NO PROPERTIES,
+
+    ConceptBroaderEdges AS ConceptNarrowerEdge
+      KEY (SchemeCode, ConceptCode, BroaderConceptCode)
+      SOURCE KEY (SchemeCode, BroaderConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DESTINATION KEY (SchemeCode, ConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a broader SKOS concept to its narrower child concept within the same scheme.&quot;,
+        synonyms = [&quot;narrower&quot;, &quot;child&quot;, &quot;specializes&quot;, &quot;subclass&quot;]
+      ) NO PROPERTIES
+      LABEL NARROWER NO PROPERTIES,
+
+    ConceptRelatedEdges AS ConceptRelatedEdge
+      KEY (FromSchemeCode, FromConceptCode, ToSchemeCode, ToConceptCode, RelationType)
+      SOURCE KEY (FromSchemeCode, FromConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DESTINATION KEY (ToSchemeCode, ToConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Associates a SKOS concept with a related or matching concept across schemes.&quot;,
+        synonyms = [&quot;related&quot;, &quot;matches&quot;, &quot;linked&quot;, &quot;associated&quot;]
+      ) NO PROPERTIES
+      LABEL RELATED PROPERTIES (RelationType),
+
+    Incidents AS IncidentAffectsServiceEdge
+      KEY (IncidentId)
+      SOURCE KEY (IncidentId) REFERENCES Incidents (IncidentId)
+      DESTINATION KEY (AffectsServiceId) REFERENCES Services (ServiceId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an operational incident to the production service it affects.&quot;,
+        synonyms = [&quot;affects&quot;, &quot;impacts&quot;, &quot;disrupts&quot;, &quot;targets&quot;]
+      ) NO PROPERTIES
+      LABEL AFFECTS_SERVICE NO PROPERTIES,
+
+    IncidentRemediationActions
+      KEY (IncidentId, ActionId)
+      SOURCE KEY (IncidentId) REFERENCES Incidents (IncidentId)
+      DESTINATION KEY (ActionId) REFERENCES RemediationActions (ActionId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an operational incident to a remediation action taken to resolve it.&quot;,
+        synonyms = [&quot;resolved&quot;, &quot;mitigated&quot;, &quot;remediated&quot;, &quot;fixed&quot;]
+      ) NO PROPERTIES
+      LABEL RESOLVED_BY_ACTION NO PROPERTIES,
+
+    Incidents AS IncidentHasSeverityEdge
+      KEY (IncidentId)
+      SOURCE KEY (IncidentId) REFERENCES Incidents (IncidentId)
+      DESTINATION KEY (SeverityScheme, Severity) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Classifies an incident with a severity concept from the severity SKOS vocabulary.&quot;,
+        synonyms = [&quot;severity&quot;, &quot;priority&quot;, &quot;impact&quot;, &quot;level&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_SEVERITY NO PROPERTIES,
+
+    Incidents AS IncidentHasCategoryEdge
+      KEY (IncidentId)
+      SOURCE KEY (IncidentId) REFERENCES Incidents (IncidentId)
+      DESTINATION KEY (CategoryScheme, Category) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Classifies an incident with a leaf root-cause category concept from the incident-category SKOS taxonomy.&quot;,
+        synonyms = [&quot;category&quot;, &quot;cause&quot;, &quot;classified&quot;, &quot;type&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    RemediationActions AS RemediationActionHasTypeEdge
+      KEY (ActionId)
+      SOURCE KEY (ActionId) REFERENCES RemediationActions (ActionId)
+      DESTINATION KEY (ActionTypeScheme, ActionType) REFERENCES Concepts (SchemeCode, ConceptCode)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Classifies a remediation action with an action type concept from the remediation-action SKOS taxonomy.&quot;,
+        synonyms = [&quot;type&quot;, &quot;kind&quot;, &quot;classified&quot;, &quot;category&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_ACTION_TYPE NO PROPERTIES
+  );</code></pre>
+      </div>
+    </details>
+
+  </div>
+</body>
+</html>

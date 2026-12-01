@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - AssetGraph</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pass: #15803d;
+      --pass-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --fail: #cf222e;
+      --fail-bg: #ffebe9;
+      --code-bg: #f1f5f9;
+      --primary: #2563eb;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 40px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 22px; margin: 0; font-weight: 700; }
+    h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+    .status-badge {
+      padding: 6px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 20px;
+      background: var(--pass-bg);
+      color: var(--pass);
+      border: 1px solid rgba(21,128,61,0.2);
+    }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
+
+    /* Metric Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+    }
+    .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
+    .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+
+    /* Metadata Bar */
+    .meta-bar {
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .meta-bar strong { color: var(--text); }
+
+    /* Table Styles */
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
+    tr:nth-child(even) { background-color: #f8fafc; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background-color: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0969da;
+    }
+    pre code { background: none; color: inherit; }
+    .query-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+
+    .label-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 1px;
+    }
+
+    .mermaid {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. Header Banner & Health Matrix -->
+    <div class="header">
+      <div>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
+        <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
+          <div>Ontology: <code>http://example.org/assets</code></div>
+          <div>SHACL: <code>Companion Shapes (4 NodeShapes)</code></div>
+          <div>Target Graph: <code>AssetGraph</code></div>
+        </div>
+      </div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
+    </div>
+
+    <!-- Quick Metric Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="num">4</div>
+        <div class="label">Node Tables</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">3</div>
+        <div class="label">Edge Mappings</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">14</div>
+        <div class="label">Active Columns</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num">0</div>
+        <div class="label">Schema Warnings</div>
+      </div>
+    </div>
+
+    <!-- 2. Visual Topology (Diagram First!) -->
+    <h2>1. Visual Graph Schema</h2>
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Countries", "label": "Countries\n:Country :Entity", "group": "polymorphic", "meta": {"table": "Countries", "pks": ["IsoAlpha2Code"], "fks": [], "columns": ["IsoAlpha2Code", "IsoAlpha3Code", "CountryName"], "labels": ["Country", "Entity"], "labelProps": {"Country": ["IsoAlpha2Code", "IsoAlpha3Code", "CountryName"], "Entity": []}, "description": "ISO 3166 sovereign country.", "synonyms": ["nation", "state", "country", "territory"]}}, {"id": "Facilities", "label": "Facilities\n:Facility :Entity", "group": "polymorphic", "meta": {"table": "Facilities", "pks": ["FacilityId"], "fks": [{"cols": ["LocatedInCountryCode"], "ref_table": "Countries", "ref_cols": ["IsoAlpha2Code"]}], "columns": ["FacilityId", "FacilityName", "LocatedInCountryCode"], "labels": ["Facility", "Entity"], "labelProps": {"Facility": ["FacilityId", "FacilityName", "LocatedInCountryCode"], "Entity": []}, "description": "Industrial operating site or depot.", "synonyms": ["site", "depot", "plant", "facility"]}}, {"id": "Assets", "label": "Assets\n:Asset :Entity", "group": "polymorphic", "meta": {"table": "Assets", "pks": ["AssetId"], "fks": [{"cols": ["HousedAtFacilityId"], "ref_table": "Facilities", "ref_cols": ["FacilityId"]}], "columns": ["AssetId", "SerialNumber", "HousedAtFacilityId"], "labels": ["Asset", "Entity"], "labelProps": {"Asset": ["AssetId", "SerialNumber", "HousedAtFacilityId"], "Entity": []}, "description": "Tracked physical machine or component.", "synonyms": ["machine", "equipment", "component", "asset"]}}, {"id": "Inspections", "label": "Inspections\n:Inspection :Event", "group": "polymorphic", "meta": {"table": "Inspections", "pks": ["InspectionId"], "fks": [{"cols": ["InspectsAssetId"], "ref_table": "Assets", "ref_cols": ["AssetId"]}], "columns": ["InspectionId", "InspectedTimeUtc", "UtcOffsetMinutes", "Passed", "InspectsAssetId"], "labels": ["Inspection", "Event"], "labelProps": {"Inspection": ["InspectionId", "InspectedTimeUtc", "UtcOffsetMinutes", "Passed", "InspectsAssetId"], "Event": []}, "description": "Scheduled safety or quality inspection performed on an asset.", "synonyms": ["audit", "check", "review", "inspection"]}}, {"id": "__abs_Entity", "label": "Entity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Entity (Abstract)", "pks": [], "columns": [], "labels": ["Entity"], "labelProps": {"Entity": []}, "description": "Abstract OWL superclass label :Entity flattened into 3 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Facilities", "to": "Countries", "label": "LOCATED_IN_COUNTRY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Facilities", "alias": "FacilityLocatedInCountry", "source": "Facilities (FacilityId)", "target": "Countries (LocatedInCountryCode)", "labels": ["LOCATED_IN_COUNTRY"], "kind": "Embedded 1:N FK", "description": "Links a facility to the sovereign country in which it is located.", "synonyms": ["located", "situated", "in", "country"]}}, {"id": "e_1", "from": "Assets", "to": "Facilities", "label": "HOUSED_AT", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Assets", "alias": "AssetHousedAtFacility", "source": "Assets (AssetId)", "target": "Facilities (HousedAtFacilityId)", "labels": ["HOUSED_AT"], "kind": "Embedded 1:N FK", "description": "Links an asset to the facility where it is housed.", "synonyms": ["housed", "stored", "installed", "located"]}}, {"id": "e_2", "from": "Inspections", "to": "Assets", "label": "INSPECTS_ASSET", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Inspections", "alias": "InspectionInspectsAsset", "source": "Inspections (InspectionId)", "target": "Assets (InspectsAssetId)", "labels": ["INSPECTS_ASSET"], "kind": "Embedded 1:N FK", "description": "Links an inspection event to the asset being inspected.", "synonyms": ["inspects", "audits", "checks", "evaluates"]}}, {"id": "inh_0", "from": "Countries", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Countries", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "Countries inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "Facilities", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Facilities", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "Facilities inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_2", "from": "Assets", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Assets", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "Assets inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
+flowchart TD
+    classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
+
+    Thing[&quot;&lt;b&gt;ex:Thing&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Universal Root (Omitted)&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Entity[&quot;&lt;b&gt;ex:Entity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Event[&quot;&lt;b&gt;ex:Event&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    LegacyEquipment[&quot;&lt;b&gt;ex:LegacyEquipment&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Deprecated (Excluded)&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+
+    Countries[&quot;&lt;b&gt;Countries&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IsoAlpha2Code: STRING(2) [PK]&lt;br&gt;+ IsoAlpha3Code: STRING(3)&lt;br&gt;+ CountryName: STRING(MAX)&quot;]:::concrete
+    Facilities[&quot;&lt;b&gt;Facilities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FacilityId: STRING(36) [PK]&lt;br&gt;+ FacilityName: STRING(MAX)&lt;br&gt;+ LocatedInCountryCode: STRING(2) [FK]&quot;]:::concrete
+    Assets[&quot;&lt;b&gt;Assets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AssetId: STRING(36) [PK]&lt;br&gt;+ SerialNumber: STRING(MAX)&lt;br&gt;+ HousedAtFacilityId: STRING(36) [FK]&quot;]:::concrete
+    Inspections[&quot;&lt;b&gt;Inspections&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ InspectionId: STRING(36) [PK]&lt;br&gt;+ InspectedTimeUtc: TIMESTAMP&lt;br&gt;+ UtcOffsetMinutes: INT64&lt;br&gt;+ Passed: BOOL&lt;br&gt;+ InspectsAssetId: STRING(36) [FK]&quot;]:::concrete
+
+    Thing --&gt;|rdfs:subClassOf| Entity
+    Thing --&gt;|rdfs:subClassOf| Event
+    Entity -.-&gt;|Table-Per-Concrete| Countries
+    Entity -.-&gt;|Table-Per-Concrete| Facilities
+    Entity -.-&gt;|Table-Per-Concrete| Assets
+    Entity -.-&gt;|owl:deprecated true| LegacyEquipment
+    Event -.-&gt;|Table-Per-Concrete| Inspections
+
+    Facilities --&gt;|LOCATED_IN_COUNTRY| Countries
+    Assets --&gt;|HOUSED_AT| Facilities
+    Inspections --&gt;|INSPECTS_ASSET| Assets
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
+    <h2>2. Node &amp; Class Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>OWL Class / Shape</th>
+          <th>Physical Spanner Table</th>
+          <th>Exposed GQL Labels</th>
+          <th>Flattened &amp; Inherited Columns</th>
+          <th>Mapping &amp; Optimization Strategy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ex:Country</code><br><small style="color:var(--muted)">ex:CountryShape</small></td>
+          <td><code>Countries</code></td>
+          <td>
+            <span class="label-pill">:Country</span>
+            <span class="label-pill">:Entity</span>
+          </td>
+          <td>
+            <code>IsoAlpha2Code STRING(2) NOT NULL [PK]</code><br>
+            <code>IsoAlpha3Code STRING(3) NOT NULL</code><br>
+            <code>CountryName STRING(MAX) NOT NULL</code>
+          </td>
+          <td>Table-per-concrete-class. Enforces SHACL <code>sh:pattern</code> via <code>REGEXP_CONTAINS</code>. Excludes deprecated <code>ex:isoCountryCode3</code>. Omits universal root <code>ex:Thing</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Facility</code><br><small style="color:var(--muted)">ex:FacilityShape</small></td>
+          <td><code>Facilities</code></td>
+          <td>
+            <span class="label-pill">:Facility</span>
+            <span class="label-pill">:Entity</span>
+          </td>
+          <td>
+            <code>FacilityId STRING(36) NOT NULL [PK]</code><br>
+            <code>FacilityName STRING(MAX) NOT NULL</code><br>
+            <code>LocatedInCountryCode STRING(2) NOT NULL [FK]</code>
+          </td>
+          <td>Table-per-concrete-class. Excludes deprecated <code>ex:legacyFacilityName</code> and <code>ex:facilityCountryCode</code> (replaced by <code>LocatedInCountryCode</code> FK).</td>
+        </tr>
+        <tr>
+          <td><code>ex:Asset</code><br><small style="color:var(--muted)">ex:AssetShape</small></td>
+          <td><code>Assets</code></td>
+          <td>
+            <span class="label-pill">:Asset</span>
+            <span class="label-pill">:Entity</span>
+          </td>
+          <td>
+            <code>AssetId STRING(36) NOT NULL [PK]</code><br>
+            <code>SerialNumber STRING(MAX) NOT NULL</code><br>
+            <code>HousedAtFacilityId STRING(36) NOT NULL [FK]</code>
+          </td>
+          <td>Table-per-concrete-class. Enforces SHACL <code>^SN-[0-9]{5}$</code> pattern. Excludes deprecated <code>ex:legacySerial</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Inspection</code><br><small style="color:var(--muted)">ex:InspectionShape</small></td>
+          <td><code>Inspections</code></td>
+          <td>
+            <span class="label-pill">:Inspection</span>
+            <span class="label-pill">:Event</span>
+          </td>
+          <td>
+            <code>InspectionId STRING(36) NOT NULL [PK]</code><br>
+            <code>InspectedTimeUtc TIMESTAMP NOT NULL</code><br>
+            <code>UtcOffsetMinutes INT64</code><br>
+            <code>Passed BOOL NOT NULL</code><br>
+            <code>InspectsAssetId STRING(36) NOT NULL [FK]</code>
+          </td>
+          <td>Table-per-concrete-class. Enforces nullable range check <code>[-720, 840]</code> on <code>UtcOffsetMinutes</code>. Excludes deprecated <code>ex:inspectedAtLocal</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:LegacyEquipment</code><br><small style="color:var(--muted)">owl:deprecated true</small></td>
+          <td><em>Excluded</em></td>
+          <td><em>None</em></td>
+          <td><em>None</em></td>
+          <td>Correctly excluded from physical DDL and LPG per Deprecated Term Hygiene.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 4. Relationship & Edge Mapping -->
+    <h2>3. Relationship &amp; Edge Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Object Property &amp; Semantics</th>
+          <th>Source &rarr; Target</th>
+          <th>Edge Table / Alias</th>
+          <th>Exposed GQL Edge Labels</th>
+          <th>Implementation Strategy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>ex:locatedInCountry</code><br>
+            <small style="color:var(--muted)">owl:FunctionalProperty</small>
+          </td>
+          <td><code>Facilities</code> &rarr; <code>Countries</code></td>
+          <td><code>Facilities AS FacilityLocatedInCountry</code></td>
+          <td>
+            <span class="label-pill">:LOCATED_IN_COUNTRY</span>
+          </td>
+          <td>Backed by <code>FK_Facilities_LocatedInCountry</code>. Replaces deprecated string property <code>ex:facilityCountryCode</code>.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:housedAt</code><br>
+            <small style="color:var(--muted)">owl:FunctionalProperty</small>
+          </td>
+          <td><code>Assets</code> &rarr; <code>Facilities</code></td>
+          <td><code>Assets AS AssetHousedAtFacility</code></td>
+          <td>
+            <span class="label-pill">:HOUSED_AT</span>
+          </td>
+          <td>Backed by <code>FK_Assets_HousedAt</code>.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:inspectsAsset</code><br>
+            <small style="color:var(--muted)">owl:FunctionalProperty</small>
+          </td>
+          <td><code>Inspections</code> &rarr; <code>Assets</code></td>
+          <td><code>Inspections AS InspectionInspectsAsset</code></td>
+          <td>
+            <span class="label-pill">:INSPECTS_ASSET</span>
+          </td>
+          <td>Backed by <code>FK_Inspections_InspectsAsset</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Pattern / Capability</th>
+          <th>Spanner GQL Query Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Multi-Hop Asset Lineage:</strong><br>Trace failed inspections to assets, facilities, and countries</td>
+          <td>
+            <div class="query-box">
+GRAPH AssetGraph
+MATCH (i:Inspection)-[:INSPECTS_ASSET]->(a:Asset)-[:HOUSED_AT]->(f:Facility)-[:LOCATED_IN_COUNTRY]->(c:Country)
+WHERE i.Passed = FALSE
+RETURN i.InspectionId, i.InspectedTimeUtc, a.SerialNumber, f.FacilityName, c.IsoAlpha2Code;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Polymorphic Mid-Tier Query:</strong><br>Query across abstract <code>Entity</code> superclass label</td>
+          <td>
+            <div class="query-box">
+GRAPH AssetGraph
+MATCH (e:Entity)
+RETURN LABELS(e) AS EntityLabels, COUNT(*) AS TotalCount;</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Invariants Checklist -->
+    <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
+      <strong>Spanner Engine Invariant Verifications:</strong>
+      <ul style="margin: 6px 0 0 0; padding-left: 20px;">
+        <li><strong>Label Property Signature Uniformity:</strong> Shared abstract labels (<code>Entity</code>, <code>Event</code>) and <code>DEFAULT LABEL OPTIONS</code> all declare <code>NO PROPERTIES</code>, ensuring zero signature conflicts.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use plural names (<code>Countries</code>, <code>Facilities</code>, <code>Assets</code>, <code>Inspections</code>) and edge aliases are distinct (<code>FacilityLocatedInCountry</code>, etc.), preventing collisions with singular class/edge labels.</li>
+        <li><strong>Deprecated Term &amp; Root Hygiene:</strong> <code>ex:LegacyEquipment</code> and all 5 deprecated datatype properties (including their companion SHACL shapes) are cleanly excluded; universal root <code>ex:Thing</code> is omitted from LPG labels.</li>
+      </ul>
+    </div>
+  
+    <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
+    <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
+
+    <details class="code-details">
+      <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>@prefix rdf:  &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+@prefix owl:  &lt;http://www.w3.org/2002/07/owl#&gt; .
+@prefix xsd:  &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix ex:   &lt;http://example.org/assets#&gt; .
+
+&lt;http://example.org/assets&gt; a owl:Ontology ;
+    rdfs:label &quot;Deprecated OWL Term Exclusion &amp; Root Thing Hygiene Ontology&quot;@en ;
+    rdfs:comment &quot;Tests Golden Rule 6 (exclude owl:deprecated true classes and properties), SHACL Rule 12 (skip legacy SHACL shapes targeting deprecated properties), and Golden Rule 7 (omit universal root Thing label while keeping meaningful mid-tier labels Entity and Event).&quot;@en .
+
+# =============================================================================
+# Class Hierarchy (Universal Root Thing -&gt; Mid-Tier Superclasses -&gt; Concrete Leaves)
+# =============================================================================
+
+ex:Thing a owl:Class ;
+    rdfs:label &quot;Thing&quot;@en ;
+    rdfs:comment &quot;Ontology-wide universal root class; intentionally omitted as an LPG label.&quot;@en .
+
+ex:Entity a owl:Class ;
+    rdfs:subClassOf ex:Thing ;
+    rdfs:label &quot;Entity&quot;@en ;
+    rdfs:comment &quot;Abstract domain entity superclass.&quot;@en .
+
+ex:Event a owl:Class ;
+    rdfs:subClassOf ex:Thing ;
+    rdfs:label &quot;Event&quot;@en ;
+    rdfs:comment &quot;Abstract operational event superclass.&quot;@en .
+
+ex:Country a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label &quot;Country&quot;@en ;
+    rdfs:comment &quot;ISO 3166 sovereign country.&quot;@en .
+
+ex:Facility a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label &quot;Facility&quot;@en ;
+    rdfs:comment &quot;Industrial operating site or depot.&quot;@en .
+
+ex:Asset a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    rdfs:label &quot;Asset&quot;@en ;
+    rdfs:comment &quot;Tracked physical machine or component.&quot;@en .
+
+ex:Inspection a owl:Class ;
+    rdfs:subClassOf ex:Event ;
+    rdfs:label &quot;Inspection&quot;@en ;
+    rdfs:comment &quot;Scheduled safety or quality inspection performed on an asset.&quot;@en .
+
+ex:LegacyEquipment a owl:Class ;
+    rdfs:subClassOf ex:Entity ;
+    owl:deprecated true ;
+    rdfs:label &quot;Legacy Equipment (Deprecated)&quot;@en ;
+    rdfs:comment &quot;Deprecated class replaced by ex:Asset; must NOT produce a physical table or graph node.&quot;@en .
+
+# =============================================================================
+# Active Object Properties
+# =============================================================================
+
+ex:locatedInCountry a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range ex:Country ;
+    rdfs:label &quot;located in country&quot;@en ;
+    rdfs:comment &quot;Replaces deprecated ex:facilityCountryCode string property.&quot;@en .
+
+ex:housedAt a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range ex:Facility ;
+    rdfs:label &quot;housed at&quot;@en .
+
+ex:inspectsAsset a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range ex:Asset ;
+    rdfs:label &quot;inspects asset&quot;@en .
+
+# =============================================================================
+# Active Datatype Properties
+# =============================================================================
+
+ex:isoAlpha2Code a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;ISO alpha-2 code&quot;@en .
+
+ex:isoAlpha3Code a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;ISO alpha-3 code&quot;@en .
+
+ex:countryName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;country name&quot;@en .
+
+ex:facilityId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;facility ID&quot;@en .
+
+ex:facilityName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;facility name&quot;@en .
+
+ex:assetId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;asset ID&quot;@en .
+
+ex:serialNumber a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;serial number&quot;@en .
+
+ex:inspectionId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:string ;
+    rdfs:label &quot;inspection ID&quot;@en .
+
+ex:inspectedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label &quot;inspected time UTC&quot;@en .
+
+ex:utcOffsetMinutes a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:integer ;
+    rdfs:label &quot;UTC offset minutes&quot;@en .
+
+ex:passed a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:boolean ;
+    rdfs:label &quot;passed&quot;@en .
+
+# =============================================================================
+# Deprecated Datatype Properties (MUST BE EXCLUDED from Physical DDL &amp; LPG)
+# =============================================================================
+
+ex:isoCountryCode3 a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Country ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment &quot;Deprecated; replaced by ex:isoAlpha3Code.&quot;@en .
+
+ex:legacyFacilityName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment &quot;Deprecated; replaced by ex:facilityName.&quot;@en .
+
+ex:facilityCountryCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Facility ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment &quot;Deprecated; replaced by ex:locatedInCountry relationship.&quot;@en .
+
+ex:legacySerial a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Asset ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment &quot;Deprecated; replaced by ex:serialNumber.&quot;@en .
+
+ex:inspectedAtLocal a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Inspection ;
+    rdfs:range xsd:string ;
+    owl:deprecated true ;
+    rdfs:comment &quot;Deprecated local timestamp string; replaced by ex:inspectedTimeUtc + ex:utcOffsetMinutes.&quot;@en .
+</code></pre>
+      </div>
+    </details>
+
+    <details class="code-details">
+      <summary>📄 View Companion SHACL Shapes (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>@prefix sh:  &lt;http://www.w3.org/ns/shacl#&gt; .
+@prefix xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix ex:  &lt;http://example.org/assets#&gt; .
+
+ex:CountryShape a sh:NodeShape ;
+    sh:targetClass ex:Country ;
+    sh:property [
+        sh:path ex:isoAlpha2Code ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 2 ;
+        sh:pattern &quot;^[A-Z]{2}$&quot; ;
+    ] ;
+    sh:property [
+        sh:path ex:isoAlpha3Code ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 3 ;
+        sh:pattern &quot;^[A-Z]{3}$&quot; ;
+    ] ;
+    sh:property [
+        sh:path ex:countryName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL constraint on deprecated property — MUST be skipped (Rule 12)
+    sh:property [
+        sh:path ex:isoCountryCode3 ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:pattern &quot;^[A-Z]{3}$&quot; ;
+    ] .
+
+ex:FacilityShape a sh:NodeShape ;
+    sh:targetClass ex:Facility ;
+    sh:property [
+        sh:path ex:facilityId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:facilityName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:locatedInCountry ;
+        sh:class ex:Country ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shapes on deprecated properties — MUST be skipped
+    sh:property [
+        sh:path ex:legacyFacilityName ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:facilityCountryCode ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:pattern &quot;^[A-Z]{2}$&quot; ;
+    ] .
+
+ex:AssetShape a sh:NodeShape ;
+    sh:targetClass ex:Asset ;
+    sh:property [
+        sh:path ex:assetId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:serialNumber ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern &quot;^SN-[0-9]{5}$&quot; ;
+    ] ;
+    sh:property [
+        sh:path ex:housedAt ;
+        sh:class ex:Facility ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shape on deprecated property — MUST be skipped
+    sh:property [
+        sh:path ex:legacySerial ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:InspectionShape a sh:NodeShape ;
+    sh:targetClass ex:Inspection ;
+    sh:property [
+        sh:path ex:inspectionId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:inspectedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:utcOffsetMinutes ;
+        sh:datatype xsd:integer ;
+        sh:maxCount 1 ;
+        sh:minInclusive -720 ;
+        sh:maxInclusive 840 ;
+    ] ;
+    sh:property [
+        sh:path ex:passed ;
+        sh:datatype xsd:boolean ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:inspectsAsset ;
+        sh:class ex:Asset ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shape on deprecated local timestamp — MUST be skipped
+    sh:property [
+        sh:path ex:inspectedAtLocal ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+</code></pre>
+      </div>
+    </details>
+
+    <details class="code-details">
+      <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
+      <div class="code-container">
+        <pre><code>-- =============================================================================
+-- Physical Relational Schema (Google Cloud Spanner GoogleSQL)
+-- =============================================================================
+
+CREATE TABLE Countries (
+  IsoAlpha2Code STRING(2) NOT NULL,
+  IsoAlpha3Code STRING(3) NOT NULL,
+  CountryName STRING(MAX) NOT NULL,
+  CONSTRAINT CK_Countries_IsoAlpha2Code_Pattern CHECK (REGEXP_CONTAINS(IsoAlpha2Code, r&#x27;^[A-Z]{2}$&#x27;)),
+  CONSTRAINT CK_Countries_IsoAlpha3Code_Pattern CHECK (REGEXP_CONTAINS(IsoAlpha3Code, r&#x27;^[A-Z]{3}$&#x27;))
+) PRIMARY KEY (IsoAlpha2Code);
+
+CREATE TABLE Facilities (
+  FacilityId STRING(36) NOT NULL,
+  FacilityName STRING(MAX) NOT NULL,
+  LocatedInCountryCode STRING(2) NOT NULL,
+  CONSTRAINT FK_Facilities_LocatedInCountry FOREIGN KEY (LocatedInCountryCode) REFERENCES Countries (IsoAlpha2Code)
+) PRIMARY KEY (FacilityId);
+
+CREATE TABLE Assets (
+  AssetId STRING(36) NOT NULL,
+  SerialNumber STRING(MAX) NOT NULL,
+  HousedAtFacilityId STRING(36) NOT NULL,
+  CONSTRAINT CK_Assets_SerialNumber_Pattern CHECK (REGEXP_CONTAINS(SerialNumber, r&#x27;^SN-[0-9]{5}$&#x27;)),
+  CONSTRAINT FK_Assets_HousedAt FOREIGN KEY (HousedAtFacilityId) REFERENCES Facilities (FacilityId)
+) PRIMARY KEY (AssetId);
+
+CREATE TABLE Inspections (
+  InspectionId STRING(36) NOT NULL,
+  InspectedTimeUtc TIMESTAMP NOT NULL,
+  UtcOffsetMinutes INT64,
+  Passed BOOL NOT NULL,
+  InspectsAssetId STRING(36) NOT NULL,
+  CONSTRAINT CK_Inspections_UtcOffsetMinutes_Range CHECK (UtcOffsetMinutes IS NULL OR (UtcOffsetMinutes &gt;= -720 AND UtcOffsetMinutes &lt;= 840)),
+  CONSTRAINT FK_Inspections_InspectsAsset FOREIGN KEY (InspectsAssetId) REFERENCES Assets (AssetId)
+) PRIMARY KEY (InspectionId);
+
+-- =============================================================================
+-- Logical Property Graph Schema (Spanner Graph DDL)
+-- =============================================================================
+
+CREATE OR REPLACE PROPERTY GRAPH AssetGraph
+  NODE TABLES (
+    Countries
+      DEFAULT LABEL OPTIONS (
+        description = &quot;ISO 3166 sovereign country.&quot;,
+        synonyms = [&quot;nation&quot;, &quot;state&quot;, &quot;country&quot;, &quot;territory&quot;]
+      ) NO PROPERTIES
+      LABEL Country PROPERTIES (IsoAlpha2Code, IsoAlpha3Code, CountryName)
+      LABEL Entity NO PROPERTIES,
+    Facilities
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Industrial operating site or depot.&quot;,
+        synonyms = [&quot;site&quot;, &quot;depot&quot;, &quot;plant&quot;, &quot;facility&quot;]
+      ) NO PROPERTIES
+      LABEL Facility PROPERTIES (FacilityId, FacilityName, LocatedInCountryCode)
+      LABEL Entity NO PROPERTIES,
+    Assets
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Tracked physical machine or component.&quot;,
+        synonyms = [&quot;machine&quot;, &quot;equipment&quot;, &quot;component&quot;, &quot;asset&quot;]
+      ) NO PROPERTIES
+      LABEL Asset PROPERTIES (AssetId, SerialNumber, HousedAtFacilityId)
+      LABEL Entity NO PROPERTIES,
+    Inspections
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Scheduled safety or quality inspection performed on an asset.&quot;,
+        synonyms = [&quot;audit&quot;, &quot;check&quot;, &quot;review&quot;, &quot;inspection&quot;]
+      ) NO PROPERTIES
+      LABEL Inspection PROPERTIES (InspectionId, InspectedTimeUtc, UtcOffsetMinutes, Passed, InspectsAssetId)
+      LABEL Event NO PROPERTIES
+  )
+  EDGE TABLES (
+    Facilities AS FacilityLocatedInCountry
+      SOURCE KEY (FacilityId) REFERENCES Facilities (FacilityId)
+      DESTINATION KEY (LocatedInCountryCode) REFERENCES Countries (IsoAlpha2Code)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a facility to the sovereign country in which it is located.&quot;,
+        synonyms = [&quot;located&quot;, &quot;situated&quot;, &quot;in&quot;, &quot;country&quot;]
+      ) NO PROPERTIES
+      LABEL LOCATED_IN_COUNTRY NO PROPERTIES,
+    Assets AS AssetHousedAtFacility
+      SOURCE KEY (AssetId) REFERENCES Assets (AssetId)
+      DESTINATION KEY (HousedAtFacilityId) REFERENCES Facilities (FacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an asset to the facility where it is housed.&quot;,
+        synonyms = [&quot;housed&quot;, &quot;stored&quot;, &quot;installed&quot;, &quot;located&quot;]
+      ) NO PROPERTIES
+      LABEL HOUSED_AT NO PROPERTIES,
+    Inspections AS InspectionInspectsAsset
+      SOURCE KEY (InspectionId) REFERENCES Inspections (InspectionId)
+      DESTINATION KEY (InspectsAssetId) REFERENCES Assets (AssetId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an inspection event to the asset being inspected.&quot;,
+        synonyms = [&quot;inspects&quot;, &quot;audits&quot;, &quot;checks&quot;, &quot;evaluates&quot;]
+      ) NO PROPERTIES
+      LABEL INSPECTS_ASSET NO PROPERTIES
+  );</code></pre>
+      </div>
+    </details>
+
+  </div>
+</body>
+</html>

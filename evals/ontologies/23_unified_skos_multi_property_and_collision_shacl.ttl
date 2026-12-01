@@ -1,0 +1,79 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:     <http://example.org/feedback#> .
+@prefix txsent: <http://example.org/taxonomy/feedback-sentiment/> .
+@prefix txtop:  <http://example.org/taxonomy/feedback-topic/> .
+@prefix txrev:  <http://example.org/taxonomy/review-status/> .
+
+ex:InSentimentScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txsent:scheme ] .
+
+ex:InTopicScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txtop:scheme ] .
+
+ex:InReviewStatusScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txrev:scheme ] .
+
+ex:ProductFeatureShape a sh:NodeShape ;
+    sh:targetClass ex:ProductFeature ;
+    sh:property [
+        sh:path ex:featureId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:conceptTitle ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:FeedbackItemShape a sh:NodeShape ;
+    sh:targetClass ex:FeedbackItem ;
+    sh:property [
+        sh:path ex:feedbackId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:commentText ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:confidenceScore ;
+        sh:datatype xsd:double ;
+        sh:maxCount 1 ;
+        sh:minInclusive 0.0 ;
+        sh:maxInclusive 1.0 ;
+    ] ;
+    sh:property [
+        sh:path ex:aboutFeature ;
+        sh:class ex:ProductFeature ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasSentiment ;
+        sh:node ex:InSentimentScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasTopic ;
+        sh:node ex:InTopicScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:hasReviewStatus ;
+        sh:node ex:InReviewStatusScheme ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .

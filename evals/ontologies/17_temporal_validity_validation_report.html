@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Temporal Validity &amp; Prescription Domain</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Temporal Validity &amp; Prescriptions</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -140,9 +143,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>temporal-prescription.ttl</code></div>
-          <div>SHACL: <code>temporal-prescription-shacl.ttl</code></div>
-          <div>Target DDL: <code>prescription_spanner.sql</code></div>
+          <div>Ontology: <code>temporal.ttl</code></div>
+          <div>SHACL: <code>temporal.shacl.ttl</code></div>
+          <div>Target DDL: <code>TemporalGraph.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -159,8 +162,8 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">9</div>
-        <div class="label">Mapped Properties</div>
+        <div class="num">11</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,32 +171,260 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Patients", "label": "Patients\n:Patient", "group": "concrete", "meta": {"table": "Patients", "pks": ["PatientId"], "fks": [], "columns": ["PatientId", "PatientName"], "labels": ["Patient"], "labelProps": {"Patient": ["PatientId", "PatientName"]}, "description": "Represents a patient receiving medical prescriptions.", "synonyms": ["patient", "individual", "recipient", "person"]}}, {"id": "Medications", "label": "Medications\n:Medication", "group": "concrete", "meta": {"table": "Medications", "pks": ["MedicationId"], "fks": [], "columns": ["MedicationId", "MedicationName"], "labels": ["Medication"], "labelProps": {"Medication": ["MedicationId", "MedicationName"]}, "description": "Represents a medication or drug that can be dispensed.", "synonyms": ["medication", "drug", "medicine", "pharmaceutical"]}}, {"id": "Prescriptions", "label": "Prescriptions\n:Prescription", "group": "concrete", "meta": {"table": "Prescriptions", "pks": ["PrescriptionId"], "fks": [{"cols": ["PatientId"], "ref_table": "Patients", "ref_cols": ["PatientId"]}, {"cols": ["MedicationId"], "ref_table": "Medications", "ref_cols": ["MedicationId"]}], "columns": ["PrescriptionId", "PatientId", "MedicationId", "DosageMg", "ValidFrom", "ValidTo", "IsActive"], "labels": ["Prescription"], "labelProps": {"Prescription": ["PrescriptionId", "PatientId", "MedicationId", "DosageMg", "ValidFrom", "ValidTo", "IsActive"]}, "description": "Represents a prescription order with temporal validity intervals and dosage.", "synonyms": ["prescription", "order", "rx", "script"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Prescriptions", "to": "Patients", "label": "PRESCRIBED_FOR", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Prescriptions", "alias": "PrescriptionPrescribedForEdge", "source": "Prescriptions (PrescriptionId)", "target": "Patients (PatientId)", "labels": ["PRESCRIBED_FOR"], "kind": "Embedded 1:N FK", "description": "Links a prescription order to the patient it is prescribed for.", "synonyms": ["for", "targets", "treats", "assigned"]}}, {"id": "e_1", "from": "Prescriptions", "to": "Medications", "label": "DISPENSES_MEDICATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Prescriptions", "alias": "PrescriptionDispensesMedicationEdge", "source": "Prescriptions (PrescriptionId)", "target": "Medications (MedicationId)", "labels": ["DISPENSES_MEDICATION"], "kind": "Embedded 1:N FK", "description": "Links a prescription order to the medication it dispenses.", "synonyms": ["dispenses", "prescribes", "includes", "specifies"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Prescriptions["<b>Prescriptions</b><br><i>&laquo;Spanner Node &amp; Edge Source&raquo;</i><br>+PrescriptionId STRING(100) [PK]<br>+DosageMg NUMERIC<br>+ValidFrom TIMESTAMP<br>+ValidTo TIMESTAMP<br>+IsActive BOOL"]:::concrete
-    Patients["<b>Patients</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+PatientId STRING(100) [PK]<br>+PatientName STRING(MAX)"]:::concrete
-    Medications["<b>Medications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+MedicationId STRING(100) [PK]<br>+MedicationName STRING(MAX)"]:::concrete
+    Patients[&quot;&lt;b&gt;Patients&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PatientId: STRING(36) [PK]&lt;br&gt;+ PatientName: STRING(MAX)&quot;]:::concrete
+    Medications[&quot;&lt;b&gt;Medications&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MedicationId: STRING(36) [PK]&lt;br&gt;+ MedicationName: STRING(MAX)&quot;]:::concrete
+    Prescriptions[&quot;&lt;b&gt;Prescriptions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PrescriptionId: STRING(36) [PK]&lt;br&gt;+ PatientId: STRING(36) [FK]&lt;br&gt;+ MedicationId: STRING(36) [FK]&lt;br&gt;+ DosageMg: NUMERIC&lt;br&gt;+ ValidFrom: TIMESTAMP&lt;br&gt;+ ValidTo: TIMESTAMP&lt;br&gt;+ IsActive: BOOL&quot;]:::concrete
 
-    Prescriptions -->|PRESCRIBED_FOR| Patients
-    Prescriptions -->|DISPENSES_MEDICATION| Medications
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node &amp; Edge Storage Table</strong></div>
-    </div>
+    Prescriptions --&gt;|PRESCRIBED_FOR| Patients
+    Prescriptions --&gt;|DISPENSES_MEDICATION| Medications
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / SHACL Shape</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Physical Columns &amp; Constraints</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
@@ -205,10 +436,10 @@ flowchart TD
             <span class="label-pill">:Patient</span>
           </td>
           <td>
-            <code>PatientId STRING(100) NOT NULL [PK]</code><br>
+            <code>PatientId STRING(36) NOT NULL [PK]</code><br>
             <code>PatientName STRING(MAX)</code>
           </td>
-          <td>Direct concrete mapping. Pluralized physical table name avoiding duplicate label collision with singular label <code>Patient</code>.</td>
+          <td>Table-per-concrete-class; singular class mapped to plural table name; <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; clean single-word synonyms.</td>
         </tr>
         <tr>
           <td><code>ex:Medication</code></td>
@@ -217,31 +448,27 @@ flowchart TD
             <span class="label-pill">:Medication</span>
           </td>
           <td>
-            <code>MedicationId STRING(100) NOT NULL [PK]</code><br>
+            <code>MedicationId STRING(36) NOT NULL [PK]</code><br>
             <code>MedicationName STRING(MAX)</code>
           </td>
-          <td>Direct concrete entity mapping. Clean separation of metadata options and propertied label definition.</td>
+          <td>Table-per-concrete-class; singular class mapped to plural table name; <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; clean single-word synonyms.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Prescription</code><br>
-            <small style="color:var(--muted)">Target of <code>ex:PrescriptionShape</code></small>
-          </td>
+          <td><code>ex:Prescription</code><br><small style="color:var(--muted)"><code>ex:PrescriptionShape</code></small></td>
           <td><code>Prescriptions</code></td>
           <td>
             <span class="label-pill">:Prescription</span>
           </td>
           <td>
-            <code>PrescriptionId STRING(100) NOT NULL [PK]</code><br>
-            <code>PatientId STRING(100) NOT NULL [FK]</code><br>
-            <code>MedicationId STRING(100) NOT NULL [FK]</code><br>
+            <code>PrescriptionId STRING(36) NOT NULL [PK]</code><br>
+            <code>PatientId STRING(36) NOT NULL [FK]</code><br>
+            <code>MedicationId STRING(36) NOT NULL [FK]</code><br>
             <code>DosageMg NUMERIC NOT NULL</code><br>
             <code>ValidFrom TIMESTAMP NOT NULL</code><br>
             <code>ValidTo TIMESTAMP</code><br>
-            <code>IsActive BOOL</code><br>
-            <code>CONSTRAINT CK_Prescription_TimeInterval CHECK (ValidTo IS NULL OR ValidTo &gt;= ValidFrom)</code>
+            <code>IsActive BOOL</code>
           </td>
-          <td>Reified interval entity serving as both a concrete Node table and the physical storage table for outgoing functional edges. Enforces W3C time-interval validity via Spanner check constraint. Foreign keys are excluded from exposed LPG node properties to preserve graph abstraction.</td>
+          <td>SHACL <code>sh:minCount 1</code> constraints accurately enforced via <code>NOT NULL</code> on <code>PrescriptionId</code>, <code>PatientId</code>, <code>MedicationId</code>, <code>DosageMg</code>, and <code>ValidFrom</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -262,26 +489,26 @@ flowchart TD
         <tr>
           <td>
             <code>ex:prescribedFor</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty</small>
+            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>; SHACL <code>minCount 1, maxCount 1</code></small>
           </td>
           <td><code>Prescriptions</code> &rarr; <code>Patients</code></td>
-          <td><code>Prescriptions AS PrescriptionForPatient</code></td>
+          <td><code>Prescriptions AS PrescriptionPrescribedForEdge</code></td>
           <td>
             <span class="label-pill">:PRESCRIBED_FOR</span>
           </td>
-          <td>1:N Functional relationship physically stored via foreign key <code>PatientId</code> in <code>Prescriptions</code>. Aliased as <code>PrescriptionForPatient</code> to allow the table to project multiple independent edge semantics.</td>
+          <td>Zero-join foreign key edge backed by <code>Prescriptions(PatientId)</code> referencing <code>Patients(PatientId)</code> with <code>FK_Prescriptions_Patient</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:dispensesMedication</code><br>
-            <small style="color:var(--muted)">owl:FunctionalProperty</small>
+            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>; SHACL <code>minCount 1, maxCount 1</code></small>
           </td>
           <td><code>Prescriptions</code> &rarr; <code>Medications</code></td>
-          <td><code>Prescriptions AS PrescriptionDispensesMedication</code></td>
+          <td><code>Prescriptions AS PrescriptionDispensesMedicationEdge</code></td>
           <td>
             <span class="label-pill">:DISPENSES_MEDICATION</span>
           </td>
-          <td>1:N Functional relationship physically stored via foreign key <code>MedicationId</code> in <code>Prescriptions</code>. Aliased as <code>PrescriptionDispensesMedication</code>.</td>
+          <td>Zero-join foreign key edge backed by <code>Prescriptions(MedicationId)</code> referencing <code>Medications(MedicationId)</code> with <code>FK_Prescriptions_Medication</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -297,26 +524,24 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Active Prescriptions Query:</strong><br>Find active medications prescribed for a specific patient within a time window</td>
+          <td><strong>Temporal Validity Filter:</strong><br>Find active prescriptions for a patient within a valid time interval</td>
           <td>
             <div class="query-box">
-GRAPH PrescriptionTemporalGraph
-MATCH (p:Patient {PatientId: 'P1001'})&lt;-[:PRESCRIBED_FOR]-(rx:Prescription)-[:DISPENSES_MEDICATION]->(m:Medication)
-WHERE rx.IsActive = TRUE 
+GRAPH TemporalGraph
+MATCH (rx:Prescription)-[:PRESCRIBED_FOR]-&gt;(p:Patient)
+WHERE rx.IsActive = TRUE
   AND rx.ValidFrom &lt;= CURRENT_TIMESTAMP()
   AND (rx.ValidTo IS NULL OR rx.ValidTo &gt;= CURRENT_TIMESTAMP())
-RETURN p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom, rx.ValidTo;</div>
+RETURN p.PatientName, rx.PrescriptionId, rx.DosageMg, rx.ValidFrom, rx.ValidTo;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Temporal Interval Audit:</strong><br>Traverse prescriptions with closed intervals to audit historical dosages</td>
+          <td><strong>Multi-Hop Relationship Traversal:</strong><br>Traverse from Patient through Prescription to dispensed Medication</td>
           <td>
             <div class="query-box">
-GRAPH PrescriptionTemporalGraph
-MATCH (rx:Prescription)-[:DISPENSES_MEDICATION]->(m:Medication)
-WHERE rx.ValidTo IS NOT NULL
-RETURN m.MedicationName, rx.DosageMg, rx.ValidFrom, rx.ValidTo
-ORDER BY rx.ValidFrom DESC;</div>
+GRAPH TemporalGraph
+MATCH (p:Patient)&lt;-[:PRESCRIBED_FOR]-(rx:Prescription)-[:DISPENSES_MEDICATION]-&gt;(m:Medication)
+RETURN p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom;</div>
           </td>
         </tr>
       </tbody>
@@ -326,16 +551,16 @@ ORDER BY rx.ValidFrom DESC;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Patients</code>, <code>Medications</code>, <code>Prescriptions</code>) while labels use singular nouns (<code>Patient</code>, <code>Medication</code>, <code>Prescription</code>) with distinct edge aliases (<code>PrescriptionForPatient</code>, <code>PrescriptionDispensesMedication</code>).</li>
-        <li><strong>Annotation Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid single-word synonyms and human-readable descriptions without polluting the propertied label definitions.</li>
-        <li><strong>Data Type Fidelity:</strong> <code>xsd:decimal</code> mapped accurately to Spanner <code>NUMERIC</code>; <code>xsd:dateTime</code> mapped to <code>TIMESTAMP</code>; mandatory SHACL constraints mapped to <code>NOT NULL</code>.</li>
-        <li><strong>Check Constraint Compliance:</strong> Valid interval invariant <code>ValidTo IS NULL OR ValidTo &gt;= ValidFrom</code> implemented via standard GoogleSQL check constraint.</li>
+        <li>All node and edge labels are unique and free of duplicate label collisions (plural tables <code>Patients</code>, <code>Medications</code>, <code>Prescriptions</code> vs. singular labels <code>Patient</code>, <code>Medication</code>, <code>Prescription</code>).</li>
+        <li>No GoogleSQL reserved keywords are used unescaped across table, column, label, or alias identifiers.</li>
+        <li>Referential integrity is strictly enforced via <code>PRIMARY KEY</code> and <code>FOREIGN KEY</code> constraints matching SHACL cardinality rules.</li>
+        <li><code>DEFAULT LABEL OPTIONS</code> metadata uses clean <code>description</code> strings and single-word <code>synonyms</code> arrays without QName prefixes, paired with <code>NO PROPERTIES</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -459,81 +684,75 @@ ex:PrescriptionShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
+-- ============================================================================
 
 CREATE TABLE Patients (
-  PatientId STRING(100) NOT NULL,
+  PatientId STRING(36) NOT NULL,
   PatientName STRING(MAX)
 ) PRIMARY KEY (PatientId);
 
 CREATE TABLE Medications (
-  MedicationId STRING(100) NOT NULL,
+  MedicationId STRING(36) NOT NULL,
   MedicationName STRING(MAX)
 ) PRIMARY KEY (MedicationId);
 
 CREATE TABLE Prescriptions (
-  PrescriptionId STRING(100) NOT NULL,
-  PatientId STRING(100) NOT NULL,
-  MedicationId STRING(100) NOT NULL,
+  PrescriptionId STRING(36) NOT NULL,
+  PatientId STRING(36) NOT NULL,
+  MedicationId STRING(36) NOT NULL,
   DosageMg NUMERIC NOT NULL,
   ValidFrom TIMESTAMP NOT NULL,
   ValidTo TIMESTAMP,
   IsActive BOOL,
-  CONSTRAINT CK_Prescription_TimeInterval CHECK (ValidTo IS NULL OR ValidTo &gt;= ValidFrom),
   CONSTRAINT FK_Prescriptions_Patient FOREIGN KEY (PatientId) REFERENCES Patients (PatientId),
   CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId)
 ) PRIMARY KEY (PrescriptionId);
 
--- =============================================================================
--- Google Cloud Spanner Logical Property Graph Schema
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph)
+-- ============================================================================
 
-CREATE PROPERTY GRAPH PrescriptionTemporalGraph
+CREATE OR REPLACE PROPERTY GRAPH TemporalGraph
   NODE TABLES (
     Patients
       KEY (PatientId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual receiving healthcare services and medical prescriptions.&quot;,
-        synonyms = [&quot;patient&quot;, &quot;individual&quot;, &quot;person&quot;, &quot;client&quot;]
+        description = &quot;Represents a patient receiving medical prescriptions.&quot;,
+        synonyms = [&quot;patient&quot;, &quot;individual&quot;, &quot;recipient&quot;, &quot;person&quot;]
       ) NO PROPERTIES
       LABEL Patient PROPERTIES (PatientId, PatientName),
-
     Medications
       KEY (MedicationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a pharmaceutical drug or substance prescribed for treatment.&quot;,
+        description = &quot;Represents a medication or drug that can be dispensed.&quot;,
         synonyms = [&quot;medication&quot;, &quot;drug&quot;, &quot;medicine&quot;, &quot;pharmaceutical&quot;]
       ) NO PROPERTIES
       LABEL Medication PROPERTIES (MedicationId, MedicationName),
-
     Prescriptions
       KEY (PrescriptionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a formal prescription order with defined dosage and temporal validity intervals.&quot;,
-        synonyms = [&quot;prescription&quot;, &quot;order&quot;, &quot;script&quot;, &quot;treatment&quot;]
+        description = &quot;Represents a prescription order with temporal validity intervals and dosage.&quot;,
+        synonyms = [&quot;prescription&quot;, &quot;order&quot;, &quot;rx&quot;, &quot;script&quot;]
       ) NO PROPERTIES
-      LABEL Prescription PROPERTIES (PrescriptionId, DosageMg, ValidFrom, ValidTo, IsActive)
+      LABEL Prescription PROPERTIES (PrescriptionId, PatientId, MedicationId, DosageMg, ValidFrom, ValidTo, IsActive)
   )
   EDGE TABLES (
-    Prescriptions AS PrescriptionForPatient
-      KEY (PrescriptionId)
+    Prescriptions AS PrescriptionPrescribedForEdge
       SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DESTINATION KEY (PatientId) REFERENCES Patients (PatientId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a prescription order with the receiving patient.&quot;,
-        synonyms = [&quot;targets&quot;, &quot;treats&quot;, &quot;assigned&quot;, &quot;for&quot;]
+        description = &quot;Links a prescription order to the patient it is prescribed for.&quot;,
+        synonyms = [&quot;for&quot;, &quot;targets&quot;, &quot;treats&quot;, &quot;assigned&quot;]
       ) NO PROPERTIES
       LABEL PRESCRIBED_FOR NO PROPERTIES,
-
-    Prescriptions AS PrescriptionDispensesMedication
-      KEY (PrescriptionId)
+    Prescriptions AS PrescriptionDispensesMedicationEdge
       SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DESTINATION KEY (MedicationId) REFERENCES Medications (MedicationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a prescription order with the pharmaceutical drug to be dispensed.&quot;,
-        synonyms = [&quot;dispenses&quot;, &quot;contains&quot;, &quot;provides&quot;, &quot;specifies&quot;]
+        description = &quot;Links a prescription order to the medication it dispenses.&quot;,
+        synonyms = [&quot;dispenses&quot;, &quot;prescribes&quot;, &quot;includes&quot;, &quot;specifies&quot;]
       ) NO PROPERTIES
       LABEL DISPENSES_MEDICATION NO PROPERTIES
   );</code></pre>

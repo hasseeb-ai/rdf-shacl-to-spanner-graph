@@ -1,0 +1,139 @@
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/assets#> .
+
+ex:CountryShape a sh:NodeShape ;
+    sh:targetClass ex:Country ;
+    sh:property [
+        sh:path ex:isoAlpha2Code ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 2 ;
+        sh:pattern "^[A-Z]{2}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:isoAlpha3Code ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 3 ;
+        sh:pattern "^[A-Z]{3}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:countryName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL constraint on deprecated property — MUST be skipped (Rule 12)
+    sh:property [
+        sh:path ex:isoCountryCode3 ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:pattern "^[A-Z]{3}$" ;
+    ] .
+
+ex:FacilityShape a sh:NodeShape ;
+    sh:targetClass ex:Facility ;
+    sh:property [
+        sh:path ex:facilityId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:facilityName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:locatedInCountry ;
+        sh:class ex:Country ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shapes on deprecated properties — MUST be skipped
+    sh:property [
+        sh:path ex:legacyFacilityName ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:facilityCountryCode ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:pattern "^[A-Z]{2}$" ;
+    ] .
+
+ex:AssetShape a sh:NodeShape ;
+    sh:targetClass ex:Asset ;
+    sh:property [
+        sh:path ex:assetId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:serialNumber ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^SN-[0-9]{5}$" ;
+    ] ;
+    sh:property [
+        sh:path ex:housedAt ;
+        sh:class ex:Facility ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shape on deprecated property — MUST be skipped
+    sh:property [
+        sh:path ex:legacySerial ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+ex:InspectionShape a sh:NodeShape ;
+    sh:targetClass ex:Inspection ;
+    sh:property [
+        sh:path ex:inspectionId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:maxLength 36 ;
+    ] ;
+    sh:property [
+        sh:path ex:inspectedTimeUtc ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:utcOffsetMinutes ;
+        sh:datatype xsd:integer ;
+        sh:maxCount 1 ;
+        sh:minInclusive -720 ;
+        sh:maxInclusive 840 ;
+    ] ;
+    sh:property [
+        sh:path ex:passed ;
+        sh:datatype xsd:boolean ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ex:inspectsAsset ;
+        sh:class ex:Asset ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    # Legacy SHACL shape on deprecated local timestamp — MUST be skipped
+    sh:property [
+        sh:path ex:inspectedAtLocal ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .

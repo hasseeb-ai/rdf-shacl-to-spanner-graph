@@ -1,6 +1,5 @@
 -- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class with Flattened Top-Down Inheritance
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
 CREATE TABLE Buildings (
@@ -29,7 +28,7 @@ CREATE TABLE Cities (
   PopulationCount INT64
 ) PRIMARY KEY (SpatialEntityId);
 
--- Relational Edge Table for Building -> Apartment containment
+-- Relationship Edge Tables
 CREATE TABLE BuildingApartments (
   BuildingId STRING(MAX) NOT NULL,
   ApartmentId STRING(MAX) NOT NULL,
@@ -37,7 +36,6 @@ CREATE TABLE BuildingApartments (
   CONSTRAINT FK_BuildingApartments_Apartment FOREIGN KEY (ApartmentId) REFERENCES Apartments (SpatialEntityId)
 ) PRIMARY KEY (BuildingId, ApartmentId);
 
--- Relational Edge Table for State -> City containment
 CREATE TABLE StateCities (
   StateId STRING(MAX) NOT NULL,
   CityId STRING(MAX) NOT NULL,
@@ -46,66 +44,55 @@ CREATE TABLE StateCities (
 ) PRIMARY KEY (StateId, CityId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- Compliant with GoogleSQL/GQL multi-label inheritance and uniform signatures
+-- 2. Logical Property Graph Schema
 -- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SpatialGraph
   NODE TABLES (
     Buildings
-      KEY (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a physical building structure inheriting universal spatial attributes.",
-        synonyms = ["building", "structure", "facility", "edifice"]
+        description = "Represents a physical building structure.",
+        synonyms = ["building", "structure", "edifice", "property"]
       ) NO PROPERTIES
       LABEL Building PROPERTIES (SpatialEntityId, DisplayName, BuildingCode)
       LABEL SpatialEntity PROPERTIES (SpatialEntityId, DisplayName),
-
     Apartments
-      KEY (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual residential or commercial unit within a building.",
+        description = "Represents an individual apartment unit within a building.",
         synonyms = ["apartment", "unit", "flat", "suite"]
       ) NO PROPERTIES
       LABEL Apartment PROPERTIES (SpatialEntityId, DisplayName, UnitNumber, FloorNumber)
       LABEL SpatialEntity PROPERTIES (SpatialEntityId, DisplayName),
-
     States
-      KEY (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a primary sub-national geopolitical division or province.",
-        synonyms = ["state", "province", "territory", "region"]
+        description = "Represents a state or province administrative region.",
+        synonyms = ["state", "province", "region", "territory"]
       ) NO PROPERTIES
       LABEL State PROPERTIES (SpatialEntityId, DisplayName, StateCode)
       LABEL SpatialEntity PROPERTIES (SpatialEntityId, DisplayName),
-
     Cities
-      KEY (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an incorporated urban municipality or population center.",
-        synonyms = ["city", "municipality", "town", "metro"]
+        description = "Represents a city or municipality within a state.",
+        synonyms = ["city", "municipality", "town", "locality"]
       ) NO PROPERTIES
       LABEL City PROPERTIES (SpatialEntityId, DisplayName, PostalCode, PopulationCount)
       LABEL SpatialEntity PROPERTIES (SpatialEntityId, DisplayName)
   )
   EDGE TABLES (
     BuildingApartments
-      KEY (BuildingId, ApartmentId)
       SOURCE KEY (BuildingId) REFERENCES Buildings (SpatialEntityId)
       DESTINATION KEY (ApartmentId) REFERENCES Apartments (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents the spatial containment relationship of an apartment inside a building.",
-        synonyms = ["contains", "houses", "includes", "encloses"]
+        description = "Relates a building to an apartment unit contained within it.",
+        synonyms = ["contains", "houses", "includes", "holds"]
       ) NO PROPERTIES
       LABEL BUILDING_CONTAINS_APARTMENT NO PROPERTIES
       LABEL `CONTAINS` NO PROPERTIES,
-
     StateCities
-      KEY (StateId, CityId)
       SOURCE KEY (StateId) REFERENCES States (SpatialEntityId)
       DESTINATION KEY (CityId) REFERENCES Cities (SpatialEntityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents the geopolitical containment relationship of a city inside a state.",
+        description = "Relates a state or province to a city contained within it.",
         synonyms = ["contains", "encompasses", "includes", "governs"]
       ) NO PROPERTIES
       LABEL STATE_CONTAINS_CITY NO PROPERTIES

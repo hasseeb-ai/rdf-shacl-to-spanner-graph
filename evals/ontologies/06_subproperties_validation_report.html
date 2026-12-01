@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Subproperties & Label Accumulation</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SubpropertiesGraph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -59,8 +59,6 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -91,7 +89,7 @@
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -100,7 +98,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -109,6 +106,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -135,13 +133,13 @@
 </head>
 <body>
   <div class="container">
-    <!-- Header Banner & Health Matrix -->
+    <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:SubpropertiesOntology</code></div>
-          <div>SHACL: <code>None (Implicit in OWL)</code></div>
+          <div>SHACL: <code>None</code></div>
           <div>Target Graph: <code>SubpropertiesGraph</code></div>
         </div>
       </div>
@@ -155,11 +153,11 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
+        <div class="num">4</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
+        <div class="num">3</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -168,36 +166,264 @@
       </div>
     </div>
 
-    <!-- 1. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "SoftwareEngineers", "label": "SoftwareEngineers\n:SoftwareEngineer :Professional", "group": "polymorphic", "meta": {"table": "SoftwareEngineers", "pks": ["SoftwareEngineerId"], "fks": [], "columns": ["SoftwareEngineerId", "ProfessionalName", "GitHandle"], "labels": ["SoftwareEngineer", "Professional"], "labelProps": {"SoftwareEngineer": ["SoftwareEngineerId", "ProfessionalName", "GitHandle"], "Professional": ["ProfessionalName"]}, "description": "A software engineer who designs, develops, or contributes to technical projects.", "synonyms": ["engineer", "developer", "programmer", "coder"]}}, {"id": "TechnicalProjects", "label": "TechnicalProjects\n:TechnicalProject :Initiative", "group": "polymorphic", "meta": {"table": "TechnicalProjects", "pks": ["TechnicalProjectId"], "fks": [], "columns": ["TechnicalProjectId", "InitiativeTitle"], "labels": ["TechnicalProject", "Initiative"], "labelProps": {"TechnicalProject": ["TechnicalProjectId", "InitiativeTitle"], "Initiative": ["InitiativeTitle"]}, "description": "A technical project or engineering initiative.", "synonyms": ["project", "initiative", "effort", "program"]}}];
+        const rawEdges = [{"id": "e_0", "from": "SoftwareEngineers", "to": "TechnicalProjects", "label": "ASSOCIATED_WITH_INITIATIVE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProfessionalInitiativeAssociations", "alias": "ProfessionalInitiativeAssociations", "source": "SoftwareEngineers (SoftwareEngineerId)", "target": "TechnicalProjects (TechnicalProjectId)", "labels": ["ASSOCIATED_WITH_INITIATIVE"], "kind": "Bridge / Association Table", "description": "Broadest association between a professional and an initiative.", "synonyms": ["associated", "linked", "involved", "related"]}}, {"id": "e_1", "from": "SoftwareEngineers", "to": "TechnicalProjects", "label": "CONTRIBUTES_TO_INITIATIVE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProfessionalInitiativeContributions", "alias": "ProfessionalInitiativeContributions", "source": "SoftwareEngineers (SoftwareEngineerId)", "target": "TechnicalProjects (TechnicalProjectId)", "labels": ["CONTRIBUTES_TO_INITIATIVE", "ASSOCIATED_WITH_INITIATIVE"], "kind": "Bridge / Association Table", "description": "Indicates that a professional actively contributes to an initiative.", "synonyms": ["contributes", "supports", "assists", "participates"]}}, {"id": "e_2", "from": "SoftwareEngineers", "to": "TechnicalProjects", "label": "WRITES_CODE_FOR", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "SoftwareEngineerProjectCodeContributions", "alias": "SoftwareEngineerProjectCodeContributions", "source": "SoftwareEngineers (SoftwareEngineerId)", "target": "TechnicalProjects (TechnicalProjectId)", "labels": ["WRITES_CODE_FOR", "CONTRIBUTES_TO_INITIATIVE", "ASSOCIATED_WITH_INITIATIVE"], "kind": "Bridge / Association Table", "description": "Indicates that a software engineer writes code for a technical project.", "synonyms": ["codes", "develops", "implements", "programs"]}}, {"id": "e_3", "from": "SoftwareEngineers", "to": "TechnicalProjects", "label": "ARCHITECT_FOR", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "SoftwareEngineerProjectArchitectures", "alias": "SoftwareEngineerProjectArchitectures", "source": "SoftwareEngineers (SoftwareEngineerId)", "target": "TechnicalProjects (TechnicalProjectId)", "labels": ["ARCHITECT_FOR", "CONTRIBUTES_TO_INITIATIVE", "ASSOCIATED_WITH_INITIATIVE"], "kind": "Bridge / Association Table", "description": "Indicates that a software engineer serves as an architect for a technical project.", "synonyms": ["architects", "designs", "leads", "structures"]}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Professional["<b>Professional</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ professionalName: STRING(MAX)"]:::abstract
-    Initiative["<b>Initiative</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ initiativeTitle: STRING(MAX)"]:::abstract
+    Professional[&quot;&lt;b&gt;Professional&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProfessionalName: STRING(MAX)&quot;]:::abstract
+    SoftwareEngineers[&quot;&lt;b&gt;SoftwareEngineers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SoftwareEngineerId: STRING(36) [PK]&lt;br&gt;+ ProfessionalName: STRING(MAX)&lt;br&gt;+ GitHandle: STRING(MAX)&quot;]:::concrete
 
-    SoftwareEngineers["<b>SoftwareEngineers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ SoftwareEngineerId: STRING(36) [PK]<br>+ ProfessionalName: STRING(MAX)<br>+ GitHandle: STRING(MAX)"]:::concrete
-    TechnicalProjects["<b>TechnicalProjects</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ TechnicalProjectId: STRING(36) [PK]<br>+ InitiativeTitle: STRING(MAX)"]:::concrete
+    Initiative[&quot;&lt;b&gt;Initiative&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ InitiativeTitle: STRING(MAX)&quot;]:::abstract
+    TechnicalProjects[&quot;&lt;b&gt;TechnicalProjects&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TechnicalProjectId: STRING(36) [PK]&lt;br&gt;+ InitiativeTitle: STRING(MAX)&quot;]:::concrete
 
-    Professional -.->|Table-Per-Concrete| SoftwareEngineers
-    Initiative -.->|Table-Per-Concrete| TechnicalProjects
+    Professional -.-&gt;|Table-Per-Concrete| SoftwareEngineers
+    Initiative -.-&gt;|Table-Per-Concrete| TechnicalProjects
 
-    SoftwareEngineers -->|WRITES_CODE_FOR<br>:CONTRIBUTES_TO_INITIATIVE<br>:ASSOCIATED_WITH_INITIATIVE| TechnicalProjects
-    SoftwareEngineers -->|ARCHITECT_FOR<br>:CONTRIBUTES_TO_INITIATIVE<br>:ASSOCIATED_WITH_INITIATIVE| TechnicalProjects
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract Superclass</strong> (Flattened / Multi-Label)</div>
-    </div>
+    SoftwareEngineers --&gt;|ASSOCIATED_WITH_INITIATIVE| TechnicalProjects
+    SoftwareEngineers --&gt;|CONTRIBUTES_TO_INITIATIVE| TechnicalProjects
+    SoftwareEngineers --&gt;|WRITES_CODE_FOR| TechnicalProjects
+    SoftwareEngineers --&gt;|ARCHITECT_FOR| TechnicalProjects
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 2. Node & Class Mapping -->
+    <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>OWL Class / Hierarchy</th>
+          <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
           <th>Flattened &amp; Inherited Columns</th>
@@ -206,10 +432,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:SoftwareEngineer</code><br>
-            <small style="color:var(--muted)">rdfs:subClassOf ex:Professional</small>
-          </td>
+          <td><code>ex:SoftwareEngineer</code><br><small style="color:var(--muted)">subClassOf <code>ex:Professional</code></small></td>
           <td><code>SoftwareEngineers</code></td>
           <td>
             <span class="label-pill">:SoftwareEngineer</span>
@@ -217,18 +440,13 @@ flowchart TD
           </td>
           <td>
             <code>SoftwareEngineerId STRING(36) [PK]</code><br>
-            <code>ProfessionalName STRING(MAX)</code> (inherited)<br>
-            <code>GitHandle STRING(MAX)</code> (declared)
+            <code>ProfessionalName STRING(MAX)</code><br>
+            <code>GitHandle STRING(MAX)</code>
           </td>
-          <td>
-            <strong>Table-Per-Concrete-Class:</strong> Top-down flattening incorporates <code>ex:professionalName</code> into physical schema. Multi-label definition exposes both leaf and superclass labels with identical property types.
-          </td>
+          <td>Table-Per-Concrete-Class: <code>ex:Professional</code> is suppressed as an abstract superclass; <code>ProfessionalName</code> is flattened into <code>SoftwareEngineers</code> and both labels are exposed.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:TechnicalProject</code><br>
-            <small style="color:var(--muted)">rdfs:subClassOf ex:Initiative</small>
-          </td>
+          <td><code>ex:TechnicalProject</code><br><small style="color:var(--muted)">subClassOf <code>ex:Initiative</code></small></td>
           <td><code>TechnicalProjects</code></td>
           <td>
             <span class="label-pill">:TechnicalProject</span>
@@ -236,23 +454,21 @@ flowchart TD
           </td>
           <td>
             <code>TechnicalProjectId STRING(36) [PK]</code><br>
-            <code>InitiativeTitle STRING(MAX)</code> (inherited)
+            <code>InitiativeTitle STRING(MAX)</code>
           </td>
-          <td>
-            <strong>Table-Per-Concrete-Class:</strong> Inherited datatype property <code>ex:initiativeTitle</code> flattened into physical table. Multi-label clauses enable polymorphic queries targeting <code>:Initiative</code>.
-          </td>
+          <td>Table-Per-Concrete-Class: <code>ex:Initiative</code> is suppressed as an abstract superclass; <code>InitiativeTitle</code> is flattened into <code>TechnicalProjects</code> and both labels are exposed.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 3. Relationship & Edge Mapping -->
+    <!-- 4. Relationship & Edge Mapping -->
     <h2>3. Relationship &amp; Edge Mapping</h2>
     <table>
       <thead>
         <tr>
-          <th>Object Property &amp; Taxonomy</th>
+          <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Edge Table &amp; Foreign Keys</th>
+          <th>Edge Table / Alias</th>
           <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
@@ -260,54 +476,61 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:writesCodeFor</code><br>
-            <small style="color:var(--muted)">
-              &sube; ex:contributesToInitiative<br>
-              &sube; ex:associatedWithInitiative
-            </small>
+            <code>ex:associatedWithInitiative</code><br>
+            <small style="color:var(--muted)">Root property</small>
           </td>
           <td><code>SoftwareEngineers</code> &rarr; <code>TechnicalProjects</code></td>
+          <td><code>ProfessionalInitiativeAssociations</code></td>
           <td>
-            <code>EngineerWritesCodeForProjects</code><br>
-            <small><code>FK_WritesCode_Engineer</code> &rarr; <code>SoftwareEngineers</code></small><br>
-            <small><code>FK_WritesCode_Project</code> &rarr; <code>TechnicalProjects</code></small>
+            <span class="label-pill">:ASSOCIATED_WITH_INITIATIVE</span>
           </td>
+          <td>Root edge table connecting concrete domain/range tables with composite PK and FKs.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:contributesToInitiative</code><br>
+            <small style="color:var(--muted)">rdfs:subPropertyOf <code>ex:associatedWithInitiative</code></small>
+          </td>
+          <td><code>SoftwareEngineers</code> &rarr; <code>TechnicalProjects</code></td>
+          <td><code>ProfessionalInitiativeContributions</code></td>
+          <td>
+            <span class="label-pill">:CONTRIBUTES_TO_INITIATIVE</span>
+            <span class="label-pill">:ASSOCIATED_WITH_INITIATIVE</span>
+          </td>
+          <td>Accumulates parent label <code>ASSOCIATED_WITH_INITIATIVE</code> for polymorphic GQL traversal.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:writesCodeFor</code><br>
+            <small style="color:var(--muted)">rdfs:subPropertyOf <code>ex:contributesToInitiative</code></small>
+          </td>
+          <td><code>SoftwareEngineers</code> &rarr; <code>TechnicalProjects</code></td>
+          <td><code>SoftwareEngineerProjectCodeContributions</code></td>
           <td>
             <span class="label-pill">:WRITES_CODE_FOR</span>
             <span class="label-pill">:CONTRIBUTES_TO_INITIATIVE</span>
             <span class="label-pill">:ASSOCIATED_WITH_INITIATIVE</span>
           </td>
-          <td>
-            <strong>Subproperty Label Accumulation:</strong> Leaf edge declares all ancestor property labels up to the root. Uniform property signature (<code>NO PROPERTIES</code>) preserves engine invariants.
-          </td>
+          <td>Leaf subproperty accumulating all 3 ancestor labels in the hierarchy.</td>
         </tr>
         <tr>
           <td>
             <code>ex:architectFor</code><br>
-            <small style="color:var(--muted)">
-              &sube; ex:contributesToInitiative<br>
-              &sube; ex:associatedWithInitiative
-            </small>
+            <small style="color:var(--muted)">rdfs:subPropertyOf <code>ex:contributesToInitiative</code></small>
           </td>
           <td><code>SoftwareEngineers</code> &rarr; <code>TechnicalProjects</code></td>
-          <td>
-            <code>EngineerArchitectsForProjects</code><br>
-            <small><code>FK_Architect_Engineer</code> &rarr; <code>SoftwareEngineers</code></small><br>
-            <small><code>FK_Architect_Project</code> &rarr; <code>TechnicalProjects</code></small>
-          </td>
+          <td><code>SoftwareEngineerProjectArchitectures</code></td>
           <td>
             <span class="label-pill">:ARCHITECT_FOR</span>
             <span class="label-pill">:CONTRIBUTES_TO_INITIATIVE</span>
             <span class="label-pill">:ASSOCIATED_WITH_INITIATIVE</span>
           </td>
-          <td>
-            <strong>Subproperty Label Accumulation:</strong> Leaf edge inherits <code>:CONTRIBUTES_TO_INITIATIVE</code> and <code>:ASSOCIATED_WITH_INITIATIVE</code>, allowing unified path traversals across disparate engineering contributions.
-          </td>
+          <td>Leaf subproperty accumulating all 3 ancestor labels in the hierarchy.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 4. GQL Query Cheatsheet & Engine Invariants -->
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -318,39 +541,19 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
+          <td><strong>Broad Superproperty Traversal:</strong><br>Match all associations including subproperties</td>
           <td>
-            <strong>Root Subproperty Traversal:</strong><br>
-            Query all contributors regardless of whether they write code or architect
-          </td>
-          <td>
-            <div class="query-box">
-GRAPH SubpropertiesGraph
-MATCH (eng:SoftwareEngineer)-[:CONTRIBUTES_TO_INITIATIVE]->(proj:TechnicalProject)
-RETURN eng.SoftwareEngineerId, eng.ProfessionalName, proj.InitiativeTitle;</div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <strong>Leaf-Specific Edge Traversal:</strong><br>
-            Query specifically for architectural roles
-          </td>
-          <td>
-            <div class="query-box">
-GRAPH SubpropertiesGraph
-MATCH (eng:SoftwareEngineer)-[:ARCHITECT_FOR]->(proj:TechnicalProject)
-RETURN eng.ProfessionalName, eng.GitHandle, proj.InitiativeTitle;</div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <strong>Broad Polymorphic Search:</strong><br>
-            Query from broad class label through broad relationship label
-          </td>
-          <td>
-            <div class="query-box">
-GRAPH SubpropertiesGraph
+            <div class="query-box">GRAPH SubpropertiesGraph
 MATCH (p:Professional)-[:ASSOCIATED_WITH_INITIATIVE]->(i:Initiative)
 RETURN p.ProfessionalName, i.InitiativeTitle;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Leaf Subproperty Traversal:</strong><br>Match specific engineering contributions</td>
+          <td>
+            <div class="query-box">GRAPH SubpropertiesGraph
+MATCH (e:SoftwareEngineer)-[:WRITES_CODE_FOR]->(tp:TechnicalProject)
+RETURN e.GitHandle, tp.InitiativeTitle;</div>
           </td>
         </tr>
       </tbody>
@@ -360,16 +563,16 @@ RETURN p.ProfessionalName, i.InitiativeTitle;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared edge labels <code>CONTRIBUTES_TO_INITIATIVE</code> and <code>ASSOCIATED_WITH_INITIATIVE</code> expose <code>NO PROPERTIES</code> across both edge tables, strictly preserving signature uniformity.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Element table names (<code>SoftwareEngineers</code>, <code>TechnicalProjects</code>, <code>EngineerWritesCodeForProjects</code>, <code>EngineerArchitectsForProjects</code>) are distinct from explicit label declarations.</li>
-        <li><strong>Metadata &amp; Synonyms Compliance:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid multi-word descriptions and clean arrays of single-word synonyms without RDF URI prefixes or syntax pollution.</li>
-        <li><strong>Referential Integrity:</strong> Composite primary keys <code>(SoftwareEngineerId, TechnicalProjectId)</code> on edge tables back GoogleSQL foreign keys referencing concrete node tables.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared edge labels (<code>ASSOCIATED_WITH_INITIATIVE</code>, <code>CONTRIBUTES_TO_INITIATIVE</code>) uniformly declare <code>NO PROPERTIES</code> across all edge tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use pluralized names (<code>SoftwareEngineers</code>, <code>TechnicalProjects</code>) distinct from singular node labels (<code>SoftwareEngineer</code>, <code>TechnicalProject</code>).</li>
+        <li><strong>Annotation Hygiene:</strong> <code>DEFAULT LABEL OPTIONS</code> on all 2 node tables and 4 edge tables cleanly preserve descriptions and single-word synonyms without polluting <code>PROPERTIES (...)</code>.</li>
+        <li><strong>Referential Integrity:</strong> All 4 edge tables enforce <code>FOREIGN KEY</code> constraints referencing <code>SoftwareEngineers(SoftwareEngineerId)</code> and <code>TechnicalProjects(TechnicalProjectId)</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -467,88 +670,107 @@ ex:gitHandle a owl:DatatypeProperty ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class with Flattened Superclass Properties
+-- 1. Physical Relational Schema (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Node Table: SoftwareEngineers (inherits from Professional)
 CREATE TABLE SoftwareEngineers (
   SoftwareEngineerId STRING(36) NOT NULL,
   ProfessionalName STRING(MAX),
   GitHandle STRING(MAX)
 ) PRIMARY KEY (SoftwareEngineerId);
 
--- Concrete Node Table: TechnicalProjects (inherits from Initiative)
 CREATE TABLE TechnicalProjects (
   TechnicalProjectId STRING(36) NOT NULL,
   InitiativeTitle STRING(MAX)
 ) PRIMARY KEY (TechnicalProjectId);
 
--- Edge Table: EngineerWritesCodeForProjects (ex:writesCodeFor subproperty)
-CREATE TABLE EngineerWritesCodeForProjects (
+CREATE TABLE ProfessionalInitiativeAssociations (
   SoftwareEngineerId STRING(36) NOT NULL,
   TechnicalProjectId STRING(36) NOT NULL,
-  CONSTRAINT FK_WritesCode_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
-  CONSTRAINT FK_WritesCode_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+  CONSTRAINT FK_Assoc_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Assoc_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
 ) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
 
--- Edge Table: EngineerArchitectsForProjects (ex:architectFor subproperty)
-CREATE TABLE EngineerArchitectsForProjects (
+CREATE TABLE ProfessionalInitiativeContributions (
   SoftwareEngineerId STRING(36) NOT NULL,
   TechnicalProjectId STRING(36) NOT NULL,
-  CONSTRAINT FK_Architect_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
-  CONSTRAINT FK_Architect_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+  CONSTRAINT FK_Contrib_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Contrib_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
+
+CREATE TABLE SoftwareEngineerProjectCodeContributions (
+  SoftwareEngineerId STRING(36) NOT NULL,
+  TechnicalProjectId STRING(36) NOT NULL,
+  CONSTRAINT FK_Code_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Code_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
+
+CREATE TABLE SoftwareEngineerProjectArchitectures (
+  SoftwareEngineerId STRING(36) NOT NULL,
+  TechnicalProjectId STRING(36) NOT NULL,
+  CONSTRAINT FK_Arch_Engineer FOREIGN KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId),
+  CONSTRAINT FK_Arch_Project FOREIGN KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
 ) PRIMARY KEY (SoftwareEngineerId, TechnicalProjectId);
 
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- Property Graph with Multi-Label Inheritance &amp; Subproperty Label Accumulation
+-- 2. Logical Property Graph Schema
 -- =============================================================================
 
 CREATE PROPERTY GRAPH SubpropertiesGraph
   NODE TABLES (
-    -- Software Engineers: maps leaf class and superclass labels
     SoftwareEngineers
-      KEY (SoftwareEngineerId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a software engineer professional who writes code or architects technical projects.&quot;,
+        description = &quot;A software engineer who designs, develops, or contributes to technical projects.&quot;,
         synonyms = [&quot;engineer&quot;, &quot;developer&quot;, &quot;programmer&quot;, &quot;coder&quot;]
       ) NO PROPERTIES
       LABEL SoftwareEngineer PROPERTIES (SoftwareEngineerId, ProfessionalName, GitHandle)
-      LABEL Professional PROPERTIES (SoftwareEngineerId, ProfessionalName),
+      LABEL Professional PROPERTIES (ProfessionalName),
 
-    -- Technical Projects: maps leaf class and superclass labels
     TechnicalProjects
-      KEY (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a technical project or strategic initiative.&quot;,
-        synonyms = [&quot;project&quot;, &quot;initiative&quot;, &quot;endeavor&quot;, &quot;program&quot;]
+        description = &quot;A technical project or engineering initiative.&quot;,
+        synonyms = [&quot;project&quot;, &quot;initiative&quot;, &quot;effort&quot;, &quot;program&quot;]
       ) NO PROPERTIES
       LABEL TechnicalProject PROPERTIES (TechnicalProjectId, InitiativeTitle)
-      LABEL Initiative PROPERTIES (TechnicalProjectId, InitiativeTitle)
+      LABEL Initiative PROPERTIES (InitiativeTitle)
   )
   EDGE TABLES (
-    -- Leaf Subproperty: writesCodeFor -&gt; contributesToInitiative -&gt; associatedWithInitiative
-    EngineerWritesCodeForProjects
-      KEY (SoftwareEngineerId, TechnicalProjectId)
+    ProfessionalInitiativeAssociations
       SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
       DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a software engineer to a technical project for which they develop and write code.&quot;,
-        synonyms = [&quot;codes&quot;, &quot;programs&quot;, &quot;develops&quot;, &quot;implements&quot;]
+        description = &quot;Broadest association between a professional and an initiative.&quot;,
+        synonyms = [&quot;associated&quot;, &quot;linked&quot;, &quot;involved&quot;, &quot;related&quot;]
+      ) NO PROPERTIES
+      LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
+
+    ProfessionalInitiativeContributions
+      SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
+      DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a professional actively contributes to an initiative.&quot;,
+        synonyms = [&quot;contributes&quot;, &quot;supports&quot;, &quot;assists&quot;, &quot;participates&quot;]
+      ) NO PROPERTIES
+      LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES
+      LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
+
+    SoftwareEngineerProjectCodeContributions
+      SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
+      DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a software engineer writes code for a technical project.&quot;,
+        synonyms = [&quot;codes&quot;, &quot;develops&quot;, &quot;implements&quot;, &quot;programs&quot;]
       ) NO PROPERTIES
       LABEL WRITES_CODE_FOR NO PROPERTIES
       LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES
       LABEL ASSOCIATED_WITH_INITIATIVE NO PROPERTIES,
 
-    -- Leaf Subproperty: architectFor -&gt; contributesToInitiative -&gt; associatedWithInitiative
-    EngineerArchitectsForProjects
-      KEY (SoftwareEngineerId, TechnicalProjectId)
+    SoftwareEngineerProjectArchitectures
       SOURCE KEY (SoftwareEngineerId) REFERENCES SoftwareEngineers (SoftwareEngineerId)
       DESTINATION KEY (TechnicalProjectId) REFERENCES TechnicalProjects (TechnicalProjectId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a software engineer acting as an architect to a technical project.&quot;,
-        synonyms = [&quot;architects&quot;, &quot;designs&quot;, &quot;structures&quot;, &quot;leads&quot;]
+        description = &quot;Indicates that a software engineer serves as an architect for a technical project.&quot;,
+        synonyms = [&quot;architects&quot;, &quot;designs&quot;, &quot;leads&quot;, &quot;structures&quot;]
       ) NO PROPERTIES
       LABEL ARCHITECT_FOR NO PROPERTIES
       LABEL CONTRIBUTES_TO_INITIATIVE NO PROPERTIES

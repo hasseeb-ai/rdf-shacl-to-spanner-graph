@@ -1,0 +1,52 @@
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix txsent:  <http://example.org/taxonomy/feedback-sentiment/> .
+@prefix txtop:   <http://example.org/taxonomy/feedback-topic/> .
+@prefix txrev:   <http://example.org/taxonomy/review-status/> .
+
+# ===== Scheme 1: Feedback Sentiment =====
+txsent:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Feedback Sentiment"@en ;
+    dcterms:creator "CX Analytics" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txsent:POS , txsent:NEU , txsent:NEG .
+
+txsent:POS a skos:Concept ; skos:inScheme txsent:scheme ; skos:topConceptOf txsent:scheme ; skos:notation "POS" ; skos:prefLabel "Positive"@en .
+txsent:NEU a skos:Concept ; skos:inScheme txsent:scheme ; skos:topConceptOf txsent:scheme ; skos:notation "NEU" ; skos:prefLabel "Neutral"@en .
+txsent:NEG a skos:Concept ; skos:inScheme txsent:scheme ; skos:topConceptOf txsent:scheme ; skos:notation "NEG" ; skos:prefLabel "Negative"@en .
+
+# ===== Scheme 2: Feedback Topic (2-Level Hierarchy) =====
+txtop:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Feedback Topic"@en ;
+    dcterms:creator "CX Analytics" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txtop:BILLING , txtop:UX .
+
+txtop:BILLING a skos:Concept ; skos:inScheme txtop:scheme ; skos:topConceptOf txtop:scheme ; skos:notation "BILLING" ; skos:prefLabel "Billing & Payments"@en .
+txtop:UX a skos:Concept ; skos:inScheme txtop:scheme ; skos:topConceptOf txtop:scheme ; skos:notation "UX" ; skos:prefLabel "User Experience"@en .
+
+txtop:BILLING_ERROR a skos:Concept ;
+    skos:inScheme txtop:scheme ;
+    skos:broader txtop:BILLING ;
+    skos:notation "BILLING_ERROR" ;
+    skos:prefLabel "Duplicate or Incorrect Charge"@en ;
+    skos:scopeNote "Restricted. Always route to finance review."@en ;
+    skos:related txrev:ESCALATED .
+
+txtop:UX_SEARCH a skos:Concept ;
+    skos:inScheme txtop:scheme ;
+    skos:broader txtop:UX ;
+    skos:notation "UX_SEARCH" ;
+    skos:prefLabel "Search Relevance"@en .
+
+# ===== Scheme 3: Review Status =====
+txrev:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Review Status"@en ;
+    dcterms:creator "Editorial Ops" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txrev:PENDING , txrev:APPROVED , txrev:ESCALATED .
+
+txrev:PENDING a skos:Concept ; skos:inScheme txrev:scheme ; skos:topConceptOf txrev:scheme ; skos:notation "PENDING" ; skos:prefLabel "Pending Review"@en ; skos:scopeNote "Not published."@en .
+txrev:APPROVED a skos:Concept ; skos:inScheme txrev:scheme ; skos:topConceptOf txrev:scheme ; skos:notation "APPROVED" ; skos:prefLabel "Approved"@en ; skos:scopeNote "Published to analytics."@en .
+txrev:ESCALATED a skos:Concept ; skos:inScheme txrev:scheme ; skos:topConceptOf txrev:scheme ; skos:notation "ESCALATED" ; skos:prefLabel "Escalated to Specialist"@en ; skos:scopeNote "Priority human review required."@en .

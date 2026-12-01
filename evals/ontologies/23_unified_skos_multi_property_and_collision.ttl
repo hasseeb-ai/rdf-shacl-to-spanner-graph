@@ -1,0 +1,87 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex:   <http://example.org/feedback#> .
+
+<http://example.org/feedback> a owl:Ontology ;
+    rdfs:label "Multi-Property SKOS & OWL Concept Label Collision Guard Ontology"@en ;
+    rdfs:comment "Tests multiple SKOS taxonomy composite FKs on a single table (FeedbackItem -> sentiment, topic, reviewStatus) AND verifies the LABEL SkosConcept collision guard when the domain OWL ontology defines its own abstract Concept superclass."@en .
+
+# =============================================================================
+# Domain Classes (Intentionally includes OWL ex:Concept to verify SkosConcept isolation)
+# =============================================================================
+
+ex:Concept a owl:Class ;
+    rdfs:label "Domain Concept"@en ;
+    rdfs:comment "Abstract domain concept superclass (must NOT collide with Unified SKOS Concepts table, which uses LABEL SkosConcept)."@en .
+
+ex:ProductFeature a owl:Class ;
+    rdfs:subClassOf ex:Concept ;
+    rdfs:label "Product Feature"@en ;
+    rdfs:comment "Concrete product capability described by customer feedback."@en .
+
+ex:FeedbackItem a owl:Class ;
+    rdfs:label "Feedback Item"@en ;
+    rdfs:comment "Customer comment tagged simultaneously across three SKOS controlled vocabularies."@en .
+
+# =============================================================================
+# Domain Object Properties
+# =============================================================================
+
+ex:aboutFeature a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range ex:ProductFeature ;
+    rdfs:label "about feature"@en .
+
+# =============================================================================
+# Three Simultaneous SKOS Taxonomy Properties on FeedbackItem
+# =============================================================================
+
+ex:hasSentiment a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has sentiment"@en ;
+    rdfs:comment "Sentiment polarity (scheme: feedback-sentiment)."@en .
+
+ex:hasTopic a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has topic"@en ;
+    rdfs:comment "Hierarchical topic classification (scheme: feedback-topic)."@en .
+
+ex:hasReviewStatus a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range skos:Concept ;
+    rdfs:label "has review status"@en ;
+    rdfs:comment "Editorial review workflow state (scheme: review-status)."@en .
+
+# =============================================================================
+# Datatype Properties
+# =============================================================================
+
+ex:conceptTitle a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Concept ;
+    rdfs:range xsd:string ;
+    rdfs:label "concept title"@en .
+
+ex:featureId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:ProductFeature ;
+    rdfs:range xsd:string ;
+    rdfs:label "feature ID"@en .
+
+ex:feedbackId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range xsd:string ;
+    rdfs:label "feedback ID"@en .
+
+ex:commentText a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range xsd:string ;
+    rdfs:label "comment text"@en .
+
+ex:confidenceScore a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:FeedbackItem ;
+    rdfs:range xsd:double ;
+    rdfs:label "confidence score"@en .

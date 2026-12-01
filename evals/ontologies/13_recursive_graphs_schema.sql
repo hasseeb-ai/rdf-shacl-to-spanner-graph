@@ -1,72 +1,66 @@
--- =============================================================================
--- Google Cloud Spanner Relational DDL & Property Graph Definition
--- Generated from: Recursive Self-Referencing Graph Ontology
--- =============================================================================
+-- ============================================================================
+-- Physical Relational Schema (GoogleSQL)
+-- ============================================================================
 
--- -----------------------------------------------------------------------------
--- 1. Physical Relational Tables
--- -----------------------------------------------------------------------------
-
--- Concrete leaf class table for ex:Employee
 CREATE TABLE Employees (
-  EmployeeId STRING(100) NOT NULL,
+  EmployeeId STRING(36) NOT NULL,
   EmployeeName STRING(MAX),
   JobTitle STRING(MAX),
-  ReportsToEmployeeId STRING(100),
-  CONSTRAINT FK_Employees_ReportsTo FOREIGN KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
+  ManagerId STRING(36),
+  CONSTRAINT FK_Employees_ReportsTo FOREIGN KEY (ManagerId) REFERENCES Employees (EmployeeId)
 ) PRIMARY KEY (EmployeeId);
 
--- Concrete leaf class table for ex:Component
 CREATE TABLE Components (
-  ComponentId STRING(100) NOT NULL,
+  ComponentId STRING(36) NOT NULL,
   ComponentName STRING(MAX),
   SemanticVersion STRING(MAX)
 ) PRIMARY KEY (ComponentId);
 
--- Adjacency list table for N:M relationship ex:dependsOn
 CREATE TABLE ComponentDependencies (
-  ComponentId STRING(100) NOT NULL,
-  DependsOnComponentId STRING(100) NOT NULL,
-  CONSTRAINT FK_ComponentDependencies_Component FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
-  CONSTRAINT FK_ComponentDependencies_DependsOn FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
+  ComponentId STRING(36) NOT NULL,
+  DependsOnComponentId STRING(36) NOT NULL,
+  CONSTRAINT FK_ComponentDependencies_Source FOREIGN KEY (ComponentId) REFERENCES Components (ComponentId),
+  CONSTRAINT FK_ComponentDependencies_Target FOREIGN KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
 ) PRIMARY KEY (ComponentId, DependsOnComponentId);
 
--- -----------------------------------------------------------------------------
--- 2. Logical Property Graph Schema
--- -----------------------------------------------------------------------------
+-- ============================================================================
+-- Logical Property Graph Schema (Spanner Graph DDL)
+-- ============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH RecursiveGraph
+CREATE PROPERTY GRAPH RecursiveGraph
   NODE TABLES (
     Employees
+      KEY (EmployeeId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual employee within the organizational hierarchy.",
-        synonyms = ["worker", "staff", "person", "member"]
+        description = "Represents an employee in the organization.",
+        synonyms = ["staff", "worker", "personnel", "member"]
       ) NO PROPERTIES
       LABEL Employee PROPERTIES (EmployeeId, EmployeeName, JobTitle),
     Components
+      KEY (ComponentId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a software component or module in the dependency graph.",
-        synonyms = ["module", "package", "library", "service"]
+        description = "Represents a software component in a dependency tree.",
+        synonyms = ["module", "package", "library", "artifact"]
       ) NO PROPERTIES
       LABEL Component PROPERTIES (ComponentId, ComponentName, SemanticVersion)
   )
   EDGE TABLES (
-    -- Direct self-referencing hierarchy edge for ex:reportsTo
     Employees AS EmployeeReportsTo
+      KEY (EmployeeId)
       SOURCE KEY (EmployeeId) REFERENCES Employees (EmployeeId)
-      DESTINATION KEY (ReportsToEmployeeId) REFERENCES Employees (EmployeeId)
+      DESTINATION KEY (ManagerId) REFERENCES Employees (EmployeeId)
       DEFAULT LABEL OPTIONS (
-        description = "Specifies the manager or supervisor to whom the employee reports.",
-        synonyms = ["manages", "supervises", "leads"]
+        description = "Indicates that an employee reports to a manager.",
+        synonyms = ["reports", "answers", "subordinate"]
       ) NO PROPERTIES
       LABEL REPORTS_TO NO PROPERTIES,
-    -- Direct self-referencing dependency edge for ex:dependsOn
     ComponentDependencies
+      KEY (ComponentId, DependsOnComponentId)
       SOURCE KEY (ComponentId) REFERENCES Components (ComponentId)
       DESTINATION KEY (DependsOnComponentId) REFERENCES Components (ComponentId)
       DEFAULT LABEL OPTIONS (
-        description = "Specifies a required prerequisite or upstream software component dependency.",
-        synonyms = ["requires", "uses", "needs", "imports"]
+        description = "Indicates that a software component depends on another component.",
+        synonyms = ["requires", "imports", "uses", "needs"]
       ) NO PROPERTIES
       LABEL DEPENDS_ON NO PROPERTIES
   );

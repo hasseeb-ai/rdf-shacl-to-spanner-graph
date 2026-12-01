@@ -1,0 +1,76 @@
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:      <http://example.org/incidents#> .
+@prefix txsev:   <http://example.org/taxonomy/severity/> .
+@prefix txcat:   <http://example.org/taxonomy/incident-category/> .
+@prefix txact:   <http://example.org/taxonomy/remediation-action/> .
+
+# ===== Scheme 1: Severity (Flat) =====
+txsev:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Incident Severity"@en ;
+    skos:definition "Operational impact severity levels for incidents."@en ;
+    dcterms:creator "SRE Governance" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txsev:LOW , txsev:MEDIUM , txsev:HIGH , txsev:CRITICAL .
+
+txsev:LOW a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation "LOW" ; skos:prefLabel "Low"@en .
+txsev:MEDIUM a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation "MEDIUM" ; skos:prefLabel "Medium"@en .
+txsev:HIGH a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation "HIGH" ; skos:prefLabel "High"@en .
+txsev:CRITICAL a skos:Concept ; skos:inScheme txsev:scheme ; skos:topConceptOf txsev:scheme ; skos:notation "CRITICAL" ; skos:prefLabel "Critical"@en .
+
+# ===== Scheme 2: Incident Category (3-Level Hierarchy, Leaf-Only Assignable) =====
+txcat:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Incident Root-Cause Category"@en ;
+    skos:definition "3-level hierarchical taxonomy of infrastructure root causes."@en ;
+    dcterms:creator "Platform Engineering" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txcat:HARDWARE , txcat:NETWORK .
+
+txcat:HARDWARE a skos:Concept ; skos:inScheme txcat:scheme ; skos:topConceptOf txcat:scheme ; skos:notation "HARDWARE" ; skos:prefLabel "Hardware Failure"@en .
+txcat:NETWORK a skos:Concept ; skos:inScheme txcat:scheme ; skos:topConceptOf txcat:scheme ; skos:notation "NETWORK" ; skos:prefLabel "Network Failure"@en .
+
+txcat:COMPUTE a skos:Concept ; skos:inScheme txcat:scheme ; skos:broader txcat:HARDWARE ; skos:notation "COMPUTE" ; skos:prefLabel "Compute Subsystem"@en .
+txcat:STORAGE a skos:Concept ; skos:inScheme txcat:scheme ; skos:broader txcat:HARDWARE ; skos:notation "STORAGE" ; skos:prefLabel "Storage Subsystem"@en .
+
+txcat:CPU_OVERHEAT a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:COMPUTE ;
+    skos:notation "HW-01" , "CPU" ;
+    skos:prefLabel "CPU Thermal Throttling / Overheat"@en ;
+    skos:scopeNote "Requires immediate host drain."@en ;
+    ex:slaMinutes 15 ;
+    ex:escalationTeam "Hardware-SRE" ;
+    skos:related txact:FAILOVER .
+
+txcat:DISK_FAILURE a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:STORAGE ;
+    skos:notation "HW-02" , "DSK" ;
+    skos:prefLabel "NVMe Disk Failure"@en ;
+    ex:slaMinutes 30 ;
+    ex:escalationTeam "Storage-SRE" .
+
+txcat:LINK_FLAP a skos:Concept ;
+    skos:inScheme txcat:scheme ;
+    skos:broader txcat:NETWORK ;
+    skos:notation "NET-01" ;
+    skos:prefLabel "BGP Link Flap"@en ;
+    ex:slaMinutes 10 ;
+    ex:escalationTeam "NetOps" .
+
+# ===== Scheme 3: Remediation Action (2-Level Hierarchy, Leaf-Only + OTHER Exception) =====
+txact:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Remediation Action Type"@en ;
+    skos:definition "Standard remediation actions grouped by automation mode."@en ;
+    dcterms:creator "SRE Governance" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txact:AUTOMATED , txact:MANUAL , txact:OTHER .
+
+txact:AUTOMATED a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation "AUTOMATED" ; skos:prefLabel "Automated Remediation"@en .
+txact:MANUAL a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation "MANUAL" ; skos:prefLabel "Manual Intervention"@en .
+txact:OTHER a skos:Concept ; skos:inScheme txact:scheme ; skos:topConceptOf txact:scheme ; skos:notation "OTHER" ; skos:prefLabel "Other Unclassified Action"@en .
+
+txact:FAILOVER a skos:Concept ; skos:inScheme txact:scheme ; skos:broader txact:AUTOMATED ; skos:notation "FAILOVER" ; skos:prefLabel "Automated Region Failover"@en .
+txact:REPLACE_PART a skos:Concept ; skos:inScheme txact:scheme ; skos:broader txact:MANUAL ; skos:notation "REPLACE_PART" ; skos:prefLabel "Physical Hardware Swap"@en .
