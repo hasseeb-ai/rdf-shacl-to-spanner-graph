@@ -52,6 +52,12 @@ Before generating any DDL, evaluate all OWL class hierarchies, properties, and c
    - In Property Graph DDL, define `P1` with `SOURCE KEY` pointing to `Domain(P1)` and `DESTINATION KEY` pointing to `Range(P1)`. Define a mirrored edge mapping for `P2` using the SAME physical table with inverted `SOURCE KEY` and `DESTINATION KEY` clauses (`PersonHomes AS HomeOccupants`).
 5. **Multiple Inheritance Disambiguation:**
    - If a subclass inherits from multiple superclasses that introduce properties with identical local names (e.g., `ex:value`), qualify physical column names using the defining class prefix (e.g., `Asset_Value`, `Assessment_Value`) to prevent column collisions during superclass flattening.
+6. **Exclude Deprecated OWL Terms (`owl:deprecated true`):**
+   - Any `owl:Class`, `owl:ObjectProperty`, or `owl:DatatypeProperty` annotated with `owl:deprecated true` (or `"true"^^xsd:boolean`) **MUST BE EXCLUDED** from both the physical relational DDL (do **NOT** create tables, columns, foreign keys, or `CHECK` constraints for deprecated terms) AND the logical `CREATE PROPERTY GRAPH` definition (do **NOT** emit `NODE TABLES`, `EDGE TABLES`, or `PROPERTIES (...)` entries for deprecated terms).
+   - Materialize **only** the active replacement property or relationship (e.g., `isoAlpha3CountryCode` instead of deprecated `isoCountryCode3`, `organisationName` instead of deprecated `airlineName`/`allianceName`/`partnerName`, `*TimeUtc` + UTC offsets instead of deprecated `*TimeLocal`, and active object-property edges like `ISSUED_BY_COUNTRY` / `AT_OUTLET` instead of deprecated string columns like `issuingCountryCode` / `storeName` / `terminalCode`).
+7. **Omit Universal Root `Thing` Label (`owl:Thing` / ontology root `:Thing`):**
+   - Do **NOT** emit `LABEL Thing` on `NODE TABLES` for `owl:Thing` or an ontology-wide universal root class named `Thing` (e.g., `ex:Thing`, `core:Thing`).
+   - Retain all meaningful domain and mid-tier superclass labels (e.g., `LABEL Organisation`, `LABEL Agent`, `LABEL Event`, `LABEL Place`, `LABEL Document`, `LABEL Entity`), while relying on native GQL unlabeled variables (`MATCH (n)`) for universal node matching — preventing costly full-graph `UNION ALL` scans, text-to-GQL fan-out traps, and hub clutter in graph diagrams.
 
 ---
 
@@ -62,7 +68,7 @@ Before generating any DDL, evaluate all OWL class hierarchies, properties, and c
    - **Primary Key Generation Fallback:** If an explicit primary key property is not defined in the ontology or SHACL shape, automatically generate a surrogate primary key column named `<TableName>Id STRING(36) NOT NULL` (UUID format) for every concrete table.
    - **Disjointness (`owl:disjointWith`):** Enforced via physical separation into distinct SQL tables with independent primary key spaces, guaranteeing non-overlap.
    - **Equivalent Classes (`owl:equivalentClass`):** Represent dynamic class rules or threshold expressions as `STORED` Generated Columns in SQL (e.g., `ColumnName AS (Expression) STORED`).
-   - **Multi-Label Class Hierarchies:** Model class inheritance in the Property Graph by attaching multiple `LABEL` declarations to a `NODE TABLE` representing the full class hierarchy chain (e.g., `LABEL SingleFamilyHome LABEL ResidentialBuilding LABEL Building`).
+   - **Multi-Label Class Hierarchies:** Model class inheritance in the Property Graph by attaching multiple `LABEL` declarations to a `NODE TABLE` representing the domain class hierarchy chain (e.g., `LABEL SingleFamilyHome LABEL ResidentialBuilding LABEL Building`), excluding universal root `Thing` / `owl:Thing` labels (per Golden Rule 7).
 
 2. **Property Mapping & Hierarchy:**
    - **Localized Property Ranges (`owl:allValuesFrom`):** Enforce range restrictions using explicit foreign key constraints targeting dedicated physical child tables (e.g., `CONSTRAINT FK_Name FOREIGN KEY (...) REFERENCES ChildTable(...)`).
@@ -560,6 +566,10 @@ When an optional SHACL shapes file (`shacl.ttl`) is provided alongside the OWL o
       ```sql
       CONSTRAINT CK_Allowance_EffectiveDates CHECK (EffectiveFrom IS NULL OR EffectiveTo IS NULL OR EffectiveFrom <= EffectiveTo)
       ```
+
+12. **Ignore SHACL Constraints on Deprecated OWL Properties (`owl:deprecated true`):**
+    - Companion SHACL files often retain legacy `sh:property` shapes (with `sh:pattern`, `sh:maxLength`, or `sh:datatype`) on properties annotated `owl:deprecated true` in the source OWL ontology.
+    - **DO NOT** materialize columns or `CHECK` constraints for any `sh:path` whose property is marked `owl:deprecated true` in the OWL ontology. Skipping both the column and its SHACL constraint prevents deprecated columns from leaking AND avoids orphaned `CHECK` constraints referencing non-existent columns.
 
 ---
 

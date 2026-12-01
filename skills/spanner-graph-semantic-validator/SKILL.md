@@ -45,7 +45,8 @@ Evaluate the schema systematically across all 7 dimensions:
   1. A physical `CREATE TABLE <TableName>`.
   2. A corresponding `NODE TABLE <TableName>` entry inside `CREATE PROPERTY GRAPH`.
 * **Abstract Superclasses:** Abstract superclasses that serve purely as categorization and have no independent concrete instances must **NOT** produce standalone physical tables.
-* **Coverage Metric:** (Mapped Concrete Classes / Total Concrete Classes in TTL) * 100%.
+* **Deprecated Terms (`owl:deprecated true`):** Any `owl:Class` marked `owl:deprecated true` MUST be excluded from physical tables and graph nodes (do **NOT** penalize its omission from Coverage Metric).
+* **Coverage Metric:** (Mapped Active Concrete Classes / Total Active Concrete Classes in TTL) * 100%.
 
 ### Dimension 3: Entity, Identifier & Annotation Metadata Traceability
 * **Naming Conventions:** Document all transformations between source RDF identifiers and target SQL identifiers:
@@ -56,9 +57,9 @@ Evaluate the schema systematically across all 7 dimensions:
 * **RDFS / OWL / SHACL Annotation Preservation (`description` & `synonyms`):** Verify that `rdfs:comment` / `sh:description` / `skos:definition` and `rdfs:label` / `skos:altLabel` annotations on classes and object properties are mapped cleanly via `DEFAULT LABEL OPTIONS (description = "...", synonyms = [...]) NO PROPERTIES` on `NODE TABLES` and `EDGE TABLES` (without polluting `PROPERTIES (...)`), and verify that `synonyms` is an array of single-word semantically similar strings with no ontology prefixes/QNames (e.g. no `"te:nodeHasEndpoint"` or multi-word phrases).
 
 ### Dimension 4: Inheritance & Property Propagation
-* **Top-Down Flattening:** For every concrete class, traverse all superclasses (`rdfs:subClassOf+`). Verify that all `owl:DatatypeProperty` definitions on superclasses are present as physical columns in all descendant leaf tables.
+* **Top-Down Flattening:** For every concrete class, traverse all superclasses (`rdfs:subClassOf+`). Verify that all active (non-deprecated) `owl:DatatypeProperty` definitions on superclasses are present as physical columns in all descendant leaf tables.
 * **Bottom-Up Isolation:** Properties defined on a subclass must NEVER leak into parent or sibling tables.
-* **Multi-Label Accumulation:** The `NODE TABLE` entry for a leaf class MUST declare `LABEL` clauses for the leaf class AND all ancestor classes (e.g., `LABEL Car LABEL MotorVehicle LABEL Vehicle`).
+* **Multi-Label Accumulation:** The `NODE TABLE` entry for a leaf class MUST declare `LABEL` clauses for the leaf class AND all meaningful domain ancestor classes (e.g., `LABEL Car LABEL MotorVehicle LABEL Vehicle`). Universal root classes (`owl:Thing` or ontology-wide root `:Thing` classes) are intentionally omitted from `NODE TABLE` labels as an LPG optimization (GQL `()` handles universal matching without full-graph `UNION ALL` fan-out) — do **NOT** penalize omitting `:Thing`.
 * **Union Domains (`owl:unionOf`):** If a property domain is a union of classes, verify it propagated to all concrete leaf descendants of every class in that union.
 
 ### Dimension 5: Property & Datatype Fidelity
@@ -74,6 +75,7 @@ Evaluate the schema systematically across all 7 dimensions:
 * **Cardinality:**
   * `sh:maxCount 1` or `owl:FunctionalProperty` → Scalar column.
   * `sh:maxCount > 1` (or non-functional property) → `ARRAY<T>` (for literals) or Child Association Table (for relationships).
+* **Deprecated Property Hygiene (`owl:deprecated true`):** Properties annotated with `owl:deprecated true` in the source OWL ontology MUST be excluded from both physical `CREATE TABLE` columns and logical LPG `PROPERTIES (...)` (even if companion SHACL shapes still reference them). Do **NOT** penalize omitting deprecated properties; instead flag any deprecated property that leaks into physical tables or graph labels.
 
 ### Dimension 6: Relationship & Edge Mapping Fidelity
 * **Edge Table Declarations:** For every `owl:ObjectProperty`, an `EDGE TABLE` declaration must exist in `CREATE PROPERTY GRAPH`.
