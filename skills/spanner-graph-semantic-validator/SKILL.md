@@ -78,7 +78,7 @@ Evaluate the schema systematically across all 7 dimensions:
 * **Deprecated Property Hygiene (`owl:deprecated true`):** Properties annotated with `owl:deprecated true` in the source OWL ontology MUST be excluded from both physical `CREATE TABLE` columns and logical LPG `PROPERTIES (...)` (even if companion SHACL shapes still reference them). Do **NOT** penalize omitting deprecated properties; instead flag any deprecated property that leaks into physical tables or graph labels.
 
 ### Dimension 6: Relationship & Edge Mapping Fidelity
-* **Edge Table Declarations:** For every `owl:ObjectProperty`, an `EDGE TABLE` declaration must exist in `CREATE PROPERTY GRAPH`.
+* **Edge Table Declarations (Zero Orphan Reference Columns):** For every active `owl:ObjectProperty` — including self-references and references targeting concrete superclasses where a physical SQL `FOREIGN KEY` was omitted (e.g. `SubsidiaryOfOrganisationId`, `OwnedByOrganisationId`, `AttributedToOrganisationId`) — an `EDGE TABLE` declaration MUST exist in `CREATE PROPERTY GRAPH`. Flag any physical object-property reference column that lacks a matching `EDGE TABLE`.
 * **Key Referencing Integrity:**
   * `SOURCE KEY (...) REFERENCES <DomainConcreteTable>(<PK>)`
   * `DESTINATION KEY (...) REFERENCES <RangeConcreteTable>(<PK>)`

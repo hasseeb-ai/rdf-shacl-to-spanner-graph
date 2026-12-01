@@ -58,6 +58,9 @@ Before generating any DDL, evaluate all OWL class hierarchies, properties, and c
 7. **Omit Universal Root `Thing` Label (`owl:Thing` / ontology root `:Thing`):**
    - Do **NOT** emit `LABEL Thing` on `NODE TABLES` for `owl:Thing` or an ontology-wide universal root class named `Thing` (e.g., `ex:Thing`, `core:Thing`).
    - Retain all meaningful domain and mid-tier superclass labels (e.g., `LABEL Organisation`, `LABEL Agent`, `LABEL Event`, `LABEL Place`, `LABEL Document`, `LABEL Entity`), while relying on native GQL unlabeled variables (`MATCH (n)`) for universal node matching — preventing costly full-graph `UNION ALL` scans, text-to-GQL fan-out traps, and hub clutter in graph diagrams.
+8. **Zero Orphan Object-Property Reference Columns (100% `EDGE TABLES` Coverage):**
+   - Every physical reference column materialized for an active `owl:ObjectProperty` — **including** self-references (e.g., `SubsidiaryOfOrganisationId`) and references to concrete superclasses (e.g., `OwnedByOrganisationId`, `OwnedOrLeasedByOrganisationId`, `AttributedToOrganisationId`) where a SQL `FOREIGN KEY` constraint may be omitted for polymorphism — **MUST** have a corresponding `EDGE TABLE` mapping in `CREATE PROPERTY GRAPH` (targeting at minimum the concrete base table, e.g., `REFERENCES Organisations (OrganisationId)`).
+   - Never leave an active `owl:ObjectProperty` column unexposed in `EDGE TABLES`.
 
 ---
 
