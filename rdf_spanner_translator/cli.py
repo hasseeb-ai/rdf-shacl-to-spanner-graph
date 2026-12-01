@@ -33,7 +33,8 @@ from rdf_spanner_translator.translator import (
     translate_ontology, 
     self_correct_ddl, 
     audit_spanner_schema, 
-    extract_validation_score
+    extract_validation_score,
+    validate_graph_edge_coverage,
 )
 from rdf_spanner_translator.validator import (
     validate_ddl, 
@@ -100,6 +101,26 @@ def _print_taxonomy_invariant_check(ddl_content: str, bundle) -> list[str]:
         console.print(f"[yellow]⚠ Unified SKOS DDL invariant warnings ({len(issues)}):[/yellow]")
         for iss in issues:
             console.print(f"  [yellow]• {iss}[/yellow]")
+    return issues
+
+
+def _print_edge_coverage_check(ddl_content: str) -> list[str]:
+    """Runs deterministic Property Graph FK-to-EDGE-TABLES coverage check and prints a concise Rich status."""
+    issues, stats = validate_graph_edge_coverage(ddl_content)
+    if not issues:
+        console.print(
+            f"[green]✓ Property Graph edge coverage passed[/green] "
+            f"({stats['fks']}/{stats['fks']} physical FKs mapped, {stats['edge_defs']} edges across {stats['node_tables']} node tables, 0 orphan tables)."
+        )
+    else:
+        console.print(
+            f"[yellow]⚠ Property Graph edge coverage warnings ({len(issues)}):[/yellow] "
+            f"({stats['unmapped_fks']} unmapped FKs, {stats['orphan_tables']} orphan tables)"
+        )
+        for iss in issues[:10]:
+            console.print(f"  [yellow]• {iss}[/yellow]")
+        if len(issues) > 10:
+            console.print(f"  [yellow]• ... and {len(issues) - 10} more[/yellow]")
     return issues
 
 
@@ -1323,6 +1344,7 @@ def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, l
         ttl_content = f.read()
 
     def _emit_taxonomy_seed_if_needed(final_ddl: str):
+        _print_edge_coverage_check(final_ddl)
         if tax_bundle and not tax_bundle.is_empty and target_taxonomy_dml:
             _print_taxonomy_invariant_check(final_ddl, tax_bundle)
             _, tax_counts = write_taxonomy_seed_sql(tax_bundle, target_taxonomy_dml)

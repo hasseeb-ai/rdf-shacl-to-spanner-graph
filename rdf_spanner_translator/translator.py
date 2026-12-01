@@ -38,13 +38,25 @@ def load_system_instruction() -> str:
     )
     return load_skill_instructions("owl-to-spanner-property-graph-translator", fallback)
 
+LARGE_ONTOLOGY_CLASS_THRESHOLD = int(os.getenv("TWO_STAGE_CLASS_THRESHOLD", "45"))
+DEFAULT_MAX_OUTPUT_TOKENS = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "65536"))
+
+
+class _StreamedResponse:
+    """Lightweight response wrapper exposing `.text` from streamed Gemini chunks."""
+
+    def __init__(self, text: str):
+        self.text = text
+
+
 def _get_client() -> genai.Client:
     """Initializes the GenAI client with explicit HTTP timeout.
     
     Tries GEMINI_API_KEY first (AI Studio), then falls back to Vertex AI (ADC).
     """
-    # Timeout is in milliseconds (300,000 ms = 300 seconds / 5 minutes)
-    http_options = types.HttpOptions(timeout=300000)
+    # Timeout is in milliseconds (default 600,000 ms = 600 seconds / 10 minutes)
+    timeout_ms = int(os.getenv("GEMINI_HTTP_TIMEOUT_MS", "600000"))
+    http_options = types.HttpOptions(timeout=timeout_ms)
     api_key = os.environ.get("GEMINI_API_KEY")
     if api_key:
         return genai.Client(api_key=api_key, http_options=http_options)
@@ -78,10 +90,13 @@ def _get_client() -> genai.Client:
             "Default Credentials (ADC) for Vertex AI."
         ) from e
 
+
 def _generate_with_retry(client: genai.Client, model: str, contents, config: types.GenerateContentConfig, max_retries: int = 3):
-    """Executes client.models.generate_content with exponential backoff on transient errors, falling back to FALLBACK_GEMINI_MODEL if needed."""
+    """Executes streamed Gemini generation with exponential backoff on transient/504 errors, falling back to FALLBACK_GEMINI_MODEL if needed."""
     if DEFAULT_THINKING_LEVEL and getattr(config, "thinking_config", None) is None:
         config.thinking_config = types.ThinkingConfig(thinking_level=DEFAULT_THINKING_LEVEL)
+    if getattr(config, "max_output_tokens", None) is None:
+        config.max_output_tokens = DEFAULT_MAX_OUTPUT_TOKENS
 
     models_to_try = [model]
     if FALLBACK_GEMINI_MODEL and FALLBACK_GEMINI_MODEL != model:
@@ -92,24 +107,40 @@ def _generate_with_retry(client: genai.Client, model: str, contents, config: typ
         delay = 2.0
         for attempt in range(1, max_retries + 1):
             try:
-                return client.models.generate_content(
+                parts_text: list[str] = []
+                for chunk in client.models.generate_content_stream(
                     model=current_model,
                     contents=contents,
                     config=config,
-                )
+                ):
+                    chunk_text = getattr(chunk, "text", None)
+                    if chunk_text:
+                        parts_text.append(chunk_text)
+                full_text = "".join(parts_text)
+                if not full_text.strip():
+                    raise RuntimeError(f"Empty streamed response from {current_model}")
+                return _StreamedResponse(full_text)
             except Exception as e:
                 last_exception = e
                 err_str = str(e).lower()
                 is_transient = (
-                    "503" in err_str or 
-                    "429" in err_str or 
-                    "unavailable" in err_str or 
-                    "resource_exhausted" in err_str or
-                    "timeout" in err_str or
-                    "timed out" in err_str or
-                    "readtimeout" in err_str or
-                    "connecterror" in err_str or
-                    "connection" in err_str
+                    "503" in err_str
+                    or "504" in err_str
+                    or "500" in err_str
+                    or "429" in err_str
+                    or "unavailable" in err_str
+                    or "deadline_exceeded" in err_str
+                    or "deadline expired" in err_str
+                    or "resource_exhausted" in err_str
+                    or "internal" in err_str
+                    or "timeout" in err_str
+                    or "timed out" in err_str
+                    or "readtimeout" in err_str
+                    or "connecterror" in err_str
+                    or "connection" in err_str
+                    or "remoteprotocolerror" in err_str
+                    or "incomplete" in err_str
+                    or "empty streamed response" in err_str
                 )
                 if is_transient and attempt < max_retries:
                     sleep_time = delay + random.uniform(0.5, 1.5)
@@ -139,41 +170,175 @@ def _resolve_taxonomy_summary(
     return None
 
 
-def translate_ontology(
-    ttl_content: str,
-    shacl_content: str = None,
-    model_name: str = DEFAULT_GEMINI_MODEL,
-    taxonomy_content: str = None,
-    taxonomy_summary: str = None,
-) -> str:
-    """Translates OWL ontology to Spanner Graph DDL using Gemini, optionally guided by SHACL shapes and SKOS taxonomies."""
-    client = _get_client()
-    resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
-    
-    prompt = f"""Please translate the following OWL Ontology in Turtle syntax to Google Cloud Spanner DDL:
+def _count_owl_classes(ttl_content: str) -> int:
+    """Fast deterministic count of distinct owl:Class declarations in Turtle content."""
+    # Strip line comments before counting
+    no_comments = re.sub(r"#[^\n]*", "", ttl_content)
+    return len(set(re.findall(r"([^\s;,\[\]()]+)\s+(?:a|rdf:type)\s+owl:Class\b", no_comments)))
 
+
+def _split_tables_and_graph(ddl_content: str) -> tuple[str, str]:
+    """Splits a Spanner DDL script into (relational_tables_ddl, property_graph_ddl)."""
+    m = re.search(r"CREATE(?:\s+OR\s+REPLACE)?\s+PROPERTY\s+GRAPH\b", ddl_content, re.IGNORECASE)
+    if not m:
+        return ddl_content.strip(), ""
+    return ddl_content[:m.start()].strip(), ddl_content[m.start():].strip()
+
+
+def validate_graph_edge_coverage(ddl_content: str) -> tuple[list[str], dict[str, int]]:
+    """Deterministically verifies that every physical FOREIGN KEY and table in DDL is represented in CREATE PROPERTY GRAPH.
+
+    Returns:
+        (issues, stats) where `issues` is empty when 100% of physical FKs and tables are mapped.
+    """
+    from .triple_loader import parse_spanner_ddl
+
+    parsed = parse_spanner_ddl(ddl_content)
+    total_fks = sum(len(t.foreign_keys) for t in parsed.tables.values())
+    stats = {
+        "tables": len(parsed.tables),
+        "node_tables": len(parsed.node_table_labels),
+        "fks": total_fks,
+        "edge_defs": len(parsed.edge_defs),
+        "unmapped_fks": 0,
+        "orphan_tables": 0,
+    }
+    issues: list[str] = []
+
+    if not parsed.graph_name:
+        issues.append("Missing `CREATE [OR REPLACE] PROPERTY GRAPH` statement.")
+        return issues, stats
+
+    # 1. Verify every physical FK is represented in EDGE TABLES (either via DESTINATION KEY or SOURCE KEY)
+    for tname, tdef in parsed.tables.items():
+        for fk in tdef.foreign_keys:
+            # Strip synthetic 3rd IsAssignable helper column on 3-column SKOS Concepts FKs
+            effective_cols = [
+                c for c in fk.columns
+                if not c.lower().endswith("assignable") and c.lower() != "isassignable"
+            ]
+            if not effective_cols:
+                effective_cols = list(fk.columns)
+            eff_set = {c.lower() for c in effective_cols}
+            ref_low = fk.ref_table.lower()
+
+            covered = False
+            for edge in parsed.edge_defs:
+                if edge.physical_table.lower() != tname.lower():
+                    continue
+                dest_set = {c.lower() for c in edge.dest_keys}
+                src_set = {c.lower() for c in edge.source_keys}
+                if (eff_set == dest_set and edge.dest_ref_table.lower() == ref_low) or (
+                    eff_set == src_set and edge.source_ref_table.lower() == ref_low
+                ):
+                    covered = True
+                    break
+            if not covered:
+                stats["unmapped_fks"] += 1
+                issues.append(
+                    f"Unmapped FOREIGN KEY: `{tname}` ({', '.join(effective_cols)}) -> `{fk.ref_table}` "
+                    f"has no corresponding EDGE TABLE in `{parsed.graph_name}`."
+                )
+
+    # 2. Verify zero completely orphaned tables (table must appear in NODE TABLES or EDGE TABLES)
+    edge_phys_tables = {e.physical_table.lower() for e in parsed.edge_defs}
+    node_phys_tables = {t.lower() for t in parsed.node_table_labels.keys()}
+    for tname in parsed.tables.keys():
+        t_low = tname.lower()
+        if t_low not in node_phys_tables and t_low not in edge_phys_tables:
+            stats["orphan_tables"] += 1
+            issues.append(
+                f"Orphaned Table: `{tname}` is neither declared in NODE TABLES nor used in EDGE TABLES of `{parsed.graph_name}`."
+            )
+
+    return issues, stats
+
+
+def _build_stage2_checklist(tables_ddl: str) -> str:
+    """Extracts a deterministic checklist of all tables and physical FKs from Stage 1 CREATE TABLE DDL."""
+    from .triple_loader import parse_spanner_ddl
+
+    parsed = parse_spanner_ddl(tables_ddl)
+    lines: list[str] = [
+        f"### Deterministic Stage-1 Schema Checklist ({len(parsed.tables)} tables):",
+        "**All Physical Tables (every entity table MUST be in NODE TABLES; pure M:N join tables MUST be in EDGE TABLES):**",
+    ]
+    fk_lines: list[str] = []
+    for tname, tdef in parsed.tables.items():
+        pk_str = ", ".join(tdef.primary_keys)
+        lines.append(f"- `{tname}` PRIMARY KEY ({pk_str})")
+        for fk in tdef.foreign_keys:
+            eff_cols = [
+                c for c in fk.columns
+                if not c.lower().endswith("assignable") and c.lower() != "isassignable"
+            ] or list(fk.columns)
+            fk_lines.append(
+                f"- `{tname}` ({', '.join(eff_cols)}) -> `{fk.ref_table}` ({', '.join(fk.ref_columns[:len(eff_cols)])})"
+            )
+    lines.append("")
+    lines.append(
+        f"**All {len(fk_lines)} Physical FOREIGN KEYs (EVERY SINGLE ONE MUST have an EDGE TABLE in CREATE PROPERTY GRAPH):**"
+    )
+    lines.extend(fk_lines)
+    return "\n".join(lines)
+
+
+def _generate_property_graph_stage(
+    tables_ddl: str,
+    ttl_content: str,
+    shacl_content: str | None = None,
+    resolved_tax_summary: str | None = None,
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    missing_issues: list[str] | None = None,
+    prior_graph_ddl: str | None = None,
+) -> str:
+    """Dedicated Stage-2 pass generating a complete CREATE OR REPLACE PROPERTY GRAPH DDL grounded on Stage-1 tables."""
+    client = _get_client()
+    checklist = _build_stage2_checklist(tables_ddl)
+
+    prompt = f"""You are executing **Stage 2 (Logical Property Graph Synthesis)** of a two-stage Cloud Spanner Graph translation.
+
+All physical relational `CREATE TABLE` statements have ALREADY been generated below. Your ONLY task is to output a single, 100% COMPLETE, syntactically valid `CREATE OR REPLACE PROPERTY GRAPH <GraphName> NODE TABLES (...) EDGE TABLES (...);` statement covering EVERY entity table and EVERY relationship.
+
+### Physical Relational Tables (Stage 1 — DO NOT repeat CREATE TABLE statements; reference exact table & column names):
+```sql
+{tables_ddl}
+```
+
+{checklist}
+
+### Source OWL Ontology (for class inheritance labels, inverse edges, non-FK polymorphic edges, and descriptions/synonyms):
 ```turtle
 {ttl_content}
 ```
 """
-    if shacl_content:
-        prompt += f"""
-Additionally, apply constraints from the following SHACL Shapes (in Turtle syntax) to define physical column types (e.g. datatypes, nullability, cardinalities) and property graph elements:
-
-```turtle
-{shacl_content}
-```
-"""
     if resolved_tax_summary:
         prompt += f"""
-Additionally, companion SKOS Taxonomies are provided below. Apply the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges` in Section 0), emit scheme-pinned `STORED` generated columns and composite `FOREIGN KEY` constraints (`STRING(64)`) for every `rdfs:range skos:Concept` property (including 3-column `IsAssignable` composite FKs wherever `AssignableOnly = YES`), expose `Concepts` as `LABEL SkosConcept` (never exposing synthetic `*Scheme`/`*Assignable` helper columns in domain node `PROPERTIES`), and wire `IN_SCHEME`, `BROADER`, `NARROWER`, `RELATED`, and all domain taxonomy edges in `CREATE PROPERTY GRAPH`:
-
+### Companion SKOS Taxonomy Summary (Unified SKOS 4-Table Pattern):
 {resolved_tax_summary}
 """
-    prompt += """
-Ensure you follow the Spanner Graph DDL rules and output a single unified SQL code block.
+    if missing_issues:
+        issues_str = "\n".join(f"- {iss}" for iss in missing_issues)
+        prompt += f"""
+### MANDATORY COMPLETENESS REPAIR — The prior Property Graph omitted these required elements (YOU MUST INCLUDE ALL OF THEM):
+{issues_str}
 """
-    
+        if prior_graph_ddl:
+            prompt += f"""
+### Prior Incomplete Property Graph (expand and fix — do NOT drop any existing valid nodes or edges):
+```sql
+{prior_graph_ddl}
+```
+"""
+    prompt += """
+### Strict Stage-2 Requirements:
+1. Output **ONLY** the `CREATE OR REPLACE PROPERTY GRAPH ...;` statement inside a single ```sql code block (do NOT repeat `CREATE TABLE` statements).
+2. **100% Node Coverage:** Every non-join entity table MUST appear in `NODE TABLES` with all inherited superclass labels (omitting universal root `Thing`), excluding synthetic `*Scheme`/`*Assignable` helper columns from domain node `PROPERTIES`, and including `DEFAULT LABEL OPTIONS (description = "...", synonyms = [...])` with single-word synonyms.
+3. **100% Edge Coverage (ZERO OMITTED FKs):** EVERY SINGLE physical `FOREIGN KEY` listed in the checklist above (plus all M:N join tables, SKOS `IN_SCHEME`/`BROADER`/`NARROWER`/`RELATED`, and any non-FK polymorphic object-property reference columns like `Organisations`) MUST have an explicit `EDGE TABLE` definition. Do NOT abbreviate, skip, or summarize edges!
+4. For 3-column SKOS `IsAssignable` FKs like `(DelayCodeScheme, DelayCode, DelayCodeAssignable) -> Concepts(SchemeCode, ConceptCode, IsAssignable)`, bind `DESTINATION KEY (DelayCodeScheme, DelayCode) REFERENCES Concepts (SchemeCode, ConceptCode)` matching `Concepts`'s 2-column `KEY (SchemeCode, ConceptCode)`.
+5. Include `DEFAULT LABEL OPTIONS (description = "...", synonyms = [...])` on every node and edge table.
+"""
+
     response = _generate_with_retry(
         client=client,
         model=model_name,
@@ -181,10 +346,134 @@ Ensure you follow the Spanner Graph DDL rules and output a single unified SQL co
         config=types.GenerateContentConfig(
             system_instruction=load_system_instruction(),
             temperature=0.0,
-        )
+        ),
     )
-    
-    return clean_ddl_response(response.text)
+    cleaned = clean_ddl_response(response.text)
+    # Guard: if the model accidentally emitted CREATE TABLEs too, extract just the Property Graph statement
+    _, graph_only = _split_tables_and_graph(cleaned)
+    return graph_only or cleaned
+
+
+def translate_ontology(
+    ttl_content: str,
+    shacl_content: str = None,
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    taxonomy_content: str = None,
+    taxonomy_summary: str = None,
+) -> str:
+    """Translates OWL ontology to Spanner Graph DDL using Gemini, optionally guided by SHACL shapes and SKOS taxonomies.
+
+    Automatically uses a Two-Stage DDL Synthesis pipeline (Stage 1: CREATE TABLEs, Stage 2: complete
+    CREATE OR REPLACE PROPERTY GRAPH grounded on an exact FK checklist) for large ontologies (>45 classes),
+    plus a deterministic FK-to-EDGE-TABLES completeness check with automatic 1-pass graph repair.
+    """
+    client = _get_client()
+    resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
+    class_count = _count_owl_classes(ttl_content)
+    use_two_stage = class_count > LARGE_ONTOLOGY_CLASS_THRESHOLD
+
+    if use_two_stage:
+        # Stage 1: Physical Relational Tables ONLY (full 65k token budget for tables, CHECKs, STORED cols & FKs)
+        stage1_prompt = f"""You are executing **Stage 1 (Physical Relational DDL Only)** of a two-stage Cloud Spanner translation for a large enterprise ontology ({class_count} classes).
+
+Translate the following OWL Ontology in Turtle syntax into **ALL Physical Relational `CREATE TABLE` statements ONLY** (including Section 0 Unified SKOS tables if taxonomies are provided, all `NOT NULL`, `STORED` generated columns, `CHECK` constraints, and `FOREIGN KEY` constraints).
+
+**IMPORTANT:** Do **NOT** output `CREATE PROPERTY GRAPH` in this stage — it will be generated in Stage 2 with its own full token budget so nothing is truncated.
+
+```turtle
+{ttl_content}
+```
+"""
+        if shacl_content:
+            stage1_prompt += f"""
+Additionally, apply ALL constraints from the following SHACL Shapes (datatypes, `NOT NULL`, `CHECK` regex/enums/ranges/date-orderings, cardinalities, and omitting `owl:deprecated true` properties):
+
+```turtle
+{shacl_content}
+```
+"""
+        if resolved_tax_summary:
+            stage1_prompt += f"""
+Additionally, companion SKOS Taxonomies are provided below. Apply the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges` in Section 0), and emit scheme-pinned `STORED` generated columns and composite `FOREIGN KEY` constraints (`STRING(64)`) for EVERY `rdfs:range skos:Concept` property (including 3-column `IsAssignable` composite FKs wherever `AssignableOnly = YES`):
+
+{resolved_tax_summary}
+"""
+        stage1_prompt += """
+Output a single ```sql code block containing ONLY all `CREATE TABLE` statements (no `CREATE PROPERTY GRAPH`).
+"""
+        s1_resp = _generate_with_retry(
+            client=client,
+            model=model_name,
+            contents=stage1_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=load_system_instruction(),
+                temperature=0.0,
+            ),
+        )
+        tables_ddl, _ = _split_tables_and_graph(clean_ddl_response(s1_resp.text))
+
+        # Stage 2: Dedicated full-budget Property Graph synthesis grounded on exact Stage-1 table & FK checklist
+        graph_ddl = _generate_property_graph_stage(
+            tables_ddl=tables_ddl,
+            ttl_content=ttl_content,
+            shacl_content=shacl_content,
+            resolved_tax_summary=resolved_tax_summary,
+            model_name=model_name,
+        )
+        combined_ddl = clean_ddl_response(f"{tables_ddl}\n\n{graph_ddl}")
+    else:
+        prompt = f"""Please translate the following OWL Ontology in Turtle syntax to Google Cloud Spanner DDL:
+
+```turtle
+{ttl_content}
+```
+"""
+        if shacl_content:
+            prompt += f"""
+Additionally, apply constraints from the following SHACL Shapes (in Turtle syntax) to define physical column types (e.g. datatypes, nullability, cardinalities) and property graph elements:
+
+```turtle
+{shacl_content}
+```
+"""
+        if resolved_tax_summary:
+            prompt += f"""
+Additionally, companion SKOS Taxonomies are provided below. Apply the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges` in Section 0), emit scheme-pinned `STORED` generated columns and composite `FOREIGN KEY` constraints (`STRING(64)`) for every `rdfs:range skos:Concept` property (including 3-column `IsAssignable` composite FKs wherever `AssignableOnly = YES`), expose `Concepts` as `LABEL SkosConcept` (never exposing synthetic `*Scheme`/`*Assignable` helper columns in domain node `PROPERTIES`), and wire `IN_SCHEME`, `BROADER`, `NARROWER`, `RELATED`, and all domain taxonomy edges in `CREATE PROPERTY GRAPH`:
+
+{resolved_tax_summary}
+"""
+        prompt += """
+Ensure you follow the Spanner Graph DDL rules and output a single unified SQL code block.
+"""
+        response = _generate_with_retry(
+            client=client,
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=load_system_instruction(),
+                temperature=0.0,
+            ),
+        )
+        combined_ddl = clean_ddl_response(response.text)
+
+    # Deterministic FK -> EDGE TABLES completeness check with 1 targeted graph-only completion pass if needed
+    edge_issues, _ = validate_graph_edge_coverage(combined_ddl)
+    if edge_issues:
+        tables_part, graph_part = _split_tables_and_graph(combined_ddl)
+        if tables_part:
+            repaired_graph = _generate_property_graph_stage(
+                tables_ddl=tables_part,
+                ttl_content=ttl_content,
+                shacl_content=shacl_content,
+                resolved_tax_summary=resolved_tax_summary,
+                model_name=model_name,
+                missing_issues=edge_issues,
+                prior_graph_ddl=graph_part,
+            )
+            combined_ddl = clean_ddl_response(f"{tables_part}\n\n{repaired_graph}")
+
+    return combined_ddl
+
 
 def self_correct_ddl(
     ttl_content: str,
@@ -195,10 +484,65 @@ def self_correct_ddl(
     taxonomy_content: str = None,
     taxonomy_summary: str = None,
 ) -> str:
-    """Uses Gemini to correct DDL that failed validation, optionally guided by SHACL shapes and SKOS taxonomies."""
+    """Uses Gemini to correct DDL that failed validation, optionally guided by SHACL shapes and SKOS taxonomies.
+
+    For large DDLs where the error is isolated to CREATE PROPERTY GRAPH, patches only the Property Graph
+    block so CREATE TABLE definitions are never dropped or truncated during repair.
+    """
     client = _get_client()
     resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
-    
+
+    tables_part, graph_part = _split_tables_and_graph(invalid_ddl)
+    err_low = error_message.lower()
+    is_graph_only_error = (
+        bool(tables_part and graph_part)
+        and len(invalid_ddl) > 45000
+        and any(
+            kw in err_low
+            for kw in (
+                "property graph",
+                "edge table",
+                "node table",
+                "source key",
+                "destination key",
+                "label ",
+                "default label options",
+                "unmapped foreign key",
+                "orphaned table",
+            )
+        )
+        and "create table" not in err_low
+    )
+
+    if is_graph_only_error:
+        prompt = f"""The `CREATE OR REPLACE PROPERTY GRAPH` statement in a large Cloud Spanner DDL failed validation with the following error:
+{error_message}
+
+All `CREATE TABLE` statements are ALREADY valid and MUST NOT be repeated or modified. Reference their exact table and column names below:
+```sql
+{tables_part}
+```
+
+Here is the invalid `CREATE OR REPLACE PROPERTY GRAPH` statement to fix:
+```sql
+{graph_part}
+```
+
+Fix the exact error without dropping any existing valid node tables, edge tables, or `DEFAULT LABEL OPTIONS`. Output **ONLY** the corrected `CREATE OR REPLACE PROPERTY GRAPH ...;` statement inside a single ```sql code block.
+"""
+        response = _generate_with_retry(
+            client=client,
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=load_system_instruction(),
+                temperature=0.0,
+            ),
+        )
+        _, fixed_graph = _split_tables_and_graph(clean_ddl_response(response.text))
+        if fixed_graph:
+            return clean_ddl_response(f"{tables_part}\n\n{fixed_graph}")
+
     prompt = f"""The generated Cloud Spanner DDL failed validation with the following error:
 {error_message}
 
@@ -941,6 +1285,18 @@ def audit_spanner_schema(
             prompt += """
 ### Deterministic SKOS Pre-Flight Invariant Check:
 - PASS: All 4 canonical Unified SKOS tables, composite FK type/length parity, graph SKOS nodes/edges, and helper column hygiene checks passed deterministically.
+"""
+    edge_cov_issues, edge_cov_stats = validate_graph_edge_coverage(ddl_content)
+    if edge_cov_issues:
+        edge_issues_md = "\n".join(f"- {iss}" for iss in edge_cov_issues[:50])
+        prompt += f"""
+### Deterministic Property Graph Edge Coverage Findings (MUST be surfaced in your audit — {len(edge_cov_issues)} issue(s)):
+{edge_issues_md}
+"""
+    else:
+        prompt += f"""
+### Deterministic Property Graph Edge Coverage Check:
+- PASS: 100% of physical FOREIGN KEYs ({edge_cov_stats['fks']}/{edge_cov_stats['fks']}) mapped to EDGE TABLES ({edge_cov_stats['edge_defs']} total edges across {edge_cov_stats['node_tables']} node tables, 0 orphaned tables).
 """
     dims_str = "all 8 dimensions (Dimensions 1–7 plus Dimension 8: SKOS Taxonomy Fidelity)" if resolved_tax_summary else "all 7 dimensions"
     prompt += f"""
