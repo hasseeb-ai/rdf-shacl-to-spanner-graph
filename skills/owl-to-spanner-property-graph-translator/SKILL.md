@@ -12,6 +12,7 @@ Guides the translation of OWL Ontologies (Turtle `.ttl` format) and optional SHA
 
 - **OWL Ontology Definition:** An OWL ontology written in Turtle (`.ttl`) syntax containing classes, class hierarchies, restrictions, and properties.
 - **SHACL Shapes Definition (Optional):** A companion SHACL file (`shacl.ttl`) defining structural constraints, cardinalities, targets, and property paths.
+- **SKOS Taxonomies Definition (Optional):** Companion SKOS vocabulary file(s) (`taxonomies.ttl` or a compact SKOS scheme summary) defining `skos:ConceptScheme`, `skos:Concept`, `skos:broader`, and cross-scheme associations (`skos:related`, `*Match`).
 
 ## Expected Output
 
@@ -559,6 +560,88 @@ When an optional SHACL shapes file (`shacl.ttl`) is provided alongside the OWL o
       ```sql
       CONSTRAINT CK_Allowance_EffectiveDates CHECK (EffectiveFrom IS NULL OR EffectiveTo IS NULL OR EffectiveFrom <= EffectiveTo)
       ```
+
+---
+
+## SKOS Taxonomies & Controlled Vocabularies (Optional Input — Unified SKOS 4-Table Pattern)
+
+When a companion **SKOS Taxonomy** file (`--taxonomy`) or inline `skos:ConceptScheme` definitions are supplied alongside OWL properties whose `rdfs:range` is `skos:Concept` (validated in SHACL via `skos:inScheme`), **DO NOT** flatten those relationships into unconstrained `STRING(MAX)` columns. Instead, apply the **Unified SKOS 4-Table Pattern**:
+
+1. **Emit the 4 Canonical SKOS Physical Tables First (Section 0 — Before Domain Tables):**
+   Declaring these tables at the top of the DDL guarantees topological FK ordering for all domain tables that reference `Concepts`:
+   ```sql
+   CREATE TABLE ConceptSchemes (
+     SchemeCode STRING(64) NOT NULL,
+     SchemeIri STRING(MAX) NOT NULL,
+     PrefLabel STRING(MAX) NOT NULL,
+     Definition STRING(MAX),
+     Creator STRING(MAX),
+     ScopeNote STRING(MAX),
+     VersionInfo STRING(32)
+   ) PRIMARY KEY (SchemeCode);
+
+   CREATE TABLE Concepts (
+     SchemeCode STRING(64) NOT NULL,
+     ConceptCode STRING(64) NOT NULL,
+     ConceptIri STRING(MAX) NOT NULL,
+     PrefLabel STRING(MAX) NOT NULL,
+     Notations ARRAY<STRING(64)>,
+     Definition STRING(MAX),
+     ScopeNote STRING(MAX),
+     IsTopConcept BOOL NOT NULL,
+     IsAssignable BOOL NOT NULL,
+     ExtraAttributes JSON,
+     CONSTRAINT FK_Concepts_Scheme FOREIGN KEY (SchemeCode) REFERENCES ConceptSchemes (SchemeCode)
+   ) PRIMARY KEY (SchemeCode, ConceptCode);
+
+   CREATE TABLE ConceptBroaderEdges (
+     SchemeCode STRING(64) NOT NULL,
+     ConceptCode STRING(64) NOT NULL,
+     BroaderConceptCode STRING(64) NOT NULL,
+     CONSTRAINT FK_ConceptBroader_Child FOREIGN KEY (SchemeCode, ConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+     CONSTRAINT FK_ConceptBroader_Parent FOREIGN KEY (SchemeCode, BroaderConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+     CONSTRAINT CK_ConceptBroader_NoSelfLoop CHECK (ConceptCode != BroaderConceptCode)
+   ) PRIMARY KEY (SchemeCode, ConceptCode, BroaderConceptCode);
+
+   CREATE TABLE ConceptRelatedEdges (
+     FromSchemeCode STRING(64) NOT NULL,
+     FromConceptCode STRING(64) NOT NULL,
+     ToSchemeCode STRING(64) NOT NULL,
+     ToConceptCode STRING(64) NOT NULL,
+     RelationType STRING(32) NOT NULL,
+     CONSTRAINT FK_ConceptRelated_From FOREIGN KEY (FromSchemeCode, FromConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+     CONSTRAINT FK_ConceptRelated_To FOREIGN KEY (ToSchemeCode, ToConceptCode) REFERENCES Concepts (SchemeCode, ConceptCode),
+     CONSTRAINT CK_ConceptRelated_Type CHECK (RelationType IN ('RELATED', 'BROAD_MATCH', 'NARROW_MATCH', 'CLOSE_MATCH', 'EXACT_MATCH', 'RELATED_MATCH'))
+   ) PRIMARY KEY (FromSchemeCode, FromConceptCode, ToSchemeCode, ToConceptCode, RelationType);
+   ```
+
+2. **Scheme-Pinned Composite Foreign Keys on Domain Tables (`STORED` Generated Columns):**
+   - For every domain `owl:ObjectProperty` targeting `skos:Concept` constrained to `<scheme-code>` in SHACL (`skos:inScheme`):
+     - Declare the business code column as `STRING(64)` (matching `Concepts.ConceptCode STRING(64)` **exactly** — Cloud Spanner requires identical `STRING(N)` lengths in `FOREIGN KEY` constraints).
+     - Declare a companion `STORED` generated column `<Col>Scheme STRING(64) AS (IF(<Col> IS NOT NULL, '<scheme-code>', NULL)) STORED`. (Using `IF(<Col> IS NOT NULL, ..., NULL)` cleanly supports both `NOT NULL` and nullable concept columns.)
+     - Attach a composite `FOREIGN KEY (<Col>Scheme, <Col>) REFERENCES Concepts (SchemeCode, ConceptCode)`.
+   - **Leaf-Only / Non-Group Assignability Enforcement (`IsAssignable`):**
+     - When SHACL restricts a property to leaf/non-group concepts (e.g., `sh:path skos:broader ; sh:minCount 1` or SPARQL rejecting `skos:topConceptOf` group concepts), also add `<Col>Assignable BOOL AS (IF(<Col> IS NOT NULL, TRUE, NULL)) STORED` and use a 3-column composite FK:
+       `FOREIGN KEY (<Col>Scheme, <Col>, <Col>Assignable) REFERENCES Concepts (SchemeCode, ConceptCode, IsAssignable)`.
+       Cloud Spanner automatically creates and manages the backing `UNIQUE NULL_FILTERED INDEX` on `Concepts (SchemeCode, ConceptCode, IsAssignable)`.
+   - **Preserve Same-Row Concept `CHECK` Constraints:**
+     - If SHACL defines cross-column rules referencing specific concept codes (e.g., `TransportMode = 'AIR'` requiring `BookingClass` / `FlightSegment`, or `SsrCode = SsrType` unless `SsrType = 'OTHER'`), emit those GoogleSQL `CHECK` constraints directly on the domain table alongside the FK.
+
+3. **Property Graph Mapping (`CREATE PROPERTY GRAPH`):**
+   - **Node Tables & Collision Guard:**
+     - Expose `ConceptSchemes` with `LABEL ConceptScheme PROPERTIES (...)`.
+     - Expose `Concepts` with **`LABEL SkosConcept PROPERTIES (SchemeCode, ConceptCode, ConceptIri, PrefLabel, Notations, Definition, ScopeNote, IsTopConcept, IsAssignable, ExtraAttributes)`**. **NEVER** use bare `LABEL Concept` on `Concepts` if the domain ontology defines its own `Concept` class, to guarantee zero shared-label signature collisions.
+     - **Helper Column Hygiene:** **NEVER** expose synthetic `*Scheme` or `*Assignable` generated columns inside domain node `LABEL <Class> PROPERTIES (...)` lists. Keep only the business code column (e.g. `Polarity`, `SsrType`, `DelayCode`).
+   - **Edge Tables:**
+     - Emit the 4 core SKOS edges:
+       - `Concepts AS ConceptInSchemeEdge` (`LABEL IN_SCHEME NO PROPERTIES`)
+       - `ConceptBroaderEdges AS ConceptBroaderEdge` (`LABEL BROADER NO PROPERTIES`)
+       - `ConceptBroaderEdges AS ConceptNarrowerEdge` (inverted `SOURCE`/`DESTINATION`, `LABEL NARROWER NO PROPERTIES`)
+       - `ConceptRelatedEdges AS ConceptRelatedEdge` (`LABEL RELATED PROPERTIES (RelationType)`)
+     - For every domain property targeting `skos:Concept`, emit an `EDGE TABLE` alias on the domain table with composite `DESTINATION KEY (<Col>Scheme, <Col>) REFERENCES Concepts (SchemeCode, ConceptCode)` and the property's `rdfs:label` (e.g. `LABEL HAS_POLARITY NO PROPERTIES`, `LABEL HAS_SSR_TYPE NO PROPERTIES`).
+
+4. **Strict Opt-In Rule (Backward Compatibility):**
+   - **ONLY** emit the 4 Unified SKOS tables when SKOS taxonomy input (`--taxonomy` or `skos:ConceptScheme` summary) is actually provided. Do **NOT** add empty SKOS tables to ontologies that do not use SKOS taxonomies.
 
 ---
 

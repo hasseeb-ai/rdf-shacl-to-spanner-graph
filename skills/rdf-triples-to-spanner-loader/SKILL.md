@@ -66,6 +66,13 @@ Every RDF object property `(subject, predicate, object)` must be mapped for each
   ```
 - In `"reified_edge_properties"`, map each edge datatype property local name (e.g., `"characterName"`, `"billingOrder"`, `"affinityKi"`, `"amount"`, `"timestamp"`, `"firstUsed"`, `"lastUsed"`) to its physical column name on `edge_table` (or on `fk_table` for `EMBEDDED_FK`, such as `Accounts.DeviceFirstUsed` and `Accounts.DeviceLastUsed` for `ex:usedDevice`).
 
+### Rule 5: Unified SKOS Taxonomy Foreign Keys (`Concepts`)
+- When the target DDL uses the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges`), domain tables store a writable `STRING(64)` concept code column (e.g. `Observations.Polarity`, `SpecialServiceRequests.SsrType`) alongside `AS (...) STORED` generated columns (`PolarityScheme`, `SsrTypeScheme`, `SsrTypeAssignable`).
+- For every `owl:ObjectProperty` targeting `skos:Concept`:
+  - Map it as `"mapping_type": "EMBEDDED_FK"` with `"object_table": "Concepts"`, `"fk_table": "<SubjectTable>"`, and `"fk_column": "<WritableConceptCodeColumn>"` (NEVER the generated `*Scheme` or `*Assignable` column).
+  - Include all `*Scheme` and `*Assignable` generated columns in the class's `"generated_columns"` list so they are never written in `INSERT` statements.
+  - Taxonomy reference tables (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges`) are seeded deterministically from companion SKOS `--taxonomy` files before ABox instance rows are inserted.
+
 ---
 
 ## 2. Output Format Specification (Mode 1)

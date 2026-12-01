@@ -7,6 +7,7 @@ This module uses the Click framework to expose command-line utilities for:
 """
 
 import os
+import re
 import sys
 import glob
 import json
@@ -42,9 +43,64 @@ from rdf_spanner_translator.validator import (
 )
 from rdf_spanner_translator.query_verifier import run_query_verification
 from rdf_spanner_translator.triple_loader import run_triple_loader, run_sql_stream_loader
+from rdf_spanner_translator.taxonomy_loader import (
+    parse_skos_taxonomies,
+    summarize_skos_taxonomy,
+    write_taxonomy_seed_sql,
+    validate_taxonomy_ddl_invariants,
+)
 
 # Initialize Rich console for stylized and formatted terminal outputs
 console = Console()
+
+
+def _load_taxonomy_context(taxonomy_paths: list[str] | tuple[str, ...] | None, shacl_content: str | None = None):
+    """Parses optional SKOS taxonomy file(s) and returns (bundle, raw_content, summary)."""
+    paths = [p for p in (taxonomy_paths or []) if p]
+    if not paths:
+        return None, None, None
+
+    raw_parts = []
+    for p in paths:
+        with open(p, "r", encoding="utf-8") as f:
+            content = f.read()
+        if len(paths) > 1:
+            raw_parts.append(f"# --- {os.path.basename(p)} ---\n{content}")
+        else:
+            raw_parts.append(content)
+    raw_content = "\n\n".join(raw_parts)
+
+    bundle = parse_skos_taxonomies(paths, shacl_content=shacl_content)
+    summary = summarize_skos_taxonomy(bundle) if not bundle.is_empty else None
+    return bundle, raw_content, summary
+
+
+def _derive_taxonomy_seed_path(schema_output_path: str, explicit_path: str | None = None) -> str:
+    """Derives the deterministic Unified SKOS seed SQL filename from the schema output path."""
+    if explicit_path:
+        return explicit_path
+    if schema_output_path.endswith("_schema.sql"):
+        return schema_output_path[:-11] + "_taxonomy_seed.sql"
+    if schema_output_path.endswith(".sql"):
+        return schema_output_path[:-4] + "_taxonomy_seed.sql"
+    return schema_output_path + "_taxonomy_seed.sql"
+
+
+def _print_taxonomy_invariant_check(ddl_content: str, bundle) -> list[str]:
+    """Runs deterministic Unified SKOS DDL invariant checks and prints a concise Rich status."""
+    if not bundle or bundle.is_empty:
+        return []
+    issues = validate_taxonomy_ddl_invariants(ddl_content, bundle)
+    if not issues:
+        console.print(
+            "[green]✓ Unified SKOS DDL invariants passed[/green] "
+            "(4 SKOS tables, FK type/length parity, graph labels & edges)."
+        )
+    else:
+        console.print(f"[yellow]⚠ Unified SKOS DDL invariant warnings ({len(issues)}):[/yellow]")
+        for iss in issues:
+            console.print(f"  [yellow]• {iss}[/yellow]")
+    return issues
 
 
 def save_telemetry(input_path: str, telemetry: dict):
@@ -109,11 +165,21 @@ def main():
 @main.command()
 @click.option("--input", "-i", type=click.Path(exists=True), required=True, help="Path to input OWL/Turtle file.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Path to optional SHACL shapes Turtle file.")
+@click.option("--taxonomy", "-x", type=click.Path(exists=True), multiple=True, help="Path(s) to optional SKOS taxonomy Turtle file(s) (activates Unified SKOS 4-table pattern).")
 @click.option("--output", "-o", type=click.Path(), default="schema.sql", help="Path to output SQL file.")
+@click.option("--output-taxonomy-dml", type=click.Path(), default=None, help="Optional path to save deterministic Unified SKOS seed SQL DML (default: <output_stem>_taxonomy_seed.sql when --taxonomy is given).")
 @click.option("--model", "-m", default=DEFAULT_GEMINI_MODEL, envvar="GEMINI_MODEL", help=f"Gemini model to use (default: {DEFAULT_GEMINI_MODEL}).")
-def translate(input, shacl, output, model):
+def translate(input, shacl, taxonomy, output, output_taxonomy_dml, model):
     """Translate OWL ontology (Turtle) to Spanner Graph DDL offline."""
-    console.print(Panel.fit(f"[bold blue]Translating Ontology (Offline)[/bold blue]\nInput: {input}\nSHACL: {shacl}\nOutput: {output}", title="Gemini Translator"))
+    tax_display = ", ".join(taxonomy) if taxonomy else "None"
+    console.print(Panel.fit(
+        f"[bold blue]Translating Ontology (Offline)[/bold blue]\n"
+        f"Input: {input}\n"
+        f"SHACL: {shacl}\n"
+        f"SKOS Taxonomies: {tax_display}\n"
+        f"Output: {output}",
+        title="Gemini Translator"
+    ))
     
     try:
         # Step 1: Pre-validate Turtle file locally using rdflib
@@ -130,13 +196,32 @@ def translate(input, shacl, output, model):
             
             with open(shacl, "r") as f:
                 shacl_content = f.read()
+
+        tax_bundle = None
+        tax_summary = None
+        if taxonomy:
+            with console.status("[green]Parsing & summarizing SKOS taxonomy file(s) locally..."):
+                tax_bundle, _, tax_summary = _load_taxonomy_context(taxonomy, shacl_content=shacl_content)
+            if tax_bundle and not tax_bundle.is_empty:
+                console.print(
+                    f"[green]✓ SKOS taxonomy validation successful![/green] "
+                    f"(Found {len(tax_bundle.schemes)} schemes, {len(tax_bundle.concepts)} concepts, "
+                    f"{len(tax_bundle.broader_edges)} broader edges, {len(tax_bundle.related_edges)} related links)"
+                )
+            else:
+                console.print("[yellow]Warning: No skos:ConceptScheme / skos:Concept triples found in --taxonomy file(s). Proceeding without Unified SKOS tables.[/yellow]")
         
         with open(input, "r") as f:
             ttl_content = f.read()
             
         # Step 2: Request translation from the Gemini model
         with console.status(f"[yellow]Calling Gemini API ({model}) for translation..."):
-            ddl = translate_ontology(ttl_content, shacl_content=shacl_content, model_name=model)
+            ddl = translate_ontology(
+                ttl_content,
+                shacl_content=shacl_content,
+                model_name=model,
+                taxonomy_summary=tax_summary,
+            )
             
         # Step 3: Write the generated DDL output to the SQL target file
         output_dir = os.path.dirname(os.path.abspath(output))
@@ -146,6 +231,16 @@ def translate(input, shacl, output, model):
             f.write(ddl)
             
         console.print(f"[bold green]✓ DDL successfully generated and saved to {output}[/bold green]")
+
+        # Step 4: Deterministic Unified SKOS invariant check & seed DML generation
+        if tax_bundle and not tax_bundle.is_empty:
+            _print_taxonomy_invariant_check(ddl, tax_bundle)
+            tax_dml_path = _derive_taxonomy_seed_path(output, output_taxonomy_dml)
+            _, tax_counts = write_taxonomy_seed_sql(tax_bundle, tax_dml_path)
+            total_tax_rows = sum(tax_counts.values())
+            console.print(
+                f"[bold green]✓ Deterministic SKOS seed DML ({total_tax_rows} rows) saved to {tax_dml_path}[/bold green]"
+            )
         
     except Exception as e:
         console.print(f"[bold red]Error:[/bold red] {e}")
@@ -216,6 +311,7 @@ def _resolve_triples_engine(
 @click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to target Cloud Spanner SQL DDL file.")
 @click.option("--ontology", "-i", type=click.Path(exists=True), default=None, help="Optional path to source OWL/Turtle ontology file.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Optional path to SHACL shapes Turtle file.")
+@click.option("--taxonomy", "-x", type=click.Path(exists=True), multiple=True, help="Path(s) to optional SKOS taxonomy Turtle file(s) (deterministically seeded ahead of ABox triples).")
 @click.option("--output-dml", "-o", type=_LocalOrGCSPath(exists=False), default=None, help="Optional local path or gs:// URI to save sorted SQL INSERT statements (.sql).")
 @click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database resource path to load triples into.")
 @click.option("--engine", type=click.Choice(["auto", "local", "spark"], case_sensitive=False), default="auto", help="Execution engine: 'auto' (default: local for local files, spark for gs://), 'local', or 'spark' (Dataproc Serverless).")
@@ -230,7 +326,7 @@ def _resolve_triples_engine(
 @click.option("--multi-row/--single-row", default=True, help="Group rows into multi-row INSERT statements (default: enabled).")
 @click.option("--multi-row-size", default=50, help="Number of rows per multi-row INSERT statement (default: 50).")
 @click.option("--batch-size", default=25, help="Number of statements executed per batch transaction (default: 25).")
-def load_triples(triples, ddl, ontology, shacl, output_dml, database, engine, region, staging_bucket, key_width, emulator, emulator_host, mcp_url, llm_mapping, model, multi_row, multi_row_size, batch_size):
+def load_triples(triples, ddl, ontology, shacl, taxonomy, output_dml, database, engine, region, staging_bucket, key_width, emulator, emulator_host, mcp_url, llm_mapping, model, multi_row, multi_row_size, batch_size):
     """Translate RDF instance triples (.ttl, .nt, .rdf, .jsonld) into Spanner DML and optionally load into Spanner/Emulator."""
     is_emu = emulator or os.getenv("SPANNER_EMULATOR_HOST") is not None
     active_engine = _resolve_triples_engine(
@@ -246,12 +342,14 @@ def load_triples(triples, ddl, ontology, shacl, output_dml, database, engine, re
     else:
         target_env = f"Emulator ({emulator_host})" if is_emu else ("Remote MCP / Cloud Spanner" if database else "Offline DML Generation Only")
 
+    tax_display = ", ".join(taxonomy) if taxonomy else "None"
     console.print(Panel.fit(
         f"[bold green]RDF Triples to Spanner Graph Loader[/bold green]\n"
         f"Triples Source: {triples}\n"
         f"Target DDL: {ddl}\n"
         f"Source Ontology: {ontology or 'Auto/Embedded'}\n"
         f"SHACL Shapes: {shacl or 'None'}\n"
+        f"SKOS Taxonomies: {tax_display}\n"
         f"Output DML: {output_dml or 'N/A'}\n"
         f"Execution Engine: [bold yellow]{active_engine.upper()}[/bold yellow] ([bold cyan]{target_env}[/bold cyan])\n"
         f"Database: {database or ('emulator default' if is_emu else 'N/A')}\n"
@@ -262,6 +360,12 @@ def load_triples(triples, ddl, ontology, shacl, output_dml, database, engine, re
 
     try:
         if active_engine == "spark":
+            if taxonomy:
+                console.print(
+                    "[yellow]Note: In Spark mode, seed Unified SKOS taxonomy tables first via "
+                    "'rdf-spanner-translator load-sql --sql <stem>_taxonomy_seed.sql --database <DB>' "
+                    "before running Spark ABox ingestion.[/yellow]"
+                )
             from rdf_spanner_translator.spark_loader import run_spark_triple_loader
             ok, dml_stmts, table_counts, summary_msg = run_spark_triple_loader(
                 triples_path=triples,
@@ -284,6 +388,7 @@ def load_triples(triples, ddl, ontology, shacl, output_dml, database, engine, re
                 ddl_path=ddl,
                 ontology_path=ontology,
                 shacl_path=shacl,
+                taxonomy_paths=list(taxonomy) or None,
                 database=database,
                 output_dml=output_dml,
                 mcp_url=mcp_url,
@@ -384,6 +489,7 @@ def load_sql(sql, ddl, output_dml, database, emulator, emulator_host, mcp_url, m
 @click.option("--input", "-i", type=click.Path(exists=True), default=None, help="Path to input OWL/Turtle file (required for semantic and query validation).")
 @click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to generated Spanner SQL DDL file.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Path to optional SHACL shapes Turtle file.")
+@click.option("--taxonomy", "-x", type=click.Path(exists=True), multiple=True, help="Path(s) to optional SKOS taxonomy Turtle file(s) for invariant linting, Dimension 8 audit, and SKOS query verification.")
 @click.option("--triples", type=_LocalOrGCSPath(exists=True), default=None, help="Optional path or gs:// URI to RDF instance triples file (.ttl, .nt, .rdf, .jsonld) to load and use for query verification.")
 @click.option("--output-dml", type=_LocalOrGCSPath(exists=False), default=None, help="Optional local path or gs:// URI to save generated SQL INSERT statements from --triples.")
 @click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database resource path.")
@@ -404,7 +510,7 @@ def load_sql(sql, ddl, output_dml, database, emulator, emulator_host, mcp_url, m
 @click.option("--multi-row/--single-row", default=True, help="Group rows into multi-row INSERT statements (default: enabled).")
 @click.option("--multi-row-size", default=50, help="Number of rows per multi-row INSERT statement (default: 50).")
 @click.option("--batch-size", default=25, help="Number of statements executed per batch transaction (default: 25).")
-def validate(input, ddl, shacl, triples, output_dml, database, engine, region, staging_bucket, key_width, output, mode, syntax_only, semantic_only, queries_only, emulator, emulator_host, mcp_url, mcp_tool, model, multi_row, multi_row_size, batch_size):
+def validate(input, ddl, shacl, taxonomy, triples, output_dml, database, engine, region, staging_bucket, key_width, output, mode, syntax_only, semantic_only, queries_only, emulator, emulator_host, mcp_url, mcp_tool, model, multi_row, multi_row_size, batch_size):
     """Validate Spanner Graph DDL across Syntax, Semantic Scorecard, and Dynamic Queries."""
     # Resolve active validation mode
     if syntax_only:
@@ -422,16 +528,37 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
         effective_db = f"projects/{DEFAULT_EMULATOR_PROJECT}/instances/{DEFAULT_EMULATOR_INSTANCE}/databases/test-db"
         
     target_env = f"Emulator ({emulator_host})" if is_emu else "Remote MCP / Cloud Spanner"
+    tax_paths = list(taxonomy)
+    tax_display = ", ".join(tax_paths) if tax_paths else "None"
     console.print(Panel.fit(
         f"[bold purple]Spanner Graph Schema Validator[/bold purple]\n"
         f"Mode: [bold]{active_mode.upper()}[/bold]\n"
         f"Target Engine: [bold cyan]{target_env}[/bold cyan]\n"
         f"DDL File: {ddl}\n"
         f"Source Ontology: {input or 'N/A'}\n"
+        f"SKOS Taxonomies: {tax_display}\n"
         f"RDF Triples: {triples or 'None'}\n"
         f"Database: {effective_db or 'N/A'}",
         title="Spanner Validator"
     ))
+
+    shacl_content = None
+    if shacl:
+        with open(shacl, "r") as f:
+            shacl_content = f.read()
+
+    tax_bundle = None
+    tax_raw_content = None
+    tax_summary = None
+    if tax_paths:
+        with console.status("[green]Parsing SKOS taxonomy file(s) locally..."):
+            tax_bundle, tax_raw_content, tax_summary = _load_taxonomy_context(tax_paths, shacl_content=shacl_content)
+        if tax_bundle and not tax_bundle.is_empty:
+            console.print(
+                f"[green]✓ SKOS taxonomy loaded[/green] "
+                f"({len(tax_bundle.schemes)} schemes, {len(tax_bundle.concepts)} concepts, "
+                f"{len(tax_bundle.broader_edges)} broader edges, {len(tax_bundle.related_edges)} related links)"
+            )
     
     # ----------------------------------------------------
     # Syntactic DDL Validation on Spanner MCP / Emulator
@@ -447,6 +574,8 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
         else:
             with open(ddl, "r") as f:
                 ddl_content = f.read()
+            if tax_bundle and not tax_bundle.is_empty:
+                _print_taxonomy_invariant_check(ddl_content, tax_bundle)
             with console.status(f"[cyan]Validating DDL syntax on {target_env}..."):
                 success, msg = validate_ddl(
                     ddl_content, 
@@ -477,17 +606,15 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
         with open(ddl, "r") as f:
             ddl_content = f.read()
             
-        shacl_content = None
-        if shacl:
-            with open(shacl, "r") as f:
-                shacl_content = f.read()
-                
-        with console.status("[yellow]Auditing schema against 7 semantic validation dimensions..."):
+        dim_label = "8 semantic validation dimensions (incl. SKOS)" if tax_summary else "7 semantic validation dimensions"
+        with console.status(f"[yellow]Auditing schema against {dim_label}..."):
             report = audit_spanner_schema(
                 ttl_content=ttl_content,
                 ddl_content=ddl_content,
                 shacl_content=shacl_content,
-                model_name=model
+                model_name=model,
+                taxonomy_content=tax_raw_content,
+                taxonomy_summary=tax_summary,
             )
             
         report_file = output or f"output/{os.path.basename(input)[:-4] if input.endswith('.ttl') else 'schema'}_validation_report.html"
@@ -537,6 +664,7 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
                 ddl_path=ddl,
                 ontology_path=input,
                 shacl_path=shacl,
+                taxonomy_paths=tax_paths or None,
                 database=effective_db,
                 output_dml=output_dml,
                 mcp_url=mcp_url,
@@ -574,6 +702,7 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
                 ddl_path=ddl,
                 database=effective_db,
                 shacl_path=shacl,
+                taxonomy_paths=tax_paths or None,
                 mcp_url=mcp_url,
                 model_name=model,
                 output_report=query_report_file,
@@ -581,14 +710,29 @@ def validate(input, ddl, shacl, triples, output_dml, database, engine, region, s
                 emulator_host=emulator_host,
                 preloaded_dml_statements=loaded_dml_stmts,
             )
-            status_str = "SUCCESS (4/4 Queries Passed)" if all_passed else "WARNING (Some queries encountered issues)"
+            expected_q = "5/5" if tax_paths else "4/4"
+            status_str = f"SUCCESS ({expected_q} Queries Passed)" if all_passed else "WARNING (Some queries encountered issues)"
             status_color = "green" if all_passed else "yellow"
             console.print(f"[{status_color}]✓ Verification Complete: {status_str}[/{status_color}]")
             console.print(f"Executive query report saved to [bold cyan]{query_report_file}[/bold cyan]")
 
 
+def _is_companion_taxonomy_filename(base_name: str) -> bool:
+    """Returns True if a Turtle filename represents a companion SKOS taxonomy file rather than a standalone OWL ontology."""
+    low = base_name.lower()
+    return (
+        low in ("taxonomy.ttl", "taxonomies.ttl")
+        or low.endswith("_taxonomy.ttl")
+        or low.endswith("_taxonomies.ttl")
+        or "_taxonomy" in low
+        or "_taxonomies" in low
+        or "-taxonomy" in low
+        or "-taxonomies" in low
+    )
+
+
 def discover_ontologies(dir_path: str) -> list[dict]:
-    """Discovers all Turtle ontologies, companion SHACL shapes, and companion RDF triples in a directory or directory tree."""
+    """Discovers all Turtle ontologies, companion SHACL shapes, companion SKOS taxonomies, and companion RDF triples in a directory or directory tree."""
     items = []
     
     # Check if direct flat directory (like evals/ontologies/)
@@ -601,6 +745,7 @@ def discover_ontologies(dir_path: str) -> list[dict]:
                 or base_name == "shacl.ttl"
                 or base_name.endswith("_triples.ttl")
                 or base_name == "triples.ttl"
+                or _is_companion_taxonomy_filename(base_name)
             ):
                 continue
             stem = base_name[:-4]
@@ -613,11 +758,21 @@ def discover_ontologies(dir_path: str) -> list[dict]:
                 if os.path.exists(cand_p):
                     companion_triples = cand_p
                     break
+            companion_taxonomies: list[str] = []
+            tax_candidates = [f"{stem}_taxonomy.ttl", f"{stem}_taxonomies.ttl"]
+            if "ontology" in stem.lower():
+                tax_candidates.append(re.sub(r"ontology", "taxonomies", stem, flags=re.IGNORECASE) + ".ttl")
+                tax_candidates.append(re.sub(r"ontology", "taxonomy", stem, flags=re.IGNORECASE) + ".ttl")
+            for cand_x in tax_candidates:
+                cand_p = os.path.join(dir_path, cand_x)
+                if os.path.exists(cand_p) and cand_p not in companion_taxonomies:
+                    companion_taxonomies.append(cand_p)
             items.append({
                 "name": stem,
                 "stem": stem,
                 "ttl": uttl,
                 "shacl": companion_shacl,
+                "taxonomies": companion_taxonomies,
                 "triples": companion_triples,
                 "is_unit": "eval" in dir_path.lower() or "test" in dir_path.lower()
             })
@@ -636,11 +791,17 @@ def discover_ontologies(dir_path: str) -> list[dict]:
                     if os.path.exists(cand_p):
                         triples_file = cand_p
                         break
+                companion_taxonomies = []
+                for cand_x in ("taxonomy.ttl", "taxonomies.ttl", f"{entry}_taxonomy.ttl", f"{entry}_taxonomies.ttl"):
+                    cand_p = os.path.join(sub_dir, cand_x)
+                    if os.path.exists(cand_p) and cand_p not in companion_taxonomies:
+                        companion_taxonomies.append(cand_p)
                 items.append({
                     "name": f"Example: {entry}",
                     "stem": entry,
                     "ttl": ont_file,
                     "shacl": shacl_file if os.path.exists(shacl_file) else None,
+                    "taxonomies": companion_taxonomies,
                     "triples": triples_file,
                     "is_unit": False
                 })
@@ -765,6 +926,8 @@ def cleanup_databases_cli(instance, emulator, emulator_host, prefix, all_temp):
 @main.command()
 @click.option("--input", "-i", type=click.Path(exists=True), required=True, help="Path to input OWL/Turtle file or directory of ontologies.")
 @click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Path to optional SHACL shapes Turtle file.")
+@click.option("--taxonomy", "-x", type=click.Path(exists=True), multiple=True, help="Path(s) to optional SKOS taxonomy Turtle file(s) (activates Unified SKOS 4-table pattern).")
+@click.option("--output-taxonomy-dml", type=click.Path(), default=None, help="Optional path to save deterministic Unified SKOS seed SQL DML (default: <output_stem>_taxonomy_seed.sql when --taxonomy is given).")
 @click.option("--triples", type=click.Path(exists=True), default=None, help="Optional path to RDF instance triples file (.ttl, .nt, .rdf, .jsonld) to load into Spanner after DDL creation.")
 @click.option("--output-dml", type=click.Path(), default=None, help="Optional path to save generated SQL INSERT statements (.sql) from RDF triples.")
 @click.option("--load-companion-triples/--no-load-companion-triples", default=False, help="In directory batch mode, automatically load companion triples files (*_triples.ttl or triples.ttl) if present.")
@@ -782,7 +945,7 @@ def cleanup_databases_cli(instance, emulator, emulator_host, prefix, all_temp):
 @click.option("--mcp-tool", "-t", envvar="SPANNER_MCP_TOOL_NAME", default="create_database", help="Name of tool on MCP server.")
 @click.option("--self-correct/--no-self-correct", default=True, help="Enable self-correction loop.")
 @click.option("--model", "-m", default=DEFAULT_GEMINI_MODEL, envvar="GEMINI_MODEL", help=f"Gemini model to use (default: {DEFAULT_GEMINI_MODEL}).")
-def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, report, verify_queries, query_report, instance, database, cleanup, bundle_examples, emulator, emulator_host, mcp_url, mcp_tool, self_correct, model):
+def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, load_companion_triples, output, report, verify_queries, query_report, instance, database, cleanup, bundle_examples, emulator, emulator_host, mcp_url, mcp_tool, self_correct, model):
     """End-to-End: Translate OWL ontology, validate syntax via MCP/Emulator, self-correct if needed, load RDF triples, and generate reports."""
     is_emu = emulator or os.getenv("SPANNER_EMULATOR_HOST") is not None
     target_engine_disp = f"Emulator ({emulator_host})" if is_emu else "Remote MCP / Cloud Spanner"
@@ -823,6 +986,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             stem = item["stem"]
             ttl_path = item["ttl"]
             shacl_path = item["shacl"]
+            item_taxonomies = list(taxonomy) if taxonomy else item.get("taxonomies", [])
             item_triples = item.get("triples")
             is_unit = item["is_unit"]
             name = item["name"]
@@ -831,6 +995,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             os.makedirs(f"output/{category_dir}", exist_ok=True)
             
             out_schema = f"output/{category_dir}/{stem}_schema.sql"
+            out_tax_dml = f"output/{category_dir}/{stem}_taxonomy_seed.sql"
             out_dml = f"output/{category_dir}/{stem}_dml.sql"
             out_report = f"output/{category_dir}/{stem}_validation_report.html"
             out_query_report = f"output/{category_dir}/{stem}_query_report.md"
@@ -842,17 +1007,23 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                 
             console.print(f"[blue]Processing [bold]{name}[/bold] -> DB: {db_id}...[/blue]")
             
-            # Read TTL & SHACL
+            # Read TTL, SHACL, & optional SKOS Taxonomies
             with open(ttl_path, "r") as f:
                 ttl_content = f.read()
             shacl_content = None
             if shacl_path and os.path.exists(shacl_path):
                 with open(shacl_path, "r") as f:
                     shacl_content = f.read()
+            tax_bundle, tax_raw_content, tax_summary = _load_taxonomy_context(item_taxonomies, shacl_content=shacl_content)
                     
             # 1. Translate
             with console.status(f"[yellow]Translating {stem}..."):
-                current_ddl = translate_ontology(ttl_content, shacl_content=shacl_content, model_name=model)
+                current_ddl = translate_ontology(
+                    ttl_content,
+                    shacl_content=shacl_content,
+                    model_name=model,
+                    taxonomy_summary=tax_summary,
+                )
                 
             # 2. Validate & Self-Correct
             success = False
@@ -875,7 +1046,14 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                     while attempt <= max_attempts and not success:
                         attempts = attempt
                         with console.status(f"[yellow]Self-correction attempt {attempt}/{max_attempts} for {stem}..."):
-                            current_ddl = self_correct_ddl(ttl_content, current_ddl, current_error, shacl_content=shacl_content, model_name=model)
+                            current_ddl = self_correct_ddl(
+                                ttl_content,
+                                current_ddl,
+                                current_error,
+                                shacl_content=shacl_content,
+                                model_name=model,
+                                taxonomy_summary=tax_summary,
+                            )
                             exists, _ = check_database_existence(
                                 mcp_url=mcp_url, 
                                 mcp_tool="create_database", 
@@ -900,16 +1078,26 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             else:
                 success = True
                 
-            # Save DDL
+            # Save DDL & optional deterministic SKOS seed DML
             with open(out_schema, "w") as f:
                 f.write(current_ddl)
+            if tax_bundle and not tax_bundle.is_empty:
+                _print_taxonomy_invariant_check(current_ddl, tax_bundle)
+                write_taxonomy_seed_sql(tax_bundle, out_tax_dml)
                 
             # 3. Semantic Audit
             sem_score = "N/A"
             if success:
                 try:
                     with console.status(f"[yellow]Auditing semantics for {stem}..."):
-                        rep = audit_spanner_schema(ttl_content, current_ddl, shacl_content, model_name=model)
+                        rep = audit_spanner_schema(
+                            ttl_content,
+                            current_ddl,
+                            shacl_content,
+                            model_name=model,
+                            taxonomy_content=tax_raw_content,
+                            taxonomy_summary=tax_summary,
+                        )
                     with open(out_report, "w") as f:
                         f.write(rep)
                     status, score = extract_validation_score(rep)
@@ -927,6 +1115,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                         ddl_path=out_schema,
                         ontology_path=ttl_path,
                         shacl_path=shacl_path,
+                        taxonomy_paths=item_taxonomies or None,
                         database=db_path,
                         output_dml=out_dml,
                         mcp_url=mcp_url,
@@ -949,6 +1138,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                             ddl_path=out_schema,
                             database=db_path,
                             shacl_path=shacl_path,
+                            taxonomy_paths=item_taxonomies or None,
                             mcp_url=mcp_url,
                             model_name=model,
                             output_report=out_query_report,
@@ -956,7 +1146,8 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                             emulator_host=emulator_host,
                             preloaded_dml_statements=loaded_dml_stmts,
                         )
-                    query_status = "PASS (4/4)" if q_pass else "WARN"
+                    expected_q = "5/5" if item_taxonomies else "4/4"
+                    query_status = f"PASS ({expected_q})" if q_pass else "WARN"
                 except Exception:
                     query_status = "ERROR"
                     
@@ -964,6 +1155,8 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             if success and bundle_examples and not is_unit:
                 domain_dir = os.path.dirname(ttl_path)
                 shutil.copyfile(out_schema, os.path.join(domain_dir, f"{stem}_schema.sql"))
+                if os.path.exists(out_tax_dml):
+                    shutil.copyfile(out_tax_dml, os.path.join(domain_dir, f"{stem}_taxonomy_seed.sql"))
                 if os.path.exists(out_report):
                     shutil.copyfile(out_report, os.path.join(domain_dir, f"{stem}_validation_report.html"))
                 if verify_queries and os.path.exists(out_query_report):
@@ -1040,7 +1233,9 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
     else:
         default_dir = "output"
         
+    tax_paths = list(taxonomy)
     target_output = output or os.path.join(default_dir, f"{stem}_schema.sql")
+    target_taxonomy_dml = _derive_taxonomy_seed_path(target_output, output_taxonomy_dml) if tax_paths else None
     target_dml_output = output_dml or (os.path.join(default_dir, f"{stem}_dml.sql") if triples else None)
     target_report = report or os.path.join(default_dir, f"{stem}_validation_report.html")
     target_query_report = query_report or os.path.join(default_dir, f"{stem}_query_report.md")
@@ -1060,13 +1255,16 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
         target_database = f"{instance.rstrip('/')}/databases/{temp_db_id}"
         temp_db_created = True
 
+    tax_display = ", ".join(tax_paths) if tax_paths else "None"
     console.print(Panel.fit(
         f"[bold green]Running End-to-End Spanner Graph Pipeline[/bold green]\n"
         f"Input: {input}\n"
         f"SHACL: {shacl or 'None'}\n"
+        f"SKOS Taxonomies: {tax_display}\n"
         f"RDF Triples: {triples or 'None'}\n"
         f"Target Engine: [bold cyan]{target_engine_disp}[/bold cyan]\n"
         f"Output: {target_output}\n"
+        f"Taxonomy Seed DML: {target_taxonomy_dml or 'N/A'}\n"
         f"Output DML: {target_dml_output or 'N/A'}\n"
         f"Report: {target_report}\n"
         f"Database: {target_database or 'N/A'}\n"
@@ -1102,8 +1300,36 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             console.print(f"[bold red]Error during SHACL parsing:[/bold red] {e}")
             raise click.Abort()
 
+    tax_bundle = None
+    tax_raw_content = None
+    tax_summary = None
+    if tax_paths:
+        try:
+            with console.status("[green]Parsing & summarizing SKOS taxonomy file(s) locally..."):
+                tax_bundle, tax_raw_content, tax_summary = _load_taxonomy_context(tax_paths, shacl_content=shacl_content)
+            if tax_bundle and not tax_bundle.is_empty:
+                console.print(
+                    f"[green]✓ SKOS taxonomy validation successful![/green] "
+                    f"(Found {len(tax_bundle.schemes)} schemes, {len(tax_bundle.concepts)} concepts, "
+                    f"{len(tax_bundle.broader_edges)} broader edges, {len(tax_bundle.related_edges)} related links)"
+                )
+            else:
+                console.print("[yellow]Warning: No skos:ConceptScheme / skos:Concept triples found in --taxonomy file(s). Proceeding without Unified SKOS tables.[/yellow]")
+        except Exception as e:
+            console.print(f"[bold red]Error during SKOS taxonomy parsing:[/bold red] {e}")
+            raise click.Abort()
+
     with open(input, "r") as f:
         ttl_content = f.read()
+
+    def _emit_taxonomy_seed_if_needed(final_ddl: str):
+        if tax_bundle and not tax_bundle.is_empty and target_taxonomy_dml:
+            _print_taxonomy_invariant_check(final_ddl, tax_bundle)
+            _, tax_counts = write_taxonomy_seed_sql(tax_bundle, target_taxonomy_dml)
+            total_tax_rows = sum(tax_counts.values())
+            console.print(
+                f"[bold green]✓ Deterministic SKOS seed DML ({total_tax_rows} rows) saved to {target_taxonomy_dml}[/bold green]"
+            )
         
     # Pre-validation: Verify database state before translating
     if target_database and not temp_db_created and (mcp_url or is_emu):
@@ -1128,7 +1354,12 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
     # 2. Translate Turtle Ontology into Cloud Spanner DDL using Gemini
     try:
         with console.status(f"[yellow]Calling Gemini API ({model}) for translation..."):
-            ddl = translate_ontology(ttl_content, shacl_content=shacl_content, model_name=model)
+            ddl = translate_ontology(
+                ttl_content,
+                shacl_content=shacl_content,
+                model_name=model,
+                taxonomy_summary=tax_summary,
+            )
     except Exception as e:
         console.print(f"[bold red]Error during translation:[/bold red] {e}")
         raise click.Abort()
@@ -1138,12 +1369,14 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
         with open(target_output, "w") as f:
             f.write(ddl)
         console.print(f"[yellow]! Validation skipped (no MCP or Emulator configuration provided). Saved DDL to {target_output}[/yellow]")
+        _emit_taxonomy_seed_if_needed(ddl)
         if triples:
             run_triple_loader(
                 triples_path=triples,
                 ddl_path=target_output,
                 ontology_path=input,
                 shacl_path=shacl,
+                taxonomy_paths=tax_paths or None,
                 database=None,
                 output_dml=target_dml_output,
                 model_name=model,
@@ -1154,7 +1387,14 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
         if target_report:
             try:
                 with console.status("[yellow]Auditing schema & generating semantic validation report..."):
-                    rep = audit_spanner_schema(ttl_content, target_ddl, shacl_content, model_name=model)
+                    rep = audit_spanner_schema(
+                        ttl_content,
+                        target_ddl,
+                        shacl_content,
+                        model_name=model,
+                        taxonomy_content=tax_raw_content,
+                        taxonomy_summary=tax_summary,
+                    )
                 rep_dir = os.path.dirname(os.path.abspath(target_report))
                 if rep_dir:
                     os.makedirs(rep_dir, exist_ok=True)
@@ -1175,6 +1415,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                     ddl_path=target_output,
                     ontology_path=input,
                     shacl_path=shacl,
+                    taxonomy_paths=tax_paths or None,
                     database=target_database,
                     output_dml=target_dml_output,
                     mcp_url=mcp_url,
@@ -1199,6 +1440,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                     ddl_path=target_output,
                     database=target_database,
                     shacl_path=shacl,
+                    taxonomy_paths=tax_paths or None,
                     mcp_url=mcp_url,
                     model_name=model,
                     output_report=target_query_report,
@@ -1228,6 +1470,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             with open(target_output, "w") as f:
                 f.write(ddl)
             console.print(f"[bold green]✓ DDL validation successful![/bold green] Saved verified DDL to {target_output}")
+            _emit_taxonomy_seed_if_needed(ddl)
             _generate_reports(ddl)
             if temp_db_created and (instance or is_emu):
                 cleanup_spanner_databases(
@@ -1255,6 +1498,8 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
         if shacl:
             telemetry["shacl_file"] = shacl
             telemetry["shacl_content"] = shacl_content
+        if tax_paths:
+            telemetry["taxonomy_files"] = tax_paths
         
         if not self_correct:
             with open(target_output, "w") as f:
@@ -1280,7 +1525,14 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
             console.print(f"\n[bold yellow]Starting Self-Correction Attempt {attempt}/{max_attempts}...[/bold yellow]")
             
             with console.status(f"[yellow]Requesting correction from Gemini..."):
-                current_ddl = self_correct_ddl(ttl_content, current_ddl, current_error, shacl_content=shacl_content, model_name=model)
+                current_ddl = self_correct_ddl(
+                    ttl_content,
+                    current_ddl,
+                    current_error,
+                    shacl_content=shacl_content,
+                    model_name=model,
+                    taxonomy_summary=tax_summary,
+                )
                 
             console.print(f"[yellow]Executing corrected DDL...[/yellow]")
             with console.status(f"[cyan]Re-validating corrected DDL on {target_engine_disp}..."):
@@ -1319,6 +1571,7 @@ def pipeline(input, shacl, triples, output_dml, load_companion_triples, output, 
                 telemetry["final_status"] = "SUCCESS"
                 telemetry["final_ddl"] = current_ddl
                 save_telemetry(input, telemetry)
+                _emit_taxonomy_seed_if_needed(current_ddl)
                 _generate_reports(current_ddl)
                 if temp_db_created and (instance or is_emu):
                     cleanup_spanner_databases(

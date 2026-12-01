@@ -24,17 +24,26 @@ server = MCPServer("rdf-shacl-to-spanner-graph")
 
 @server.tool(
     name="translate_rdf_to_spanner_graph_ddl",
-    description="Translates RDF/OWL ontology in Turtle (.ttl) format to Google Cloud Spanner Relational + Property Graph DDL."
+    description="Translates RDF/OWL ontology in Turtle (.ttl) format (with optional SHACL shapes and SKOS taxonomies) to Google Cloud Spanner Relational + Property Graph DDL."
 )
-async def translate_rdf_to_spanner_graph_ddl(ttl_content: str, shacl_content: str | None = None) -> str:
+async def translate_rdf_to_spanner_graph_ddl(
+    ttl_content: str,
+    shacl_content: str | None = None,
+    taxonomy_content: str | None = None,
+) -> str:
     """Translates RDF/OWL ontology in Turtle syntax to Cloud Spanner Graph DDL.
     
     Args:
         ttl_content: The full content of the Turtle (.ttl) file.
         shacl_content: Optional SHACL shapes content for constraint mapping.
+        taxonomy_content: Optional SKOS taxonomy Turtle content (activates Unified SKOS 4-table pattern).
     """
     try:
-        ddl = translate_ontology(ttl_content, shacl_content=shacl_content)
+        ddl = translate_ontology(
+            ttl_content,
+            shacl_content=shacl_content,
+            taxonomy_content=taxonomy_content,
+        )
         return ddl
     except Exception as e:
         raise ValueError(f"Translation failed: {e}")
@@ -74,12 +83,13 @@ async def validate_spanner_graph_ddl(
 
 @server.tool(
     name="validate_spanner_graph_semantics",
-    description="Performs rigorous semantic validation of generated Spanner DDL against source OWL/SHACL, producing an executive scorecard report."
+    description="Performs rigorous semantic validation of generated Spanner DDL against source OWL/SHACL/SKOS, producing an executive scorecard report."
 )
 async def validate_spanner_graph_semantics(
     ttl_content: str,
     ddl_content: str,
-    shacl_content: str | None = None
+    shacl_content: str | None = None,
+    taxonomy_content: str | None = None,
 ) -> str:
     """Performs semantic audit of Spanner DDL against source ontology using the Validation Skill.
     
@@ -87,12 +97,14 @@ async def validate_spanner_graph_semantics(
         ttl_content: Source Turtle ontology content.
         ddl_content: Generated Spanner DDL statements.
         shacl_content: Optional companion SHACL shapes content.
+        taxonomy_content: Optional companion SKOS taxonomy Turtle content.
     """
     try:
         report = audit_spanner_schema(
             ttl_content=ttl_content,
             ddl_content=ddl_content,
-            shacl_content=shacl_content
+            shacl_content=shacl_content,
+            taxonomy_content=taxonomy_content,
         )
         return report
     except Exception as e:
@@ -107,6 +119,7 @@ async def load_rdf_triples_to_spanner(
     ddl_path: str,
     ontology_path: str | None = None,
     shacl_path: str | None = None,
+    taxonomy_path: str | None = None,
     database: str | None = None,
     output_dml: str | None = None,
     mcp_url: str | None = None,
@@ -119,6 +132,7 @@ async def load_rdf_triples_to_spanner(
         ddl_path: Path to target Spanner SQL DDL file.
         ontology_path: Optional path to source OWL/Turtle ontology file.
         shacl_path: Optional path to companion SHACL shapes file.
+        taxonomy_path: Optional path to companion SKOS taxonomy file (seeded ahead of ABox triples).
         database: Optional full Cloud Spanner database resource path.
         output_dml: Optional file path to save generated SQL INSERT statements.
         mcp_url: Optional URL of the Remote Spanner MCP Server.
@@ -132,6 +146,7 @@ async def load_rdf_triples_to_spanner(
             ddl_path=ddl_path,
             ontology_path=ontology_path,
             shacl_path=shacl_path,
+            taxonomy_paths=[taxonomy_path] if taxonomy_path else None,
             database=db,
             output_dml=output_dml,
             mcp_url=url,
@@ -145,13 +160,14 @@ async def load_rdf_triples_to_spanner(
 
 @server.tool(
     name="verify_spanner_graph_queries",
-    description="Synthesizes coherent relational mock data (or loads provided RDF triples), ingests it into Spanner/Emulator, executes 4 GQL queries live, and generates an executive query report."
+    description="Synthesizes coherent relational mock data (or loads provided RDF triples), ingests it into Spanner/Emulator, executes GQL queries live, and generates an executive query report."
 )
 async def verify_spanner_graph_queries(
     ttl_path: str,
     ddl_path: str,
     database: str,
     shacl_path: str | None = None,
+    taxonomy_path: str | None = None,
     triples_path: str | None = None,
     mcp_url: str | None = None,
     use_emulator: bool = False,
@@ -163,12 +179,14 @@ async def verify_spanner_graph_queries(
         ddl_path: Path to Spanner SQL DDL file.
         database: Full Spanner database resource path.
         shacl_path: Optional path to SHACL shapes file.
+        taxonomy_path: Optional path to companion SKOS taxonomy file (auto-seeded before fixtures).
         triples_path: Optional path to RDF instance triples file to load and verify against.
         mcp_url: URL of the Remote Spanner MCP Server.
         use_emulator: Whether to execute against local Cloud Spanner Emulator.
     """
     try:
         url = mcp_url or os.environ.get("SPANNER_REMOTE_MCP_URL") or "https://spanner.googleapis.com/mcp"
+        tax_paths = [taxonomy_path] if taxonomy_path else None
         preloaded_dml = None
         if triples_path:
             _, preloaded_dml, _, _ = run_triple_loader(
@@ -176,6 +194,7 @@ async def verify_spanner_graph_queries(
                 ddl_path=ddl_path,
                 ontology_path=ttl_path,
                 shacl_path=shacl_path,
+                taxonomy_paths=tax_paths,
                 database=database,
                 mcp_url=url,
                 use_emulator=use_emulator,
@@ -185,6 +204,7 @@ async def verify_spanner_graph_queries(
             ddl_path=ddl_path,
             database=database,
             shacl_path=shacl_path,
+            taxonomy_paths=tax_paths,
             mcp_url=url,
             use_emulator=use_emulator,
             preloaded_dml_statements=preloaded_dml,

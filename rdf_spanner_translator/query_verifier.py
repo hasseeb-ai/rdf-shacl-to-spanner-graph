@@ -62,11 +62,12 @@ def generate_fixtures_and_queries(
     shacl_content: str = None, 
     model_name: str = DEFAULT_GEMINI_MODEL,
     preloaded_dml_statements: list[str] | None = None,
+    taxonomy_summary: str | None = None,
 ) -> dict:
-    """Generates synthetic relational SQL INSERTs and 4 GQL queries using Gemini."""
+    """Generates synthetic relational SQL INSERTs and 4-5 GQL queries using Gemini."""
     client = _get_client()
     
-    prompt = f"""Given the following OWL Ontology, companion SHACL shapes (if any), and generated Cloud Spanner DDL:
+    prompt = f"""Given the following OWL Ontology, companion SHACL shapes (if any), companion SKOS taxonomy summary (if any), and generated Cloud Spanner DDL:
 
 ### Source OWL Ontology (Turtle .ttl):
 ```turtle
@@ -79,6 +80,17 @@ def generate_fixtures_and_queries(
 ```turtle
 {shacl_content}
 ```
+"""
+    if taxonomy_summary:
+        prompt += f"""
+### Pre-Seeded SKOS Taxonomy Summary (ConceptSchemes, Concepts, ConceptBroaderEdges, ConceptRelatedEdges are ALREADY seeded in Spanner):
+{taxonomy_summary}
+
+IMPORTANT SKOS RULES FOR FIXTURES & QUERIES:
+- Do NOT emit INSERT statements for `ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, or `ConceptRelatedEdges` (they are already pre-seeded).
+- NEVER include `AS (...) STORED` generated columns (such as `*Scheme` or `*Assignable`) in any `INSERT INTO` column list.
+- For every domain column with a foreign key to `Concepts`, use ONLY valid assignable `ConceptCode` values from the summary above (never non-assignable parent group codes).
+- Include Archetype 5 (Q5) verifying a SKOS taxonomy roll-up (`-[:BROADER]->{{1,3}}`) or cross-scheme traversal (`-[:RELATED]-`).
 """
     prompt += f"""
 ### Generated Cloud Spanner DDL (Relational + Graph):
@@ -110,11 +122,11 @@ def generate_fixtures_and_queries(
 {sample_block}
 ```
 
-IMPORTANT: Because RDF triples have already been loaded into the database, set `"dml_statements": []` in your JSON output, and design the 4 GQL query archetypes (especially Q4 Filter/Path predicates) so they match the actual property values and graph topology shown in the Preloaded RDF Instance Data Sample above.
+IMPORTANT: Because RDF triples have already been loaded into the database, set `"dml_statements": []` in your JSON output, and design the GQL query archetypes (especially Q4 Filter/Path predicates and Q5 Taxonomy traversal if SKOS is present) so they match the actual property values and graph topology shown in the Preloaded RDF Instance Data Sample above.
 """
     else:
         prompt += """
-Generate the coherent, constraint-compliant SQL INSERT statements and the 4 GQL query archetypes as specified in the system instructions. Output the result strictly in JSON matching the schema.
+Generate the coherent, constraint-compliant SQL INSERT statements and the GQL query archetypes (4 standard queries, or 5 when Unified SKOS taxonomy tables are present) as specified in the system instructions. Output the result strictly in JSON matching the schema.
 """
     
     response = _generate_with_retry(
@@ -188,6 +200,7 @@ def self_correct_gql_query(
 ```
 
 IMPORTANT GQL DIALECT NOTES:
+- Inside `GRAPH_TABLE (<GraphName> MATCH ... COLUMNS (...))`, Cloud Spanner accepts ONLY ONE `MATCH` clause. Combine multiple connected patterns sharing a variable with commas inside a single `MATCH p1, p2` instead of writing sequential `MATCH ... MATCH ...` (which fails with `Syntax error: Unexpected keyword COLUMNS`).
 - Never use reserved GQL path-mode keywords (`trail`, `walk`, `acyclic`, `simple`, `path`, `graph`) as node/edge variable names inside `MATCH (...)` patterns (e.g., use `(tr:DWDMTrail)` instead of `(trail:DWDMTrail)`).
 - Always use standard `:LabelName` syntax in `MATCH` patterns and only project columns defined in `PROPERTIES (...)` for that label.
 
@@ -499,6 +512,7 @@ def run_query_verification(
     use_emulator: bool = False,
     emulator_host: str | None = None,
     preloaded_dml_statements: list[str] | None = None,
+    taxonomy_paths: list[str] | str | None = None,
 ) -> tuple[bool, str]:
     """Runs the full dynamic data ingestion and GQL query verification workflow."""
     with open(ttl_path, "r") as f:
@@ -510,15 +524,48 @@ def run_query_verification(
     if shacl_path and os.path.exists(shacl_path):
         with open(shacl_path, "r") as f:
             shacl_content = f.read()
-            
-    # 1. Phase 1: Synthesize linked fixtures and 4 GQL queries
-    with console.status(f"[cyan]Synthesizing relational mock data & 4 GQL queries ({model_name})..."):
+
+    taxonomy_summary = None
+    taxonomy_seed_stmts: list[str] = []
+    if taxonomy_paths:
+        from rdf_spanner_translator.taxonomy_loader import (
+            parse_skos_taxonomies,
+            summarize_skos_taxonomy,
+            generate_taxonomy_seed_dml,
+        )
+        bundle = parse_skos_taxonomies(taxonomy_paths, shacl_content=shacl_content)
+        if not bundle.is_empty:
+            taxonomy_summary = summarize_skos_taxonomy(bundle)
+            taxonomy_seed_stmts, tax_counts = generate_taxonomy_seed_dml(bundle)
+            # Only seed SKOS tables if not already seeded by preloaded triple loader DML
+            already_seeded = bool(
+                preloaded_dml_statements
+                and any("INTO ConceptSchemes" in s or "INTO Concepts" in s for s in preloaded_dml_statements[:15])
+            )
+            if not already_seeded and taxonomy_seed_stmts:
+                total_tax_rows = sum(tax_counts.values())
+                console.print(f"[cyan]• Pre-seeding {total_tax_rows} Unified SKOS taxonomy rows ({len(bundle.schemes)} schemes, {len(bundle.concepts)} concepts) into Spanner...[/cyan]")
+                t_succ, t_fails = execute_spanner_dml_batch(
+                    statements=taxonomy_seed_stmts,
+                    database=database,
+                    mcp_url=mcp_url,
+                    use_emulator=use_emulator,
+                    emulator_host=emulator_host,
+                )
+                for idx, _, err_msg in t_fails[:5]:
+                    console.print(f"  [yellow]Warning (SKOS seed {idx + 1}/{len(taxonomy_seed_stmts)}): {err_msg}[/yellow]")
+                console.print(f"[green]✓ Pre-seeded {t_succ}/{len(taxonomy_seed_stmts)} SKOS taxonomy statements.[/green]")
+
+    # 1. Phase 1: Synthesize linked fixtures and 4-5 GQL queries
+    query_count_label = "5 GQL queries (incl. SKOS taxonomy)" if taxonomy_summary else "4 GQL queries"
+    with console.status(f"[cyan]Synthesizing relational mock data & {query_count_label} ({model_name})..."):
         plan = generate_fixtures_and_queries(
             ttl_content=ttl_content,
             ddl_content=ddl_content,
             shacl_content=shacl_content,
             model_name=model_name,
             preloaded_dml_statements=preloaded_dml_statements,
+            taxonomy_summary=taxonomy_summary,
         )
     
     domain_title = plan.get("domain_title", os.path.basename(ttl_path))

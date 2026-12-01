@@ -1,10 +1,10 @@
 # rdf-shacl-to-spanner-graph
 
-Translate **RDF/OWL ontologies** (`.ttl`) and **SHACL shapes** into **Google Cloud Spanner Property Graph schemas**, generate interactive **HTML semantic validation reports**, ingest **RDF instance triples** (from small local `.ttl`/`.nt` files up to multi-GB `gs://` exports on **Dataproc Serverless Spark**), and verify live **GQL queries**.
+Translate **RDF/OWL ontologies** (`.ttl`), **SHACL shapes**, and optional **SKOS taxonomies** into **Google Cloud Spanner Property Graph schemas**, generate interactive **HTML semantic validation reports**, ingest **RDF instance triples** (from small local `.ttl`/`.nt` files up to multi-GB `gs://` exports on **Dataproc Serverless Spark**), and verify live **GQL queries**.
 
 ```text
-1. Schema Translation & Audit          2. Data Ingestion (Local or Spark)       3. Live Graph Verification
-OWL / SHACL ──► Spanner DDL + HTML     RDF Triples (.ttl / .nt) ──► Spanner     Spanner Graph ──► GQL Queries
+1. Schema Translation & Audit               2. Data Ingestion (Local or Spark)       3. Live Graph Verification
+OWL / SHACL / SKOS ──► Spanner DDL + HTML   SKOS Seed + RDF Triples ──► Spanner      Spanner Graph ──► GQL Queries
 ```
 
 Works both as a standalone CLI (`rdf-spanner-translator`) and as an **Antigravity (`agy`) plugin**.
@@ -48,7 +48,7 @@ agy plugin install .
 
 ## 2. Quickstart (One-Command End-to-End Pipeline)
 
-Translate an ontology, compile & self-correct the DDL on Spanner, generate the HTML semantic report, load RDF triples, and run 4 live GQL verification queries:
+Translate an ontology, compile & self-correct the DDL on Spanner, generate the HTML semantic report, load RDF triples, and run live GQL verification queries:
 
 ```bash
 rdf-spanner-translator pipeline \
@@ -60,10 +60,10 @@ rdf-spanner-translator pipeline \
   --database $SPANNER_DATABASE \
   --verify-queries
 ```
-*(Pass `--emulator` instead of `--database $SPANNER_DATABASE` to run against the local Spanner Emulator.)*
+*(Pass `--emulator` instead of `--database $SPANNER_DATABASE` to run against the local Spanner Emulator. Pass `--taxonomy <skos.ttl>` (repeatable `-x`) to opt into the Unified SKOS 4-table taxonomy pattern.)*
 
 > [!TIP]
-> Open generated `.html` validation reports in a browser (e.g., `open output/fintech_report.html` on macOS) to inspect interactive Mermaid graph diagrams, node/edge mapping tables, and GQL cheatsheets.
+> Open generated `.html` validation reports in a browser (e.g., `open output/fintech_report.html` on macOS) to inspect interactive graph diagrams, node/edge mapping tables, and GQL cheatsheets.
 
 ---
 
@@ -71,7 +71,7 @@ rdf-spanner-translator pipeline \
 
 ### Step 1: Translate & Validate Schema
 ```bash
-# Offline DDL translation only:
+# Offline DDL translation only (add --taxonomy/-x to include Unified SKOS tables + deterministic seed SQL):
 rdf-spanner-translator translate \
   --input industry_ontologies/fintech/fintech.ttl \
   --shacl industry_ontologies/fintech/shacl.ttl \
@@ -83,6 +83,24 @@ rdf-spanner-translator validate \
   --ddl output/fintech_schema.sql \
   --database $SPANNER_DATABASE \
   --output output/fintech_report.html
+```
+
+#### Optional: SKOS Taxonomies & Controlled Vocabularies (`--taxonomy` / `-x`)
+Passing one or more SKOS `.ttl` files via `--taxonomy` (`-x`) activates the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges`) with scheme-pinned `STORED` generated columns, composite `FOREIGN KEY` constraints (including 3-column `IsAssignable` leaf-only enforcement derived from SHACL), and `SkosConcept` / `BROADER` / `NARROWER` / `RELATED` graph elements:
+
+```bash
+# 1. Translate OWL + SHACL + SKOS -> emits DDL + deterministic *_taxonomy_seed.sql (zero LLM calls for seed rows)
+rdf-spanner-translator translate \
+  --input ontology.ttl --shacl shapes.ttl --taxonomy taxonomies.ttl \
+  --output output/domain_schema.sql
+
+# 2. Validate syntax + SKOS invariants + Dimension 8 semantic audit + 5th SKOS roll-up GQL query
+rdf-spanner-translator validate \
+  --input ontology.ttl --shacl shapes.ttl --taxonomy taxonomies.ttl \
+  --ddl output/domain_schema.sql --database $SPANNER_DATABASE
+
+# 3. Seed taxonomy tables deterministically via streaming loader (or pass --taxonomy to load-triples)
+rdf-spanner-translator load-sql --sql output/domain_taxonomy_seed.sql --database $SPANNER_DATABASE
 ```
 
 ### Step 2: Load RDF Instance Triples (`load-triples`)
@@ -98,7 +116,7 @@ rdf-spanner-translator load-triples \
   --output-dml output/fintech_dml.sql \
   --database $SPANNER_DATABASE
 ```
-*(Omit `--database` to generate the sorted `.sql` DML file offline.)*
+*(Omit `--database` to generate the sorted `.sql` DML file offline. Pass `--taxonomy <skos.ttl>` to deterministically prepend Unified SKOS seed rows ahead of ABox inserts.)*
 
 **Cloud-scale multi-GB N-Triples (`gs://` via Dataproc Serverless Spark):**
 When `--triples` is a `gs://` `.nt` URI, the CLI automatically submits a distributed PySpark batch on Dataproc Serverless to compose a single globally sorted `.sql` file in GCS and/or bulk-load directly into Cloud Spanner:
@@ -132,11 +150,11 @@ rdf-spanner-translator validate \
 
 | Command | Purpose |
 | :--- | :--- |
-| `translate` | Offline translation of OWL `.ttl` + optional SHACL shapes into Spanner SQL & Property Graph DDL. |
-| `validate` | Syntax check (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
-| `load-triples` | Maps RDF triples to sorted GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
-| `load-sql` | Streams and compacts pre-generated `.sql` DML files into Cloud Spanner or Emulator in $O(1)$ memory. |
-| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries). Pass `--no-cleanup` to keep temporary `rdf2lpg_*` DBs. |
+| `translate` | Offline translation of OWL `.ttl` + optional SHACL shapes & SKOS taxonomies (`--taxonomy`) into Spanner DDL (+ deterministic `*_taxonomy_seed.sql`). |
+| `validate` | Syntax & SKOS invariant check (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
+| `load-triples` | Maps RDF triples (+ optional `--taxonomy` seed) to sorted GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
+| `load-sql` | Streams and compacts pre-generated `.sql` DML files (including `*_taxonomy_seed.sql`) into Cloud Spanner or Emulator in $O(1)$ memory. |
+| `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries) with optional `--taxonomy`. Pass `--no-cleanup` to keep temporary `rdf2lpg_*` DBs. |
 | `cleanup-databases` | Deletes temporary `rdf2lpg_*` test databases from `$SPANNER_INSTANCE` or `--emulator`. |
 
 *(Run `rdf-spanner-translator <command> --help` for full flag details.)*

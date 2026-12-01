@@ -123,9 +123,32 @@ def _generate_with_retry(client: genai.Client, model: str, contents, config: typ
         raise last_exception
 
 
-def translate_ontology(ttl_content: str, shacl_content: str = None, model_name: str = DEFAULT_GEMINI_MODEL) -> str:
-    """Translates OWL ontology to Spanner Graph DDL using Gemini, optionally guided by SHACL shapes."""
+def _resolve_taxonomy_summary(
+    taxonomy_summary: str | None = None,
+    taxonomy_content: str | None = None,
+    shacl_content: str | None = None,
+) -> str | None:
+    """Returns a compact SKOS taxonomy summary string from either a precomputed summary or raw TTL content."""
+    if taxonomy_summary and taxonomy_summary.strip():
+        return taxonomy_summary.strip()
+    if taxonomy_content and taxonomy_content.strip():
+        from .taxonomy_loader import parse_skos_taxonomies_from_text, summarize_skos_taxonomy
+        bundle = parse_skos_taxonomies_from_text(taxonomy_content, shacl_content=shacl_content)
+        if not bundle.is_empty:
+            return summarize_skos_taxonomy(bundle)
+    return None
+
+
+def translate_ontology(
+    ttl_content: str,
+    shacl_content: str = None,
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    taxonomy_content: str = None,
+    taxonomy_summary: str = None,
+) -> str:
+    """Translates OWL ontology to Spanner Graph DDL using Gemini, optionally guided by SHACL shapes and SKOS taxonomies."""
     client = _get_client()
+    resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
     
     prompt = f"""Please translate the following OWL Ontology in Turtle syntax to Google Cloud Spanner DDL:
 
@@ -140,6 +163,12 @@ Additionally, apply constraints from the following SHACL Shapes (in Turtle synta
 ```turtle
 {shacl_content}
 ```
+"""
+    if resolved_tax_summary:
+        prompt += f"""
+Additionally, companion SKOS Taxonomies are provided below. Apply the **Unified SKOS 4-Table Pattern** (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges` in Section 0), emit scheme-pinned `STORED` generated columns and composite `FOREIGN KEY` constraints (`STRING(64)`) for every `rdfs:range skos:Concept` property (including 3-column `IsAssignable` composite FKs wherever `AssignableOnly = YES`), expose `Concepts` as `LABEL SkosConcept` (never exposing synthetic `*Scheme`/`*Assignable` helper columns in domain node `PROPERTIES`), and wire `IN_SCHEME`, `BROADER`, `NARROWER`, `RELATED`, and all domain taxonomy edges in `CREATE PROPERTY GRAPH`:
+
+{resolved_tax_summary}
 """
     prompt += """
 Ensure you follow the Spanner Graph DDL rules and output a single unified SQL code block.
@@ -157,9 +186,18 @@ Ensure you follow the Spanner Graph DDL rules and output a single unified SQL co
     
     return clean_ddl_response(response.text)
 
-def self_correct_ddl(ttl_content: str, invalid_ddl: str, error_message: str, shacl_content: str = None, model_name: str = DEFAULT_GEMINI_MODEL) -> str:
-    """Uses Gemini to correct DDL that failed validation, optionally guided by SHACL shapes."""
+def self_correct_ddl(
+    ttl_content: str,
+    invalid_ddl: str,
+    error_message: str,
+    shacl_content: str = None,
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    taxonomy_content: str = None,
+    taxonomy_summary: str = None,
+) -> str:
+    """Uses Gemini to correct DDL that failed validation, optionally guided by SHACL shapes and SKOS taxonomies."""
     client = _get_client()
+    resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
     
     prompt = f"""The generated Cloud Spanner DDL failed validation with the following error:
 {error_message}
@@ -175,6 +213,11 @@ Here are the SHACL Shapes:
 ```turtle
 {shacl_content}
 ```
+"""
+    if resolved_tax_summary:
+        prompt += f"""
+Here is the companion SKOS Taxonomy Summary (Unified SKOS 4-Table Pattern):
+{resolved_tax_summary}
 """
     prompt += f"""
 Here is the invalid DDL that was generated:
@@ -262,16 +305,33 @@ def load_validation_system_instruction() -> str:
     return load_skill_instructions("spanner-graph-semantic-validator", fallback)
 
 
-def _inject_raw_artifacts_section(html_report: str, ttl_content: str, ddl_content: str, shacl_content: str = None) -> str:
+def _inject_raw_artifacts_section(
+    html_report: str,
+    ttl_content: str,
+    ddl_content: str,
+    shacl_content: str = None,
+    taxonomy_content: str = None,
+) -> str:
     """Programmatically injects or ensures the collapsible Section 5 Raw Artifacts Inspector is present with exact code content."""
     shacl_block = html.escape(shacl_content) if shacl_content else "No companion SHACL shapes defined (Unconstrained OWL translation)."
     escaped_ttl = html.escape(ttl_content)
     escaped_ddl = html.escape(ddl_content)
+    taxonomy_section = ""
+    if taxonomy_content and taxonomy_content.strip():
+        escaped_tax = html.escape(taxonomy_content)
+        taxonomy_section = f"""
+    <details class="code-details">
+      <summary>📄 View Companion SKOS Taxonomies (.ttl)</summary>
+      <div class="code-container">
+        <pre><code>{escaped_tax}</code></pre>
+      </div>
+    </details>
+"""
     
     section_5_html = f"""
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -286,7 +346,7 @@ def _inject_raw_artifacts_section(html_report: str, ttl_content: str, ddl_conten
         <pre><code>{shacl_block}</code></pre>
       </div>
     </details>
-
+{taxonomy_section}
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
@@ -452,6 +512,7 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
             {"cols": fk.columns, "ref_table": fk.ref_table, "ref_cols": fk.ref_columns}
             for fk in (t_def.foreign_keys if t_def else [])
         ]
+        is_skos_node = t_name in ("ConceptSchemes", "Concepts")
         is_poly = len(labels) > 1
         label_str = f"{t_name}\n" + " ".join(f":{lbl}" for lbl in labels[:3])
         if len(labels) > 3:
@@ -459,7 +520,7 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
         nodes_data.append({
             "id": t_name,
             "label": label_str,
-            "group": "polymorphic" if is_poly else "concrete",
+            "group": "taxonomy" if is_skos_node else ("polymorphic" if is_poly else "concrete"),
             "meta": {
                 "table": t_name,
                 "pks": pks,
@@ -472,13 +533,33 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
             },
         })
 
+    skos_tables_set = {"ConceptSchemes", "Concepts", "ConceptBroaderEdges", "ConceptRelatedEdges"}
+    has_skos_taxonomy = any(n["group"] == "taxonomy" for n in nodes_data)
+
     edges_data = []
     for idx, e in enumerate(parsed.edge_defs):
         if e.source_ref_table not in node_set or e.dest_ref_table not in node_set:
             continue
         meta_opts = opts_map.get(e.alias, opts_map.get(e.physical_table, {"description": "", "synonyms": []}))
         is_embedded = e.physical_table == e.source_ref_table or e.physical_table == e.dest_ref_table
+        is_skos_edge = (
+            e.physical_table in skos_tables_set
+            or e.source_ref_table in ("ConceptSchemes", "Concepts")
+            or e.dest_ref_table in ("ConceptSchemes", "Concepts")
+        )
         edge_lbl = e.labels[0] if e.labels else e.alias
+        if is_skos_edge:
+            edge_kind = "taxonomy"
+            edge_color = "#0d9488"
+            edge_desc_kind = "SKOS Taxonomy Edge"
+        elif is_embedded:
+            edge_kind = "embedded"
+            edge_color = "#64748b"
+            edge_desc_kind = "Embedded 1:N FK"
+        else:
+            edge_kind = "bridge"
+            edge_color = "#2563eb"
+            edge_desc_kind = "Bridge / Association Table"
         edges_data.append({
             "id": f"e_{idx}",
             "from": e.source_ref_table,
@@ -486,15 +567,15 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
             "label": edge_lbl,
             "arrows": "to",
             "dashes": is_embedded,
-            "edgeKind": "embedded" if is_embedded else "bridge",
-            "color": {"color": "#64748b" if is_embedded else "#2563eb", "highlight": "#be123c"},
+            "edgeKind": edge_kind,
+            "color": {"color": edge_color, "highlight": "#be123c"},
             "meta": {
                 "edge_table": e.physical_table,
                 "alias": e.alias,
                 "source": f"{e.source_ref_table} ({', '.join(e.source_keys)})",
                 "target": f"{e.dest_ref_table} ({', '.join(e.dest_keys)})",
                 "labels": e.labels,
-                "kind": "Embedded 1:N FK" if is_embedded else "Bridge / Association Table",
+                "kind": edge_desc_kind,
                 "description": meta_opts["description"],
                 "synonyms": meta_opts["synonyms"],
             },
@@ -557,6 +638,13 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
     nodes_json = json.dumps(nodes_data, ensure_ascii=False).replace("</", "<\\/")
     edges_json = json.dumps(edges_data, ensure_ascii=False).replace("</", "<\\/")
 
+    taxonomy_pill_html = ""
+    if has_skos_taxonomy:
+        taxonomy_pill_html = """
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="taxonomy" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #99f6e4; border-radius:999px; background:#f0fdfa; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#ccfbf1; border:2px solid #0d9488; border-radius:2px;"></span>SKOS Taxonomy
+        </button>"""
+
     interactive_html = f"""
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
@@ -586,7 +674,7 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
         </button>
         <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
           <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
-        </button>
+        </button>{taxonomy_pill_html}
       </div>
       <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
         <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
@@ -619,7 +707,8 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
           groups: {{
             concrete: {{ color: {{ background: "#e0f2fe", border: "#0284c7", highlight: {{ background: "#bae6fd", border: "#0369a1" }} }} }},
             polymorphic: {{ color: {{ background: "#fdf2f8", border: "#9d174d", highlight: {{ background: "#fce7f3", border: "#831843" }} }} }},
-            abstract: {{ color: {{ background: "#f5f3ff", border: "#7c3aed", highlight: {{ background: "#ede9fe", border: "#6d28d9" }} }} }}
+            abstract: {{ color: {{ background: "#f5f3ff", border: "#7c3aed", highlight: {{ background: "#ede9fe", border: "#6d28d9" }} }} }},
+            taxonomy: {{ color: {{ background: "#ccfbf1", border: "#0d9488", highlight: {{ background: "#99f6e4", border: "#0f766e" }} }} }}
           }},
           edges: {{
             font: {{ size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 }},
@@ -754,7 +843,7 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
           }}
         }});
 
-        const activeFilters = {{ concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true }};
+        const activeFilters = {{ concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true }};
         document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {{
           btn.addEventListener("click", function() {{
             const kind = btn.getAttribute("data-kind");
@@ -762,15 +851,23 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
             activeFilters[val] = !activeFilters[val];
             btn.style.opacity = activeFilters[val] ? "1" : "0.4";
             btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {{
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            }};
             if (kind === "node") {{
-              nodes.update(rawNodes.map(n => ({{ id: n.id, hidden: n.group === "abstract" ? !activeFilters.inheritance : !activeFilters[n.group] }})));
+              nodes.update(rawNodes.map(n => ({{ id: n.id, hidden: !nodeVisible(n) }})));
             }} else {{
               edges.update(rawEdges.map(e => ({{ id: e.id, hidden: !activeFilters[e.edgeKind] }})));
               if (val === "inheritance") {{
                 nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({{ id: n.id, hidden: !activeFilters.inheritance }})));
               }}
+              if (val === "taxonomy") {{
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({{ id: n.id, hidden: !activeFilters.taxonomy }})));
+              }}
             }}
-            const visNodes = rawNodes.filter(n => n.group === "abstract" ? activeFilters.inheritance : activeFilters[n.group]).length;
+            const visNodes = rawNodes.filter(nodeVisible).length;
             const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
             inspector.innerHTML =
               "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
@@ -800,12 +897,20 @@ def audit_spanner_schema(
     ttl_content: str, 
     ddl_content: str, 
     shacl_content: str = None, 
-    model_name: str = DEFAULT_GEMINI_MODEL
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    taxonomy_content: str = None,
+    taxonomy_summary: str = None,
 ) -> str:
-    """Evaluates generated Spanner DDL against source OWL/SHACL using the validation skill."""
+    """Evaluates generated Spanner DDL against source OWL/SHACL/SKOS using the validation skill."""
     client = _get_client()
+    resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
+    taxonomy_invariant_issues: list[str] = []
+    if taxonomy_content and taxonomy_content.strip():
+        from .taxonomy_loader import parse_skos_taxonomies_from_text, validate_taxonomy_ddl_invariants
+        tax_bundle = parse_skos_taxonomies_from_text(taxonomy_content, shacl_content=shacl_content)
+        taxonomy_invariant_issues = validate_taxonomy_ddl_invariants(ddl_content, tax_bundle)
     
-    prompt = f"""Please perform a rigorous semantic validation of the following generated Cloud Spanner DDL against the source OWL Ontology and SHACL shapes.
+    prompt = f"""Please perform a rigorous semantic validation of the following generated Cloud Spanner DDL against the source OWL Ontology, companion SHACL shapes (if any), and companion SKOS taxonomies (if any).
 
 ### Source OWL Ontology (Turtle .ttl):
 ```turtle
@@ -819,13 +924,30 @@ def audit_spanner_schema(
 {shacl_content}
 ```
 """
+    if resolved_tax_summary:
+        prompt += f"""
+### Companion SKOS Taxonomy Summary (Unified SKOS 4-Table Pattern Expected):
+{resolved_tax_summary}
+"""
+        if taxonomy_invariant_issues:
+            issues_md = "\n".join(f"- {iss}" for iss in taxonomy_invariant_issues)
+            prompt += f"""
+### Deterministic SKOS Pre-Flight Invariant Findings (MUST be surfaced in your audit):
+{issues_md}
+"""
+        else:
+            prompt += """
+### Deterministic SKOS Pre-Flight Invariant Check:
+- PASS: All 4 canonical Unified SKOS tables, composite FK type/length parity, graph SKOS nodes/edges, and helper column hygiene checks passed deterministically.
+"""
+    dims_str = "all 8 dimensions (Dimensions 1–7 plus Dimension 8: SKOS Taxonomy Fidelity)" if resolved_tax_summary else "all 7 dimensions"
     prompt += f"""
 ### Generated Cloud Spanner DDL:
 ```sql
 {ddl_content}
 ```
 
-Evaluate the translation across all 7 dimensions specified in your instructions. Format your evaluation strictly as the 5-Section Validation Report & Graph Mapping Guide in standalone HTML. Note: Generate Sections 1 through 4 (Header/KPIs, Visual Diagram, Node Mapping, Relationship Mapping, GQL Cheatsheet & Invariants). Section 5 (Raw Artifacts Inspector) is automatically injected by the system.
+Evaluate the translation across {dims_str} specified in your instructions. Format your evaluation strictly as the 5-Section Validation Report & Graph Mapping Guide in standalone HTML. Note: Generate Sections 1 through 4 (Header/KPIs, Visual Diagram, Node Mapping, Relationship Mapping, GQL Cheatsheet & Invariants). Section 5 (Raw Artifacts Inspector) is automatically injected by the system.
 """
     
     response = _generate_with_retry(
@@ -841,7 +963,13 @@ Evaluate the translation across all 7 dimensions specified in your instructions.
     cleaned_html = clean_html_response(response.text)
     sanitized_html = _sanitize_mermaid_diagram(cleaned_html)
     interactive_html = _inject_interactive_graph(sanitized_html, ddl_content)
-    return _inject_raw_artifacts_section(interactive_html, ttl_content, ddl_content, shacl_content)
+    return _inject_raw_artifacts_section(
+        interactive_html,
+        ttl_content,
+        ddl_content,
+        shacl_content,
+        taxonomy_content=taxonomy_content or resolved_tax_summary,
+    )
 
 
 def extract_validation_score(report_text: str) -> tuple[str, str]:

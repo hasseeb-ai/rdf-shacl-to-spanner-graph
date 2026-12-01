@@ -651,8 +651,22 @@ def build_deterministic_mapping_spec(
                         matched_pred_locals.append(op_local)
         if not matched_pred_locals and ed.labels:
             for lbl in ed.labels:
+                lbl_norm = _norm(lbl)
                 for op_local in obj_props:
-                    if _norm(op_local) == _norm(lbl):
+                    op_norm = _norm(op_local)
+                    if (
+                        op_norm == lbl_norm
+                        or (lbl_norm.startswith("has") and lbl_norm[3:] == op_norm)
+                        or (op_norm.startswith("has") and op_norm[3:] == lbl_norm)
+                    ):
+                        if op_local not in matched_pred_locals:
+                            matched_pred_locals.append(op_local)
+        if not matched_pred_locals and dst_t == "Concepts" and phys_t == src_t:
+            writable_dest = [k for k in ed.dest_keys if k in phys_def.columns and not phys_def.columns[k].is_generated]
+            for wk in writable_dest:
+                wk_norm = _norm(wk)
+                for op_local in obj_props:
+                    if _norm(op_local) == wk_norm and op_local not in matched_pred_locals:
                         matched_pred_locals.append(op_local)
 
         # Determine if phys_t is a Node Table (EMBEDDED_FK) or a Dedicated Edge Table (EDGE_TABLE)
@@ -677,13 +691,15 @@ def build_deterministic_mapping_spec(
         for op_local in matched_pred_locals:
             op_uri = obj_props.get(op_local, op_local)
             if is_node_table:
-                # Embedded FK on either src_t or dst_t
+                # Embedded FK on either src_t or dst_t (skip STORED generated columns like *Scheme / *Assignable)
                 if phys_t == src_t and phys_t != dst_t:
                     fk_table = src_t
-                    fk_col = ed.dest_keys[0]
+                    writable_dest = [k for k in ed.dest_keys if k in phys_def.columns and not phys_def.columns[k].is_generated]
+                    fk_col = writable_dest[0] if writable_dest else ed.dest_keys[0]
                 elif phys_t == dst_t and phys_t != src_t:
                     fk_table = dst_t
-                    fk_col = ed.source_keys[0]
+                    writable_src = [k for k in ed.source_keys if k in phys_def.columns and not phys_def.columns[k].is_generated]
+                    fk_col = writable_src[0] if writable_src else ed.source_keys[0]
                 else:
                     # Self-referential node table (e.g. Employees: EmployeeId -> ManagerId, or SystemProcesses: ParentProcessNodeId -> SystemProcessId)
                     fk_table = phys_t
@@ -1155,6 +1171,7 @@ def translate_triples_to_dml(
     mapping_spec: dict[str, Any],
     parsed_ddl: ParsedSpannerDDL | None = None,
     multi_row_size: int = 50,
+    taxonomy_bundle: Any = None,
 ) -> tuple[list[str], dict[str, int]]:
     """Deterministically converts an RDF triples file into topologically sorted GoogleSQL INSERTs.
 
@@ -1273,12 +1290,17 @@ def translate_triples_to_dml(
                 if prefix_norm in concrete_class_to_table:
                     entity_table[u_str] = concrete_class_to_table[prefix_norm]
 
+    unified_skos_tables = {"ConceptSchemes", "Concepts", "ConceptBroaderEdges", "ConceptRelatedEdges"}
     for s_str, p_norm, o_str in object_triples:
         candidates = obj_by_prop.get(p_norm, [])
         if s_str not in entity_table and len({c["subject_table"] for c in candidates}) == 1:
-            entity_table[s_str] = candidates[0]["subject_table"]
+            cand_st = candidates[0]["subject_table"]
+            if cand_st not in unified_skos_tables:
+                entity_table[s_str] = cand_st
         if o_str not in entity_table and len({c["object_table"] for c in candidates}) == 1:
-            entity_table[o_str] = candidates[0]["object_table"]
+            cand_ot = candidates[0]["object_table"]
+            if cand_ot not in unified_skos_tables:
+                entity_table[o_str] = cand_ot
 
     # 3. Resolve Primary Keys for all known entities
     resolved_pk: dict[str, str] = {}
@@ -1322,8 +1344,17 @@ def translate_triples_to_dml(
 
     for s_str, p_norm, o_str in object_triples:
         st = entity_table.get(s_str)
+        if not st:
+            continue
         ot = entity_table.get(o_str)
-        if not st or not ot:
+        o_pk = resolved_pk.get(o_str)
+        if not ot and (p_norm, st, "Concepts") in obj_map:
+            ot = "Concepts"
+            if taxonomy_bundle is not None and o_str in taxonomy_bundle.iri_to_code:
+                o_pk = taxonomy_bundle.iri_to_code[o_str][1]
+            else:
+                o_pk = _local_name(o_str)
+        if not ot or o_pk is None:
             continue
 
         specs = obj_map.get((p_norm, st, ot), [])
@@ -1331,7 +1362,6 @@ def translate_triples_to_dml(
             continue
 
         s_pk = resolved_pk[s_str]
-        o_pk = resolved_pk[o_str]
         r_props = reified_props.get((s_str, p_norm, o_str), {})
 
         for spec in specs:
@@ -1458,6 +1488,8 @@ def translate_triples_to_dml(
     table_row_counts: dict[str, int] = {}
 
     for t_name in sorted_tables:
+        if taxonomy_bundle is not None and not taxonomy_bundle.is_empty and t_name in unified_skos_tables:
+            continue
         t_def = parsed_ddl.tables[t_name]
         insertable_cols = [c.name for c in t_def.columns.values() if not c.is_generated]
 
@@ -1637,6 +1669,7 @@ def run_triple_loader(
     multi_row: bool = True,
     multi_row_size: int = 50,
     batch_size: int = 25,
+    taxonomy_paths: list[str] | str | None = None,
 ) -> tuple[bool, list[str], dict[str, int], str]:
     """Translates an RDF triples file into Spanner DML and optionally loads it into Spanner/Emulator.
 
@@ -1661,6 +1694,20 @@ def run_triple_loader(
 
     parsed_ddl = parse_spanner_ddl(ddl_content)
 
+    # Deterministically prepare Unified SKOS seed DML first if --taxonomy is provided and target DDL has Concepts table
+    tax_bundle = None
+    taxonomy_dml: list[str] = []
+    taxonomy_row_counts: dict[str, int] = {}
+    if taxonomy_paths and "Concepts" in parsed_ddl.tables:
+        from rdf_spanner_translator.taxonomy_loader import parse_skos_taxonomies, generate_taxonomy_seed_dml
+        tax_bundle = parse_skos_taxonomies(taxonomy_paths, shacl_content=shacl_content)
+        if not tax_bundle.is_empty:
+            taxonomy_dml, taxonomy_row_counts = generate_taxonomy_seed_dml(tax_bundle)
+            console.print(
+                f"[green]✓ Prepared {sum(taxonomy_row_counts.values())} Unified SKOS seed rows "
+                f"({len(tax_bundle.schemes)} schemes, {len(tax_bundle.concepts)} concepts) ahead of ABox triples.[/green]"
+            )
+
     with console.status("[cyan]Synthesizing RDF-to-Spanner Schema Mapping Manifesto...[/cyan]"):
         mapping_spec = generate_schema_mapping_spec(
             ttl_content=ttl_content,
@@ -1672,13 +1719,19 @@ def run_triple_loader(
 
     with console.status(f"[cyan]Parsing RDF triples from {os.path.basename(triples_path)} & generating GoogleSQL DML...[/cyan]"):
         effective_multi_row_size = multi_row_size if multi_row else 1
-        dml_statements, table_row_counts = translate_triples_to_dml(
+        abox_dml_statements, table_row_counts = translate_triples_to_dml(
             triples_path=triples_path,
             ddl_content=ddl_content,
             mapping_spec=mapping_spec,
             parsed_ddl=parsed_ddl,
             multi_row_size=effective_multi_row_size,
+            taxonomy_bundle=tax_bundle,
         )
+
+    # Prepend SKOS taxonomy seed statements so Concepts/ConceptSchemes exist before domain FK rows
+    dml_statements = taxonomy_dml + abox_dml_statements
+    for t_name, cnt in taxonomy_row_counts.items():
+        table_row_counts[t_name] = table_row_counts.get(t_name, 0) + cnt
 
     if output_dml:
         out_dir = os.path.dirname(os.path.abspath(output_dml))

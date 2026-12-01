@@ -16,7 +16,8 @@ You must produce an **Executive 5-Section Semantic Validation Report & Graph Map
 
 1. **Source OWL Ontology (`.ttl`):** The input domain model written in Turtle syntax containing classes, properties, annotations, and axioms.
 2. **Source SHACL Shapes (`shacl.ttl`, optional):** Companion SHACL constraints defining datatypes, min/max cardinalities, and property paths.
-3. **Spanner DDL to Validate (`.sql`):** The generated schema containing physical relational `CREATE TABLE` definitions and the logical `CREATE PROPERTY GRAPH` statement.
+3. **Source SKOS Taxonomies (`taxonomies.ttl` or SKOS summary, optional):** Companion SKOS concept schemes, hierarchies (`skos:broader`), and cross-scheme links (`skos:related`).
+4. **Spanner DDL to Validate (`.sql`):** The generated schema containing physical relational `CREATE TABLE` definitions and the logical `CREATE PROPERTY GRAPH` statement.
 
 ## 2. Expected Output Deliverable
 
@@ -91,6 +92,16 @@ Evaluate the schema systematically across all 7 dimensions:
 * **Interleaved PK Alignment:** For any table with `INTERLEAVE IN PARENT <ParentTable>`, verify that the child table's `PRIMARY KEY` begins with the exact primary key columns of `<ParentTable>` in the same order.
 * **Stored Generated Columns:** Thresholds or equivalent class filters must use GoogleSQL syntax: `<Col> <Type> AS (<Expr>) STORED`.
 * **View Key Clause:** Any SQL view exposed as a `NODE TABLE` must define an explicit `KEY(...)` clause.
+
+### Dimension 8 (Conditional — When SKOS Taxonomy Is Provided): SKOS Taxonomy & Controlled Vocabulary Fidelity
+Evaluate this dimension whenever a companion SKOS taxonomy summary/file is provided in the input context (otherwise mark N/A and evaluate Dimensions 1–7):
+* **Canonical 4-Table SKOS Infrastructure:** Recognize `ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, and `ConceptRelatedEdges` as expected Unified SKOS infrastructure (do **NOT** penalize them under Dimension 2 as extraneous non-OWL tables).
+* **100% Concept-Property Coverage:** Every `owl:ObjectProperty` with `rdfs:range skos:Concept` must have:
+  1. A `STRING(64)` concept code column paired with a `STORED` generated `<Col>Scheme` column and composite `FOREIGN KEY (<Col>Scheme, <Col>) REFERENCES Concepts (SchemeCode, ConceptCode)` (or 3-column FK including `<Col>Assignable` referencing `Concepts (SchemeCode, ConceptCode, IsAssignable)` when SHACL enforces leaf-only / non-group assignment).
+  2. A corresponding `EDGE TABLE` in `CREATE PROPERTY GRAPH` connecting the domain node to `Concepts` via `DESTINATION KEY (<Col>Scheme, <Col>) REFERENCES Concepts (SchemeCode, ConceptCode)`.
+* **Hierarchy & Cross-Scheme Graph Wiring:** Verify `ConceptSchemes` (`LABEL ConceptScheme`) and `Concepts` (`LABEL SkosConcept`, avoiding collision with any OWL `Concept` label) are in `NODE TABLES`, and `IN_SCHEME`, `BROADER`, `NARROWER`, and `RELATED` edges are declared in `EDGE TABLES`.
+* **Helper Column Hygiene:** Verify synthetic `*Scheme` and `*Assignable` generated columns are **NOT** leaked into domain node `LABEL ... PROPERTIES (...)` lists.
+* **Cross-Column Concept `CHECK`s:** Verify any SHACL rules referencing specific concept codes (e.g., `SsrCode = SsrType` unless `OTHER`, or `TransportMode = 'AIR'` implications) are enforced as GoogleSQL `CHECK` constraints.
 
 ---
 
