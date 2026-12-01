@@ -1,0 +1,487 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix avup:   <https://kg.skybridge-aviation.example/ontology/upper#> .
+@prefix avcore: <https://kg.skybridge-aviation.example/ontology/core#> .
+@prefix avops:  <https://kg.skybridge-aviation.example/ontology/flightops#> .
+@prefix avres:  <https://kg.skybridge-aviation.example/ontology/reservations#> .
+@prefix avloy:  <https://kg.skybridge-aviation.example/ontology/loyalty#> .
+@prefix avbag:  <https://kg.skybridge-aviation.example/ontology/baggage#> .
+@prefix avcrew: <https://kg.skybridge-aviation.example/ontology/crew#> .
+@prefix avrtl:  <https://kg.skybridge-aviation.example/ontology/retail#> .
+
+<https://kg.skybridge-aviation.example/ontology/enterprise> a owl:Ontology ;
+    owl:versionInfo "1.0.0" ;
+    rdfs:label "Enterprise Aviation Group Knowledge Graph Ontology"@en ;
+    rdfs:comment "Reference multi-domain enterprise airline ontology spanning Core Reference, Flight Operations, Reservations & Ticketing, Loyalty, Baggage Tracking, Crew Voyage Intelligence, and Airport Duty-Free Retail. Integrates SHACL structural constraints and 12 Unified SKOS controlled vocabularies."@en .
+
+# =============================================================================
+# 1. UPPER ONTOLOGY (avup)
+# =============================================================================
+
+avup:Thing a owl:Class ;
+    rdfs:label "Thing"@en ;
+    rdfs:comment "Universal ontology root class (intentionally omitted as an LPG label)."@en .
+
+avup:Entity a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Entity"@en ;
+    rdfs:comment "Abstract superclass for persistent business entities."@en .
+
+avup:Event a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Event"@en ;
+    rdfs:comment "Abstract superclass for time-bounded operational or commercial events."@en .
+
+avup:Document a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Document"@en ;
+    rdfs:comment "Abstract superclass for formal travel, operational, or accounting documents."@en .
+
+avup:Agent a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Agent"@en ;
+    rdfs:comment "Abstract superclass for persons, crew members, and organisations."@en .
+
+avup:Place a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Place"@en ;
+    rdfs:comment "Abstract superclass for geographic locations and airport venues."@en .
+
+avup:Role a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Role"@en ;
+    rdfs:comment "Abstract superclass for contextual roles played by an agent (e.g., Passenger)."@en .
+
+avup:Concept a owl:Class ;
+    rdfs:subClassOf avup:Thing ;
+    rdfs:label "Concept"@en ;
+    rdfs:comment "Abstract upper-ontology classification concept (distinct from SKOS SkosConcept nodes)."@en .
+
+avup:AccountableDocument a owl:Class ;
+    rdfs:subClassOf avup:Document ;
+    rdfs:label "Accountable Document"@en ;
+    rdfs:comment "Abstract financial travel document such as an e-Ticket or Electronic Miscellaneous Document (EMD)."@en .
+
+# =============================================================================
+# 2. CORE REFERENCE DOMAIN (avcore)
+# =============================================================================
+
+avcore:Country a owl:Class ;
+    rdfs:subClassOf avup:Place ;
+    rdfs:label "Country"@en ;
+    rdfs:comment "ISO 3166 sovereign country or territory."@en .
+
+avcore:City a owl:Class ;
+    rdfs:subClassOf avup:Place ;
+    rdfs:label "City"@en ;
+    rdfs:comment "Metropolitan area identified by a 3-letter IATA city code."@en .
+
+avcore:Airport a owl:Class ;
+    rdfs:subClassOf avup:Place ;
+    rdfs:label "Airport"@en ;
+    rdfs:comment "Commercial airport or station identified by IATA and ICAO codes."@en .
+
+avcore:Route a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Route"@en ;
+    rdfs:comment "Directional airport-pair corridor."@en .
+
+avcore:AircraftType a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Aircraft Type"@en ;
+    rdfs:comment "Fleet aircraft subtype such as A350-900 or B787-9."@en .
+
+avcore:Aircraft a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Aircraft"@en ;
+    rdfs:comment "Individual airframe identified by tail registration number."@en .
+
+avcore:Organisation a owl:Class ;
+    rdfs:subClassOf avup:Agent ;
+    rdfs:label "Organisation"@en ;
+    rdfs:comment "Legal or operating business organisation across the aviation group and partners."@en .
+
+avcore:Alliance a owl:Class ;
+    rdfs:subClassOf avcore:Organisation ;
+    rdfs:label "Alliance"@en ;
+    rdfs:comment "Global airline marketing and frequent-flyer alliance."@en .
+
+avcore:Airline a owl:Class ;
+    rdfs:subClassOf avcore:Organisation ;
+    rdfs:label "Airline"@en ;
+    rdfs:comment "Operating or marketing air carrier."@en .
+
+avcore:Person a owl:Class ;
+    rdfs:subClassOf avup:Agent ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "Golden-record natural person (customer, member, passenger, or employee)."@en .
+
+# Core Object Properties
+avcore:cityInCountry a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:City ; rdfs:range avcore:Country ; rdfs:label "city in country"@en .
+
+avcore:airportInCity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Airport ; rdfs:range avcore:City ; rdfs:label "airport in city"@en .
+
+avcore:airportInCountry a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Airport ; rdfs:range avcore:Country ; rdfs:label "airport in country"@en .
+
+avcore:originAirport a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Route ; rdfs:range avcore:Airport ; rdfs:label "origin airport"@en .
+
+avcore:destinationAirport a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Route ; rdfs:range avcore:Airport ; rdfs:label "destination airport"@en .
+
+avcore:ofType a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Aircraft ; rdfs:range avcore:AircraftType ; rdfs:label "of type"@en .
+
+avcore:ownedOrLeasedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Aircraft ; rdfs:range avcore:Organisation ; rdfs:label "owned or leased by"@en .
+
+avcore:memberOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Airline ; rdfs:range avcore:Alliance ; rdfs:label "member of"@en .
+
+avcore:subsidiaryOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avcore:Organisation ; rdfs:range avcore:Organisation ; rdfs:label "subsidiary of"@en .
+
+# Core Datatype Properties
+avcore:isoCountryCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Country ; rdfs:range xsd:string .
+avcore:isoAlpha3CountryCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Country ; rdfs:range xsd:string .
+avcore:isoCountryCode3 a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Country ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcore:isoAlpha3CountryCode."@en .
+avcore:countryName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Country ; rdfs:range xsd:string .
+
+avcore:iataCityCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:City ; rdfs:range xsd:string .
+avcore:cityName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:City ; rdfs:range xsd:string .
+
+avcore:iataAirportCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airport ; rdfs:range xsd:string .
+avcore:icaoAirportCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airport ; rdfs:range xsd:string .
+avcore:airportName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airport ; rdfs:range xsd:string .
+avcore:timeZoneId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airport ; rdfs:range xsd:string .
+
+avcore:routeKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Route ; rdfs:range xsd:string .
+avcore:greatCircleDistanceKm a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Route ; rdfs:range xsd:integer .
+
+avcore:iataAircraftTypeCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:AircraftType ; rdfs:range xsd:string .
+avcore:manufacturerName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:AircraftType ; rdfs:range xsd:string .
+avcore:modelName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:AircraftType ; rdfs:range xsd:string .
+avcore:bodyType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:AircraftType ; rdfs:range xsd:string .
+
+avcore:registrationNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Aircraft ; rdfs:range xsd:string .
+avcore:aircraftStatus a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Aircraft ; rdfs:range xsd:string .
+
+avcore:organisationId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Organisation ; rdfs:range xsd:string .
+avcore:organisationName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Organisation ; rdfs:range xsd:string .
+avcore:organisationType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Organisation ; rdfs:range xsd:string .
+
+avcore:allianceCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Alliance ; rdfs:range xsd:string .
+avcore:allianceName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Alliance ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcore:organisationName."@en .
+
+avcore:iataAirlineCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airline ; rdfs:range xsd:string .
+avcore:icaoAirlineCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airline ; rdfs:range xsd:string .
+avcore:airlineName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Airline ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcore:organisationName."@en .
+
+avcore:personId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Person ; rdfs:range xsd:string .
+avcore:fullName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcore:Person ; rdfs:range xsd:string .
+
+# =============================================================================
+# 3. FLIGHT OPERATIONS DOMAIN (avops)
+# =============================================================================
+
+avops:Flight a owl:Class ;
+    rdfs:subClassOf avup:Event ;
+    rdfs:label "Flight"@en ;
+    rdfs:comment "Dated operating flight leg between departure and arrival airports."@en .
+
+avops:Delay a owl:Class ;
+    rdfs:subClassOf avup:Event ;
+    rdfs:label "Delay"@en ;
+    rdfs:comment "Operational departure or arrival delay classified by a leaf IATA delay code."@en .
+
+avops:operatedByAirline a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range avcore:Airline .
+avops:operatedByAircraft a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range avcore:Aircraft .
+avops:departsFrom a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range avcore:Airport .
+avops:arrivesAt a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range avcore:Airport .
+avops:fliesRoute a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range avcore:Route .
+avops:hasDelay a owl:ObjectProperty ; rdfs:domain avops:Flight ; rdfs:range avops:Delay .
+avops:hasDelayCode a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain avops:Delay ; rdfs:range skos:Concept ;
+    rdfs:label "has delay code"@en ;
+    rdfs:comment "Leaf IATA delay code from the delay-code SKOS scheme."@en .
+
+avops:flightKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:string .
+avops:carrierCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:string .
+avops:flightNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:integer .
+avops:scheduledDepartureDateLocal a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:date .
+avops:scheduledDepartureTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:dateTime .
+avops:scheduledArrivalTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:dateTime .
+avops:actualDepartureTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:dateTime .
+avops:actualArrivalTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:dateTime .
+avops:departureUtcOffsetMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:integer .
+avops:scheduledArrivalUtcOffsetMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:integer .
+avops:actualArrivalUtcOffsetMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:integer .
+avops:flightStatus a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:string .
+avops:scheduledDepartureTimeLocal a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; use scheduledDepartureTimeUtc + departureUtcOffsetMinutes."@en .
+avops:actualArrivalTimeLocal a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Flight ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; use actualArrivalTimeUtc + actualArrivalUtcOffsetMinutes."@en .
+
+avops:delayId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Delay ; rdfs:range xsd:string .
+avops:delayMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Delay ; rdfs:range xsd:integer .
+avops:delayPhase a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avops:Delay ; rdfs:range xsd:string .
+
+# =============================================================================
+# 4. LOYALTY DOMAIN (avloy)
+# =============================================================================
+
+avloy:LoyaltyProgramme a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Loyalty Programme"@en ;
+    rdfs:comment "Frequent-flyer loyalty programme operated by an airline group."@en .
+
+avloy:LoyaltyPartner a owl:Class ;
+    rdfs:subClassOf avcore:Organisation ;
+    rdfs:label "Loyalty Partner"@en ;
+    rdfs:comment "Commercial or airline partner participating in point earning or redemption."@en .
+
+avloy:LoyaltyAccount a owl:Class ;
+    rdfs:subClassOf avup:Entity ;
+    rdfs:label "Loyalty Account"@en ;
+    rdfs:comment "Frequent-flyer membership account holding reward points and status tier."@en .
+
+avloy:TierStatus a owl:Class ;
+    rdfs:subClassOf avup:Event ;
+    rdfs:label "Tier Status"@en ;
+    rdfs:comment "Time-bounded tier membership record for a loyalty account."@en .
+
+avloy:Accrual a owl:Class ;
+    rdfs:subClassOf avup:Event ;
+    rdfs:label "Accrual"@en ;
+    rdfs:comment "Points-earning transaction credited to a loyalty account."@en .
+
+avloy:Redemption a owl:Class ;
+    rdfs:subClassOf avup:Event ;
+    rdfs:label "Redemption"@en ;
+    rdfs:comment "Points-burning award transaction debited from a loyalty account."@en .
+
+avloy:programmeOwnedBy a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyProgramme ; rdfs:range avcore:Organisation ; rdfs:label "owned by"@en .
+avloy:holdsAccount a owl:ObjectProperty ; rdfs:domain avcore:Person ; rdfs:range avloy:LoyaltyAccount .
+avloy:enrolledIn a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range avloy:LoyaltyProgramme .
+avloy:hasTier a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range skos:Concept ; rdfs:label "has tier"@en .
+avloy:hasTierStatus a owl:ObjectProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range avloy:TierStatus .
+avloy:tierStatusHasTier a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:TierStatus ; rdfs:range skos:Concept ; rdfs:label "tier status has tier"@en .
+avloy:accruedTo a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range avloy:LoyaltyAccount .
+avloy:accruedWithPartner a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range avloy:LoyaltyPartner .
+avloy:hasAccrualSourceType a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range skos:Concept ; rdfs:label "has accrual source type"@en .
+avloy:redeemedFrom a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:Redemption ; rdfs:range avloy:LoyaltyAccount .
+avloy:hasRedemptionType a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avloy:Redemption ; rdfs:range skos:Concept ; rdfs:label "has redemption type"@en .
+
+avloy:programmeCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyProgramme ; rdfs:range xsd:string .
+avloy:programmeName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyProgramme ; rdfs:range xsd:string .
+avloy:partnerCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyPartner ; rdfs:range xsd:string .
+avloy:partnerName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyPartner ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcore:organisationName."@en .
+avloy:partnerCategory a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyPartner ; rdfs:range xsd:string .
+avloy:memberProfileId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range xsd:string .
+avloy:membershipNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range xsd:string .
+avloy:rewardMilesBalance a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range xsd:integer .
+avloy:statusPointsBalance a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:LoyaltyAccount ; rdfs:range xsd:integer .
+avloy:tierStatusId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:TierStatus ; rdfs:range xsd:string .
+avloy:effectiveFrom a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:TierStatus ; rdfs:range xsd:date .
+avloy:effectiveTo a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:TierStatus ; rdfs:range xsd:date .
+avloy:accrualId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range xsd:string .
+avloy:rewardMilesEarned a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range xsd:integer .
+avloy:postedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Accrual ; rdfs:range xsd:dateTime .
+avloy:redemptionId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Redemption ; rdfs:range xsd:string .
+avloy:rewardMilesBurned a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Redemption ; rdfs:range xsd:integer .
+avloy:redeemedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avloy:Redemption ; rdfs:range xsd:dateTime .
+
+# =============================================================================
+# 5. RESERVATIONS, TICKETING & AIRPORT DOMAIN (avres)
+# =============================================================================
+
+avres:PointOfSale a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Point Of Sale"@en .
+avres:Booking a owl:Class ; rdfs:subClassOf avup:Document ; rdfs:label "Booking"@en ; rdfs:comment "Passenger Name Record (PNR) reservation."@en .
+avres:Passenger a owl:Class ; rdfs:subClassOf avup:Role ; rdfs:label "Passenger"@en ; rdfs:comment "Contextual traveller role within a specific booking."@en .
+avres:Journey a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Journey"@en .
+avres:FlightSegment a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Flight Segment"@en .
+avres:BookedSegment a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Booked Segment"@en .
+avres:Connection a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Connection"@en ; rdfs:comment "Inbound-to-outbound passenger transfer link for MCT misconnection analysis."@en .
+avres:SpecialServiceRequest a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Special Service Request"@en ; rdfs:comment "IATA SSR service request (PRM, special meals, seating, pets) linked to ssr-type taxonomy."@en .
+avres:SeatAssignment a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Seat Assignment"@en .
+avres:BaggageAllowance a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Baggage Allowance"@en .
+avres:Ticket a owl:Class ; rdfs:subClassOf avup:AccountableDocument ; rdfs:label "Ticket"@en .
+avres:Emd a owl:Class ; rdfs:subClassOf avup:AccountableDocument ; rdfs:label "EMD"@en .
+avres:Coupon a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Coupon"@en .
+avres:TravelDocument a owl:Class ; rdfs:subClassOf avup:Document ; rdfs:label "Travel Document"@en .
+avres:CheckIn a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Check In"@en .
+avres:Boarding a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Boarding"@en .
+
+avres:posOwnedBy a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:PointOfSale ; rdfs:range avcore:Organisation ; rdfs:label "owned by"@en .
+avres:posCountry a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:PointOfSale ; rdfs:range avcore:Country ; rdfs:label "pos country"@en .
+avres:bookedThrough a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Booking ; rdfs:range avres:PointOfSale .
+avres:includesPassenger a owl:ObjectProperty ; rdfs:domain avres:Booking ; rdfs:range avres:Passenger .
+avres:hasJourney a owl:ObjectProperty ; rdfs:domain avres:Booking ; rdfs:range avres:Journey .
+avres:hasSegment a owl:ObjectProperty ; rdfs:domain avres:Booking ; rdfs:range avres:BookedSegment .
+avres:playedBy a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Passenger ; rdfs:range avcore:Person .
+avres:creditedTo a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Passenger ; rdfs:range avloy:LoyaltyAccount .
+avres:partOfJourney a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range avres:Journey .
+avres:operatedAs a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range avres:FlightSegment .
+avres:operatedVia a owl:ObjectProperty ; rdfs:domain avres:FlightSegment ; rdfs:range avops:Flight .
+avres:hasTransportMode a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range skos:Concept ; rdfs:label "has transport mode"@en .
+avres:hasBookingClass a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range skos:Concept ; rdfs:label "has booking class"@en .
+avres:inboundSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range avres:BookedSegment .
+avres:outboundSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range avres:BookedSegment .
+avres:connectsAt a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range avcore:Airport .
+avres:ssrForPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range avres:Passenger .
+avres:ssrForSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range avres:BookedSegment .
+avres:hasSsrType a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range skos:Concept ; rdfs:label "has ssr type"@en .
+avres:seatForPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:SeatAssignment ; rdfs:range avres:Passenger .
+avres:seatOnSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:SeatAssignment ; rdfs:range avres:BookedSegment .
+avres:allowanceForSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:BaggageAllowance ; rdfs:range avres:BookedSegment .
+avres:ticketForBooking a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Ticket ; rdfs:range avres:Booking .
+avres:ticketForPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Ticket ; rdfs:range avres:Passenger .
+avres:emdForBooking a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Emd ; rdfs:range avres:Booking .
+avres:hasCoupon a owl:ObjectProperty ; rdfs:domain avres:Ticket ; rdfs:range avres:Coupon .
+avres:couponForSegment a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Coupon ; rdfs:range avres:BookedSegment .
+avres:holdsTravelDocument a owl:ObjectProperty ; rdfs:domain avcore:Person ; rdfs:range avres:TravelDocument .
+avres:issuedByCountry a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:TravelDocument ; rdfs:range avcore:Country ; rdfs:label "issued by country"@en .
+avres:checkInForPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:CheckIn ; rdfs:range avres:Passenger .
+avres:checkInForFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:CheckIn ; rdfs:range avops:Flight .
+avres:boardingForPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Boarding ; rdfs:range avres:Passenger .
+avres:boardingForFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avres:Boarding ; rdfs:range avops:Flight .
+
+avres:posCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:PointOfSale ; rdfs:range xsd:string .
+avres:channelType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:PointOfSale ; rdfs:range xsd:string .
+avres:bookingKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Booking ; rdfs:range xsd:string .
+avres:recordLocator a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Booking ; rdfs:range xsd:string .
+avres:bookingStatus a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Booking ; rdfs:range xsd:string .
+avres:passengerKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Passenger ; rdfs:range xsd:string .
+avres:passengerTypeCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Passenger ; rdfs:range xsd:string .
+avres:journeyKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Journey ; rdfs:range xsd:string .
+avres:flightSegmentKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:FlightSegment ; rdfs:range xsd:string .
+avres:bookedSegmentKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range xsd:string .
+avres:cabinCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:BookedSegment ; rdfs:range xsd:string .
+avres:connectionKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range xsd:string .
+avres:minimumConnectMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range xsd:integer .
+avres:actualConnectMinutes a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Connection ; rdfs:range xsd:integer .
+avres:ssrKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range xsd:string .
+avres:ssrCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range xsd:string .
+avres:ssrFreeText a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:SpecialServiceRequest ; rdfs:range xsd:string .
+avres:seatAssignmentKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:SeatAssignment ; rdfs:range xsd:string .
+avres:seatNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:SeatAssignment ; rdfs:range xsd:string .
+avres:allowanceId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:BaggageAllowance ; rdfs:range xsd:string .
+avres:maxPieces a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:BaggageAllowance ; rdfs:range xsd:integer .
+avres:maxWeightKg a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:BaggageAllowance ; rdfs:range xsd:integer .
+avres:documentNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avup:AccountableDocument ; rdfs:range xsd:string .
+avres:issuedDate a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avup:AccountableDocument ; rdfs:range xsd:date .
+avres:totalAmountUsd a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avup:AccountableDocument ; rdfs:range xsd:decimal .
+avres:couponKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Coupon ; rdfs:range xsd:string .
+avres:couponStatus a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Coupon ; rdfs:range xsd:string .
+avres:travelDocumentKey a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:TravelDocument ; rdfs:range xsd:string .
+avres:documentType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:TravelDocument ; rdfs:range xsd:string .
+avres:expiryDate a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:TravelDocument ; rdfs:range xsd:date .
+avres:issuingCountryCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:TravelDocument ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avres:issuedByCountry."@en .
+avres:checkInId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:CheckIn ; rdfs:range xsd:string .
+avres:checkInTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:CheckIn ; rdfs:range xsd:dateTime .
+avres:boardingId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Boarding ; rdfs:range xsd:string .
+avres:boardingTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avres:Boarding ; rdfs:range xsd:dateTime .
+
+# =============================================================================
+# 6. BAGGAGE DOMAIN (avbag)
+# =============================================================================
+
+avbag:Bag a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Bag"@en ; rdfs:comment "Checked baggage piece identified by a 10-digit IATA license plate."@en .
+avbag:BagEvent a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Bag Event"@en ; rdfs:comment "Baggage handling scan event (check-in, sort, load, transfer, arrival)."@en .
+avbag:MishandledBagCase a owl:Class ; rdfs:subClassOf avup:Document ; rdfs:label "Mishandled Bag Case"@en ; rdfs:comment "WorldTracer-style mishandled baggage recovery file."@en .
+
+avbag:checkedByPassenger a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avbag:Bag ; rdfs:range avres:Passenger .
+avbag:eventForBag a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range avbag:Bag .
+avbag:eventAtAirport a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range avcore:Airport .
+avbag:eventForFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range avops:Flight .
+avbag:hasBagEventType a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range skos:Concept ; rdfs:label "has bag event type"@en .
+avbag:caseCoversBag a owl:ObjectProperty ; rdfs:domain avbag:MishandledBagCase ; rdfs:range avbag:Bag .
+avbag:reflightedOn a owl:ObjectProperty ; rdfs:domain avbag:MishandledBagCase ; rdfs:range avops:Flight .
+
+avbag:bagTagNumber a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:Bag ; rdfs:range xsd:string .
+avbag:bagWeightKg a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:Bag ; rdfs:range xsd:double .
+avbag:bagEventId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range xsd:string .
+avbag:eventTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:BagEvent ; rdfs:range xsd:dateTime .
+avbag:caseFileReference a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:MishandledBagCase ; rdfs:range xsd:string .
+avbag:caseStatus a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avbag:MishandledBagCase ; rdfs:range xsd:string .
+
+# =============================================================================
+# 7. CREW & VOYAGE INTELLIGENCE DOMAIN (avcrew)
+# =============================================================================
+
+avcrew:CrewMember a owl:Class ; rdfs:subClassOf avup:Agent ; rdfs:label "Crew Member"@en .
+avcrew:CrewAssignment a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Crew Assignment"@en .
+avcrew:VoyageReport a owl:Class ; rdfs:subClassOf avup:Document ; rdfs:label "Voyage Report"@en ; rdfs:comment "Electronic voyage report submitted by operating cabin crew."@en .
+avcrew:Observation a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Observation"@en ; rdfs:comment "Structured operational or service observation extracted from a voyage report."@en .
+avcrew:BriefingPack a owl:Class ; rdfs:subClassOf avup:Document ; rdfs:label "Briefing Pack"@en ; rdfs:comment "Pre-departure sector intelligence pack prepared for operating crew."@en .
+
+avcrew:basedAtAirport a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewMember ; rdfs:range avcore:Airport .
+avcrew:assignedCrew a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewAssignment ; rdfs:range avcrew:CrewMember .
+avcrew:assignedToFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewAssignment ; rdfs:range avops:Flight .
+avcrew:reportForFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range avops:Flight .
+avcrew:submittedByCrew a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range avcrew:CrewMember .
+avcrew:containsObservation a owl:ObjectProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range avcrew:Observation .
+avcrew:primaryCategory a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range skos:Concept ; rdfs:label "primary category"@en .
+avcrew:hasPolarity a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range skos:Concept ; rdfs:label "has polarity"@en .
+avcrew:hasReviewStatus a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range skos:Concept ; rdfs:label "has review status"@en .
+avcrew:attributedTo a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range avcore:Organisation ; rdfs:label "attributed to"@en .
+avcrew:observedAtStation a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range avcore:Airport .
+avcrew:supersededBy a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range avcrew:Observation .
+avcrew:briefingForFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avcrew:BriefingPack ; rdfs:range avops:Flight .
+
+avcrew:crewMemberId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewMember ; rdfs:range xsd:string .
+avcrew:crewRank a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewMember ; rdfs:range xsd:string .
+avcrew:baseCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewMember ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcrew:basedAtAirport."@en .
+avcrew:assignmentId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewAssignment ; rdfs:range xsd:string .
+avcrew:dutyRole a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:CrewAssignment ; rdfs:range xsd:string .
+avcrew:voyageReportId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range xsd:string .
+avcrew:submittedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range xsd:dateTime .
+avcrew:submittedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:VoyageReport ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcrew:submittedTimeUtc."@en .
+avcrew:observationId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:summary a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:confidence a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:double .
+avcrew:originalExcerptRef a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:extractorVersion a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:promptVersion a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:taxonomyVersion a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:modelId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string .
+avcrew:extractedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:dateTime .
+avcrew:extractedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:Observation ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcrew:extractedTimeUtc."@en .
+avcrew:briefingPackId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:BriefingPack ; rdfs:range xsd:string .
+avcrew:generatedTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:BriefingPack ; rdfs:range xsd:dateTime .
+avcrew:generatedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avcrew:BriefingPack ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avcrew:generatedTimeUtc."@en .
+
+# =============================================================================
+# 8. AIRPORT DUTY-FREE RETAIL DOMAIN (avrtl)
+# =============================================================================
+
+avrtl:RetailOutlet a owl:Class ; rdfs:subClassOf avup:Place ; rdfs:label "Retail Outlet"@en .
+avrtl:RetailProduct a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Retail Product"@en .
+avrtl:RetailSale a owl:Class ; rdfs:subClassOf avup:Event ; rdfs:label "Retail Sale"@en .
+avrtl:RetailSaleLine a owl:Class ; rdfs:subClassOf avup:Entity ; rdfs:label "Retail Sale Line"@en .
+
+avrtl:outletAtAirport a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailOutlet ; rdfs:range avcore:Airport .
+avrtl:inCategory a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailProduct ; rdfs:range skos:Concept ; rdfs:label "in category"@en .
+avrtl:atOutlet a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range avrtl:RetailOutlet ; rdfs:label "at outlet"@en .
+avrtl:earnsAccrual a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range avloy:Accrual .
+avrtl:paidWithRedemption a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range avloy:Redemption .
+avrtl:boardingPassFlight a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range avops:Flight .
+avrtl:hasLine a owl:ObjectProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range avrtl:RetailSaleLine .
+avrtl:forProduct a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSaleLine ; rdfs:range avrtl:RetailProduct .
+
+avrtl:outletCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailOutlet ; rdfs:range xsd:string .
+avrtl:outletName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailOutlet ; rdfs:range xsd:string .
+avrtl:terminalArea a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailOutlet ; rdfs:range xsd:string .
+avrtl:skuCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailProduct ; rdfs:range xsd:string .
+avrtl:productName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailProduct ; rdfs:range xsd:string .
+avrtl:saleId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range xsd:string .
+avrtl:saleTimeUtc a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range xsd:dateTime .
+avrtl:storeName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avrtl:atOutlet."@en .
+avrtl:terminalCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSale ; rdfs:range xsd:string ; owl:deprecated true ; rdfs:comment "Deprecated; replaced by avrtl:atOutlet."@en .
+avrtl:saleLineId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSaleLine ; rdfs:range xsd:string .
+avrtl:quantity a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSaleLine ; rdfs:range xsd:integer .
+avrtl:paidAmountUsd a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain avrtl:RetailSaleLine ; rdfs:range xsd:decimal .

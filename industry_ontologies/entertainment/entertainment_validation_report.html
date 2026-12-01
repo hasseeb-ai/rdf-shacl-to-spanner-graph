@@ -109,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -140,19 +141,19 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>entertainment.ttl</code></div>
-          <div>SHACL: <code>entertainment-shapes.ttl</code></div>
-          <div>Target DDL: <code>entertainment_spanner_lpg.sql</code></div>
+          <div>Ontology: <code>ex:EntertainmentOntology</code></div>
+          <div>SHACL: <code>6 NodeShapes</code></div>
+          <div>Target Graph: <code>EntertainmentGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED (PASS)</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Concrete Node Tables</div>
+        <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
@@ -164,39 +165,265 @@
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Schema Warnings / Errors</div>
+        <div class="label">Schema Warnings</div>
       </div>
     </div>
 
     <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Movies", "label": "Movies\n:Movie :CreativeWork", "group": "polymorphic", "meta": {"table": "Movies", "pks": ["MovieId"], "fks": [], "columns": ["MovieId", "Title", "ReleaseDate"], "labels": ["Movie", "CreativeWork"], "labelProps": {"Movie": ["MovieId", "Title", "ReleaseDate"], "CreativeWork": ["CreativeWorkId", "Title", "ReleaseDate"]}, "description": "A feature film or motion picture.", "synonyms": ["film", "cinema", "motionpicture", "feature"]}}, {"id": "TVSeriesShows", "label": "TVSeriesShows\n:TVSeries :CreativeWork", "group": "polymorphic", "meta": {"table": "TVSeriesShows", "pks": ["TVSeriesId"], "fks": [], "columns": ["TVSeriesId", "Title", "ReleaseDate"], "labels": ["TVSeries", "CreativeWork"], "labelProps": {"TVSeries": ["TVSeriesId", "Title", "ReleaseDate"], "CreativeWork": ["CreativeWorkId", "Title", "ReleaseDate"]}, "description": "An episodic television series.", "synonyms": ["show", "series", "program", "television"]}}, {"id": "Actors", "label": "Actors\n:Actor :RolePlayer", "group": "polymorphic", "meta": {"table": "Actors", "pks": ["ActorId"], "fks": [], "columns": ["ActorId", "Name"], "labels": ["Actor", "RolePlayer"], "labelProps": {"Actor": ["ActorId", "Name"], "RolePlayer": ["RolePlayerId", "Name"]}, "description": "A performer who portrays a character in a creative work.", "synonyms": ["performer", "cast", "star", "thespian"]}}, {"id": "Directors", "label": "Directors\n:Director :RolePlayer", "group": "polymorphic", "meta": {"table": "Directors", "pks": ["DirectorId"], "fks": [], "columns": ["DirectorId", "Name", "DirectedCreativeWorkId"], "labels": ["Director", "RolePlayer"], "labelProps": {"Director": ["DirectorId", "Name"], "RolePlayer": ["RolePlayerId", "Name"]}, "description": "A person who directs the creative and dramatic aspects of a creative work.", "synonyms": ["filmmaker", "helmer", "auteur", "creator"]}}, {"id": "__abs_CreativeWork", "label": "CreativeWork\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "CreativeWork (Abstract)", "pks": [], "columns": ["CreativeWorkId", "Title", "ReleaseDate"], "labels": ["CreativeWork"], "labelProps": {"CreativeWork": ["CreativeWorkId", "Title", "ReleaseDate"]}, "description": "Abstract OWL superclass label :CreativeWork flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_RolePlayer", "label": "RolePlayer\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "RolePlayer (Abstract)", "pks": [], "columns": ["RolePlayerId", "Name"], "labels": ["RolePlayer"], "labelProps": {"RolePlayer": ["RolePlayerId", "Name"]}, "description": "Abstract OWL superclass label :RolePlayer flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Actors", "to": "Movies", "label": "ACTED_IN", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ActorActedIn", "alias": "ActorActedInMovie", "source": "Actors (ActorId)", "target": "Movies (CreativeWorkId)", "labels": ["ACTED_IN"], "kind": "Bridge / Association Table", "description": "Links an actor to a movie in which they performed.", "synonyms": ["starred", "performed", "played", "portrayed"]}}, {"id": "e_1", "from": "Actors", "to": "TVSeriesShows", "label": "ACTED_IN", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ActorActedIn", "alias": "ActorActedInTVSeries", "source": "Actors (ActorId)", "target": "TVSeriesShows (CreativeWorkId)", "labels": ["ACTED_IN"], "kind": "Bridge / Association Table", "description": "Links an actor to a TV series in which they performed.", "synonyms": ["starred", "performed", "played", "portrayed"]}}, {"id": "e_2", "from": "Directors", "to": "Movies", "label": "DIRECTED", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Directors", "alias": "DirectorDirectedMovie", "source": "Directors (DirectorId)", "target": "Movies (DirectedCreativeWorkId)", "labels": ["DIRECTED"], "kind": "Embedded 1:N FK", "description": "Links a director to a movie they directed.", "synonyms": ["helmed", "filmed", "created", "produced"]}}, {"id": "e_3", "from": "Directors", "to": "TVSeriesShows", "label": "DIRECTED", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Directors", "alias": "DirectorDirectedTVSeries", "source": "Directors (DirectorId)", "target": "TVSeriesShows (DirectedCreativeWorkId)", "labels": ["DIRECTED"], "kind": "Embedded 1:N FK", "description": "Links a director to a TV series they directed.", "synonyms": ["helmed", "filmed", "created", "produced"]}}, {"id": "inh_0", "from": "Movies", "to": "__abs_CreativeWork", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Movies", "target": "CreativeWork (CreativeWorkId, Title, ReleaseDate)", "labels": ["subClassOf", "CreativeWork"], "kind": "Property Inheritance (Flattened)", "description": "Movies inherits :CreativeWork properties (CreativeWorkId, Title, ReleaseDate).", "synonyms": []}}, {"id": "inh_1", "from": "TVSeriesShows", "to": "__abs_CreativeWork", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "TVSeriesShows", "target": "CreativeWork (CreativeWorkId, Title, ReleaseDate)", "labels": ["subClassOf", "CreativeWork"], "kind": "Property Inheritance (Flattened)", "description": "TVSeriesShows inherits :CreativeWork properties (CreativeWorkId, Title, ReleaseDate).", "synonyms": []}}, {"id": "inh_2", "from": "Actors", "to": "__abs_RolePlayer", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Actors", "target": "RolePlayer (RolePlayerId, Name)", "labels": ["subClassOf", "RolePlayer"], "kind": "Property Inheritance (Flattened)", "description": "Actors inherits :RolePlayer properties (RolePlayerId, Name).", "synonyms": []}}, {"id": "inh_3", "from": "Directors", "to": "__abs_RolePlayer", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Directors", "target": "RolePlayer (RolePlayerId, Name)", "labels": ["subClassOf", "RolePlayer"], "kind": "Property Inheritance (Flattened)", "description": "Directors inherits :RolePlayer properties (RolePlayerId, Name).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    CreativeWork["<b>CreativeWork</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ title: STRING(MAX)<br>+ releaseDate: DATE"]:::abstract
-    RolePlayer["<b>RolePlayer</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ name: STRING(MAX)"]:::abstract
+    CreativeWork[&quot;&lt;b&gt;CreativeWork&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ ReleaseDate: DATE&quot;]:::abstract
+    RolePlayer[&quot;&lt;b&gt;RolePlayer&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ Name: STRING(MAX)&quot;]:::abstract
 
-    Movies["<b>Movies</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ MovieId: STRING(36) [PK]<br>+ Title: STRING(MAX)<br>+ ReleaseDate: DATE"]:::concrete
-    TVSeriesItems["<b>TVSeriesItems</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ TVSeriesId: STRING(36) [PK]<br>+ Title: STRING(MAX)<br>+ ReleaseDate: DATE"]:::concrete
-    Actors["<b>Actors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ActorId: STRING(36) [PK]<br>+ Name: STRING(MAX)"]:::concrete
-    Directors["<b>Directors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DirectorId: STRING(36) [PK]<br>+ Name: STRING(MAX)"]:::concrete
+    Movies[&quot;&lt;b&gt;Movies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MovieId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ ReleaseDate: DATE&quot;]:::concrete
+    TVSeriesShows[&quot;&lt;b&gt;TVSeriesShows&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TVSeriesId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ ReleaseDate: DATE&quot;]:::concrete
+    Actors[&quot;&lt;b&gt;Actors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ActorId: STRING(36) [PK]&lt;br&gt;+ Name: STRING(MAX)&quot;]:::concrete
+    Directors[&quot;&lt;b&gt;Directors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DirectorId: STRING(36) [PK]&lt;br&gt;+ Name: STRING(MAX)&lt;br&gt;+ DirectedCreativeWorkId: STRING(36) [NOT NULL]&quot;]:::concrete
 
-    CreativeWork -.->|Table-Per-Concrete| Movies
-    CreativeWork -.->|Table-Per-Concrete| TVSeriesItems
-    RolePlayer -.->|Table-Per-Concrete| Actors
-    RolePlayer -.->|Table-Per-Concrete| Directors
+    CreativeWork -.-&gt;|Table-Per-Concrete| Movies
+    CreativeWork -.-&gt;|Table-Per-Concrete| TVSeriesShows
+    RolePlayer -.-&gt;|Table-Per-Concrete| Actors
+    RolePlayer -.-&gt;|Table-Per-Concrete| Directors
 
-    Actors -->|ACTED_IN<br>+CharacterName, +BillingOrder| Movies
-    Actors -->|ACTED_IN<br>+CharacterName, +BillingOrder| TVSeriesItems
-    Directors -->|DIRECTED| Movies
-    Directors -->|DIRECTED| TVSeriesItems
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Labeled)</div>
-    </div>
+    Actors --&gt;|ACTED_IN| Movies
+    Actors --&gt;|ACTED_IN| TVSeriesShows
+    Directors --&gt;|DIRECTED| Movies
+    Directors --&gt;|DIRECTED| TVSeriesShows
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -212,7 +439,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Movie</code><br><small style="color:var(--muted)"><code>ex:MovieShape</code></small></td>
+          <td><code>ex:Movie</code><br><small style="color:var(--muted)">subClassOf <code>ex:CreativeWork</code></small></td>
           <td><code>Movies</code></td>
           <td>
             <span class="label-pill">:Movie</span>
@@ -223,11 +450,11 @@ flowchart TD
             <code>Title STRING(MAX)</code><br>
             <code>ReleaseDate DATE</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>title</code> and <code>releaseDate</code> from abstract <code>CreativeWork</code>. Projects <code>MovieId AS WorkId</code> under <code>LABEL CreativeWork</code> for uniform polymophic queries. Plural table name avoids <code>DEFAULT LABEL</code> collision.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>Title</code> and <code>ReleaseDate</code> from <code>ex:CreativeWork</code>. Aliases <code>MovieId AS CreativeWorkId</code> under <code>:CreativeWork</code> for uniform polymorphic queries.</td>
         </tr>
         <tr>
-          <td><code>ex:TVSeries</code><br><small style="color:var(--muted)"><code>ex:TVSeriesShape</code></small></td>
-          <td><code>TVSeriesItems</code></td>
+          <td><code>ex:TVSeries</code><br><small style="color:var(--muted)">subClassOf <code>ex:CreativeWork</code></small></td>
+          <td><code>TVSeriesShows</code></td>
           <td>
             <span class="label-pill">:TVSeries</span>
             <span class="label-pill">:CreativeWork</span>
@@ -237,10 +464,10 @@ flowchart TD
             <code>Title STRING(MAX)</code><br>
             <code>ReleaseDate DATE</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>title</code> and <code>releaseDate</code> from <code>CreativeWork</code>. Projects <code>TVSeriesId AS WorkId</code> under <code>LABEL CreativeWork</code> ensuring strict property signature uniformity with <code>Movies</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>Title</code> and <code>ReleaseDate</code> from <code>ex:CreativeWork</code>. Aliases <code>TVSeriesId AS CreativeWorkId</code> under <code>:CreativeWork</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Actor</code><br><small style="color:var(--muted)"><code>ex:ActorShape</code></small></td>
+          <td><code>ex:Actor</code><br><small style="color:var(--muted)">subClassOf <code>ex:RolePlayer</code></small></td>
           <td><code>Actors</code></td>
           <td>
             <span class="label-pill">:Actor</span>
@@ -250,10 +477,10 @@ flowchart TD
             <code>ActorId STRING(36) [PK]</code><br>
             <code>Name STRING(MAX)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>name</code> from abstract <code>RolePlayer</code>. Exposes <code>ActorId AS RolePlayerId</code> for uniform superclass projection.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>Name</code> from <code>ex:RolePlayer</code>. Aliases <code>ActorId AS RolePlayerId</code> under <code>:RolePlayer</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Director</code><br><small style="color:var(--muted)"><code>ex:DirectorShape</code></small></td>
+          <td><code>ex:Director</code><br><small style="color:var(--muted)">subClassOf <code>ex:RolePlayer</code></small></td>
           <td><code>Directors</code></td>
           <td>
             <span class="label-pill">:Director</span>
@@ -261,9 +488,10 @@ flowchart TD
           </td>
           <td>
             <code>DirectorId STRING(36) [PK]</code><br>
-            <code>Name STRING(MAX)</code>
+            <code>Name STRING(MAX)</code><br>
+            <code>DirectedCreativeWorkId STRING(36) [NOT NULL]</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>name</code> from abstract <code>RolePlayer</code>. Exposes <code>DirectorId AS RolePlayerId</code> maintaining uniform property signatures across all <code>RolePlayer</code> nodes.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>Name</code> from <code>ex:RolePlayer</code>. Enforces SHACL <code>sh:minCount 1</code> on <code>ex:directed</code> via <code>NOT NULL</code> foreign-key column.</td>
         </tr>
       </tbody>
     </table>
@@ -275,7 +503,7 @@ flowchart TD
         <tr>
           <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Edge Table / Physical Table</th>
+          <th>Edge Table / Alias</th>
           <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
@@ -284,50 +512,50 @@ flowchart TD
         <tr>
           <td>
             <code>ex:actedIn</code><br>
-            <small style="color:var(--muted)">Domain: <code>Actor</code>, Range: <code>CreativeWork</code> (Abstract)</small>
+            <small style="color:var(--muted)">Reified edge properties: <code>ex:characterName</code>, <code>ex:billingOrder</code></small>
           </td>
           <td><code>Actors</code> &rarr; <code>Movies</code></td>
-          <td><code>ActorActedInMovies</code></td>
+          <td><code>ActorActedIn</code><br><small style="color:var(--muted)">AS <code>ActorActedInMovie</code></small></td>
           <td>
             <span class="label-pill">:ACTED_IN</span>
           </td>
-          <td><strong>Polymorphic Endpoint Realization:</strong> Physical join table connecting <code>Actors</code> to concrete subclass <code>Movies</code>. Reifies <code>characterName</code> (<code>STRING(MAX)</code>) and <code>billingOrder</code> (<code>INT64</code>) as edge properties.</td>
+          <td>Dedicated association table <code>ActorActedIn</code> storing edge attributes (<code>CharacterName</code>, <code>BillingOrder</code>) with polymorphic destination targeting <code>Movies</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:actedIn</code><br>
-            <small style="color:var(--muted)">Domain: <code>Actor</code>, Range: <code>CreativeWork</code> (Abstract)</small>
+            <small style="color:var(--muted)">Polymorphic range <code>ex:CreativeWork</code></small>
           </td>
-          <td><code>Actors</code> &rarr; <code>TVSeriesItems</code></td>
-          <td><code>ActorActedInTVSeries</code></td>
+          <td><code>Actors</code> &rarr; <code>TVSeriesShows</code></td>
+          <td><code>ActorActedIn</code><br><small style="color:var(--muted)">AS <code>ActorActedInTVSeries</code></small></td>
           <td>
             <span class="label-pill">:ACTED_IN</span>
           </td>
-          <td><strong>Polymorphic Endpoint Realization:</strong> Physical join table connecting <code>Actors</code> to concrete subclass <code>TVSeriesItems</code>. Exposes identical edge property signatures (<code>CharacterName</code>, <code>BillingOrder</code>) under <code>LABEL ACTED_IN</code>.</td>
+          <td>Shares physical storage <code>ActorActedIn</code>; exposes identical <code>:ACTED_IN</code> property signature targeting <code>TVSeriesShows</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:directed</code><br>
-            <small style="color:var(--muted)">Domain: <code>Director</code>, Range: <code>CreativeWork</code> (Abstract)</small>
+            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
           </td>
           <td><code>Directors</code> &rarr; <code>Movies</code></td>
-          <td><code>DirectorDirectedMovies</code></td>
+          <td><code>Directors</code><br><small style="color:var(--muted)">AS <code>DirectorDirectedMovie</code></small></td>
           <td>
             <span class="label-pill">:DIRECTED</span>
           </td>
-          <td><strong>Polymorphic Endpoint Realization:</strong> Physical join table between <code>Directors</code> and <code>Movies</code>. Declared with <code>NO PROPERTIES</code> matching the unpropertied relationship signature.</td>
+          <td>Inline edge table reusing <code>Directors</code> via <code>DirectedCreativeWorkId</code> referencing <code>Movies(MovieId)</code> with <code>NO PROPERTIES</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:directed</code><br>
-            <small style="color:var(--muted)">Domain: <code>Director</code>, Range: <code>CreativeWork</code> (Abstract)</small>
+            <small style="color:var(--muted)">Polymorphic range <code>ex:CreativeWork</code></small>
           </td>
-          <td><code>Directors</code> &rarr; <code>TVSeriesItems</code></td>
-          <td><code>DirectorDirectedTVSeries</code></td>
+          <td><code>Directors</code> &rarr; <code>TVSeriesShows</code></td>
+          <td><code>Directors</code><br><small style="color:var(--muted)">AS <code>DirectorDirectedTVSeries</code></small></td>
           <td>
             <span class="label-pill">:DIRECTED</span>
           </td>
-          <td><strong>Polymorphic Endpoint Realization:</strong> Physical join table between <code>Directors</code> and <code>TVSeriesItems</code>. Declared with <code>NO PROPERTIES</code> for uniform edge queries across all creative works.</td>
+          <td>Inline edge table reusing <code>Directors</code> via <code>DirectedCreativeWorkId</code> referencing <code>TVSeriesShows(TVSeriesId)</code> with <code>NO PROPERTIES</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -343,33 +571,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Node Query:</strong><br>Query across abstract <code>CreativeWork</code> superclass across both movies and TV series</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass <code>:CreativeWork</code></td>
           <td>
-            <div class="query-box">
-GRAPH EntertainmentGraph
+            <div class="query-box">GRAPH EntertainmentGraph
 MATCH (w:CreativeWork)
-WHERE w.ReleaseDate &gt;= DATE '2020-01-01'
-RETURN w.WorkId, w.Title, w.ReleaseDate
-ORDER BY w.ReleaseDate DESC;</div>
+RETURN w.CreativeWorkId, w.Title, w.ReleaseDate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Heterogeneous Traversal:</strong><br>Find all creative works (Movies &amp; Series) directed by a specific person</td>
+          <td><strong>Reified Edge Traversal:</strong><br>Query actors, character names, and billing order across movies &amp; TV series</td>
           <td>
-            <div class="query-box">
-GRAPH EntertainmentGraph
-MATCH (d:Director {Name: 'Christopher Nolan'})-[:DIRECTED]-&gt;(w:CreativeWork)
-RETURN d.Name, w.Title, labels(w) AS WorkType;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Reified Edge Property Traversal:</strong><br>Find actors with top billing order across all works</td>
-          <td>
-            <div class="query-box">
-GRAPH EntertainmentGraph
+            <div class="query-box">GRAPH EntertainmentGraph
 MATCH (a:Actor)-[e:ACTED_IN]-&gt;(w:CreativeWork)
-WHERE e.BillingOrder = 1
-RETURN a.Name, e.CharacterName, w.Title;</div>
+RETURN a.Name, e.CharacterName, e.BillingOrder, w.Title
+ORDER BY e.BillingOrder ASC;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Director Filmography:</strong><br>Traverse inline <code>:DIRECTED</code> edges</td>
+          <td>
+            <div class="query-box">GRAPH EntertainmentGraph
+MATCH (d:Director)-[:DIRECTED]-&gt;(m:Movie)
+RETURN d.Name, m.Title, m.ReleaseDate;</div>
           </td>
         </tr>
       </tbody>
@@ -379,16 +602,15 @@ RETURN a.Name, e.CharacterName, w.Title;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> Verified. <code>CreativeWork</code> uniformly exposes <code>(WorkId, Title, ReleaseDate)</code>, <code>RolePlayer</code> uniformly exposes <code>(RolePlayerId, Name)</code>, and <code>ACTED_IN</code> uniformly exposes <code>(CharacterName, BillingOrder)</code> across all element tables.</li>
-        <li><strong>No Duplicate Label Collision:</strong> All relational tables utilize pluralized/qualified identifiers (e.g., <code>TVSeriesItems</code>, <code>Movies</code>) preventing collision with singular labels (<code>TVSeries</code>, <code>Movie</code>) when combined with <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Annotation Preservation:</strong> Clean semantic documentation preserved via <code>DEFAULT LABEL OPTIONS (description = "...", synonyms = [...])</code> with clean, single-word synonyms on all nodes and edges.</li>
-        <li><strong>Polymorphic Referential Integrity:</strong> Abstract domain/range relationships (<code>Actor -> CreativeWork</code>, <code>Director -> CreativeWork</code>) are exhaustively decomposed into concrete edge tables with valid composite primary keys and foreign keys.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> <code>:CreativeWork</code> exposes <code>(CreativeWorkId, Title, ReleaseDate)</code> with identical types across <code>Movies</code> and <code>TVSeriesShows</code>; <code>:RolePlayer</code> exposes <code>(RolePlayerId, Name)</code> across <code>Actors</code> and <code>Directors</code>; <code>:ACTED_IN</code> exposes <code>(CharacterName, BillingOrder)</code>; <code>:DIRECTED</code> exposes <code>NO PROPERTIES</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical table names are plural/qualified (<code>Movies</code>, <code>TVSeriesShows</code>, <code>Actors</code>, <code>Directors</code>) while explicit labels are singular (<code>Movie</code>, <code>TVSeries</code>, <code>Actor</code>, <code>Director</code>).</li>
+        <li><strong>SHACL Cardinality &amp; Datatype Fidelity:</strong> <code>xsd:string</code> &rarr; <code>STRING(MAX)</code>, <code>xsd:date</code> &rarr; <code>DATE</code>, <code>xsd:integer</code> &rarr; <code>INT64</code>, and <code>sh:minCount 1</code> on <code>ex:directed</code> &rarr; <code>NOT NULL</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -527,151 +749,121 @@ ex:TVSeriesShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- ============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL (Table-Per-Concrete-Class Pattern)
+-- Physical Relational Schema (GoogleSQL for Cloud Spanner)
+-- Pattern: Table-Per-Concrete-Class with Flattened Inheritance Properties
 -- ============================================================================
 
--- Concrete Subclass: Movie (inherits from CreativeWork)
 CREATE TABLE Movies (
   MovieId STRING(36) NOT NULL,
   Title STRING(MAX),
   ReleaseDate DATE
 ) PRIMARY KEY (MovieId);
 
--- Concrete Subclass: TVSeries (inherits from CreativeWork)
-CREATE TABLE TVSeriesItems (
+CREATE TABLE TVSeriesShows (
   TVSeriesId STRING(36) NOT NULL,
   Title STRING(MAX),
   ReleaseDate DATE
 ) PRIMARY KEY (TVSeriesId);
 
--- Concrete Subclass: Actor (inherits from RolePlayer)
 CREATE TABLE Actors (
   ActorId STRING(36) NOT NULL,
   Name STRING(MAX)
 ) PRIMARY KEY (ActorId);
 
--- Concrete Subclass: Director (inherits from RolePlayer)
 CREATE TABLE Directors (
   DirectorId STRING(36) NOT NULL,
-  Name STRING(MAX)
+  Name STRING(MAX),
+  DirectedCreativeWorkId STRING(36) NOT NULL
 ) PRIMARY KEY (DirectorId);
 
--- Edge Table: Actor actedIn Movie (with reified relationship properties)
-CREATE TABLE ActorActedInMovies (
+CREATE TABLE ActorActedIn (
   ActorId STRING(36) NOT NULL,
-  MovieId STRING(36) NOT NULL,
+  CreativeWorkId STRING(36) NOT NULL,
   CharacterName STRING(MAX),
   BillingOrder INT64,
-  CONSTRAINT FK_ActedIn_Actor_Movie FOREIGN KEY (ActorId) REFERENCES Actors (ActorId),
-  CONSTRAINT FK_ActedIn_Movie FOREIGN KEY (MovieId) REFERENCES Movies (MovieId)
-) PRIMARY KEY (ActorId, MovieId);
-
--- Edge Table: Actor actedIn TVSeries (with reified relationship properties)
-CREATE TABLE ActorActedInTVSeries (
-  ActorId STRING(36) NOT NULL,
-  TVSeriesId STRING(36) NOT NULL,
-  CharacterName STRING(MAX),
-  BillingOrder INT64,
-  CONSTRAINT FK_ActedIn_Actor_TVSeries FOREIGN KEY (ActorId) REFERENCES Actors (ActorId),
-  CONSTRAINT FK_ActedIn_TVSeries FOREIGN KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
-) PRIMARY KEY (ActorId, TVSeriesId);
-
--- Edge Table: Director directed Movie
-CREATE TABLE DirectorDirectedMovies (
-  DirectorId STRING(36) NOT NULL,
-  MovieId STRING(36) NOT NULL,
-  CONSTRAINT FK_Directed_Director_Movie FOREIGN KEY (DirectorId) REFERENCES Directors (DirectorId),
-  CONSTRAINT FK_Directed_Movie FOREIGN KEY (MovieId) REFERENCES Movies (MovieId)
-) PRIMARY KEY (DirectorId, MovieId);
-
--- Edge Table: Director directed TVSeries
-CREATE TABLE DirectorDirectedTVSeries (
-  DirectorId STRING(36) NOT NULL,
-  TVSeriesId STRING(36) NOT NULL,
-  CONSTRAINT FK_Directed_Director_TVSeries FOREIGN KEY (DirectorId) REFERENCES Directors (DirectorId),
-  CONSTRAINT FK_Directed_TVSeries FOREIGN KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
-) PRIMARY KEY (DirectorId, TVSeriesId);
+  CONSTRAINT FK_ActorActedIn_Actor FOREIGN KEY (ActorId) REFERENCES Actors (ActorId)
+) PRIMARY KEY (ActorId, CreativeWorkId);
 
 -- ============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- Logical Property Graph Schema (Spanner Graph DDL)
 -- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH EntertainmentGraph
   NODE TABLES (
-    -- Movie Node Mapping
     Movies
+      KEY (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a feature-length film or motion picture creative work.&quot;,
-        synonyms = [&quot;movie&quot;, &quot;film&quot;, &quot;motionpicture&quot;, &quot;feature&quot;, &quot;cinema&quot;]
+        description = &quot;A feature film or motion picture.&quot;,
+        synonyms = [&quot;film&quot;, &quot;cinema&quot;, &quot;motionpicture&quot;, &quot;feature&quot;]
       ) NO PROPERTIES
       LABEL Movie PROPERTIES (MovieId, Title, ReleaseDate)
-      LABEL CreativeWork PROPERTIES (MovieId AS WorkId, Title, ReleaseDate),
+      LABEL CreativeWork PROPERTIES (MovieId AS CreativeWorkId, Title, ReleaseDate),
 
-    -- TVSeries Node Mapping
-    TVSeriesItems
+    TVSeriesShows
+      KEY (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a serialized television show or multi-episode broadcast series.&quot;,
-        synonyms = [&quot;series&quot;, &quot;tvseries&quot;, &quot;show&quot;, &quot;telecast&quot;, &quot;broadcast&quot;]
+        description = &quot;An episodic television series.&quot;,
+        synonyms = [&quot;show&quot;, &quot;series&quot;, &quot;program&quot;, &quot;television&quot;]
       ) NO PROPERTIES
       LABEL TVSeries PROPERTIES (TVSeriesId, Title, ReleaseDate)
-      LABEL CreativeWork PROPERTIES (TVSeriesId AS WorkId, Title, ReleaseDate),
+      LABEL CreativeWork PROPERTIES (TVSeriesId AS CreativeWorkId, Title, ReleaseDate),
 
-    -- Actor Node Mapping
     Actors
+      KEY (ActorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a performer or cast member portraying roles in creative works.&quot;,
-        synonyms = [&quot;actor&quot;, &quot;performer&quot;, &quot;cast&quot;, &quot;star&quot;, &quot;artist&quot;]
+        description = &quot;A performer who portrays a character in a creative work.&quot;,
+        synonyms = [&quot;performer&quot;, &quot;cast&quot;, &quot;star&quot;, &quot;thespian&quot;]
       ) NO PROPERTIES
       LABEL Actor PROPERTIES (ActorId, Name)
       LABEL RolePlayer PROPERTIES (ActorId AS RolePlayerId, Name),
 
-    -- Director Node Mapping
     Directors
+      KEY (DirectorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a filmmaker or creative lead directing cinematic works.&quot;,
-        synonyms = [&quot;director&quot;, &quot;filmmaker&quot;, &quot;creator&quot;, &quot;producer&quot;, &quot;supervisor&quot;]
+        description = &quot;A person who directs the creative and dramatic aspects of a creative work.&quot;,
+        synonyms = [&quot;filmmaker&quot;, &quot;helmer&quot;, &quot;auteur&quot;, &quot;creator&quot;]
       ) NO PROPERTIES
       LABEL Director PROPERTIES (DirectorId, Name)
       LABEL RolePlayer PROPERTIES (DirectorId AS RolePlayerId, Name)
   )
   EDGE TABLES (
-    -- Actor actedIn Movie Edge
-    ActorActedInMovies
+    ActorActedIn AS ActorActedInMovie
+      KEY (ActorId, CreativeWorkId)
       SOURCE KEY (ActorId) REFERENCES Actors (ActorId)
-      DESTINATION KEY (MovieId) REFERENCES Movies (MovieId)
+      DESTINATION KEY (CreativeWorkId) REFERENCES Movies (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects an actor to a movie in which they performed a character role.&quot;,
-        synonyms = [&quot;performed&quot;, &quot;starred&quot;, &quot;played&quot;, &quot;acted&quot;, &quot;participated&quot;]
+        description = &quot;Links an actor to a movie in which they performed.&quot;,
+        synonyms = [&quot;starred&quot;, &quot;performed&quot;, &quot;played&quot;, &quot;portrayed&quot;]
       ) NO PROPERTIES
       LABEL ACTED_IN PROPERTIES (CharacterName, BillingOrder),
 
-    -- Actor actedIn TVSeries Edge
-    ActorActedInTVSeries
+    ActorActedIn AS ActorActedInTVSeries
+      KEY (ActorId, CreativeWorkId)
       SOURCE KEY (ActorId) REFERENCES Actors (ActorId)
-      DESTINATION KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
+      DESTINATION KEY (CreativeWorkId) REFERENCES TVSeriesShows (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects an actor to a television series in which they performed a character role.&quot;,
-        synonyms = [&quot;performed&quot;, &quot;starred&quot;, &quot;played&quot;, &quot;acted&quot;, &quot;featured&quot;]
+        description = &quot;Links an actor to a TV series in which they performed.&quot;,
+        synonyms = [&quot;starred&quot;, &quot;performed&quot;, &quot;played&quot;, &quot;portrayed&quot;]
       ) NO PROPERTIES
       LABEL ACTED_IN PROPERTIES (CharacterName, BillingOrder),
 
-    -- Director directed Movie Edge
-    DirectorDirectedMovies
+    Directors AS DirectorDirectedMovie
+      KEY (DirectorId)
       SOURCE KEY (DirectorId) REFERENCES Directors (DirectorId)
-      DESTINATION KEY (MovieId) REFERENCES Movies (MovieId)
+      DESTINATION KEY (DirectedCreativeWorkId) REFERENCES Movies (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a director to a movie they oversaw and directed.&quot;,
-        synonyms = [&quot;directed&quot;, &quot;guided&quot;, &quot;conducted&quot;, &quot;produced&quot;, &quot;created&quot;]
+        description = &quot;Links a director to a movie they directed.&quot;,
+        synonyms = [&quot;helmed&quot;, &quot;filmed&quot;, &quot;created&quot;, &quot;produced&quot;]
       ) NO PROPERTIES
       LABEL DIRECTED NO PROPERTIES,
 
-    -- Director directed TVSeries Edge
-    DirectorDirectedTVSeries
+    Directors AS DirectorDirectedTVSeries
+      KEY (DirectorId)
       SOURCE KEY (DirectorId) REFERENCES Directors (DirectorId)
-      DESTINATION KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
+      DESTINATION KEY (DirectedCreativeWorkId) REFERENCES TVSeriesShows (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a director to a television series they oversaw and directed.&quot;,
-        synonyms = [&quot;directed&quot;, &quot;guided&quot;, &quot;conducted&quot;, &quot;produced&quot;, &quot;created&quot;]
+        description = &quot;Links a director to a TV series they directed.&quot;,
+        synonyms = [&quot;helmed&quot;, &quot;filmed&quot;, &quot;created&quot;, &quot;produced&quot;]
       ) NO PROPERTIES
       LABEL DIRECTED NO PROPERTIES
   );</code></pre>

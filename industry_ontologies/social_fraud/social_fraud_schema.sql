@@ -1,38 +1,41 @@
--- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class with Flattened Inheritance
--- =============================================================================
-
-CREATE TABLE Accounts (
-  AccountId STRING(36) NOT NULL,
-  AccountStatus STRING(MAX),
-) PRIMARY KEY (AccountId);
-
-CREATE TABLE Devices (
-  DeviceId STRING(36) NOT NULL,
-  DeviceType STRING(MAX),
-) PRIMARY KEY (DeviceId);
+-- ============================================================================
+-- Physical Relational Schema (GoogleSQL / Cloud Spanner)
+-- ============================================================================
 
 CREATE TABLE IPAddresses (
   IPAddressId STRING(36) NOT NULL,
-  IPValue STRING(MAX),
+  IpValue STRING(MAX),
+  LinkedToIPAddressId STRING(36),
+  CONSTRAINT FK_IPAddresses_LinkedToIP FOREIGN KEY (LinkedToIPAddressId) REFERENCES IPAddresses (IPAddressId)
 ) PRIMARY KEY (IPAddressId);
 
 CREATE TABLE PhoneNumbers (
   PhoneNumberId STRING(36) NOT NULL,
-  PhoneValue STRING(MAX),
+  PhoneValue STRING(MAX)
 ) PRIMARY KEY (PhoneNumberId);
 
--- Edge Relational Tables
+CREATE TABLE Devices (
+  DeviceId STRING(36) NOT NULL,
+  DeviceType STRING(MAX)
+) PRIMARY KEY (DeviceId);
+
+CREATE TABLE Accounts (
+  AccountId STRING(36) NOT NULL,
+  AccountStatus STRING(MAX),
+  UsedIPAddressId STRING(36) NOT NULL,
+  UsedPhoneNumberId STRING(36) NOT NULL,
+  CONSTRAINT FK_Accounts_UsedIP FOREIGN KEY (UsedIPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Accounts_UsedPhone FOREIGN KEY (UsedPhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+) PRIMARY KEY (AccountId);
+
 CREATE TABLE AccountTransfers (
-  TransferId STRING(36) NOT NULL,
   FromAccountId STRING(36) NOT NULL,
   ToAccountId STRING(36) NOT NULL,
   Amount NUMERIC,
   Timestamp TIMESTAMP,
-  CONSTRAINT FK_AccountTransfers_FromAccount FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountTransfers_ToAccount FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
-) PRIMARY KEY (TransferId);
+  CONSTRAINT FK_AccountTransfers_From FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountTransfers_To FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
+) PRIMARY KEY (FromAccountId, ToAccountId);
 
 CREATE TABLE AccountUsedDevices (
   AccountId STRING(36) NOT NULL,
@@ -43,110 +46,80 @@ CREATE TABLE AccountUsedDevices (
   CONSTRAINT FK_AccountUsedDevices_Device FOREIGN KEY (DeviceId) REFERENCES Devices (DeviceId)
 ) PRIMARY KEY (AccountId, DeviceId);
 
-CREATE TABLE AccountUsedIPs (
-  AccountId STRING(36) NOT NULL,
-  IPAddressId STRING(36) NOT NULL,
-  CONSTRAINT FK_AccountUsedIPs_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountUsedIPs_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
-) PRIMARY KEY (AccountId, IPAddressId);
-
-CREATE TABLE AccountUsedPhones (
-  AccountId STRING(36) NOT NULL,
-  PhoneNumberId STRING(36) NOT NULL,
-  CONSTRAINT FK_AccountUsedPhones_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountUsedPhones_Phone FOREIGN KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
-) PRIMARY KEY (AccountId, PhoneNumberId);
-
-CREATE TABLE IPLinkedIPs (
-  FromIPAddressId STRING(36) NOT NULL,
-  ToIPAddressId STRING(36) NOT NULL,
-  CONSTRAINT FK_IPLinkedIPs_FromIP FOREIGN KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_IPLinkedIPs_ToIP FOREIGN KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
-) PRIMARY KEY (FromIPAddressId, ToIPAddressId);
-
--- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Cloud Spanner Graph)
+-- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SocialFraudGraph
   NODE TABLES (
     Accounts
-      KEY (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a user account participating in financial transactions and network activity.",
-        synonyms = ["account", "user", "profile", "member"]
+        description = "Represents a user or financial account participating in transactions and device/network interactions.",
+        synonyms = ["account", "profile", "user", "wallet"]
       ) NO PROPERTIES
       LABEL Account PROPERTIES (AccountId, AccountStatus)
       LABEL Entity NO PROPERTIES,
     Devices
-      KEY (DeviceId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a physical or virtual client device utilized by accounts.",
-        synonyms = ["device", "machine", "terminal", "hardware"]
+        description = "Represents a physical or virtual device used to access an account.",
+        synonyms = ["device", "hardware", "terminal", "endpoint"]
       ) NO PROPERTIES
       LABEL Device PROPERTIES (DeviceId, DeviceType)
       LABEL Entity NO PROPERTIES,
     IPAddresses
-      KEY (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an IP network address associated with account connectivity.",
+        description = "Represents an IP network address associated with account activity.",
         synonyms = ["ip", "address", "host", "subnet"]
       ) NO PROPERTIES
-      LABEL IPAddress PROPERTIES (IPAddressId, IPValue)
+      LABEL IPAddress PROPERTIES (IPAddressId, IpValue)
       LABEL Entity NO PROPERTIES,
     PhoneNumbers
-      KEY (PhoneNumberId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a telephone number linked to account authentication and contact records.",
-        synonyms = ["phone", "mobile", "number", "telephone"]
+        description = "Represents a telephone number associated with an account.",
+        synonyms = ["phone", "telephone", "mobile", "contact"]
       ) NO PROPERTIES
       LABEL PhoneNumber PROPERTIES (PhoneNumberId, PhoneValue)
       LABEL Entity NO PROPERTIES
   )
   EDGE TABLES (
     AccountTransfers
-      KEY (TransferId)
       SOURCE KEY (FromAccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (ToAccountId) REFERENCES Accounts (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a financial transfer between two accounts with associated amount and timestamp.",
-        synonyms = ["transfers", "sends", "pays", "wires"]
+        description = "Represents a financial or value transfer from one account to another.",
+        synonyms = ["transfers", "sends", "pays", "remits"]
       ) NO PROPERTIES
       LABEL TRANSFERRED_TO PROPERTIES (Amount, Timestamp),
     AccountUsedDevices
-      KEY (AccountId, DeviceId)
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (DeviceId) REFERENCES Devices (DeviceId)
       DEFAULT LABEL OPTIONS (
-        description = "Tracks the usage of a hardware device by an account.",
-        synonyms = ["uses", "accesses", "operates", "authorizes"]
+        description = "Connects an account to a device used to access it, with usage timestamps.",
+        synonyms = ["uses", "accesses", "operates", "utilizes"]
       ) NO PROPERTIES
       LABEL USED_DEVICE PROPERTIES (FirstUsed, LastUsed),
-    AccountUsedIPs
-      KEY (AccountId, IPAddressId)
+    Accounts AS AccountUsedIPs
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
-      DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DESTINATION KEY (UsedIPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates an account session with an originating IP address.",
-        synonyms = ["connects", "accesses", "originates", "routes"]
+        description = "Connects an account to an IP address used during access.",
+        synonyms = ["connects", "originates", "accesses", "uses"]
       ) NO PROPERTIES
       LABEL USED_IP NO PROPERTIES,
-    AccountUsedPhones
-      KEY (AccountId, PhoneNumberId)
+    Accounts AS AccountUsedPhones
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
-      DESTINATION KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+      DESTINATION KEY (UsedPhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects an account to its registered or verified phone number.",
-        synonyms = ["registers", "contacts", "dials", "verifies"]
+        description = "Connects an account to a phone number associated with it.",
+        synonyms = ["registers", "verifies", "uses", "links"]
       ) NO PROPERTIES
       LABEL USED_PHONE NO PROPERTIES,
-    IPLinkedIPs
-      KEY (FromIPAddressId, ToIPAddressId)
-      SOURCE KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId)
-      DESTINATION KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
+    IPAddresses AS IPLinkedToIPs
+      SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DESTINATION KEY (LinkedToIPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a network or subnet link between two IP addresses.",
-        synonyms = ["links", "peers", "bridges", "routes"]
+        description = "Symmetric relationship linking two related IP addresses.",
+        synonyms = ["links", "associates", "relates", "connects"]
       ) NO PROPERTIES
       LABEL LINKED_TO_IP NO PROPERTIES
   );

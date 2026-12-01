@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - E-Commerce Domain</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - E-Commerce Ontology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -131,6 +134,42 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -140,12 +179,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:EcommerceOntology (ecommerce.ttl)</code></div>
-          <div>SHACL: <code>ecommerce-shapes.ttl</code></div>
+          <div>Ontology: <code>ex:EcommerceOntology</code></div>
+          <div>SHACL: <code>11 NodeShapes</code></div>
           <div>Target Graph: <code>EcommerceGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED (PASS)</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -155,11 +194,11 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">17</div>
+        <div class="num">22</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">5</div>
+        <div class="num">16</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -168,54 +207,278 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology Diagram -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Customers", "label": "Customers\n:Customer :User", "group": "polymorphic", "meta": {"table": "Customers", "pks": ["UserId"], "fks": [{"cols": ["PlacedOrderId"], "ref_table": "Orders", "ref_cols": ["OrderId"]}], "columns": ["UserId", "UserName", "PlacedOrderId"], "labels": ["Customer", "User"], "labelProps": {"Customer": ["UserId", "UserName", "PlacedOrderId"], "User": ["UserId", "UserName"]}, "description": "A customer user who places orders and writes product reviews.", "synonyms": ["buyer", "shopper", "client", "consumer"]}}, {"id": "Merchants", "label": "Merchants\n:Merchant :User", "group": "polymorphic", "meta": {"table": "Merchants", "pks": ["UserId"], "fks": [], "columns": ["UserId", "UserName"], "labels": ["Merchant", "User"], "labelProps": {"Merchant": ["UserId", "UserName"], "User": ["UserId", "UserName"]}, "description": "A merchant user on the e-commerce platform.", "synonyms": ["seller", "vendor", "retailer", "store"]}}, {"id": "Books", "label": "Books\n:Book :Product", "group": "polymorphic", "meta": {"table": "Books", "pks": ["ProductId"], "fks": [{"cols": ["CategoryId"], "ref_table": "Categories", "ref_cols": ["CategoryId"]}], "columns": ["ProductId", "ProductPrice", "CategoryId", "FrequentlyBoughtWithProductId"], "labels": ["Book", "Product"], "labelProps": {"Book": ["ProductId", "ProductPrice", "CategoryId"], "Product": ["ProductId", "ProductPrice", "CategoryId"]}, "description": "A book product available for purchase.", "synonyms": ["book", "publication", "volume", "text"]}}, {"id": "ElectronicsItems", "label": "ElectronicsItems\n:Electronics :Product", "group": "polymorphic", "meta": {"table": "ElectronicsItems", "pks": ["ProductId"], "fks": [{"cols": ["CategoryId"], "ref_table": "Categories", "ref_cols": ["CategoryId"]}], "columns": ["ProductId", "ProductPrice", "CategoryId", "FrequentlyBoughtWithProductId"], "labels": ["Electronics", "Product"], "labelProps": {"Electronics": ["ProductId", "ProductPrice", "CategoryId"], "Product": ["ProductId", "ProductPrice", "CategoryId"]}, "description": "An electronics product available for purchase.", "synonyms": ["device", "gadget", "hardware", "appliance"]}}, {"id": "ClothingItems", "label": "ClothingItems\n:Clothing :Product", "group": "polymorphic", "meta": {"table": "ClothingItems", "pks": ["ProductId"], "fks": [{"cols": ["CategoryId"], "ref_table": "Categories", "ref_cols": ["CategoryId"]}], "columns": ["ProductId", "ProductPrice", "CategoryId", "FrequentlyBoughtWithProductId"], "labels": ["Clothing", "Product"], "labelProps": {"Clothing": ["ProductId", "ProductPrice", "CategoryId"], "Product": ["ProductId", "ProductPrice", "CategoryId"]}, "description": "A clothing or apparel product available for purchase.", "synonyms": ["apparel", "garment", "attire", "wear"]}}, {"id": "Orders", "label": "Orders\n:Order", "group": "concrete", "meta": {"table": "Orders", "pks": ["OrderId"], "fks": [], "columns": ["OrderId", "OrderDate", "OrderContainsProductId"], "labels": ["Order"], "labelProps": {"Order": ["OrderId", "OrderDate", "OrderContainsProductId"]}, "description": "An e-commerce order placed by a customer containing products.", "synonyms": ["purchase", "transaction", "checkout", "basket"]}}, {"id": "Reviews", "label": "Reviews\n:Review", "group": "concrete", "meta": {"table": "Reviews", "pks": ["ReviewId"], "fks": [{"cols": ["ReviewedByCustomerId"], "ref_table": "Customers", "ref_cols": ["UserId"]}], "columns": ["ReviewId", "RatingValue", "ReviewText", "IsHighRatingReview", "ReviewedByCustomerId", "ReviewForProductId"], "labels": ["Review"], "labelProps": {"Review": ["ReviewId", "RatingValue", "ReviewText", "IsHighRatingReview"]}, "description": "A customer review and rating for a product.", "synonyms": ["feedback", "rating", "critique", "comment"]}}, {"id": "Categories", "label": "Categories\n:Category", "group": "concrete", "meta": {"table": "Categories", "pks": ["CategoryId"], "fks": [{"cols": ["SubCategoryOfCategoryId"], "ref_table": "Categories", "ref_cols": ["CategoryId"]}], "columns": ["CategoryId", "CategoryName", "SubCategoryOfCategoryId"], "labels": ["Category"], "labelProps": {"Category": ["CategoryId", "CategoryName"]}, "description": "A hierarchical product category.", "synonyms": ["department", "classification", "group", "section"]}}, {"id": "__abs_User", "label": "User\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "User (Abstract)", "pks": [], "columns": ["UserId", "UserName"], "labels": ["User"], "labelProps": {"User": ["UserId", "UserName"]}, "description": "Abstract OWL superclass label :User flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_Product", "label": "Product\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Product (Abstract)", "pks": [], "columns": ["ProductId", "ProductPrice", "CategoryId"], "labels": ["Product"], "labelProps": {"Product": ["ProductId", "ProductPrice", "CategoryId"]}, "description": "Abstract OWL superclass label :Product flattened into 3 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Customers", "to": "Orders", "label": "PLACED_ORDER", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Customers", "alias": "CustomerPlacedOrder", "source": "Customers (UserId)", "target": "Orders (PlacedOrderId)", "labels": ["PLACED_ORDER"], "kind": "Embedded 1:N FK", "description": "Links a customer to an order they placed.", "synonyms": ["ordered", "purchased", "submitted", "bought"]}}, {"id": "e_1", "from": "Orders", "to": "Books", "label": "ORDER_CONTAINS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Orders", "alias": "OrderContainsBook", "source": "Orders (OrderId)", "target": "Books (OrderContainsProductId)", "labels": ["ORDER_CONTAINS"], "kind": "Embedded 1:N FK", "description": "Links an order to a book product it contains.", "synonyms": ["includes", "contains", "has", "holds"]}}, {"id": "e_2", "from": "Orders", "to": "ElectronicsItems", "label": "ORDER_CONTAINS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Orders", "alias": "OrderContainsElectronics", "source": "Orders (OrderId)", "target": "ElectronicsItems (OrderContainsProductId)", "labels": ["ORDER_CONTAINS"], "kind": "Embedded 1:N FK", "description": "Links an order to an electronics product it contains.", "synonyms": ["includes", "contains", "has", "holds"]}}, {"id": "e_3", "from": "Orders", "to": "ClothingItems", "label": "ORDER_CONTAINS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Orders", "alias": "OrderContainsClothing", "source": "Orders (OrderId)", "target": "ClothingItems (OrderContainsProductId)", "labels": ["ORDER_CONTAINS"], "kind": "Embedded 1:N FK", "description": "Links an order to a clothing product it contains.", "synonyms": ["includes", "contains", "has", "holds"]}}, {"id": "e_4", "from": "Reviews", "to": "Customers", "label": "REVIEWED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Reviews", "alias": "ReviewReviewedBy", "source": "Reviews (ReviewId)", "target": "Customers (ReviewedByCustomerId)", "labels": ["REVIEWED_BY"], "kind": "Embedded 1:N FK", "description": "Links a review to the customer who authored it.", "synonyms": ["authored", "written", "submitted", "posted"]}}, {"id": "e_5", "from": "Reviews", "to": "Books", "label": "REVIEW_FOR", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Reviews", "alias": "ReviewForBook", "source": "Reviews (ReviewId)", "target": "Books (ReviewForProductId)", "labels": ["REVIEW_FOR"], "kind": "Embedded 1:N FK", "description": "Links a review to the book product being reviewed.", "synonyms": ["evaluates", "rates", "assesses", "covers"]}}, {"id": "e_6", "from": "Reviews", "to": "ElectronicsItems", "label": "REVIEW_FOR", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Reviews", "alias": "ReviewForElectronics", "source": "Reviews (ReviewId)", "target": "ElectronicsItems (ReviewForProductId)", "labels": ["REVIEW_FOR"], "kind": "Embedded 1:N FK", "description": "Links a review to the electronics product being reviewed.", "synonyms": ["evaluates", "rates", "assesses", "covers"]}}, {"id": "e_7", "from": "Reviews", "to": "ClothingItems", "label": "REVIEW_FOR", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Reviews", "alias": "ReviewForClothing", "source": "Reviews (ReviewId)", "target": "ClothingItems (ReviewForProductId)", "labels": ["REVIEW_FOR"], "kind": "Embedded 1:N FK", "description": "Links a review to the clothing product being reviewed.", "synonyms": ["evaluates", "rates", "assesses", "covers"]}}, {"id": "e_8", "from": "Books", "to": "Categories", "label": "HAS_CATEGORY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Books", "alias": "BookHasCategory", "source": "Books (ProductId)", "target": "Categories (CategoryId)", "labels": ["HAS_CATEGORY"], "kind": "Embedded 1:N FK", "description": "Assigns a book product to its category.", "synonyms": ["categorized", "classified", "grouped", "tagged"]}}, {"id": "e_9", "from": "ElectronicsItems", "to": "Categories", "label": "HAS_CATEGORY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ElectronicsItems", "alias": "ElectronicsHasCategory", "source": "ElectronicsItems (ProductId)", "target": "Categories (CategoryId)", "labels": ["HAS_CATEGORY"], "kind": "Embedded 1:N FK", "description": "Assigns an electronics product to its category.", "synonyms": ["categorized", "classified", "grouped", "tagged"]}}, {"id": "e_10", "from": "ClothingItems", "to": "Categories", "label": "HAS_CATEGORY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ClothingItems", "alias": "ClothingHasCategory", "source": "ClothingItems (ProductId)", "target": "Categories (CategoryId)", "labels": ["HAS_CATEGORY"], "kind": "Embedded 1:N FK", "description": "Assigns a clothing product to its category.", "synonyms": ["categorized", "classified", "grouped", "tagged"]}}, {"id": "e_11", "from": "Categories", "to": "Categories", "label": "SUB_CATEGORY_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Categories", "alias": "CategorySubCategoryOf", "source": "Categories (CategoryId)", "target": "Categories (SubCategoryOfCategoryId)", "labels": ["SUB_CATEGORY_OF"], "kind": "Embedded 1:N FK", "description": "Links a subcategory to its parent category.", "synonyms": ["child", "under", "belongs", "nested"]}}, {"id": "e_12", "from": "Categories", "to": "Categories", "label": "PARENT_CATEGORY_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Categories", "alias": "CategoryParentCategoryOf", "source": "Categories (SubCategoryOfCategoryId)", "target": "Categories (CategoryId)", "labels": ["PARENT_CATEGORY_OF"], "kind": "Embedded 1:N FK", "description": "Links a parent category to its subcategory.", "synonyms": ["parent", "contains", "encompasses", "owns"]}}, {"id": "e_13", "from": "Books", "to": "Books", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Books", "alias": "BookFrequentlyBoughtWithBook", "source": "Books (ProductId)", "target": "Books (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a book frequently bought together with another book.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_14", "from": "Books", "to": "ElectronicsItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Books", "alias": "BookFrequentlyBoughtWithElectronics", "source": "Books (ProductId)", "target": "ElectronicsItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a book frequently bought together with an electronics item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_15", "from": "Books", "to": "ClothingItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Books", "alias": "BookFrequentlyBoughtWithClothing", "source": "Books (ProductId)", "target": "ClothingItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a book frequently bought together with a clothing item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_16", "from": "ElectronicsItems", "to": "Books", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ElectronicsItems", "alias": "ElectronicsFrequentlyBoughtWithBook", "source": "ElectronicsItems (ProductId)", "target": "Books (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates an electronics item frequently bought together with a book.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_17", "from": "ElectronicsItems", "to": "ElectronicsItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ElectronicsItems", "alias": "ElectronicsFrequentlyBoughtWithElectronics", "source": "ElectronicsItems (ProductId)", "target": "ElectronicsItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates an electronics item frequently bought together with another electronics item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_18", "from": "ElectronicsItems", "to": "ClothingItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ElectronicsItems", "alias": "ElectronicsFrequentlyBoughtWithClothing", "source": "ElectronicsItems (ProductId)", "target": "ClothingItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates an electronics item frequently bought together with a clothing item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_19", "from": "ClothingItems", "to": "Books", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ClothingItems", "alias": "ClothingFrequentlyBoughtWithBook", "source": "ClothingItems (ProductId)", "target": "Books (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a clothing item frequently bought together with a book.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_20", "from": "ClothingItems", "to": "ElectronicsItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ClothingItems", "alias": "ClothingFrequentlyBoughtWithElectronics", "source": "ClothingItems (ProductId)", "target": "ElectronicsItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a clothing item frequently bought together with an electronics item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "e_21", "from": "ClothingItems", "to": "ClothingItems", "label": "FREQUENTLY_BOUGHT_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ClothingItems", "alias": "ClothingFrequentlyBoughtWithClothing", "source": "ClothingItems (ProductId)", "target": "ClothingItems (FrequentlyBoughtWithProductId)", "labels": ["FREQUENTLY_BOUGHT_WITH"], "kind": "Embedded 1:N FK", "description": "Indicates a clothing item frequently bought together with another clothing item.", "synonyms": ["recommended", "paired", "bundled", "related"]}}, {"id": "inh_0", "from": "Customers", "to": "__abs_User", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Customers", "target": "User (UserId, UserName)", "labels": ["subClassOf", "User"], "kind": "Property Inheritance (Flattened)", "description": "Customers inherits :User properties (UserId, UserName).", "synonyms": []}}, {"id": "inh_1", "from": "Merchants", "to": "__abs_User", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Merchants", "target": "User (UserId, UserName)", "labels": ["subClassOf", "User"], "kind": "Property Inheritance (Flattened)", "description": "Merchants inherits :User properties (UserId, UserName).", "synonyms": []}}, {"id": "inh_2", "from": "Books", "to": "__abs_Product", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Books", "target": "Product (ProductId, ProductPrice, CategoryId)", "labels": ["subClassOf", "Product"], "kind": "Property Inheritance (Flattened)", "description": "Books inherits :Product properties (ProductId, ProductPrice, CategoryId).", "synonyms": []}}, {"id": "inh_3", "from": "ElectronicsItems", "to": "__abs_Product", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ElectronicsItems", "target": "Product (ProductId, ProductPrice, CategoryId)", "labels": ["subClassOf", "Product"], "kind": "Property Inheritance (Flattened)", "description": "ElectronicsItems inherits :Product properties (ProductId, ProductPrice, CategoryId).", "synonyms": []}}, {"id": "inh_4", "from": "ClothingItems", "to": "__abs_Product", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ClothingItems", "target": "Product (ProductId, ProductPrice, CategoryId)", "labels": ["subClassOf", "Product"], "kind": "Property Inheritance (Flattened)", "description": "ClothingItems inherits :Product properties (ProductId, ProductPrice, CategoryId).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    User["<b>User</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ UserId: STRING<br>+ UserName: STRING"]:::abstract
-    Product["<b>Product</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ ProductPrice: NUMERIC"]:::abstract
+    User[&quot;&lt;b&gt;User&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36)&lt;br&gt;+ UserName: STRING(MAX)&quot;]:::abstract
+    Product[&quot;&lt;b&gt;Product&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductPrice: NUMERIC&lt;br&gt;+ CategoryId: STRING(36)&quot;]:::abstract
 
-    Customers["<b>Customers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CustomerId: STRING(36) [PK]<br>+ UserName: STRING(MAX)"]:::concrete
-    Merchants["<b>Merchants</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ MerchantId: STRING(36) [PK]<br>+ UserName: STRING(MAX)"]:::concrete
-    Categories["<b>Categories</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CategoryId: STRING(36) [PK]<br>+ CategoryName: STRING(MAX)"]:::concrete
-    Books["<b>Books</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ BookId: STRING(36) [PK]<br>+ ProductPrice: NUMERIC"]:::concrete
-    ElectronicsItems["<b>ElectronicsItems</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ElectronicsId: STRING(36) [PK]<br>+ ProductPrice: NUMERIC"]:::concrete
-    ClothingItems["<b>ClothingItems</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ClothingId: STRING(36) [PK]<br>+ ProductPrice: NUMERIC"]:::concrete
-    Orders["<b>Orders</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ OrderId: STRING(36) [PK]<br>+ OrderDate: TIMESTAMP"]:::concrete
-    Reviews["<b>Reviews</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ReviewId: STRING(36) [PK]<br>+ RatingValue: INT64<br>+ IsHighRatingReview: BOOL"]:::concrete
+    Customers[&quot;&lt;b&gt;Customers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&lt;br&gt;+ PlacedOrderId: STRING(36)&quot;]:::concrete
+    Merchants[&quot;&lt;b&gt;Merchants&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&lt;br&gt;+ UserName: STRING(MAX)&quot;]:::concrete
+    Orders[&quot;&lt;b&gt;Orders&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrderId: STRING(36) [PK]&lt;br&gt;+ OrderDate: TIMESTAMP&quot;]:::concrete
+    Reviews[&quot;&lt;b&gt;Reviews&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ReviewId: STRING(36) [PK]&lt;br&gt;+ IsHighRatingReview: BOOL&quot;]:::concrete
+    Categories[&quot;&lt;b&gt;Categories&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CategoryId: STRING(36) [PK]&lt;br&gt;+ CategoryName: STRING(MAX)&quot;]:::concrete
 
-    User -.->|Table-Per-Concrete| Customers
-    User -.->|Table-Per-Concrete| Merchants
-    Product -.->|Table-Per-Concrete| Books
-    Product -.->|Table-Per-Concrete| ElectronicsItems
-    Product -.->|Table-Per-Concrete| ClothingItems
+    Books[&quot;&lt;b&gt;Books&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
+    ElectronicsItems[&quot;&lt;b&gt;ElectronicsItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
+    ClothingItems[&quot;&lt;b&gt;ClothingItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
 
-    Customers -->|PLACED_ORDER| Orders
-    Orders -->|ORDER_CONTAINS| Books
-    Orders -->|ORDER_CONTAINS| ElectronicsItems
-    Orders -->|ORDER_CONTAINS| ClothingItems
-    Reviews -->|REVIEWED_BY| Customers
-    Reviews -->|REVIEW_FOR| Books
-    Reviews -->|REVIEW_FOR| ElectronicsItems
-    Reviews -->|REVIEW_FOR| ClothingItems
-    Books -->|HAS_CATEGORY| Categories
-    ElectronicsItems -->|HAS_CATEGORY| Categories
-    ClothingItems -->|HAS_CATEGORY| Categories
-    Categories -->|SUB_CATEGORY_OF| Categories
-    Categories -->|PARENT_CATEGORY_OF| Categories
-    Books -->|FREQUENTLY_BOUGHT_WITH| ElectronicsItems
-    Books -->|FREQUENTLY_BOUGHT_WITH| ClothingItems
-    ElectronicsItems -->|FREQUENTLY_BOUGHT_WITH| ClothingItems
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete LPG Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract Superclass</strong> (Flattened &amp; Realized via Labels)</div>
-    </div>
+    User -.-&gt;|Table-Per-Concrete| Customers
+    User -.-&gt;|Table-Per-Concrete| Merchants
+    Product -.-&gt;|Table-Per-Concrete| Books
+    Product -.-&gt;|Table-Per-Concrete| ElectronicsItems
+    Product -.-&gt;|Table-Per-Concrete| ClothingItems
 
-    <!-- 3. Node Table Mapping -->
+    Customers --&gt;|PLACED_ORDER| Orders
+    Orders --&gt;|ORDER_CONTAINS| Books
+    Orders --&gt;|ORDER_CONTAINS| ElectronicsItems
+    Orders --&gt;|ORDER_CONTAINS| ClothingItems
+    Reviews --&gt;|REVIEWED_BY| Customers
+    Reviews --&gt;|REVIEW_FOR| Books
+    Reviews --&gt;|REVIEW_FOR| ElectronicsItems
+    Reviews --&gt;|REVIEW_FOR| ClothingItems
+    Books --&gt;|HAS_CATEGORY| Categories
+    ElectronicsItems --&gt;|HAS_CATEGORY| Categories
+    ClothingItems --&gt;|HAS_CATEGORY| Categories
+    Categories --&gt;|SUB_CATEGORY_OF / PARENT_CATEGORY_OF| Categories
+    Books --&gt;|FREQUENTLY_BOUGHT_WITH| ElectronicsItems
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -229,133 +492,118 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:User</code><br><small style="color:var(--muted)">Abstract Root Class</small></td>
-          <td><em>None (Abstract)</em></td>
-          <td><span class="label-pill">:User</span></td>
-          <td>
-            <code>UserId STRING(36)</code><br>
-            <code>UserName STRING(MAX)</code>
-          </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Abstract superclass suppressed as a physical table. Inherited datatype properties propagated to <code>Customers</code> and <code>Merchants</code>. Uniform signature exposed via aliasing.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Customer</code><br><code>ex:CustomerShape</code></td>
+          <td><code>ex:Customer</code><br><small style="color:var(--muted)">SubClassOf <code>ex:User</code></small></td>
           <td><code>Customers</code></td>
           <td>
             <span class="label-pill">:Customer</span>
             <span class="label-pill">:User</span>
           </td>
           <td>
-            <code>CustomerId STRING(36) [PK]</code><br>
-            <code>UserName STRING(MAX)</code>
+            <code>UserId STRING(36) NOT NULL [PK]</code><br>
+            <code>UserName STRING(MAX)</code><br>
+            <code>PlacedOrderId STRING(36) NOT NULL</code>
           </td>
-          <td>Concrete leaf table. Aliased in LPG as <code>CustomerId AS UserId</code> to satisfy uniform property signature with <code>User</code> label.</td>
+          <td>Inherits <code>UserId</code> &amp; <code>UserName</code> from abstract <code>ex:User</code>. Enforces <code>sh:minCount 1</code> on <code>PlacedOrderId</code> via <code>NOT NULL</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Merchant</code><br><code>ex:MerchantShape</code></td>
+          <td><code>ex:Merchant</code><br><small style="color:var(--muted)">SubClassOf <code>ex:User</code></small></td>
           <td><code>Merchants</code></td>
           <td>
             <span class="label-pill">:Merchant</span>
             <span class="label-pill">:User</span>
           </td>
           <td>
-            <code>MerchantId STRING(36) [PK]</code><br>
+            <code>UserId STRING(36) NOT NULL [PK]</code><br>
             <code>UserName STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table. Aliased in LPG as <code>MerchantId AS UserId</code> to satisfy uniform property signature with <code>User</code> label.</td>
+          <td>Inherits <code>UserId</code> &amp; <code>UserName</code> from abstract <code>ex:User</code>. Bottom-up isolated from <code>PlacedOrderId</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Product</code><br><small style="color:var(--muted)">Abstract Root Class</small></td>
-          <td><em>None (Abstract)</em></td>
-          <td><span class="label-pill">:Product</span></td>
-          <td>
-            <code>ProductId STRING(36)</code><br>
-            <code>ProductPrice NUMERIC</code>
-          </td>
-          <td><strong>Top-Down Flattening:</strong> <code>ProductPrice</code> (mapped from <code>xsd:decimal</code> to <code>NUMERIC</code>) propagated to all concrete leaf subclasses.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Book</code><br><code>ex:BookShape</code></td>
+          <td><code>ex:Book</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
           <td><code>Books</code></td>
           <td>
             <span class="label-pill">:Book</span>
             <span class="label-pill">:Product</span>
           </td>
           <td>
-            <code>BookId STRING(36) [PK]</code><br>
+            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
             <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36) [FK]</code>
+            <code>CategoryId STRING(36)</code><br>
+            <code>FrequentlyBoughtWithProductId STRING(36)</code>
           </td>
-          <td>Concrete leaf product table. Aliased in LPG as <code>BookId AS ProductId</code>. Category relationship materialized via physical FK.</td>
+          <td>Table-per-concrete-class flattening of abstract <code>ex:Product</code>. Exposes uniform <code>:Product</code> property signature.</td>
         </tr>
         <tr>
-          <td><code>ex:Electronics</code><br><code>ex:ElectronicsShape</code></td>
+          <td><code>ex:Electronics</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
           <td><code>ElectronicsItems</code></td>
           <td>
             <span class="label-pill">:Electronics</span>
             <span class="label-pill">:Product</span>
           </td>
           <td>
-            <code>ElectronicsId STRING(36) [PK]</code><br>
+            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
             <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36) [FK]</code>
+            <code>CategoryId STRING(36)</code><br>
+            <code>FrequentlyBoughtWithProductId STRING(36)</code>
           </td>
-          <td>Concrete leaf product table. Plural table name avoids collision with singular graph label. Exposes <code>ElectronicsId AS ProductId</code>.</td>
+          <td>Table named <code>ElectronicsItems</code> to avoid duplicate label collision with <code>LABEL Electronics</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Clothing</code><br><code>ex:ClothingShape</code></td>
+          <td><code>ex:Clothing</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
           <td><code>ClothingItems</code></td>
           <td>
             <span class="label-pill">:Clothing</span>
             <span class="label-pill">:Product</span>
           </td>
           <td>
-            <code>ClothingId STRING(36) [PK]</code><br>
+            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
             <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36) [FK]</code>
+            <code>CategoryId STRING(36)</code><br>
+            <code>FrequentlyBoughtWithProductId STRING(36)</code>
           </td>
-          <td>Concrete leaf product table. Plural table name avoids collision with singular graph label. Exposes <code>ClothingId AS ProductId</code>.</td>
+          <td>Table named <code>ClothingItems</code> to avoid duplicate label collision with <code>LABEL Clothing</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Category</code><br><code>ex:CategoryShape</code></td>
+          <td><code>ex:Order</code></td>
+          <td><code>Orders</code></td>
+          <td>
+            <span class="label-pill">:`Order`</span>
+          </td>
+          <td>
+            <code>OrderId STRING(36) NOT NULL [PK]</code><br>
+            <code>OrderDate TIMESTAMP</code><br>
+            <code>OrderContainsProductId STRING(36) NOT NULL</code>
+          </td>
+          <td>Reserved keyword <code>Order</code> properly backtick-escaped. Enforces <code>sh:minCount 1</code> on <code>OrderContainsProductId</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Review</code> &amp;<br><code>ex:HighRatingReview</code></td>
+          <td><code>Reviews</code></td>
+          <td>
+            <span class="label-pill">:Review</span>
+          </td>
+          <td>
+            <code>ReviewId STRING(36) NOT NULL [PK]</code><br>
+            <code>RatingValue INT64</code><br>
+            <code>ReviewText STRING(MAX)</code><br>
+            <code>IsHighRatingReview BOOL AS (RatingValue >= 4) STORED</code><br>
+            <code>ReviewedByCustomerId STRING(36)</code><br>
+            <code>ReviewForProductId STRING(36)</code>
+          </td>
+          <td><code>owl:equivalentClass</code> restriction (<code>ratingValue >= 4</code>) materialized as a GoogleSQL <code>STORED</code> generated column.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Category</code></td>
           <td><code>Categories</code></td>
           <td>
             <span class="label-pill">:Category</span>
           </td>
           <td>
-            <code>CategoryId STRING(36) [PK]</code><br>
+            <code>CategoryId STRING(36) NOT NULL [PK]</code><br>
             <code>CategoryName STRING(MAX)</code><br>
-            <code>ParentCategoryId STRING(36) [FK]</code>
+            <code>SubCategoryOfCategoryId STRING(36)</code>
           </td>
-          <td>Physical table supporting hierarchical recursive category trees via <code>FK_Categories_Parent</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Order</code><br><code>ex:OrderShape</code></td>
-          <td><code>Orders</code></td>
-          <td>
-            <span class="label-pill">:ORDER</span>
-          </td>
-          <td>
-            <code>OrderId STRING(36) [PK]</code><br>
-            <code>OrderDate TIMESTAMP</code><br>
-            <code>CustomerId STRING(36) [FK]</code>
-          </td>
-          <td>Physical order table. Mapped to <code>LABEL `ORDER`</code> using GoogleSQL backticks to escape reserved keyword.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Review</code><br><code>ex:HighRatingReview</code></td>
-          <td><code>Reviews</code></td>
-          <td>
-            <span class="label-pill">:Review</span>
-            <span class="label-pill">:HighRatingReview</span>
-          </td>
-          <td>
-            <code>ReviewId STRING(36) [PK]</code><br>
-            <code>RatingValue INT64</code><br>
-            <code>ReviewText STRING(MAX)</code><br>
-            <code>IsHighRatingReview BOOL [STORED]</code>
-          </td>
-          <td><strong>Equivalent Class Materialization:</strong> <code>ex:HighRatingReview</code> is materialized via a GoogleSQL stored generated column <code>AS (RatingValue >= 4) STORED</code> and dual-labeled.</td>
+          <td>Self-referencing foreign key <code>FK_Categories_SubCategoryOf</code> supports hierarchical category traversal.</td>
         </tr>
       </tbody>
     </table>
@@ -374,83 +622,61 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:placedOrder</code></td>
+          <td><code>ex:placedOrder</code><br><small style="color:var(--muted)">Required (<code>sh:minCount 1</code>)</small></td>
           <td><code>Customers</code> &rarr; <code>Orders</code></td>
-          <td><code>Orders AS CustomerPlacedOrders</code></td>
+          <td><code>CustomerPlacedOrder</code></td>
           <td><span class="label-pill">:PLACED_ORDER</span></td>
-          <td>Zero-overhead edge definition utilizing foreign key <code>CustomerId</code> on the <code>Orders</code> table directly.</td>
+          <td>Backed by <code>Customers.PlacedOrderId</code> with <code>FK_Customers_PlacedOrder</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:orderContains</code><br><small style="color:var(--muted)">Abstract Range (Product)</small></td>
-          <td><code>Orders</code> &rarr; <code>Books</code><br><code>Orders</code> &rarr; <code>ElectronicsItems</code><br><code>Orders</code> &rarr; <code>ClothingItems</code></td>
-          <td>
-            <code>OrderProducts AS OrderContainsBook</code><br>
-            <code>OrderProducts AS OrderContainsElectronics</code><br>
-            <code>OrderProducts AS OrderContainsClothing</code>
-          </td>
-          <td>
-            <span class="label-pill">:ORDER_CONTAINS</span>
-            <span class="label-pill">:`CONTAINS`</span>
-          </td>
-          <td><strong>Polymorphic Range Realization:</strong> Intersecting association table <code>OrderProducts</code> is partitioned across concrete target tables with reserved keyword backtick escaping (<code>`CONTAINS`</code>).</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasCategory</code><br><small style="color:var(--muted)">Abstract Domain (Product)</small></td>
-          <td><code>Books</code> &rarr; <code>Categories</code><br><code>ElectronicsItems</code> &rarr; <code>Categories</code><br><code>ClothingItems</code> &rarr; <code>Categories</code></td>
-          <td>
-            <code>Books AS BookCategory</code><br>
-            <code>ElectronicsItems AS ElectronicsCategory</code><br>
-            <code>ClothingItems AS ClothingCategory</code>
-          </td>
-          <td><span class="label-pill">:HAS_CATEGORY</span></td>
-          <td><strong>Polymorphic Domain Realization:</strong> Defined directly on each concrete product table using foreign key <code>CategoryId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:subCategoryOf</code><br><code>ex:parentCategoryOf</code><br><small style="color:var(--muted)">Transitive &amp; owl:inverseOf</small></td>
-          <td><code>Categories</code> &rarr; <code>Categories</code></td>
-          <td>
-            <code>Categories AS CategoryHierarchy</code><br>
-            <code>Categories AS ParentCategoryHierarchy</code>
-          </td>
-          <td>
-            <span class="label-pill">:SUB_CATEGORY_OF</span><br>
-            <span class="label-pill">:PARENT_CATEGORY_OF</span>
-          </td>
-          <td><strong>Inverse Property Pair:</strong> Single physical column <code>ParentCategoryId</code> shared between forward and inverse relationships by swapping <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> bindings.</td>
+          <td><code>ex:orderContains</code><br><small style="color:var(--muted)">Polymorphic Range (<code>ex:Product</code>)</small></td>
+          <td><code>Orders</code> &rarr; <code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code></td>
+          <td><code>OrderContainsBook</code>, <code>OrderContainsElectronics</code>, <code>OrderContainsClothing</code></td>
+          <td><span class="label-pill">:ORDER_CONTAINS</span></td>
+          <td>3 polymorphic edge aliases sharing <code>Orders.OrderContainsProductId</code> and uniform <code>LABEL ORDER_CONTAINS NO PROPERTIES</code>.</td>
         </tr>
         <tr>
           <td><code>ex:reviewedBy</code></td>
           <td><code>Reviews</code> &rarr; <code>Customers</code></td>
-          <td><code>Reviews AS ReviewAuthor</code></td>
+          <td><code>ReviewReviewedBy</code></td>
           <td><span class="label-pill">:REVIEWED_BY</span></td>
-          <td>Mapped directly from <code>Reviews.CustomerId</code> FK to <code>Customers.CustomerId</code>.</td>
+          <td>Backed by <code>Reviews.ReviewedByCustomerId</code> with <code>FK_Reviews_Customer</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:reviewFor</code><br><small style="color:var(--muted)">Abstract Range (Product)</small></td>
-          <td><code>Reviews</code> &rarr; <code>Books</code><br><code>Reviews</code> &rarr; <code>ElectronicsItems</code><br><code>Reviews</code> &rarr; <code>ClothingItems</code></td>
-          <td>
-            <code>Reviews AS ReviewTargetBook</code><br>
-            <code>Reviews AS ReviewTargetElectronics</code><br>
-            <code>Reviews AS ReviewTargetClothing</code>
-          </td>
+          <td><code>ex:reviewFor</code><br><small style="color:var(--muted)">Polymorphic Range (<code>ex:Product</code>)</small></td>
+          <td><code>Reviews</code> &rarr; <code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code></td>
+          <td><code>ReviewForBook</code>, <code>ReviewForElectronics</code>, <code>ReviewForClothing</code></td>
           <td><span class="label-pill">:REVIEW_FOR</span></td>
-          <td><strong>Polymorphic Target Disambiguation:</strong> Multi-edge referencing allows reviews to link cleanly to any concrete product subclass.</td>
+          <td>3 polymorphic edge aliases sharing <code>Reviews.ReviewForProductId</code> and uniform <code>LABEL REVIEW_FOR NO PROPERTIES</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:frequentlyBoughtWith</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
-          <td><code>Product</code> &harr; <code>Product</code><br><small>(All 6 leaf-pair combinations)</small></td>
+          <td><code>ex:hasCategory</code><br><small style="color:var(--muted)">Polymorphic Domain (<code>ex:Product</code>)</small></td>
+          <td><code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code> &rarr; <code>Categories</code></td>
+          <td><code>BookHasCategory</code>, <code>ElectronicsHasCategory</code>, <code>ClothingHasCategory</code></td>
+          <td><span class="label-pill">:HAS_CATEGORY</span></td>
+          <td>3 polymorphic edge aliases with physical FKs to <code>Categories(CategoryId)</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:subCategoryOf</code> &amp; <code>ex:parentCategoryOf</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code> &amp; <code>owl:inverseOf</code></small></td>
+          <td><code>Categories</code> &harr; <code>Categories</code></td>
+          <td><code>CategorySubCategoryOf</code>, <code>CategoryParentCategoryOf</code></td>
           <td>
-            <code>ProductRecommendations AS BookFrequentlyBoughtWithBook</code><br>
-            <code>ProductRecommendations AS BookFrequentlyBoughtWithElectronics</code><br>
-            <code>... AS ElectronicsFrequentlyBoughtWithClothing</code> (6 mappings)
+            <span class="label-pill">:SUB_CATEGORY_OF</span>
+            <span class="label-pill">:PARENT_CATEGORY_OF</span>
           </td>
+          <td>Inverse pair shares <code>Categories</code> physical storage with inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:frequentlyBoughtWith</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code>, Polymorphic <code>Product</code> &times; <code>Product</code></small></td>
+          <td><code>{Books, ElectronicsItems, ClothingItems}</code> &rarr; <code>{Books, ElectronicsItems, ClothingItems}</code></td>
+          <td>9 Cartesian Edge Aliases (e.g., <code>BookFrequentlyBoughtWithElectronics</code>)</td>
           <td><span class="label-pill">:FREQUENTLY_BOUGHT_WITH</span></td>
-          <td><strong>Symmetric Polymorphic Mesh:</strong> Complete Cartesian edge coverage across all concrete leaf combinations backed by physical <code>ProductRecommendations</code> table.</td>
+          <td>Full 3&times;3 polymorphic matrix across all concrete <code>Product</code> tables, unified under <code>LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES</code>.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- 5. GQL Cheatsheet & Invariants -->
+    <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -461,41 +687,29 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Query:</strong><br>Query all products regardless of concrete leaf table</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>:Product</code> superclass label</td>
           <td>
-            <div class="query-box">
-GRAPH EcommerceGraph
-MATCH (p:Product)
-WHERE p.ProductPrice > 50.00
-RETURN p.ProductId, p.ProductPrice;</div>
+            <div class="query-box">GRAPH EcommerceGraph
+MATCH (p:Product)-[:HAS_CATEGORY]->(c:Category)
+RETURN p.ProductId, p.ProductPrice, c.CategoryName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Equivalent Class Filter Query:</strong><br>Query high-rating reviews and customer authors</td>
+          <td><strong>Equivalent Class &amp; Traversal:</strong><br>Find customers who wrote high-rating reviews (<code>RatingValue &gt;= 4</code>)</td>
           <td>
-            <div class="query-box">
-GRAPH EcommerceGraph
-MATCH (c:Customer)<-[:REVIEWED_BY]-(r:HighRatingReview)-[:REVIEW_FOR]->(p:Product)
-RETURN c.UserName, r.RatingValue, r.ReviewText, p.ProductId;</div>
+            <div class="query-box">GRAPH EcommerceGraph
+MATCH (r:Review)-[:REVIEWED_BY]->(c:Customer),
+      (r)-[:REVIEW_FOR]->(p:Product)
+WHERE r.IsHighRatingReview = TRUE
+RETURN c.UserName, p.ProductId, r.RatingValue;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Variable-Length Transitive Traversal:</strong><br>Navigate hierarchical category parent chains</td>
+          <td><strong>Symmetric Recommendation Traversal:</strong><br>Bidirectional <code>FREQUENTLY_BOUGHT_WITH</code> product pairing</td>
           <td>
-            <div class="query-box">
-GRAPH EcommerceGraph
-MATCH (child:Category)-[:SUB_CATEGORY_OF]->{1,5}(parent:Category)
-WHERE child.CategoryName = 'Science Fiction'
-RETURN parent.CategoryName;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric Product Recommendations:</strong><br>Find cross-category frequently bought items</td>
-          <td>
-            <div class="query-box">
-GRAPH EcommerceGraph
-MATCH (b:Book)-[:FREQUENTLY_BOUGHT_WITH]-(other:Product)
-RETURN b.ProductId, other.ProductId, labels(other);</div>
+            <div class="query-box">GRAPH EcommerceGraph
+MATCH (p1:Product)-[:FREQUENTLY_BOUGHT_WITH]-(p2:Product)
+RETURN p1.ProductId, p2.ProductId;</div>
           </td>
         </tr>
       </tbody>
@@ -505,16 +719,18 @@ RETURN b.ProductId, other.ProductId, labels(other);</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The label <code>Product</code> exposes uniform signature <code>(ProductId, ProductPrice)</code> across <code>Books</code>, <code>ElectronicsItems</code>, and <code>ClothingItems</code> tables using column aliases. The label <code>User</code> exposes uniform signature <code>(UserId, UserName)</code> across <code>Customers</code> and <code>Merchants</code>.</li>
-        <li><strong>Table Name vs Label Disambiguation:</strong> No table or alias shares an identical name with an explicit label under <code>DEFAULT LABEL OPTIONS</code> (e.g. <code>ElectronicsItems</code> vs <code>LABEL Electronics</code>, <code>Orders</code> vs <code>LABEL `ORDER`</code>), preventing Spanner compiler duplicate label collisions.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL keywords <code>`ORDER`</code> and <code>`CONTAINS`</code> are properly backtick-escaped.</li>
-        <li><strong>Generated Column Compliance:</strong> <code>IsHighRatingReview BOOL AS (RatingValue >= 4) STORED</code> uses valid GoogleSQL stored generated column syntax.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> <code>:User</code> exposes identical <code>(UserId, UserName)</code> across <code>Customers</code> and <code>Merchants</code>; <code>:Product</code> exposes identical <code>(ProductId, ProductPrice, CategoryId)</code> across <code>Books</code>, <code>ElectronicsItems</code>, and <code>ClothingItems</code>.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> <code>Order</code> is properly escaped as <code>LABEL `Order`</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> All physical table names are plural/qualified (e.g., <code>ElectronicsItems</code>, <code>ClothingItems</code>) while graph labels remain singular (<code>Electronics</code>, <code>Clothing</code>).</li>
+        <li><strong>Stored Generated Columns:</strong> <code>ex:HighRatingReview</code> uses GoogleSQL-compliant <code>IsHighRatingReview BOOL AS (RatingValue &gt;= 4) STORED</code>.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -786,340 +1002,362 @@ ex:UserShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
--- Architecture: Table-Per-Concrete-Class Pattern with Flattened Inheritance
--- =============================================================================
-
--- -----------------------------------------------------------------------------
--- 1. User Hierarchy (Concrete Leaf Tables)
--- -----------------------------------------------------------------------------
-
-CREATE TABLE Customers (
-  CustomerId STRING(36) NOT NULL,
-  UserName STRING(MAX),
-) PRIMARY KEY (CustomerId);
-
-CREATE TABLE Merchants (
-  MerchantId STRING(36) NOT NULL,
-  UserName STRING(MAX),
-) PRIMARY KEY (MerchantId);
-
--- -----------------------------------------------------------------------------
--- 2. Category Hierarchy
--- -----------------------------------------------------------------------------
+        <pre><code>-- ============================================================================
+-- Google Cloud Spanner Relational Schema (Table-Per-Concrete-Class)
+-- ============================================================================
 
 CREATE TABLE Categories (
   CategoryId STRING(36) NOT NULL,
   CategoryName STRING(MAX),
-  ParentCategoryId STRING(36),
-  CONSTRAINT FK_Categories_Parent FOREIGN KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
+  SubCategoryOfCategoryId STRING(36),
+  CONSTRAINT FK_Categories_SubCategoryOf FOREIGN KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
 ) PRIMARY KEY (CategoryId);
-
--- -----------------------------------------------------------------------------
--- 3. Product Taxonomy (Concrete Leaf Tables with Flattened Product Properties)
--- -----------------------------------------------------------------------------
-
-CREATE TABLE Books (
-  BookId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_Books_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (BookId);
-
-CREATE TABLE ElectronicsItems (
-  ElectronicsId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_ElectronicsItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (ElectronicsId);
-
-CREATE TABLE ClothingItems (
-  ClothingId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_ClothingItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (ClothingId);
-
--- -----------------------------------------------------------------------------
--- 4. Transactional &amp; Interaction Tables
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Orders (
   OrderId STRING(36) NOT NULL,
   OrderDate TIMESTAMP,
-  CustomerId STRING(36) NOT NULL,
-  CONSTRAINT FK_Orders_Customer FOREIGN KEY (CustomerId) REFERENCES Customers (CustomerId)
+  OrderContainsProductId STRING(36) NOT NULL
 ) PRIMARY KEY (OrderId);
 
-CREATE TABLE OrderProducts (
-  OrderId STRING(36) NOT NULL,
+CREATE TABLE Customers (
+  UserId STRING(36) NOT NULL,
+  UserName STRING(MAX),
+  PlacedOrderId STRING(36) NOT NULL,
+  CONSTRAINT FK_Customers_PlacedOrder FOREIGN KEY (PlacedOrderId) REFERENCES Orders (OrderId)
+) PRIMARY KEY (UserId);
+
+CREATE TABLE Merchants (
+  UserId STRING(36) NOT NULL,
+  UserName STRING(MAX)
+) PRIMARY KEY (UserId);
+
+CREATE TABLE Books (
   ProductId STRING(36) NOT NULL,
-  CONSTRAINT FK_OrderProducts_Order FOREIGN KEY (OrderId) REFERENCES Orders (OrderId)
-) PRIMARY KEY (OrderId, ProductId);
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_Books_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
+
+CREATE TABLE ElectronicsItems (
+  ProductId STRING(36) NOT NULL,
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_ElectronicsItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
+
+CREATE TABLE ClothingItems (
+  ProductId STRING(36) NOT NULL,
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_ClothingItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
 
 CREATE TABLE Reviews (
   ReviewId STRING(36) NOT NULL,
   RatingValue INT64,
   ReviewText STRING(MAX),
-  CustomerId STRING(36),
-  ProductId STRING(36),
   IsHighRatingReview BOOL AS (RatingValue &gt;= 4) STORED,
-  CONSTRAINT FK_Reviews_Customer FOREIGN KEY (CustomerId) REFERENCES Customers (CustomerId)
+  ReviewedByCustomerId STRING(36),
+  ReviewForProductId STRING(36),
+  CONSTRAINT FK_Reviews_Customer FOREIGN KEY (ReviewedByCustomerId) REFERENCES Customers (UserId)
 ) PRIMARY KEY (ReviewId);
 
-CREATE TABLE ProductRecommendations (
-  SourceProductId STRING(36) NOT NULL,
-  TargetProductId STRING(36) NOT NULL
-) PRIMARY KEY (SourceProductId, TargetProductId);
+-- ============================================================================
+-- Google Cloud Spanner Property Graph Schema
+-- ============================================================================
 
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
--- GQL-Compliant Property Graph with Multi-Label Class Inheritance
--- =============================================================================
-
-CREATE PROPERTY GRAPH EcommerceGraph
+CREATE OR REPLACE PROPERTY GRAPH EcommerceGraph
   NODE TABLES (
     Customers
+      KEY (UserId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual customer who places orders and writes product reviews.&quot;,
-        synonyms = [&quot;buyer&quot;, &quot;shopper&quot;, &quot;consumer&quot;, &quot;client&quot;]
+        description = &quot;A customer user who places orders and writes product reviews.&quot;,
+        synonyms = [&quot;buyer&quot;, &quot;shopper&quot;, &quot;client&quot;, &quot;consumer&quot;]
       ) NO PROPERTIES
-      LABEL Customer PROPERTIES (CustomerId AS UserId, UserName)
-      LABEL User PROPERTIES (CustomerId AS UserId, UserName),
+      LABEL Customer PROPERTIES (UserId, UserName, PlacedOrderId)
+      LABEL User PROPERTIES (UserId, UserName),
 
     Merchants
+      KEY (UserId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a merchant or vendor entity in the e-commerce system.&quot;,
-        synonyms = [&quot;seller&quot;, &quot;vendor&quot;, &quot;retailer&quot;, &quot;trader&quot;]
+        description = &quot;A merchant user on the e-commerce platform.&quot;,
+        synonyms = [&quot;seller&quot;, &quot;vendor&quot;, &quot;retailer&quot;, &quot;store&quot;]
       ) NO PROPERTIES
-      LABEL Merchant PROPERTIES (MerchantId AS UserId, UserName)
-      LABEL User PROPERTIES (MerchantId AS UserId, UserName),
-
-    Categories
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Hierarchical taxonomy category for grouping and cataloging products.&quot;,
-        synonyms = [&quot;catalog&quot;, &quot;department&quot;, &quot;classification&quot;, &quot;group&quot;]
-      ) NO PROPERTIES
-      LABEL Category PROPERTIES (CategoryId, CategoryName),
+      LABEL Merchant PROPERTIES (UserId, UserName)
+      LABEL User PROPERTIES (UserId, UserName),
 
     Books
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents published books available in the catalog.&quot;,
-        synonyms = [&quot;publication&quot;, &quot;novel&quot;, &quot;volume&quot;, &quot;literature&quot;]
+        description = &quot;A book product available for purchase.&quot;,
+        synonyms = [&quot;book&quot;, &quot;publication&quot;, &quot;volume&quot;, &quot;text&quot;]
       ) NO PROPERTIES
-      LABEL Book PROPERTIES (BookId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (BookId AS ProductId, ProductPrice),
+      LABEL Book PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     ElectronicsItems
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents electronic gadgets, devices, and appliances.&quot;,
-        synonyms = [&quot;device&quot;, &quot;gadget&quot;, &quot;appliance&quot;, &quot;hardware&quot;]
+        description = &quot;An electronics product available for purchase.&quot;,
+        synonyms = [&quot;device&quot;, &quot;gadget&quot;, &quot;hardware&quot;, &quot;appliance&quot;]
       ) NO PROPERTIES
-      LABEL Electronics PROPERTIES (ElectronicsId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (ElectronicsId AS ProductId, ProductPrice),
+      LABEL Electronics PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     ClothingItems
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents wearable apparel and garments.&quot;,
-        synonyms = [&quot;apparel&quot;, &quot;garment&quot;, &quot;outfit&quot;, &quot;attire&quot;]
+        description = &quot;A clothing or apparel product available for purchase.&quot;,
+        synonyms = [&quot;apparel&quot;, &quot;garment&quot;, &quot;attire&quot;, &quot;wear&quot;]
       ) NO PROPERTIES
-      LABEL Clothing PROPERTIES (ClothingId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (ClothingId AS ProductId, ProductPrice),
+      LABEL Clothing PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     Orders
+      KEY (OrderId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents purchase transactions placed by customers.&quot;,
-        synonyms = [&quot;purchase&quot;, &quot;transaction&quot;, &quot;checkout&quot;, &quot;sale&quot;]
+        description = &quot;An e-commerce order placed by a customer containing products.&quot;,
+        synonyms = [&quot;purchase&quot;, &quot;transaction&quot;, &quot;checkout&quot;, &quot;basket&quot;]
       ) NO PROPERTIES
-      LABEL `ORDER` PROPERTIES (OrderId, OrderDate),
+      LABEL `Order` PROPERTIES (OrderId, OrderDate, OrderContainsProductId),
 
     Reviews
+      KEY (ReviewId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents customer evaluations and ratings submitted for products.&quot;,
-        synonyms = [&quot;feedback&quot;, &quot;rating&quot;, &quot;assessment&quot;, &quot;testimonial&quot;]
+        description = &quot;A customer review and rating for a product.&quot;,
+        synonyms = [&quot;feedback&quot;, &quot;rating&quot;, &quot;critique&quot;, &quot;comment&quot;]
       ) NO PROPERTIES
-      LABEL Review PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview)
-      LABEL HighRatingReview PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview)
+      LABEL Review PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview),
+
+    Categories
+      KEY (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;A hierarchical product category.&quot;,
+        synonyms = [&quot;department&quot;, &quot;classification&quot;, &quot;group&quot;, &quot;section&quot;]
+      ) NO PROPERTIES
+      LABEL Category PROPERTIES (CategoryId, CategoryName)
   )
   EDGE TABLES (
-    -- Order Placement: Customer -&gt; Order
-    Orders AS CustomerPlacedOrders
-      SOURCE KEY (CustomerId) REFERENCES Customers (CustomerId)
-      DESTINATION KEY (OrderId) REFERENCES Orders (OrderId)
+    Customers AS CustomerPlacedOrder
+      KEY (UserId)
+      SOURCE KEY (UserId) REFERENCES Customers (UserId)
+      DESTINATION KEY (PlacedOrderId) REFERENCES Orders (OrderId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a customer to an order they placed.&quot;,
-        synonyms = [&quot;places&quot;, &quot;creates&quot;, &quot;purchases&quot;, &quot;submits&quot;]
+        description = &quot;Links a customer to an order they placed.&quot;,
+        synonyms = [&quot;ordered&quot;, &quot;purchased&quot;, &quot;submitted&quot;, &quot;bought&quot;]
       ) NO PROPERTIES
       LABEL PLACED_ORDER NO PROPERTIES,
 
-    -- Order Contents (Polymorphic Edge Targets to Concrete Product Subclasses)
-    OrderProducts AS OrderContainsBook
+    Orders AS OrderContainsBook
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES Books (BookId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that an order contains a book item.&quot;,
-        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;holds&quot;, &quot;comprises&quot;]
+        description = &quot;Links an order to a book product it contains.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;has&quot;, &quot;holds&quot;]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    OrderProducts AS OrderContainsElectronics
+    Orders AS OrderContainsElectronics
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES ElectronicsItems (ElectronicsId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that an order contains an electronics item.&quot;,
-        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;holds&quot;, &quot;comprises&quot;]
+        description = &quot;Links an order to an electronics product it contains.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;has&quot;, &quot;holds&quot;]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    OrderProducts AS OrderContainsClothing
+    Orders AS OrderContainsClothing
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES ClothingItems (ClothingId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates that an order contains a clothing item.&quot;,
-        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;holds&quot;, &quot;comprises&quot;]
+        description = &quot;Links an order to a clothing product it contains.&quot;,
+        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;has&quot;, &quot;holds&quot;]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    -- Product Categorization
-    Books AS BookCategory
-      SOURCE KEY (BookId) REFERENCES Books (BookId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a book with its catalog category.&quot;,
-        synonyms = [&quot;classified&quot;, &quot;categorized&quot;, &quot;assigned&quot;, &quot;grouped&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    ElectronicsItems AS ElectronicsCategory
-      SOURCE KEY (ElectronicsId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an electronics item with its catalog category.&quot;,
-        synonyms = [&quot;classified&quot;, &quot;categorized&quot;, &quot;assigned&quot;, &quot;grouped&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    ClothingItems AS ClothingCategory
-      SOURCE KEY (ClothingId) REFERENCES ClothingItems (ClothingId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a clothing item with its catalog category.&quot;,
-        synonyms = [&quot;classified&quot;, &quot;categorized&quot;, &quot;assigned&quot;, &quot;grouped&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    -- Category Hierarchy (Transitive and Inverse Relationship)
-    Categories AS CategoryHierarchy
-      SOURCE KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DESTINATION KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Establishes a subcategory link to its parent category in the catalog hierarchy.&quot;,
-        synonyms = [&quot;belongs&quot;, &quot;under&quot;, &quot;child&quot;, &quot;subsumed&quot;]
-      ) NO PROPERTIES
-      LABEL SUB_CATEGORY_OF NO PROPERTIES,
-
-    Categories AS ParentCategoryHierarchy
-      SOURCE KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Establishes an inverse parent category link to a child subcategory.&quot;,
-        synonyms = [&quot;encompasses&quot;, &quot;includes&quot;, &quot;parents&quot;, &quot;expands&quot;]
-      ) NO PROPERTIES
-      LABEL PARENT_CATEGORY_OF NO PROPERTIES,
-
-    -- Reviews Associations
-    Reviews AS ReviewAuthor
+    Reviews AS ReviewReviewedBy
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (CustomerId) REFERENCES Customers (CustomerId)
+      DESTINATION KEY (ReviewedByCustomerId) REFERENCES Customers (UserId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a product review to the authoring customer.&quot;,
-        synonyms = [&quot;authored&quot;, &quot;written&quot;, &quot;penned&quot;, &quot;submitted&quot;]
+        description = &quot;Links a review to the customer who authored it.&quot;,
+        synonyms = [&quot;authored&quot;, &quot;written&quot;, &quot;submitted&quot;, &quot;posted&quot;]
       ) NO PROPERTIES
       LABEL REVIEWED_BY NO PROPERTIES,
 
-    Reviews AS ReviewTargetBook
+    Reviews AS ReviewForBook
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES Books (BookId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a review to the reviewed book.&quot;,
-        synonyms = [&quot;evaluates&quot;, &quot;critiques&quot;, &quot;assesses&quot;, &quot;rates&quot;]
+        description = &quot;Links a review to the book product being reviewed.&quot;,
+        synonyms = [&quot;evaluates&quot;, &quot;rates&quot;, &quot;assesses&quot;, &quot;covers&quot;]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    Reviews AS ReviewTargetElectronics
+    Reviews AS ReviewForElectronics
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES ElectronicsItems (ElectronicsId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a review to the reviewed electronics item.&quot;,
-        synonyms = [&quot;evaluates&quot;, &quot;critiques&quot;, &quot;assesses&quot;, &quot;rates&quot;]
+        description = &quot;Links a review to the electronics product being reviewed.&quot;,
+        synonyms = [&quot;evaluates&quot;, &quot;rates&quot;, &quot;assesses&quot;, &quot;covers&quot;]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    Reviews AS ReviewTargetClothing
+    Reviews AS ReviewForClothing
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES ClothingItems (ClothingId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a review to the reviewed clothing item.&quot;,
-        synonyms = [&quot;evaluates&quot;, &quot;critiques&quot;, &quot;assesses&quot;, &quot;rates&quot;]
+        description = &quot;Links a review to the clothing product being reviewed.&quot;,
+        synonyms = [&quot;evaluates&quot;, &quot;rates&quot;, &quot;assesses&quot;, &quot;covers&quot;]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    -- Symmetric Recommendation Graph (Frequently Bought Together across Product Subclasses)
-    ProductRecommendations AS BookFrequentlyBoughtWithBook
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES Books (BookId)
+    Books AS BookHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between pairs of books.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Assigns a book product to its category.&quot;,
+        synonyms = [&quot;categorized&quot;, &quot;classified&quot;, &quot;grouped&quot;, &quot;tagged&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    ElectronicsItems AS ElectronicsHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Assigns an electronics product to its category.&quot;,
+        synonyms = [&quot;categorized&quot;, &quot;classified&quot;, &quot;grouped&quot;, &quot;tagged&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    ClothingItems AS ClothingHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Assigns a clothing product to its category.&quot;,
+        synonyms = [&quot;categorized&quot;, &quot;classified&quot;, &quot;grouped&quot;, &quot;tagged&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    Categories AS CategorySubCategoryOf
+      KEY (CategoryId)
+      SOURCE KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DESTINATION KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a subcategory to its parent category.&quot;,
+        synonyms = [&quot;child&quot;, &quot;under&quot;, &quot;belongs&quot;, &quot;nested&quot;]
+      ) NO PROPERTIES
+      LABEL SUB_CATEGORY_OF NO PROPERTIES,
+
+    Categories AS CategoryParentCategoryOf
+      KEY (CategoryId)
+      SOURCE KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent category to its subcategory.&quot;,
+        synonyms = [&quot;parent&quot;, &quot;contains&quot;, &quot;encompasses&quot;, &quot;owns&quot;]
+      ) NO PROPERTIES
+      LABEL PARENT_CATEGORY_OF NO PROPERTIES,
+
+    Books AS BookFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a book frequently bought together with another book.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS BookFrequentlyBoughtWithElectronics
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES ElectronicsItems (ElectronicsId)
+    Books AS BookFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between books and electronics.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Indicates a book frequently bought together with an electronics item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS BookFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    Books AS BookFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between books and clothing.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Indicates a book frequently bought together with a clothing item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ElectronicsFrequentlyBoughtWithElectronics
-      SOURCE KEY (SourceProductId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (TargetProductId) REFERENCES ElectronicsItems (ElectronicsId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between pairs of electronics.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Indicates an electronics item frequently bought together with a book.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ElectronicsFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between electronics and clothing.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Indicates an electronics item frequently bought together with another electronics item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ClothingFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES ClothingItems (ClothingId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents frequent co-purchasing patterns between pairs of clothing.&quot;,
-        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;associated&quot;, &quot;bundled&quot;]
+        description = &quot;Indicates an electronics item frequently bought together with a clothing item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a clothing item frequently bought together with a book.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a clothing item frequently bought together with an electronics item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates a clothing item frequently bought together with another clothing item.&quot;,
+        synonyms = [&quot;recommended&quot;, &quot;paired&quot;, &quot;bundled&quot;, &quot;related&quot;]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES
   );</code></pre>

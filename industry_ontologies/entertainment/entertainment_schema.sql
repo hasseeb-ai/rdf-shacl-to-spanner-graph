@@ -1,149 +1,119 @@
 -- ============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL (Table-Per-Concrete-Class Pattern)
+-- Physical Relational Schema (GoogleSQL for Cloud Spanner)
+-- Pattern: Table-Per-Concrete-Class with Flattened Inheritance Properties
 -- ============================================================================
 
--- Concrete Subclass: Movie (inherits from CreativeWork)
 CREATE TABLE Movies (
   MovieId STRING(36) NOT NULL,
   Title STRING(MAX),
   ReleaseDate DATE
 ) PRIMARY KEY (MovieId);
 
--- Concrete Subclass: TVSeries (inherits from CreativeWork)
-CREATE TABLE TVSeriesItems (
+CREATE TABLE TVSeriesShows (
   TVSeriesId STRING(36) NOT NULL,
   Title STRING(MAX),
   ReleaseDate DATE
 ) PRIMARY KEY (TVSeriesId);
 
--- Concrete Subclass: Actor (inherits from RolePlayer)
 CREATE TABLE Actors (
   ActorId STRING(36) NOT NULL,
   Name STRING(MAX)
 ) PRIMARY KEY (ActorId);
 
--- Concrete Subclass: Director (inherits from RolePlayer)
 CREATE TABLE Directors (
   DirectorId STRING(36) NOT NULL,
-  Name STRING(MAX)
+  Name STRING(MAX),
+  DirectedCreativeWorkId STRING(36) NOT NULL
 ) PRIMARY KEY (DirectorId);
 
--- Edge Table: Actor actedIn Movie (with reified relationship properties)
-CREATE TABLE ActorActedInMovies (
+CREATE TABLE ActorActedIn (
   ActorId STRING(36) NOT NULL,
-  MovieId STRING(36) NOT NULL,
+  CreativeWorkId STRING(36) NOT NULL,
   CharacterName STRING(MAX),
   BillingOrder INT64,
-  CONSTRAINT FK_ActedIn_Actor_Movie FOREIGN KEY (ActorId) REFERENCES Actors (ActorId),
-  CONSTRAINT FK_ActedIn_Movie FOREIGN KEY (MovieId) REFERENCES Movies (MovieId)
-) PRIMARY KEY (ActorId, MovieId);
-
--- Edge Table: Actor actedIn TVSeries (with reified relationship properties)
-CREATE TABLE ActorActedInTVSeries (
-  ActorId STRING(36) NOT NULL,
-  TVSeriesId STRING(36) NOT NULL,
-  CharacterName STRING(MAX),
-  BillingOrder INT64,
-  CONSTRAINT FK_ActedIn_Actor_TVSeries FOREIGN KEY (ActorId) REFERENCES Actors (ActorId),
-  CONSTRAINT FK_ActedIn_TVSeries FOREIGN KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
-) PRIMARY KEY (ActorId, TVSeriesId);
-
--- Edge Table: Director directed Movie
-CREATE TABLE DirectorDirectedMovies (
-  DirectorId STRING(36) NOT NULL,
-  MovieId STRING(36) NOT NULL,
-  CONSTRAINT FK_Directed_Director_Movie FOREIGN KEY (DirectorId) REFERENCES Directors (DirectorId),
-  CONSTRAINT FK_Directed_Movie FOREIGN KEY (MovieId) REFERENCES Movies (MovieId)
-) PRIMARY KEY (DirectorId, MovieId);
-
--- Edge Table: Director directed TVSeries
-CREATE TABLE DirectorDirectedTVSeries (
-  DirectorId STRING(36) NOT NULL,
-  TVSeriesId STRING(36) NOT NULL,
-  CONSTRAINT FK_Directed_Director_TVSeries FOREIGN KEY (DirectorId) REFERENCES Directors (DirectorId),
-  CONSTRAINT FK_Directed_TVSeries FOREIGN KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
-) PRIMARY KEY (DirectorId, TVSeriesId);
+  CONSTRAINT FK_ActorActedIn_Actor FOREIGN KEY (ActorId) REFERENCES Actors (ActorId)
+) PRIMARY KEY (ActorId, CreativeWorkId);
 
 -- ============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL
+-- Logical Property Graph Schema (Spanner Graph DDL)
 -- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH EntertainmentGraph
   NODE TABLES (
-    -- Movie Node Mapping
     Movies
+      KEY (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a feature-length film or motion picture creative work.",
-        synonyms = ["movie", "film", "motionpicture", "feature", "cinema"]
+        description = "A feature film or motion picture.",
+        synonyms = ["film", "cinema", "motionpicture", "feature"]
       ) NO PROPERTIES
       LABEL Movie PROPERTIES (MovieId, Title, ReleaseDate)
-      LABEL CreativeWork PROPERTIES (MovieId AS WorkId, Title, ReleaseDate),
+      LABEL CreativeWork PROPERTIES (MovieId AS CreativeWorkId, Title, ReleaseDate),
 
-    -- TVSeries Node Mapping
-    TVSeriesItems
+    TVSeriesShows
+      KEY (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a serialized television show or multi-episode broadcast series.",
-        synonyms = ["series", "tvseries", "show", "telecast", "broadcast"]
+        description = "An episodic television series.",
+        synonyms = ["show", "series", "program", "television"]
       ) NO PROPERTIES
       LABEL TVSeries PROPERTIES (TVSeriesId, Title, ReleaseDate)
-      LABEL CreativeWork PROPERTIES (TVSeriesId AS WorkId, Title, ReleaseDate),
+      LABEL CreativeWork PROPERTIES (TVSeriesId AS CreativeWorkId, Title, ReleaseDate),
 
-    -- Actor Node Mapping
     Actors
+      KEY (ActorId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a performer or cast member portraying roles in creative works.",
-        synonyms = ["actor", "performer", "cast", "star", "artist"]
+        description = "A performer who portrays a character in a creative work.",
+        synonyms = ["performer", "cast", "star", "thespian"]
       ) NO PROPERTIES
       LABEL Actor PROPERTIES (ActorId, Name)
       LABEL RolePlayer PROPERTIES (ActorId AS RolePlayerId, Name),
 
-    -- Director Node Mapping
     Directors
+      KEY (DirectorId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a filmmaker or creative lead directing cinematic works.",
-        synonyms = ["director", "filmmaker", "creator", "producer", "supervisor"]
+        description = "A person who directs the creative and dramatic aspects of a creative work.",
+        synonyms = ["filmmaker", "helmer", "auteur", "creator"]
       ) NO PROPERTIES
       LABEL Director PROPERTIES (DirectorId, Name)
       LABEL RolePlayer PROPERTIES (DirectorId AS RolePlayerId, Name)
   )
   EDGE TABLES (
-    -- Actor actedIn Movie Edge
-    ActorActedInMovies
+    ActorActedIn AS ActorActedInMovie
+      KEY (ActorId, CreativeWorkId)
       SOURCE KEY (ActorId) REFERENCES Actors (ActorId)
-      DESTINATION KEY (MovieId) REFERENCES Movies (MovieId)
+      DESTINATION KEY (CreativeWorkId) REFERENCES Movies (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects an actor to a movie in which they performed a character role.",
-        synonyms = ["performed", "starred", "played", "acted", "participated"]
+        description = "Links an actor to a movie in which they performed.",
+        synonyms = ["starred", "performed", "played", "portrayed"]
       ) NO PROPERTIES
       LABEL ACTED_IN PROPERTIES (CharacterName, BillingOrder),
 
-    -- Actor actedIn TVSeries Edge
-    ActorActedInTVSeries
+    ActorActedIn AS ActorActedInTVSeries
+      KEY (ActorId, CreativeWorkId)
       SOURCE KEY (ActorId) REFERENCES Actors (ActorId)
-      DESTINATION KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
+      DESTINATION KEY (CreativeWorkId) REFERENCES TVSeriesShows (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects an actor to a television series in which they performed a character role.",
-        synonyms = ["performed", "starred", "played", "acted", "featured"]
+        description = "Links an actor to a TV series in which they performed.",
+        synonyms = ["starred", "performed", "played", "portrayed"]
       ) NO PROPERTIES
       LABEL ACTED_IN PROPERTIES (CharacterName, BillingOrder),
 
-    -- Director directed Movie Edge
-    DirectorDirectedMovies
+    Directors AS DirectorDirectedMovie
+      KEY (DirectorId)
       SOURCE KEY (DirectorId) REFERENCES Directors (DirectorId)
-      DESTINATION KEY (MovieId) REFERENCES Movies (MovieId)
+      DESTINATION KEY (DirectedCreativeWorkId) REFERENCES Movies (MovieId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a director to a movie they oversaw and directed.",
-        synonyms = ["directed", "guided", "conducted", "produced", "created"]
+        description = "Links a director to a movie they directed.",
+        synonyms = ["helmed", "filmed", "created", "produced"]
       ) NO PROPERTIES
       LABEL DIRECTED NO PROPERTIES,
 
-    -- Director directed TVSeries Edge
-    DirectorDirectedTVSeries
+    Directors AS DirectorDirectedTVSeries
+      KEY (DirectorId)
       SOURCE KEY (DirectorId) REFERENCES Directors (DirectorId)
-      DESTINATION KEY (TVSeriesId) REFERENCES TVSeriesItems (TVSeriesId)
+      DESTINATION KEY (DirectedCreativeWorkId) REFERENCES TVSeriesShows (TVSeriesId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a director to a television series they oversaw and directed.",
-        synonyms = ["directed", "guided", "conducted", "produced", "created"]
+        description = "Links a director to a TV series they directed.",
+        synonyms = ["helmed", "filmed", "created", "produced"]
       ) NO PROPERTIES
       LABEL DIRECTED NO PROPERTIES
   );

@@ -27,8 +27,10 @@ Click on any domain name to jump directly to its visualization and SHACL rules s
 | **[9. Healthcare Records](#9-healthcare-records)** | [`healthcare_records/shacl.ttl`](healthcare_records/shacl.ttl) | Clinical EHR ontology modeling patient encounters, practitioners, procedures, symmetric referral networks, and transitive etiology paths. |
 | **[10. Smart City IoT](#10-smart-city-iot)** | [`smart_city_iot/shacl.ttl`](smart_city_iot/shacl.ttl) | Smart building and IoT sensor network ontology featuring transitive spatial containment, symmetric power grids, and telemetry equivalent classes. |
 | **[11. DCSA Shipping](#11-dcsa-shipping)** | [`dcsa_shipping/shacl.ttl`](dcsa_shipping/shacl.ttl) | DCSA standard-aligned logistics ontology modeling bookings, transport calls, containers, transitive voyage legs, and symmetric alliance vessel sharing. |
+| **[12. FIBO Financial](#12-fibo-financial)** | [`fibo_financial/shacl.ttl`](fibo_financial/shacl.ttl) | Financial Industry Business Ontology (FIBO) modeling legal entities, shares, loans, contractual parties, symmetric guarantor risk, and transitive corporate control. |
 | **[13. Telco: TM Forum SID / ODA](#13-telco-tm-forum-sid--oda)** | [`telco_tmforum_oda/shacl.ttl`](telco_tmforum_oda/shacl.ttl) | TM Forum Open Digital Architecture (ODA) & SID information framework modeling Product Offerings, Catalog Specs, Customer Accounts, Party hierarchies, and transitive bundling. |
 | **[14. Telco: 3GPP 5G NRM](#14-telco-3gpp-5g-nrm)** | [`telco_3gpp_nrm/shacl.ttl`](telco_3gpp_nrm/shacl.ttl) | 3GPP TS 28.541/28.622 5G Network Resource Model modeling 5G RAN (gNodeB CU-CP/UP, DU), 5G Core (AMF, SMF, UPF), Network Slicing (S-NSSAI), and symmetric Xn interfaces. |
+| **[15. Aviation Enterprise](#15-aviation-enterprise)** | [`aviation_enterprise/shacl.ttl`](aviation_enterprise/shacl.ttl) · [`taxonomy.ttl`](aviation_enterprise/taxonomy.ttl) | Multi-domain enterprise airline ontology (Core Reference, Flight Ops, Reservations & Ticketing, Loyalty, Baggage, Crew Voyage Intelligence, Airport Duty-Free Retail) with **12 Unified SKOS taxonomies**, SHACL leaf-only assignability enforcement, and `owl:deprecated` exclusion. |
 
 ---
 
@@ -44,10 +46,11 @@ The ontologies and SHACL shapes test the translation logic against key semantics
    - `subCategoryOf` (Wikipedia Category) and `subAccountOf` (Fintech Account) are transitive.
 4. **Properties on Edges:**
    - Properties like `affinityKi` on `bindsTo` (Pharma) and `characterName`/`billingOrder` on `actedIn` (Entertainment) map directly to edge properties.
-5. **SHACL Property Constraints:**
-   - `sh:datatype` maps to physical SQL data types.
-   - `sh:minCount 1` translates to `NOT NULL` constraints on columns.
-   - `sh:maxCount` translates to single-valued scalar columns or defines cardinality bounds (e.g., maximum signatories on an account).
+5. **SHACL Property Constraints & Deprecation Hygiene:**
+   - `sh:datatype` maps to physical SQL data types; `sh:minCount 1` translates to `NOT NULL`; `sh:in`, `sh:pattern`, `sh:minInclusive`/`sh:maxInclusive`, and `sh:lessThanOrEquals` map to native Cloud Spanner `CHECK` constraints.
+   - Properties marked `owl:deprecated true` are cleanly omitted from physical tables and logical graph definitions.
+6. **Unified SKOS Controlled Vocabularies (`--taxonomy`):**
+   - Multi-scheme SKOS taxonomies (`ConceptSchemes`, `Concepts`, `ConceptBroaderEdges`, `ConceptRelatedEdges`) with scheme-pinned `STORED` generated columns, composite `FOREIGN KEY` constraints (including 3-column `IsAssignable` leaf-only enforcement derived from SHACL `NotDelayCodeGroup` and `sh:SPARQLConstraint`), and `SkosConcept` / `BROADER` / `NARROWER` / `RELATED` graph elements.
 
 ---
 
@@ -617,4 +620,76 @@ classDiagram
 
 #### Key SHACL Constraints Mapped
 * **Node Shapes:** `ex:AutonomousAgentShape`, `ex:LegalEntityShape`, `ex:CorporationShape`, `ex:PartnershipShape`, `ex:ContractualPartyShape`, `ex:FinancialInstrumentShape`, `ex:SecurityShape`, `ex:ShareShape`, `ex:DebtInstrumentShape`, `ex:LoanShape`.
+
+---
+
+### 15. Aviation Enterprise
+
+* **Files:** [Ontology](aviation_enterprise/aviation_enterprise.ttl) | [SHACL Rules](aviation_enterprise/shacl.ttl) | [SKOS Taxonomies](aviation_enterprise/taxonomy.ttl) | [Sample Triples](aviation_enterprise/triples.ttl) | [Spanner DDL](aviation_enterprise/aviation_enterprise_schema.sql) | [Taxonomy Seed SQL](aviation_enterprise/aviation_enterprise_taxonomy_seed.sql) | [Validation Report](aviation_enterprise/aviation_enterprise_validation_report.html)
+* **Description:** Enterprise airline knowledge graph spanning **8 domains** (Upper Ontology, Core Reference, Flight Operations, Loyalty, Reservations & Ticketing, Baggage Tracking, Crew & Voyage Intelligence, Airport Duty-Free Retail) with **46 concrete classes**, **12 Unified SKOS controlled vocabularies** (78 concepts), SHACL leaf-only assignability constraints, and **13 `owl:deprecated true` properties** verified for clean exclusion.
+
+#### Logical Domain Overview
+
+```mermaid
+classDiagram
+  direction LR
+  class Person
+  class LoyaltyAccount {
+    membershipNumber: STRING
+    rewardMilesBalance: INT64
+  }
+  class Booking {
+    recordLocator: STRING
+    bookingStatus: STRING
+  }
+  class Passenger
+  class BookedSegment
+  class Flight {
+    flightKey: STRING
+    flightStatus: STRING
+  }
+  class Delay {
+    delayMinutes: INT64
+  }
+  class SpecialServiceRequest {
+    ssrCode: STRING
+  }
+  class Bag {
+    bagTagNumber: STRING
+  }
+  class VoyageReport
+  class Observation {
+    confidence: FLOAT64
+  }
+  class RetailSale
+  class SkosConcept {
+    SchemeCode: STRING
+    ConceptCode: STRING
+    IsAssignable: BOOL
+  }
+
+  Person --> LoyaltyAccount : holdsAccount
+  Booking --> Passenger : includesPassenger
+  Passenger --> Person : playedBy
+  Booking --> BookedSegment : hasSegment
+  BookedSegment --> Flight : operatedAs/Via
+  Flight --> Delay : hasDelay
+  SpecialServiceRequest --> Passenger : ssrForPassenger
+  Bag --> Passenger : checkedByPassenger
+  VoyageReport --> Flight : reportForFlight
+  VoyageReport --> Observation : containsObservation
+  RetailSale --> Flight : boardingPassFlight
+
+  Delay --> SkosConcept : "hasDelayCode (delay-code, leaf-only)"
+  SpecialServiceRequest --> SkosConcept : "hasSsrType (ssr-type, leaf-only + OTHER)"
+  Observation --> SkosConcept : "primaryCategory / polarity / reviewStatus"
+  LoyaltyAccount --> SkosConcept : "hasTier (loyalty-tier)"
+  SkosConcept --> SkosConcept : "BROADER / NARROWER / RELATED"
+```
+
+#### Key SHACL & Unified SKOS Constraints Mapped
+* **12 Unified SKOS Schemes:** `delay-code` (3-level hierarchy, multi-notation `"41"/"TD"`, `ExtraAttributes` JSON), `ssr-type` (2-level hierarchy + cross-scheme `RELATED` link to `observation-category`), `observation-category`, `observation-polarity`, `observation-review-status`, `loyalty-tier`, `accrual-source-type`, `redemption-type`, `bag-event-type`, `booking-class`, `transport-mode`, and `retail-product-category`.
+* **Composite 3-Column Assignability FKs:** `avsh:NotDelayCodeGroup` (`skos:broader minCount 1`) on `avops:hasDelayCode` and `sh:SPARQLConstraint` (`topConceptOf txsr:scheme`, `FILTER (?c != txsr:OTHER)`) on `avres:SpecialServiceRequestShape` compile to `(SchemeCode, ConceptCode, IsAssignable)` foreign keys referencing `Concepts(SchemeCode, ConceptCode, IsAssignable)`.
+* **SHACL Native `CHECK`s & Deprecation Hygiene:** Enforces ISO/IATA/ICAO regex patterns (`REGEXP_CONTAINS`), closed `sh:in` enums, numeric bounds (`confidence` in `[0, 1]`, UTC offsets in `[-720, 840]`), date ordering (`effectiveFrom <= effectiveTo`), and cleanly drops all **13 `owl:deprecated true`** properties plus universal root `avup:Thing` label bloat.
+
 

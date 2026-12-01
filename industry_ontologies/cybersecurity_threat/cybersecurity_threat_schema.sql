@@ -1,381 +1,328 @@
 -- ============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Table-Per-Concrete-Class Pattern with Flattened Class Hierarchies
+-- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL / Cloud Spanner)
 -- ============================================================================
 
--- 1. IP Addresses Table
+CREATE TABLE Gateways (
+  GatewayId STRING(36) NOT NULL
+) PRIMARY KEY (GatewayId);
+
 CREATE TABLE IPAddresses (
   IPAddressId STRING(36) NOT NULL,
-  IpString STRING(MAX),
+  IpString STRING(MAX)
 ) PRIMARY KEY (IPAddressId);
 
--- 2. Vulnerabilities Table
 CREATE TABLE Vulnerabilities (
   VulnerabilityId STRING(36) NOT NULL,
   CveId STRING(MAX),
-  CvssScore NUMERIC,
+  CvssScore NUMERIC
 ) PRIMARY KEY (VulnerabilityId);
 
--- 3. Threat Actors Table
 CREATE TABLE ThreatActors (
   ThreatActorId STRING(36) NOT NULL,
   ActorName STRING(MAX),
   VulnerabilityId STRING(36),
-  CONSTRAINT FK_ThreatActors_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
+  CONSTRAINT FK_ThreatActor_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
 ) PRIMARY KEY (ThreatActorId);
 
--- 4. Security Alerts Table (includes Stored Generated Column for CriticalSeverityAlert)
 CREATE TABLE SecurityAlerts (
-  AlertId STRING(36) NOT NULL,
+  SecurityAlertId STRING(36) NOT NULL,
   SeverityScore INT64,
-  IsCriticalSeverity BOOL AS (SeverityScore >= 9) STORED,
-) PRIMARY KEY (AlertId);
+  IsCriticalSeverityAlert BOOL AS (SeverityScore >= 9) STORED
+) PRIMARY KEY (SecurityAlertId);
 
--- 5. Gateways Table (Concrete subclass of NetworkNode)
-CREATE TABLE Gateways (
-  GatewayId STRING(36) NOT NULL,
-) PRIMARY KEY (GatewayId);
+CREATE TABLE SystemProcesses (
+  SystemProcessId STRING(36) NOT NULL,
+  ProcessId INT64,
+  ChildProcessId STRING(36),
+  CONSTRAINT FK_SystemProcess_ChildProcess FOREIGN KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+) PRIMARY KEY (SystemProcessId);
 
--- 6. Servers Table (Concrete subclass of Endpoint -> NetworkNode)
 CREATE TABLE Servers (
   ServerId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   IPAddressId STRING(36) NOT NULL,
   VulnerabilityId STRING(36),
   ThreatActorId STRING(36),
-  AlertId STRING(36),
-  CONSTRAINT FK_Servers_IPAddresses FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_Servers_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
-  CONSTRAINT FK_Servers_ThreatActors FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
-  CONSTRAINT FK_Servers_SecurityAlerts FOREIGN KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+  SecurityAlertId STRING(36),
+  CommunicatedWithEndpointId STRING(36),
+  CONSTRAINT FK_Server_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Server_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
+  CONSTRAINT FK_Server_ThreatActor FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
+  CONSTRAINT FK_Server_SecurityAlert FOREIGN KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
 ) PRIMARY KEY (ServerId);
 
--- 7. Workstations Table (Concrete subclass of Endpoint -> NetworkNode)
 CREATE TABLE Workstations (
   WorkstationId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   IPAddressId STRING(36),
   VulnerabilityId STRING(36),
   ThreatActorId STRING(36),
-  AlertId STRING(36),
-  CONSTRAINT FK_Workstations_IPAddresses FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_Workstations_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
-  CONSTRAINT FK_Workstations_ThreatActors FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
-  CONSTRAINT FK_Workstations_SecurityAlerts FOREIGN KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+  SecurityAlertId STRING(36),
+  CommunicatedWithEndpointId STRING(36),
+  CONSTRAINT FK_Workstation_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Workstation_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
+  CONSTRAINT FK_Workstation_ThreatActor FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
+  CONSTRAINT FK_Workstation_SecurityAlert FOREIGN KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
 ) PRIMARY KEY (WorkstationId);
 
--- 8. User Accounts Table
 CREATE TABLE UserAccounts (
   UserAccountId STRING(36) NOT NULL,
   Username STRING(MAX),
-  ServerEndpointId STRING(36),
-  WorkstationEndpointId STRING(36),
-  CONSTRAINT FK_UserAccounts_Servers FOREIGN KEY (ServerEndpointId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_UserAccounts_Workstations FOREIGN KEY (WorkstationEndpointId) REFERENCES Workstations (WorkstationId)
+  LoggedInFromEndpointId STRING(36)
 ) PRIMARY KEY (UserAccountId);
 
--- 9. System Processes Table (Supports parent-child process tree hierarchies)
-CREATE TABLE SystemProcesses (
-  ProcessId STRING(36) NOT NULL,
-  OsProcessId INT64,
-  ParentProcessId STRING(36),
-  CONSTRAINT FK_SystemProcesses_Parent FOREIGN KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
-) PRIMARY KEY (ProcessId);
-
--- 10. Endpoint Communications Table (Symmetric Network Connections)
-CREATE TABLE EndpointCommunications (
-  ConnectionId STRING(36) NOT NULL,
-  SourceServerId STRING(36),
-  DestinationServerId STRING(36),
-  SourceWorkstationId STRING(36),
-  DestinationWorkstationId STRING(36),
-  CONSTRAINT FK_Comm_SrcServer FOREIGN KEY (SourceServerId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_Comm_DstServer FOREIGN KEY (DestinationServerId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_Comm_SrcWorkstation FOREIGN KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId),
-  CONSTRAINT FK_Comm_DstWorkstation FOREIGN KEY (DestinationWorkstationId) REFERENCES Workstations (WorkstationId)
-) PRIMARY KEY (ConnectionId);
-
 -- ============================================================================
--- Google Cloud Spanner Property Graph Schema
--- GQL-Compliant Property Graph with Multi-Label Inheritance & Inverse Mappings
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (Spanner Graph DDL)
 -- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH CybersecurityGraph
   NODE TABLES (
-    -- Gateways Node Mapping
     Gateways
-      KEY (GatewayId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a network gateway routing traffic across boundaries.",
-        synonyms = ["gateway", "router", "bridge"]
+        description = "Represents a network gateway node.",
+        synonyms = ["gateway", "router", "firewall", "node"]
       ) NO PROPERTIES
       LABEL Gateway PROPERTIES (GatewayId)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- Servers Node Mapping
     Servers
-      KEY (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a physical or virtual server host endpoint in the network.",
-        synonyms = ["server", "host", "machine"]
+        description = "Represents a server endpoint on the network.",
+        synonyms = ["server", "host", "machine", "endpoint"]
       ) NO PROPERTIES
       LABEL Server PROPERTIES (ServerId, MacAddress)
-      LABEL Endpoint PROPERTIES (ServerId AS EndpointId, MacAddress)
+      LABEL Endpoint PROPERTIES (MacAddress)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- Workstations Node Mapping
     Workstations
-      KEY (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a client workstation or user terminal endpoint.",
+        description = "Represents a user workstation endpoint on the network.",
         synonyms = ["workstation", "desktop", "laptop", "client"]
       ) NO PROPERTIES
       LABEL Workstation PROPERTIES (WorkstationId, MacAddress)
-      LABEL Endpoint PROPERTIES (WorkstationId AS EndpointId, MacAddress)
+      LABEL Endpoint PROPERTIES (MacAddress)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- IP Addresses Node Mapping
     IPAddresses
-      KEY (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an IPv4 or IPv6 network address.",
-        synonyms = ["ip", "address", "subnet"]
+        description = "Represents an IP address assigned to an endpoint.",
+        synonyms = ["ip", "address", "network"]
       ) NO PROPERTIES
       LABEL IPAddress PROPERTIES (IPAddressId, IpString),
 
-    -- Vulnerabilities Node Mapping
     Vulnerabilities
-      KEY (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a known software vulnerability or security flaw.",
+        description = "Represents a software or system vulnerability.",
         synonyms = ["vulnerability", "cve", "flaw", "weakness"]
       ) NO PROPERTIES
       LABEL Vulnerability PROPERTIES (VulnerabilityId, CveId, CvssScore),
 
-    -- Threat Actors Node Mapping
     ThreatActors
-      KEY (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an adversary, hacker group, or malicious entity.",
-        synonyms = ["actor", "adversary", "attacker", "threat"]
+        description = "Represents a malicious threat actor or adversary.",
+        synonyms = ["attacker", "adversary", "hacker", "threat"]
       ) NO PROPERTIES
       LABEL ThreatActor PROPERTIES (ThreatActorId, ActorName),
 
-    -- Security Alerts Node Mapping
     SecurityAlerts
-      KEY (AlertId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a security notification or incident alert.",
-        synonyms = ["alert", "incident", "alarm", "warning"]
+        description = "Represents a security alert triggered by an endpoint.",
+        synonyms = ["alert", "incident", "warning", "alarm"]
       ) NO PROPERTIES
-      LABEL SecurityAlert PROPERTIES (AlertId, SeverityScore, IsCriticalSeverity)
-      LABEL CriticalSeverityAlert PROPERTIES (AlertId, SeverityScore),
+      LABEL SecurityAlert PROPERTIES (SecurityAlertId, SeverityScore, IsCriticalSeverityAlert),
 
-    -- System Processes Node Mapping
     SystemProcesses
-      KEY (ProcessId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an operating system execution thread or process.",
-        synonyms = ["process", "task", "daemon", "service"]
+        description = "Represents a running system process.",
+        synonyms = ["process", "task", "executable", "daemon"]
       ) NO PROPERTIES
-      LABEL SystemProcess PROPERTIES (ProcessId, OsProcessId),
+      LABEL SystemProcess PROPERTIES (SystemProcessId, ProcessId),
 
-    -- User Accounts Node Mapping
     UserAccounts
-      KEY (UserAccountId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an authorized user credential or identity profile.",
-        synonyms = ["account", "user", "identity", "login"]
+        description = "Represents a user account.",
+        synonyms = ["user", "account", "login", "principal"]
       ) NO PROPERTIES
       LABEL UserAccount PROPERTIES (UserAccountId, Username)
   )
   EDGE TABLES (
-    -- Forward & Inverse Edge: Server <-> IPAddress (hasIPAddress / ipBelongsTo)
-    Servers AS ServerHasIPAddress
-      KEY (ServerId)
+    -- Server -> IPAddress (and inverse)
+    Servers AS ServerHasIPAddressEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a server endpoint to its assigned IP address.",
-        synonyms = ["assigned", "routes", "binds"]
+        description = "Links a server to its assigned IP address.",
+        synonyms = ["uses", "assigned", "binds"]
       ) NO PROPERTIES
       LABEL HAS_IP_ADDRESS NO PROPERTIES,
 
-    Servers AS IPBelongsToServer
-      KEY (ServerId)
+    Servers AS IPBelongsToServerEdge
       SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DESTINATION KEY (ServerId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = "Links an IP address back to its hosting server endpoint.",
-        synonyms = ["belongs", "resolves", "targets"]
+        description = "Links an IP address to the server it belongs to.",
+        synonyms = ["belongs", "assigned"]
       ) NO PROPERTIES
       LABEL IP_BELONGS_TO NO PROPERTIES,
 
-    -- Forward & Inverse Edge: Workstation <-> IPAddress (hasIPAddress / ipBelongsTo)
-    Workstations AS WorkstationHasIPAddress
-      KEY (WorkstationId)
+    -- Workstation -> IPAddress (and inverse)
+    Workstations AS WorkstationHasIPAddressEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a workstation endpoint to its assigned IP address.",
-        synonyms = ["assigned", "routes", "binds"]
+        description = "Links a workstation to its assigned IP address.",
+        synonyms = ["uses", "assigned", "binds"]
       ) NO PROPERTIES
       LABEL HAS_IP_ADDRESS NO PROPERTIES,
 
-    Workstations AS IPBelongsToWorkstation
-      KEY (WorkstationId)
+    Workstations AS IPBelongsToWorkstationEdge
       SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DESTINATION KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = "Links an IP address back to its hosting workstation endpoint.",
-        synonyms = ["belongs", "resolves", "targets"]
+        description = "Links an IP address to the workstation it belongs to.",
+        synonyms = ["belongs", "assigned"]
       ) NO PROPERTIES
       LABEL IP_BELONGS_TO NO PROPERTIES,
 
-    -- Endpoint hasVulnerability Vulnerability
-    Servers AS ServerHasVulnerability
-      KEY (ServerId)
+    -- Endpoint -> Vulnerability
+    Servers AS ServerHasVulnerabilityEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a server endpoint to an active vulnerability.",
-        synonyms = ["affects", "exposes", "vulnerable"]
+        description = "Links a server to a known vulnerability.",
+        synonyms = ["contains", "exposes", "affected"]
       ) NO PROPERTIES
       LABEL HAS_VULNERABILITY NO PROPERTIES,
 
-    Workstations AS WorkstationHasVulnerability
-      KEY (WorkstationId)
+    Workstations AS WorkstationHasVulnerabilityEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a workstation endpoint to an active vulnerability.",
-        synonyms = ["affects", "exposes", "vulnerable"]
+        description = "Links a workstation to a known vulnerability.",
+        synonyms = ["contains", "exposes", "affected"]
       ) NO PROPERTIES
       LABEL HAS_VULNERABILITY NO PROPERTIES,
 
-    -- ThreatActor exploits Vulnerability
-    ThreatActors AS ThreatActorExploitsVulnerability
-      KEY (ThreatActorId)
+    -- ThreatActor -> Vulnerability
+    ThreatActors AS ThreatActorExploitsEdge
       SOURCE KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Indicates a threat actor exploiting a specific vulnerability.",
-        synonyms = ["exploits", "targets", "abuses", "weaponizes"]
+        description = "Links a threat actor to a vulnerability they exploit.",
+        synonyms = ["exploits", "abuses", "targets"]
       ) NO PROPERTIES
       LABEL EXPLOITS NO PROPERTIES,
 
-    -- Endpoint compromisedBy ThreatActor
-    Servers AS ServerCompromisedByThreatActor
-      KEY (ServerId)
+    -- Endpoint -> ThreatActor
+    Servers AS ServerCompromisedByEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the threat actor that breached the server.",
-        synonyms = ["breached", "compromised", "attacked", "infiltrated"]
+        description = "Links a server to the threat actor that compromised it.",
+        synonyms = ["compromised", "breached", "hacked"]
       ) NO PROPERTIES
       LABEL COMPROMISED_BY NO PROPERTIES,
 
-    Workstations AS WorkstationCompromisedByThreatActor
-      KEY (WorkstationId)
+    Workstations AS WorkstationCompromisedByEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the threat actor that breached the workstation.",
-        synonyms = ["breached", "compromised", "attacked", "infiltrated"]
+        description = "Links a workstation to the threat actor that compromised it.",
+        synonyms = ["compromised", "breached", "hacked"]
       ) NO PROPERTIES
       LABEL COMPROMISED_BY NO PROPERTIES,
 
-    -- Endpoint triggeredAlert SecurityAlert
-    Servers AS ServerTriggeredAlert
-      KEY (ServerId)
+    -- Endpoint -> SecurityAlert
+    Servers AS ServerTriggeredAlertEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
-      DESTINATION KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+      DESTINATION KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates an endpoint activity with a triggered security alert.",
-        synonyms = ["triggered", "emitted", "raised", "flagged"]
+        description = "Links a server to a security alert it triggered.",
+        synonyms = ["triggered", "raised", "generated"]
       ) NO PROPERTIES
       LABEL TRIGGERED_ALERT NO PROPERTIES,
 
-    Workstations AS WorkstationTriggeredAlert
-      KEY (WorkstationId)
+    Workstations AS WorkstationTriggeredAlertEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+      DESTINATION KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates an endpoint activity with a triggered security alert.",
-        synonyms = ["triggered", "emitted", "raised", "flagged"]
+        description = "Links a workstation to a security alert it triggered.",
+        synonyms = ["triggered", "raised", "generated"]
       ) NO PROPERTIES
       LABEL TRIGGERED_ALERT NO PROPERTIES,
 
-    -- UserAccount loggedInFrom Endpoint
-    UserAccounts AS UserLoggedInFromServer
-      KEY (UserAccountId)
+    -- UserAccount -> Endpoint (Polymorphic)
+    UserAccounts AS UserLoggedInFromServerEdge
       SOURCE KEY (UserAccountId) REFERENCES UserAccounts (UserAccountId)
-      DESTINATION KEY (ServerEndpointId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (LoggedInFromEndpointId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = "Records a user session initiated on a server host.",
-        synonyms = ["accessed", "authenticated", "entered"]
+        description = "Links a user account to a server it logged in from.",
+        synonyms = ["logged", "authenticated", "accessed"]
       ) NO PROPERTIES
       LABEL LOGGED_IN_FROM NO PROPERTIES,
 
-    UserAccounts AS UserLoggedInFromWorkstation
-      KEY (UserAccountId)
+    UserAccounts AS UserLoggedInFromWorkstationEdge
       SOURCE KEY (UserAccountId) REFERENCES UserAccounts (UserAccountId)
-      DESTINATION KEY (WorkstationEndpointId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (LoggedInFromEndpointId) REFERENCES Workstations (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = "Records a user session initiated on a workstation terminal.",
-        synonyms = ["accessed", "authenticated", "entered"]
+        description = "Links a user account to a workstation it logged in from.",
+        synonyms = ["logged", "authenticated", "accessed"]
       ) NO PROPERTIES
       LABEL LOGGED_IN_FROM NO PROPERTIES,
 
-    -- Process Hierarchy: parentProcessOf & childProcessOf
-    SystemProcesses AS SystemProcessParentOf
-      KEY (ProcessId)
-      SOURCE KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
-      DESTINATION KEY (ProcessId) REFERENCES SystemProcesses (ProcessId)
+    -- Endpoint -> Endpoint (Symmetric, Polymorphic)
+    Servers AS ServerCommunicatedWithServerEdge
+      SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = "Tracks parent-to-child operating system process lineage.",
-        synonyms = ["spawns", "forks", "generates", "executes"]
+        description = "Represents network communication between two servers.",
+        synonyms = ["communicated", "connected", "talked"]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Servers AS ServerCommunicatedWithWorkstationEdge
+      SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Workstations (WorkstationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents network communication from a server to a workstation.",
+        synonyms = ["communicated", "connected", "talked"]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Workstations AS WorkstationCommunicatedWithServerEdge
+      SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Servers (ServerId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents network communication from a workstation to a server.",
+        synonyms = ["communicated", "connected", "talked"]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Workstations AS WorkstationCommunicatedWithWorkstationEdge
+      SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Workstations (WorkstationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents network communication between two workstations.",
+        synonyms = ["communicated", "connected", "talked"]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    -- SystemProcess -> SystemProcess (Transitive & Inverse)
+    SystemProcesses AS ParentProcessOfEdge
+      SOURCE KEY (SystemProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DESTINATION KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent system process to its child process.",
+        synonyms = ["spawned", "forked", "parent"]
       ) NO PROPERTIES
       LABEL PARENT_PROCESS_OF NO PROPERTIES,
 
-    SystemProcesses AS SystemProcessChildOf
-      KEY (ProcessId)
-      SOURCE KEY (ProcessId) REFERENCES SystemProcesses (ProcessId)
-      DESTINATION KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
+    SystemProcesses AS ChildProcessOfEdge
+      SOURCE KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DESTINATION KEY (SystemProcessId) REFERENCES SystemProcesses (SystemProcessId)
       DEFAULT LABEL OPTIONS (
-        description = "Tracks child-to-parent operating system process lineage.",
-        synonyms = ["originates", "inherits"]
+        description = "Links a child system process to its parent process.",
+        synonyms = ["child", "spawned"]
       ) NO PROPERTIES
-      LABEL CHILD_PROCESS_OF NO PROPERTIES,
-
-    -- Symmetric Network Connections: Endpoint communicatedWith Endpoint
-    EndpointCommunications AS ServerCommunicatedWithServer
-      KEY (ConnectionId)
-      SOURCE KEY (SourceServerId) REFERENCES Servers (ServerId)
-      DESTINATION KEY (DestinationServerId) REFERENCES Servers (ServerId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents bi-directional network communication between servers.",
-        synonyms = ["connected", "transmitted", "contacted"]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES,
-
-    EndpointCommunications AS WorkstationCommunicatedWithWorkstation
-      KEY (ConnectionId)
-      SOURCE KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (DestinationWorkstationId) REFERENCES Workstations (WorkstationId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents bi-directional network communication between workstations.",
-        synonyms = ["connected", "transmitted", "contacted"]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES,
-
-    EndpointCommunications AS WorkstationCommunicatedWithServer
-      KEY (ConnectionId)
-      SOURCE KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (DestinationServerId) REFERENCES Servers (ServerId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents bi-directional network communication between a workstation and a server.",
-        synonyms = ["connected", "transmitted", "contacted"]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES
+      LABEL CHILD_PROCESS_OF NO PROPERTIES
   );

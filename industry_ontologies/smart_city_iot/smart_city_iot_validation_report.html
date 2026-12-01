@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Smart City Infrastructure &amp; IoT Network</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SmartCityOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -109,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -140,12 +141,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>smartcity.ttl</code></div>
-          <div>SHACL: <code>smartcity_shacl.ttl</code></div>
-          <div>Target DDL: <code>schema.sql</code></div>
+          <div>Ontology: <code>ex:SmartCityOntology</code></div>
+          <div>SHACL: <code>11 NodeShapes</code></div>
+          <div>Target Graph: <code>SmartCityGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED (PASS)</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -155,12 +156,12 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">13</div>
+        <div class="num">19</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">10</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">100%</div>
+        <div class="label">Class Coverage</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -170,48 +171,272 @@
 
     <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "CityZones", "label": "CityZones\n:CityZone :SpatialEntity", "group": "polymorphic", "meta": {"table": "CityZones", "pks": ["CityZoneId"], "fks": [], "columns": ["CityZoneId", "SpatialName", "ContainedInSpatialEntityId"], "labels": ["CityZone", "SpatialEntity"], "labelProps": {"CityZone": ["CityZoneId", "SpatialName", "ContainedInSpatialEntityId"], "SpatialEntity": ["SpatialName"]}, "description": "Represents a geographic city zone or district within the smart city.", "synonyms": ["zone", "district", "sector", "area"]}}, {"id": "SmartBuildings", "label": "SmartBuildings\n:SmartBuilding :SpatialEntity", "group": "polymorphic", "meta": {"table": "SmartBuildings", "pks": ["SmartBuildingId"], "fks": [{"cols": ["SharesMicrogridWithBuildingId"], "ref_table": "SmartBuildings", "ref_cols": ["SmartBuildingId"]}], "columns": ["SmartBuildingId", "SpatialName", "ContainedInSpatialEntityId", "SharesMicrogridWithBuildingId"], "labels": ["SmartBuilding", "SpatialEntity"], "labelProps": {"SmartBuilding": ["SmartBuildingId", "SpatialName", "ContainedInSpatialEntityId", "SharesMicrogridWithBuildingId"], "SpatialEntity": ["SpatialName"]}, "description": "Represents a smart building equipped with IoT infrastructure and microgrid connections.", "synonyms": ["building", "structure", "facility", "edifice"]}}, {"id": "GatewayNodes", "label": "GatewayNodes\n:GatewayNode :IotDevice", "group": "polymorphic", "meta": {"table": "GatewayNodes", "pks": ["GatewayNodeId"], "fks": [{"cols": ["InstalledInBuildingId"], "ref_table": "SmartBuildings", "ref_cols": ["SmartBuildingId"]}, {"cols": ["HasMaintenanceJobId"], "ref_table": "MaintenanceJobs", "ref_cols": ["MaintenanceJobId"]}], "columns": ["GatewayNodeId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId"], "labels": ["GatewayNode", "IotDevice"], "labelProps": {"GatewayNode": ["GatewayNodeId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId"], "IotDevice": ["MacAddress"]}, "description": "Represents an IoT gateway node that aggregates and routes telemetry from sensors.", "synonyms": ["gateway", "hub", "router", "concentrator"]}}, {"id": "TemperatureSensors", "label": "TemperatureSensors\n:TemperatureSensor :Sensor :IotDevice", "group": "polymorphic", "meta": {"table": "TemperatureSensors", "pks": ["TemperatureSensorId"], "fks": [{"cols": ["InstalledInBuildingId"], "ref_table": "SmartBuildings", "ref_cols": ["SmartBuildingId"]}, {"cols": ["HasMaintenanceJobId"], "ref_table": "MaintenanceJobs", "ref_cols": ["MaintenanceJobId"]}, {"cols": ["RegisteredToGatewayId"], "ref_table": "GatewayNodes", "ref_cols": ["GatewayNodeId"]}, {"cols": ["RecordedObservationId"], "ref_table": "TelemetryObservations", "ref_cols": ["TelemetryObservationId"]}], "columns": ["TemperatureSensorId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId", "RegisteredToGatewayId", "RecordedObservationId"], "labels": ["TemperatureSensor", "Sensor", "IotDevice"], "labelProps": {"TemperatureSensor": ["TemperatureSensorId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId", "RegisteredToGatewayId", "RecordedObservationId"], "Sensor": ["MacAddress", "RegisteredToGatewayId"], "IotDevice": ["MacAddress"]}, "description": "Represents an IoT sensor that measures ambient or equipment temperature.", "synonyms": ["thermometer", "thermostat", "probe", "sensor"]}}, {"id": "EnergySensors", "label": "EnergySensors\n:EnergySensor :Sensor :IotDevice", "group": "polymorphic", "meta": {"table": "EnergySensors", "pks": ["EnergySensorId"], "fks": [{"cols": ["InstalledInBuildingId"], "ref_table": "SmartBuildings", "ref_cols": ["SmartBuildingId"]}, {"cols": ["HasMaintenanceJobId"], "ref_table": "MaintenanceJobs", "ref_cols": ["MaintenanceJobId"]}, {"cols": ["RegisteredToGatewayId"], "ref_table": "GatewayNodes", "ref_cols": ["GatewayNodeId"]}, {"cols": ["RecordedObservationId"], "ref_table": "TelemetryObservations", "ref_cols": ["TelemetryObservationId"]}], "columns": ["EnergySensorId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId", "RegisteredToGatewayId", "RecordedObservationId"], "labels": ["EnergySensor", "Sensor", "IotDevice"], "labelProps": {"EnergySensor": ["EnergySensorId", "MacAddress", "InstalledInBuildingId", "HasMaintenanceJobId", "RegisteredToGatewayId", "RecordedObservationId"], "Sensor": ["MacAddress", "RegisteredToGatewayId"], "IotDevice": ["MacAddress"]}, "description": "Represents an IoT sensor that measures electrical energy consumption or generation.", "synonyms": ["meter", "monitor", "sensor", "wattmeter"]}}, {"id": "TelemetryObservations", "label": "TelemetryObservations\n:TelemetryObservation", "group": "concrete", "meta": {"table": "TelemetryObservations", "pks": ["TelemetryObservationId"], "fks": [], "columns": ["TelemetryObservationId", "ReadingValue", "ReadingTimestamp", "IsAnomalousReading"], "labels": ["TelemetryObservation"], "labelProps": {"TelemetryObservation": ["TelemetryObservationId", "ReadingValue", "ReadingTimestamp", "IsAnomalousReading"]}, "description": "Represents a time-stamped telemetry measurement recorded by a sensor.", "synonyms": ["observation", "reading", "measurement", "telemetry"]}}, {"id": "MaintenanceJobs", "label": "MaintenanceJobs\n:MaintenanceJob", "group": "concrete", "meta": {"table": "MaintenanceJobs", "pks": ["MaintenanceJobId"], "fks": [], "columns": ["MaintenanceJobId", "JobId", "JobStatus"], "labels": ["MaintenanceJob"], "labelProps": {"MaintenanceJob": ["MaintenanceJobId", "JobId", "JobStatus"]}, "description": "Represents a scheduled or active maintenance service job for an IoT device.", "synonyms": ["job", "ticket", "workorder", "maintenance"]}}, {"id": "__abs_SpatialEntity", "label": "SpatialEntity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "SpatialEntity (Abstract)", "pks": [], "columns": ["SpatialName"], "labels": ["SpatialEntity"], "labelProps": {"SpatialEntity": ["SpatialName"]}, "description": "Abstract OWL superclass label :SpatialEntity flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_IotDevice", "label": "IotDevice\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "IotDevice (Abstract)", "pks": [], "columns": ["MacAddress"], "labels": ["IotDevice"], "labelProps": {"IotDevice": ["MacAddress"]}, "description": "Abstract OWL superclass label :IotDevice flattened into 3 concrete tables.", "synonyms": []}}, {"id": "__abs_Sensor", "label": "Sensor\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Sensor (Abstract)", "pks": [], "columns": ["MacAddress", "RegisteredToGatewayId"], "labels": ["Sensor"], "labelProps": {"Sensor": ["MacAddress", "RegisteredToGatewayId"]}, "description": "Abstract OWL superclass label :Sensor flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "CityZones", "to": "CityZones", "label": "CONTAINED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "CityZones", "alias": "CityZoneContainedInCityZone", "source": "CityZones (CityZoneId)", "target": "CityZones (ContainedInSpatialEntityId)", "labels": ["CONTAINED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates that a city zone is spatially contained within another city zone.", "synonyms": ["within", "inside", "nested", "belongs"]}}, {"id": "e_1", "from": "CityZones", "to": "CityZones", "label": "CONTAINS_SPACE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "CityZones", "alias": "CityZoneContainsCityZone", "source": "CityZones (ContainedInSpatialEntityId)", "target": "CityZones (CityZoneId)", "labels": ["CONTAINS_SPACE"], "kind": "Embedded 1:N FK", "description": "Indicates that a city zone spatially contains another city zone.", "synonyms": ["contains", "encloses", "includes", "holds"]}}, {"id": "e_2", "from": "CityZones", "to": "SmartBuildings", "label": "CONTAINED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "CityZones", "alias": "CityZoneContainedInBuilding", "source": "CityZones (CityZoneId)", "target": "SmartBuildings (ContainedInSpatialEntityId)", "labels": ["CONTAINED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates that a city zone is spatially contained within a smart building.", "synonyms": ["within", "inside", "nested", "belongs"]}}, {"id": "e_3", "from": "SmartBuildings", "to": "CityZones", "label": "CONTAINS_SPACE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "CityZones", "alias": "BuildingContainsCityZone", "source": "SmartBuildings (ContainedInSpatialEntityId)", "target": "CityZones (CityZoneId)", "labels": ["CONTAINS_SPACE"], "kind": "Embedded 1:N FK", "description": "Indicates that a smart building spatially contains a city zone.", "synonyms": ["contains", "encloses", "includes", "holds"]}}, {"id": "e_4", "from": "SmartBuildings", "to": "CityZones", "label": "CONTAINED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SmartBuildings", "alias": "BuildingContainedInCityZone", "source": "SmartBuildings (SmartBuildingId)", "target": "CityZones (ContainedInSpatialEntityId)", "labels": ["CONTAINED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates that a smart building is located within a city zone.", "synonyms": ["within", "inside", "located", "belongs"]}}, {"id": "e_5", "from": "CityZones", "to": "SmartBuildings", "label": "CONTAINS_SPACE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SmartBuildings", "alias": "CityZoneContainsBuilding", "source": "CityZones (ContainedInSpatialEntityId)", "target": "SmartBuildings (SmartBuildingId)", "labels": ["CONTAINS_SPACE"], "kind": "Embedded 1:N FK", "description": "Indicates that a city zone contains a smart building.", "synonyms": ["contains", "encloses", "includes", "hosts"]}}, {"id": "e_6", "from": "SmartBuildings", "to": "SmartBuildings", "label": "CONTAINED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SmartBuildings", "alias": "BuildingContainedInBuilding", "source": "SmartBuildings (SmartBuildingId)", "target": "SmartBuildings (ContainedInSpatialEntityId)", "labels": ["CONTAINED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates that a smart building is spatially contained within another smart building.", "synonyms": ["within", "inside", "nested", "belongs"]}}, {"id": "e_7", "from": "SmartBuildings", "to": "SmartBuildings", "label": "CONTAINS_SPACE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SmartBuildings", "alias": "BuildingContainsBuilding", "source": "SmartBuildings (ContainedInSpatialEntityId)", "target": "SmartBuildings (SmartBuildingId)", "labels": ["CONTAINS_SPACE"], "kind": "Embedded 1:N FK", "description": "Indicates that a smart building spatially contains another smart building.", "synonyms": ["contains", "encloses", "includes", "holds"]}}, {"id": "e_8", "from": "SmartBuildings", "to": "SmartBuildings", "label": "SHARES_MICROGRID_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SmartBuildings", "alias": "BuildingSharesMicrogrid", "source": "SmartBuildings (SmartBuildingId)", "target": "SmartBuildings (SharesMicrogridWithBuildingId)", "labels": ["SHARES_MICROGRID_WITH"], "kind": "Embedded 1:N FK", "description": "Connects smart buildings that share a local electrical microgrid.", "synonyms": ["shares", "interconnects", "links", "grid"]}}, {"id": "e_9", "from": "GatewayNodes", "to": "SmartBuildings", "label": "INSTALLED_IN_BUILDING", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "GatewayNodes", "alias": "GatewayInstalledInBuilding", "source": "GatewayNodes (GatewayNodeId)", "target": "SmartBuildings (InstalledInBuildingId)", "labels": ["INSTALLED_IN_BUILDING"], "kind": "Embedded 1:N FK", "description": "Indicates the smart building where a gateway node is installed.", "synonyms": ["installed", "located", "mounted", "deployed"]}}, {"id": "e_10", "from": "TemperatureSensors", "to": "SmartBuildings", "label": "INSTALLED_IN_BUILDING", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "TemperatureSensors", "alias": "TempSensorInstalledInBuilding", "source": "TemperatureSensors (TemperatureSensorId)", "target": "SmartBuildings (InstalledInBuildingId)", "labels": ["INSTALLED_IN_BUILDING"], "kind": "Embedded 1:N FK", "description": "Indicates the smart building where a temperature sensor is installed.", "synonyms": ["installed", "located", "mounted", "deployed"]}}, {"id": "e_11", "from": "EnergySensors", "to": "SmartBuildings", "label": "INSTALLED_IN_BUILDING", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "EnergySensors", "alias": "EnergySensorInstalledInBuilding", "source": "EnergySensors (EnergySensorId)", "target": "SmartBuildings (InstalledInBuildingId)", "labels": ["INSTALLED_IN_BUILDING"], "kind": "Embedded 1:N FK", "description": "Indicates the smart building where an energy sensor is installed.", "synonyms": ["installed", "located", "mounted", "deployed"]}}, {"id": "e_12", "from": "GatewayNodes", "to": "MaintenanceJobs", "label": "HAS_MAINTENANCE_JOB", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "GatewayNodes", "alias": "GatewayHasMaintenanceJob", "source": "GatewayNodes (GatewayNodeId)", "target": "MaintenanceJobs (HasMaintenanceJobId)", "labels": ["HAS_MAINTENANCE_JOB"], "kind": "Embedded 1:N FK", "description": "Links a gateway node to an associated maintenance job.", "synonyms": ["serviced", "maintained", "repaired", "ticketed"]}}, {"id": "e_13", "from": "TemperatureSensors", "to": "MaintenanceJobs", "label": "HAS_MAINTENANCE_JOB", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "TemperatureSensors", "alias": "TempSensorHasMaintenanceJob", "source": "TemperatureSensors (TemperatureSensorId)", "target": "MaintenanceJobs (HasMaintenanceJobId)", "labels": ["HAS_MAINTENANCE_JOB"], "kind": "Embedded 1:N FK", "description": "Links a temperature sensor to an associated maintenance job.", "synonyms": ["serviced", "maintained", "repaired", "ticketed"]}}, {"id": "e_14", "from": "EnergySensors", "to": "MaintenanceJobs", "label": "HAS_MAINTENANCE_JOB", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "EnergySensors", "alias": "EnergySensorHasMaintenanceJob", "source": "EnergySensors (EnergySensorId)", "target": "MaintenanceJobs (HasMaintenanceJobId)", "labels": ["HAS_MAINTENANCE_JOB"], "kind": "Embedded 1:N FK", "description": "Links an energy sensor to an associated maintenance job.", "synonyms": ["serviced", "maintained", "repaired", "ticketed"]}}, {"id": "e_15", "from": "TemperatureSensors", "to": "GatewayNodes", "label": "REGISTERED_TO_GATEWAY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "TemperatureSensors", "alias": "TempSensorRegisteredToGateway", "source": "TemperatureSensors (TemperatureSensorId)", "target": "GatewayNodes (RegisteredToGatewayId)", "labels": ["REGISTERED_TO_GATEWAY"], "kind": "Embedded 1:N FK", "description": "Connects a temperature sensor to the gateway node it is registered with.", "synonyms": ["registered", "connected", "paired", "reports"]}}, {"id": "e_16", "from": "EnergySensors", "to": "GatewayNodes", "label": "REGISTERED_TO_GATEWAY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "EnergySensors", "alias": "EnergySensorRegisteredToGateway", "source": "EnergySensors (EnergySensorId)", "target": "GatewayNodes (RegisteredToGatewayId)", "labels": ["REGISTERED_TO_GATEWAY"], "kind": "Embedded 1:N FK", "description": "Connects an energy sensor to the gateway node it is registered with.", "synonyms": ["registered", "connected", "paired", "reports"]}}, {"id": "e_17", "from": "TemperatureSensors", "to": "TelemetryObservations", "label": "RECORDED_OBSERVATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "TemperatureSensors", "alias": "TempSensorRecordedObservation", "source": "TemperatureSensors (TemperatureSensorId)", "target": "TelemetryObservations (RecordedObservationId)", "labels": ["RECORDED_OBSERVATION"], "kind": "Embedded 1:N FK", "description": "Links a temperature sensor to a telemetry observation it recorded.", "synonyms": ["recorded", "measured", "observed", "emitted"]}}, {"id": "e_18", "from": "EnergySensors", "to": "TelemetryObservations", "label": "RECORDED_OBSERVATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "EnergySensors", "alias": "EnergySensorRecordedObservation", "source": "EnergySensors (EnergySensorId)", "target": "TelemetryObservations (RecordedObservationId)", "labels": ["RECORDED_OBSERVATION"], "kind": "Embedded 1:N FK", "description": "Links an energy sensor to a telemetry observation it recorded.", "synonyms": ["recorded", "measured", "observed", "emitted"]}}, {"id": "inh_0", "from": "CityZones", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "CityZones", "target": "SpatialEntity (SpatialName)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "CityZones inherits :SpatialEntity properties (SpatialName).", "synonyms": []}}, {"id": "inh_1", "from": "SmartBuildings", "to": "__abs_SpatialEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SmartBuildings", "target": "SpatialEntity (SpatialName)", "labels": ["subClassOf", "SpatialEntity"], "kind": "Property Inheritance (Flattened)", "description": "SmartBuildings inherits :SpatialEntity properties (SpatialName).", "synonyms": []}}, {"id": "inh_2", "from": "GatewayNodes", "to": "__abs_IotDevice", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GatewayNodes", "target": "IotDevice (MacAddress)", "labels": ["subClassOf", "IotDevice"], "kind": "Property Inheritance (Flattened)", "description": "GatewayNodes inherits :IotDevice properties (MacAddress).", "synonyms": []}}, {"id": "inh_3", "from": "TemperatureSensors", "to": "__abs_IotDevice", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "TemperatureSensors", "target": "IotDevice (MacAddress)", "labels": ["subClassOf", "IotDevice"], "kind": "Property Inheritance (Flattened)", "description": "TemperatureSensors inherits :IotDevice properties (MacAddress).", "synonyms": []}}, {"id": "inh_4", "from": "EnergySensors", "to": "__abs_IotDevice", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "EnergySensors", "target": "IotDevice (MacAddress)", "labels": ["subClassOf", "IotDevice"], "kind": "Property Inheritance (Flattened)", "description": "EnergySensors inherits :IotDevice properties (MacAddress).", "synonyms": []}}, {"id": "inh_5", "from": "TemperatureSensors", "to": "__abs_Sensor", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "TemperatureSensors", "target": "Sensor (MacAddress, RegisteredToGatewayId)", "labels": ["subClassOf", "Sensor"], "kind": "Property Inheritance (Flattened)", "description": "TemperatureSensors inherits :Sensor properties (MacAddress, RegisteredToGatewayId).", "synonyms": []}}, {"id": "inh_6", "from": "EnergySensors", "to": "__abs_Sensor", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "EnergySensors", "target": "Sensor (MacAddress, RegisteredToGatewayId)", "labels": ["subClassOf", "Sensor"], "kind": "Property Inheritance (Flattened)", "description": "EnergySensors inherits :Sensor properties (MacAddress, RegisteredToGatewayId).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    SpatialEntity["<b>SpatialEntity</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ spatialName: STRING(MAX)"]:::abstract
-    IotDevice["<b>IotDevice</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ macAddress: STRING(MAX)"]:::abstract
-    Sensor["<b>Sensor</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ macAddress: STRING(MAX)"]:::abstract
+    SpatialEntity[&quot;&lt;b&gt;SpatialEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::abstract
+    IotDevice[&quot;&lt;b&gt;IotDevice&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::abstract
+    Sensor[&quot;&lt;b&gt;Sensor&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ RegisteredToGatewayId: STRING(36) NOT NULL&quot;]:::abstract
 
-    CityZones["<b>CityZones</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CityZoneId: STRING(36) [PK]<br>+ SpatialName: STRING(MAX)"]:::concrete
-    SmartBuildings["<b>SmartBuildings</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ BuildingId: STRING(36) [PK]<br>+ SpatialName: STRING(MAX)"]:::concrete
-    GatewayNodes["<b>GatewayNodes</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ GatewayNodeId: STRING(36) [PK]<br>+ MacAddress: STRING(MAX)"]:::concrete
-    TemperatureSensors["<b>TemperatureSensors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ SensorId: STRING(36) [PK]<br>+ MacAddress: STRING(MAX)"]:::concrete
-    EnergySensors["<b>EnergySensors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ SensorId: STRING(36) [PK]<br>+ MacAddress: STRING(MAX)"]:::concrete
-    MaintenanceJobs["<b>MaintenanceJobs</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ JobId: STRING(36) [PK]<br>+ JobStatus: STRING(MAX)"]:::concrete
-    TelemetryObservations["<b>TelemetryObservations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ObservationId: STRING(36) [PK]<br>+ ReadingValue: NUMERIC<br>+ ReadingTimestamp: TIMESTAMP<br>+ IsAnomalousReading: BOOL"]:::concrete
+    CityZones[&quot;&lt;b&gt;CityZones&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CityZoneId: STRING(36) [PK]&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::concrete
+    SmartBuildings[&quot;&lt;b&gt;SmartBuildings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SmartBuildingId: STRING(36) [PK]&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::concrete
+    GatewayNodes[&quot;&lt;b&gt;GatewayNodes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GatewayNodeId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
+    TemperatureSensors[&quot;&lt;b&gt;TemperatureSensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TemperatureSensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
+    EnergySensors[&quot;&lt;b&gt;EnergySensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EnergySensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
+    TelemetryObservations[&quot;&lt;b&gt;TelemetryObservations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TelemetryObservationId: STRING(36) [PK]&lt;br&gt;+ ReadingValue: NUMERIC&lt;br&gt;+ IsAnomalousReading: BOOL [STORED]&quot;]:::concrete
+    MaintenanceJobs[&quot;&lt;b&gt;MaintenanceJobs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MaintenanceJobId: STRING(36) [PK]&lt;br&gt;+ JobId: STRING(MAX)&quot;]:::concrete
 
-    SpatialEntity -.->|Table-Per-Concrete| CityZones
-    SpatialEntity -.->|Table-Per-Concrete| SmartBuildings
-    IotDevice -.->|Table-Per-Concrete| GatewayNodes
-    IotDevice -.->|Table-Per-Concrete| Sensor
-    Sensor -.->|Table-Per-Concrete| TemperatureSensors
-    Sensor -.->|Table-Per-Concrete| EnergySensors
+    SpatialEntity -.-&gt;|Table-Per-Concrete| CityZones
+    SpatialEntity -.-&gt;|Table-Per-Concrete| SmartBuildings
+    IotDevice -.-&gt;|Table-Per-Concrete| GatewayNodes
+    IotDevice -.-&gt;|rdfs:subClassOf| Sensor
+    Sensor -.-&gt;|Table-Per-Concrete| TemperatureSensors
+    Sensor -.-&gt;|Table-Per-Concrete| EnergySensors
 
-    SmartBuildings -->|CONTAINED_IN| CityZones
-    CityZones -->|CONTAINS_SPACE| SmartBuildings
-    SmartBuildings -->|SHARES_MICROGRID_WITH| SmartBuildings
-    GatewayNodes -->|INSTALLED_IN_BUILDING| SmartBuildings
-    GatewayNodes -->|HAS_MAINTENANCE_JOB| MaintenanceJobs
-    TemperatureSensors -->|REGISTERED_TO_GATEWAY| GatewayNodes
-    TemperatureSensors -->|INSTALLED_IN_BUILDING| SmartBuildings
-    TemperatureSensors -->|RECORDED_OBSERVATION| TelemetryObservations
-    TemperatureSensors -->|HAS_MAINTENANCE_JOB| MaintenanceJobs
-    EnergySensors -->|REGISTERED_TO_GATEWAY| GatewayNodes
-    EnergySensors -->|INSTALLED_IN_BUILDING| SmartBuildings
-    EnergySensors -->|RECORDED_OBSERVATION| TelemetryObservations
-    EnergySensors -->|HAS_MAINTENANCE_JOB| MaintenanceJobs
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
-    </div>
+    SmartBuildings --&gt;|SHARES_MICROGRID_WITH| SmartBuildings
+    GatewayNodes --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
+    TemperatureSensors --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
+    EnergySensors --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
+    GatewayNodes --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
+    TemperatureSensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
+    EnergySensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
+    TemperatureSensors --&gt;|REGISTERED_TO_GATEWAY| GatewayNodes
+    EnergySensors --&gt;|REGISTERED_TO_GATEWAY| GatewayNodes
+    TemperatureSensors --&gt;|RECORDED_OBSERVATION| TelemetryObservations
+    EnergySensors --&gt;|RECORDED_OBSERVATION| TelemetryObservations
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -227,10 +452,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:CityZone</code><br>
-            <small style="color:var(--muted)">subClassOf ex:SpatialEntity</small>
-          </td>
+          <td><code>ex:CityZone</code><br><small>subClassOf <code>ex:SpatialEntity</code></small></td>
           <td><code>CityZones</code></td>
           <td>
             <span class="label-pill">:CityZone</span>
@@ -239,32 +461,27 @@ flowchart TD
           <td>
             <code>CityZoneId STRING(36) [PK]</code><br>
             <code>SpatialName STRING(MAX)</code><br>
-            <code>ParentSpatialEntityId STRING(36)</code>
+            <code>ContainedInSpatialEntityId STRING(36)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>SpatialName</code> from abstract <code>ex:SpatialEntity</code>. Exposes uniform property signature <code>(SpatialName)</code> under <code>:SpatialEntity</code>.</td>
+          <td>Table-Per-Concrete-Class; inherits <code>SpatialName</code> and polymorphic containment from <code>ex:SpatialEntity</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:SmartBuilding</code><br>
-            <small style="color:var(--muted)">subClassOf ex:SpatialEntity</small>
-          </td>
+          <td><code>ex:SmartBuilding</code><br><small>subClassOf <code>ex:SpatialEntity</code></small></td>
           <td><code>SmartBuildings</code></td>
           <td>
             <span class="label-pill">:SmartBuilding</span>
             <span class="label-pill">:SpatialEntity</span>
           </td>
           <td>
-            <code>BuildingId STRING(36) [PK]</code><br>
+            <code>SmartBuildingId STRING(36) [PK]</code><br>
             <code>SpatialName STRING(MAX)</code><br>
-            <code>ParentSpatialEntityId STRING(36)</code>
+            <code>ContainedInSpatialEntityId STRING(36)</code><br>
+            <code>SharesMicrogridWithBuildingId STRING(36)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits <code>SpatialName</code> from abstract <code>ex:SpatialEntity</code>. Uniform property signature matches <code>CityZones</code> for polymorphic queries.</td>
+          <td>Table-Per-Concrete-Class; isolates <code>SharesMicrogridWithBuildingId</code> to <code>SmartBuildings</code> without leaking to <code>CityZones</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:GatewayNode</code><br>
-            <small style="color:var(--muted)">subClassOf ex:IotDevice</small>
-          </td>
+          <td><code>ex:GatewayNode</code><br><small>subClassOf <code>ex:IotDevice</code></small></td>
           <td><code>GatewayNodes</code></td>
           <td>
             <span class="label-pill">:GatewayNode</span>
@@ -274,15 +491,12 @@ flowchart TD
             <code>GatewayNodeId STRING(36) [PK]</code><br>
             <code>MacAddress STRING(MAX) NOT NULL</code><br>
             <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>MaintenanceJobId STRING(36)</code>
+            <code>HasMaintenanceJobId STRING(36)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits mandatory <code>MacAddress</code> from <code>ex:IotDevice</code> (enforced <code>NOT NULL</code> via SHACL <code>minCount 1</code>). Direct foreign keys store 1:1/N:1 relationships.</td>
+          <td>Enforces SHACL <code>sh:minCount 1</code> on <code>MacAddress</code> via <code>NOT NULL</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:TemperatureSensor</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Sensor &rarr; ex:IotDevice</small>
-          </td>
+          <td><code>ex:TemperatureSensor</code><br><small>subClassOf <code>ex:Sensor</code>, <code>ex:IotDevice</code></small></td>
           <td><code>TemperatureSensors</code></td>
           <td>
             <span class="label-pill">:TemperatureSensor</span>
@@ -290,20 +504,17 @@ flowchart TD
             <span class="label-pill">:IotDevice</span>
           </td>
           <td>
-            <code>SensorId STRING(36) [PK]</code><br>
+            <code>TemperatureSensorId STRING(36) [PK]</code><br>
             <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
             <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>MaintenanceJobId STRING(36)</code><br>
-            <code>TelemetryObservationId STRING(36)</code>
+            <code>HasMaintenanceJobId STRING(36)</code><br>
+            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
+            <code>RecordedObservationId STRING(36)</code>
           </td>
-          <td><strong>Multi-Tier Inheritance Accumulation:</strong> Accumulates ancestor labels <code>:TemperatureSensor</code>, <code>:Sensor</code>, and <code>:IotDevice</code>. Enforces mandatory gateway registration (<code>NOT NULL</code>).</td>
+          <td>Multi-label accumulation across 3-level hierarchy; enforces <code>NOT NULL</code> on <code>MacAddress</code> and <code>RegisteredToGatewayId</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:EnergySensor</code><br>
-            <small style="color:var(--muted)">subClassOf ex:Sensor &rarr; ex:IotDevice</small>
-          </td>
+          <td><code>ex:EnergySensor</code><br><small>subClassOf <code>ex:Sensor</code>, <code>ex:IotDevice</code></small></td>
           <td><code>EnergySensors</code></td>
           <td>
             <span class="label-pill">:EnergySensor</span>
@@ -311,46 +522,41 @@ flowchart TD
             <span class="label-pill">:IotDevice</span>
           </td>
           <td>
-            <code>SensorId STRING(36) [PK]</code><br>
+            <code>EnergySensorId STRING(36) [PK]</code><br>
             <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
             <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>MaintenanceJobId STRING(36)</code><br>
-            <code>TelemetryObservationId STRING(36)</code>
+            <code>HasMaintenanceJobId STRING(36)</code><br>
+            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
+            <code>RecordedObservationId STRING(36)</code>
           </td>
-          <td><strong>Multi-Tier Inheritance Accumulation:</strong> Preserves bottom-up isolation while exposing unified <code>:Sensor</code> signature <code>(SensorId, MacAddress)</code> and <code>:IotDevice</code> signature <code>(MacAddress)</code>.</td>
+          <td>Multi-label accumulation across 3-level hierarchy; enforces <code>NOT NULL</code> on <code>MacAddress</code> and <code>RegisteredToGatewayId</code>.</td>
         </tr>
         <tr>
+          <td><code>ex:TelemetryObservation</code><br><small>equivalentClass <code>ex:AnomalousReading</code></small></td>
+          <td><code>TelemetryObservations</code></td>
           <td>
-            <code>ex:MaintenanceJob</code>
+            <span class="label-pill">:TelemetryObservation</span>
           </td>
+          <td>
+            <code>TelemetryObservationId STRING(36) [PK]</code><br>
+            <code>ReadingValue NUMERIC</code><br>
+            <code>ReadingTimestamp TIMESTAMP</code><br>
+            <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code>
+          </td>
+          <td>Realizes OWL <code>ex:AnomalousReading</code> restriction (<code>xsd:minExclusive 100.00</code>) as a GoogleSQL stored generated column.</td>
+        </tr>
+        <tr>
+          <td><code>ex:MaintenanceJob</code></td>
           <td><code>MaintenanceJobs</code></td>
           <td>
             <span class="label-pill">:MaintenanceJob</span>
           </td>
           <td>
-            <code>JobId STRING(36) [PK]</code><br>
+            <code>MaintenanceJobId STRING(36) [PK]</code><br>
+            <code>JobId STRING(MAX)</code><br>
             <code>JobStatus STRING(MAX)</code>
           </td>
-          <td><strong>Direct Concrete Mapping:</strong> Standalone entity table with primary key index and status tracking.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:TelemetryObservation</code><br>
-            <small style="color:var(--muted)">owl:equivalentClass ex:AnomalousReading</small>
-          </td>
-          <td><code>TelemetryObservations</code></td>
-          <td>
-            <span class="label-pill">:TelemetryObservation</span>
-            <span class="label-pill">:AnomalousReading</span>
-          </td>
-          <td>
-            <code>ObservationId STRING(36) [PK]</code><br>
-            <code>ReadingValue NUMERIC</code><br>
-            <code>ReadingTimestamp TIMESTAMP</code><br>
-            <code>IsAnomalousReading BOOL [GENERATED]</code>
-          </td>
-          <td><strong>Equivalent Class Virtualization:</strong> <code>ex:AnomalousReading</code> is implemented via GoogleSQL Stored Generated Column <code>AS (ReadingValue &gt; 100.00) STORED</code> with multi-label exposure.</td>
+          <td>Direct concrete class mapping with surrogate UUID primary key.</td>
         </tr>
       </tbody>
     </table>
@@ -370,99 +576,16 @@ flowchart TD
       <tbody>
         <tr>
           <td>
-            <code>ex:registeredToGateway</code><br>
-            <small style="color:var(--muted)">Domain: ex:Sensor, Range: ex:GatewayNode</small>
+            <code>ex:containedIn</code> / <code>ex:containsSpace</code><br>
+            <small style="color:var(--muted)">owl:TransitiveProperty &amp; owl:inverseOf</small>
           </td>
-          <td><code>TemperatureSensors</code> &rarr; <code>GatewayNodes</code></td>
-          <td><code>TempSensorRegisteredToGateway</code></td>
+          <td><code>CityZones</code> / <code>SmartBuildings</code> &harr; <code>CityZones</code> / <code>SmartBuildings</code></td>
+          <td>8 polymorphic aliases:<br><code>CityZoneContainedInCityZone</code>, <code>CityZoneContainsCityZone</code>, <code>CityZoneContainedInBuilding</code>, <code>BuildingContainsCityZone</code>, <code>BuildingContainedInCityZone</code>, <code>CityZoneContainsBuilding</code>, <code>BuildingContainedInBuilding</code>, <code>BuildingContainsBuilding</code></td>
           <td>
-            <span class="label-pill">:REGISTERED_TO_GATEWAY</span>
+            <span class="label-pill">:CONTAINED_IN</span>
+            <span class="label-pill">:CONTAINS_SPACE</span>
           </td>
-          <td><strong>Inlined Foreign Key Edge:</strong> Traversed directly from physical column <code>RegisteredToGatewayId</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:registeredToGateway</code><br>
-            <small style="color:var(--muted)">Domain: ex:Sensor, Range: ex:GatewayNode</small>
-          </td>
-          <td><code>EnergySensors</code> &rarr; <code>GatewayNodes</code></td>
-          <td><code>EnergySensorRegisteredToGateway</code></td>
-          <td>
-            <span class="label-pill">:REGISTERED_TO_GATEWAY</span>
-          </td>
-          <td><strong>Polymorphic Domain Resolution:</strong> Concrete sibling endpoint mapped with identical edge label.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:installedInBuilding</code><br>
-            <small style="color:var(--muted)">Domain: ex:IotDevice, Range: ex:SmartBuilding</small>
-          </td>
-          <td><code>GatewayNodes</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>GatewayInstalledInBuilding</code></td>
-          <td>
-            <span class="label-pill">:INSTALLED_IN_BUILDING</span>
-          </td>
-          <td><strong>Abstract Domain Resolution:</strong> Concrete device mapped to physical building host.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:installedInBuilding</code><br>
-            <small style="color:var(--muted)">Domain: ex:IotDevice, Range: ex:SmartBuilding</small>
-          </td>
-          <td><code>TemperatureSensors</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>TempSensorInstalledInBuilding</code></td>
-          <td>
-            <span class="label-pill">:INSTALLED_IN_BUILDING</span>
-          </td>
-          <td><strong>Abstract Domain Resolution:</strong> Inlined foreign key reference to <code>SmartBuildings</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:installedInBuilding</code><br>
-            <small style="color:var(--muted)">Domain: ex:IotDevice, Range: ex:SmartBuilding</small>
-          </td>
-          <td><code>EnergySensors</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>EnergySensorInstalledInBuilding</code></td>
-          <td>
-            <span class="label-pill">:INSTALLED_IN_BUILDING</span>
-          </td>
-          <td><strong>Abstract Domain Resolution:</strong> Inlined foreign key reference to <code>SmartBuildings</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:recordedObservation</code><br>
-            <small style="color:var(--muted)">Domain: ex:Sensor, Range: ex:TelemetryObservation</small>
-          </td>
-          <td><code>TemperatureSensors</code> &rarr; <code>TelemetryObservations</code></td>
-          <td><code>TempSensorRecordedObservation</code></td>
-          <td>
-            <span class="label-pill">:RECORDED_OBSERVATION</span>
-          </td>
-          <td><strong>Sensor Telemetry Stream:</strong> Foreign key mapping linking temperature readings.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:recordedObservation</code><br>
-            <small style="color:var(--muted)">Domain: ex:Sensor, Range: ex:TelemetryObservation</small>
-          </td>
-          <td><code>EnergySensors</code> &rarr; <code>TelemetryObservations</code></td>
-          <td><code>EnergySensorRecordedObservation</code></td>
-          <td>
-            <span class="label-pill">:RECORDED_OBSERVATION</span>
-          </td>
-          <td><strong>Sensor Telemetry Stream:</strong> Foreign key mapping linking energy metrics.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:hasMaintenanceJob</code><br>
-            <small style="color:var(--muted)">Domain: ex:IotDevice, Range: ex:MaintenanceJob</small>
-          </td>
-          <td><code>GatewayNodes</code> &rarr; <code>MaintenanceJobs</code><br><code>TemperatureSensors</code> &rarr; <code>MaintenanceJobs</code><br><code>EnergySensors</code> &rarr; <code>MaintenanceJobs</code></td>
-          <td><code>GatewayHasMaintenanceJob</code><br><code>TempSensorHasMaintenanceJob</code><br><code>EnergySensorHasMaintenanceJob</code></td>
-          <td>
-            <span class="label-pill">:HAS_MAINTENANCE_JOB</span>
-          </td>
-          <td><strong>Universal Hardware Maintenance:</strong> Propagated across all concrete leaves of abstract superclass <code>ex:IotDevice</code>.</td>
+          <td>Polymorphic abstract domain/range expansion across all 4 concrete pair combinations; inverse pairs reuse the same physical FK column with swapped keys.</td>
         </tr>
         <tr>
           <td>
@@ -470,36 +593,56 @@ flowchart TD
             <small style="color:var(--muted)">owl:SymmetricProperty</small>
           </td>
           <td><code>SmartBuildings</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>BuildingMicrogridShares</code></td>
+          <td><code>BuildingSharesMicrogrid</code></td>
           <td>
             <span class="label-pill">:SHARES_MICROGRID_WITH</span>
           </td>
-          <td><strong>Symmetric Association Table:</strong> Relational junction table supporting bidirectional GQL traversal between smart buildings.</td>
+          <td>Single physical self-referencing FK (<code>FK_SmartBuildings_SharesMicrogrid</code>) supporting undirected/bidirectional GQL traversal.</td>
         </tr>
         <tr>
           <td>
-            <code>ex:containedIn</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty</small>
+            <code>ex:installedInBuilding</code>
           </td>
-          <td><code>SmartBuildings</code> &rarr; <code>CityZones</code></td>
-          <td><code>SpatialEntityContainedIn</code></td>
+          <td><code>GatewayNodes</code> / <code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>SmartBuildings</code></td>
+          <td><code>GatewayInstalledInBuilding</code><br><code>TempSensorInstalledInBuilding</code><br><code>EnergySensorInstalledInBuilding</code></td>
           <td>
-            <span class="label-pill">:CONTAINED_IN</span>
+            <span class="label-pill">:INSTALLED_IN_BUILDING</span>
           </td>
-          <td><strong>Transitive Spatial Hierarchy:</strong> Junction table mapping hierarchical spatial nesting.</td>
+          <td>Polymorphic domain expansion from abstract <code>ex:IotDevice</code> to all 3 concrete device tables.</td>
         </tr>
         <tr>
           <td>
-            <code>ex:containsSpace</code><br>
-            <small style="color:var(--muted)">owl:inverseOf ex:containedIn</small>
+            <code>ex:hasMaintenanceJob</code>
           </td>
-          <td><code>CityZones</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>SpatialEntityContainsSpace</code></td>
+          <td><code>GatewayNodes</code> / <code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>MaintenanceJobs</code></td>
+          <td><code>GatewayHasMaintenanceJob</code><br><code>TempSensorHasMaintenanceJob</code><br><code>EnergySensorHasMaintenanceJob</code></td>
           <td>
-            <span class="label-pill">:CONTAINS</span>
-            <span class="label-pill">:CONTAINS_SPACE</span>
+            <span class="label-pill">:HAS_MAINTENANCE_JOB</span>
           </td>
-          <td><strong>Inverse Physical Storage Reuse:</strong> Aliased edge table sharing <code>SpatialContainments</code> with inverted keys. Reserved keyword escaped via backticks (<code>`CONTAINS`</code>).</td>
+          <td>Polymorphic domain expansion from abstract <code>ex:IotDevice</code> to all 3 concrete device tables.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:registeredToGateway</code><br>
+            <small style="color:var(--muted)">sh:minCount 1</small>
+          </td>
+          <td><code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>GatewayNodes</code></td>
+          <td><code>TempSensorRegisteredToGateway</code><br><code>EnergySensorRegisteredToGateway</code></td>
+          <td>
+            <span class="label-pill">:REGISTERED_TO_GATEWAY</span>
+          </td>
+          <td>Polymorphic domain expansion from abstract <code>ex:Sensor</code> to both concrete sensor tables.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ex:recordedObservation</code>
+          </td>
+          <td><code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>TelemetryObservations</code></td>
+          <td><code>TempSensorRecordedObservation</code><br><code>EnergySensorRecordedObservation</code></td>
+          <td>
+            <span class="label-pill">:RECORDED_OBSERVATION</span>
+          </td>
+          <td>Polymorphic domain expansion from abstract <code>ex:Sensor</code> to both concrete sensor tables.</td>
         </tr>
       </tbody>
     </table>
@@ -515,41 +658,21 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Device Query:</strong><br>Query across abstract superclass label <code>:IotDevice</code></td>
+          <td><strong>Polymorphic Class &amp; Anomalous Reading Query:</strong><br>Query across abstract <code>Sensor</code> label for readings &gt; 100.00</td>
           <td>
-            <div class="query-box">
-GRAPH SmartCityGraph
-MATCH (d:IotDevice)-[:INSTALLED_IN_BUILDING]->(b:SmartBuilding)
-RETURN d.MacAddress AS DeviceMac, b.SpatialName AS BuildingName;</div>
+            <div class="query-box">GRAPH SmartCityGraph
+MATCH (s:Sensor)-[:RECORDED_OBSERVATION]->(o:TelemetryObservation)
+WHERE o.IsAnomalousReading = TRUE
+RETURN s.MacAddress, o.ReadingValue, o.ReadingTimestamp;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Sensor Telemetry &amp; Anomaly Detection:</strong><br>Traverse from specific sensors to flagged anomalies</td>
+          <td><strong>Transitive Spatial Containment &amp; Symmetric Microgrid:</strong><br>Traverse nested spatial hierarchy and undirected microgrid links</td>
           <td>
-            <div class="query-box">
-GRAPH SmartCityGraph
-MATCH (s:Sensor)-[:RECORDED_OBSERVATION]->(obs:AnomalousReading)
-WHERE obs.IsAnomalousReading = TRUE
-RETURN s.SensorId, obs.ReadingValue, obs.ReadingTimestamp
-ORDER BY obs.ReadingTimestamp DESC;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric Microgrid Grid Traversal:</strong><br>Traverse bidirectional energy-sharing clusters</td>
-          <td>
-            <div class="query-box">
-GRAPH SmartCityGraph
-MATCH (b1:SmartBuilding)-[:SHARES_MICROGRID_WITH]-(b2:SmartBuilding)
-RETURN b1.SpatialName AS SourceBuilding, b2.SpatialName AS PartnerBuilding;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Hierarchical Spatial Traversal:</strong><br>Traverse multi-tier spatial containment</td>
-          <td>
-            <div class="query-box">
-GRAPH SmartCityGraph
-MATCH (z:CityZone)-[:CONTAINS_SPACE]->(b:SmartBuilding)<-[:INSTALLED_IN_BUILDING]-(dev:IotDevice)
-RETURN z.SpatialName AS Zone, b.SpatialName AS Building, dev.MacAddress AS DeviceMac;</div>
+            <div class="query-box">GRAPH SmartCityGraph
+MATCH (b1:SmartBuilding)-[:CONTAINED_IN]->{1,5}(z:CityZone),
+      (b1)-[:SHARES_MICROGRID_WITH]-(b2:SmartBuilding)
+RETURN b1.SpatialName AS Building, z.SpatialName AS Zone, b2.SpatialName AS PeerBuilding;</div>
           </td>
         </tr>
       </tbody>
@@ -559,17 +682,16 @@ RETURN z.SpatialName AS Zone, b.SpatialName AS Building, dev.MacAddress AS Devic
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared label <code>SpatialEntity</code> exposes <code>(SpatialName)</code> identically across <code>CityZones</code> and <code>SmartBuildings</code>; <code>IotDevice</code> exposes <code>(MacAddress)</code> across all three device tables; <code>Sensor</code> exposes <code>(SensorId, MacAddress)</code> across both sensor tables.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> The GoogleSQL reserved keyword <code>CONTAINS</code> is properly escaped as <code>`CONTAINS`</code> in the edge table declaration.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Element table names use plural nouns (<code>CityZones</code>, <code>SmartBuildings</code>, <code>GatewayNodes</code>, etc.) while explicit graph labels use singular PascalCase (<code>CityZone</code>, <code>SmartBuilding</code>, etc.), completely avoiding compiler duplicate label errors.</li>
-        <li><strong>Stored Generated Columns:</strong> Threshold constraint for <code>AnomalousReading</code> uses valid GoogleSQL syntax: <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code>.</li>
-        <li><strong>Referential Integrity:</strong> All foreign keys and property graph source/destination references are aligned with valid physical primary keys.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> <code>SpatialEntity</code> exposes <code>(SpatialName)</code>, <code>IotDevice</code> exposes <code>(MacAddress)</code>, and <code>Sensor</code> exposes <code>(MacAddress, RegisteredToGatewayId)</code> identically across all implementing tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (e.g., <code>GatewayNodes</code>) while explicit labels use singular names (e.g., <code>LABEL GatewayNode</code>), avoiding conflicts with <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Stored Generated Columns:</strong> <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code> uses valid GoogleSQL syntax.</li>
+        <li><strong>Zero Orphan Reference Columns:</strong> Every object-property FK/reference column (including polymorphic <code>ContainedInSpatialEntityId</code>) is wired to an <code>EDGE TABLE</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -821,311 +943,310 @@ ex:TemperatureSensorShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Table: City Zones (Subclass of SpatialEntity)
 CREATE TABLE CityZones (
   CityZoneId STRING(36) NOT NULL,
   SpatialName STRING(MAX),
-  ParentSpatialEntityId STRING(36)
+  ContainedInSpatialEntityId STRING(36) -- Polymorphic reference to CityZones or SmartBuildings
 ) PRIMARY KEY (CityZoneId);
 
--- Concrete Table: Smart Buildings (Subclass of SpatialEntity)
 CREATE TABLE SmartBuildings (
-  BuildingId STRING(36) NOT NULL,
+  SmartBuildingId STRING(36) NOT NULL,
   SpatialName STRING(MAX),
-  ParentSpatialEntityId STRING(36)
-) PRIMARY KEY (BuildingId);
+  ContainedInSpatialEntityId STRING(36), -- Polymorphic reference to CityZones or SmartBuildings
+  SharesMicrogridWithBuildingId STRING(36),
+  CONSTRAINT FK_SmartBuildings_SharesMicrogrid FOREIGN KEY (SharesMicrogridWithBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+) PRIMARY KEY (SmartBuildingId);
 
--- Concrete Table: Maintenance Jobs
 CREATE TABLE MaintenanceJobs (
-  JobId STRING(36) NOT NULL,
+  MaintenanceJobId STRING(36) NOT NULL,
+  JobId STRING(MAX),
   JobStatus STRING(MAX)
-) PRIMARY KEY (JobId);
+) PRIMARY KEY (MaintenanceJobId);
 
--- Concrete Table: Telemetry Observations
--- Implements equivalent class &#x27;AnomalousReading&#x27; via a STORED generated column
 CREATE TABLE TelemetryObservations (
-  ObservationId STRING(36) NOT NULL,
+  TelemetryObservationId STRING(36) NOT NULL,
   ReadingValue NUMERIC,
   ReadingTimestamp TIMESTAMP,
   IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED
-) PRIMARY KEY (ObservationId);
+) PRIMARY KEY (TelemetryObservationId);
 
--- Concrete Table: Gateway Nodes (Subclass of IotDevice)
 CREATE TABLE GatewayNodes (
   GatewayNodeId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  CONSTRAINT FK_Gateway_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_Gateway_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
+  HasMaintenanceJobId STRING(36),
+  CONSTRAINT FK_GatewayNodes_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_GatewayNodes_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
 ) PRIMARY KEY (GatewayNodeId);
 
--- Concrete Table: Temperature Sensors (Subclass of Sensor -&gt; IotDevice)
 CREATE TABLE TemperatureSensors (
-  SensorId STRING(36) NOT NULL,
+  TemperatureSensorId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
-  RegisteredToGatewayId STRING(36) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  TelemetryObservationId STRING(36),
-  CONSTRAINT FK_TempSensor_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
-  CONSTRAINT FK_TempSensor_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_TempSensor_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId),
-  CONSTRAINT FK_TempSensor_Observation FOREIGN KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-) PRIMARY KEY (SensorId);
+  HasMaintenanceJobId STRING(36),
+  RegisteredToGatewayId STRING(36) NOT NULL,
+  RecordedObservationId STRING(36),
+  CONSTRAINT FK_TemperatureSensors_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_TemperatureSensors_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId),
+  CONSTRAINT FK_TemperatureSensors_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
+  CONSTRAINT FK_TemperatureSensors_Observation FOREIGN KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+) PRIMARY KEY (TemperatureSensorId);
 
--- Concrete Table: Energy Sensors (Subclass of Sensor -&gt; IotDevice)
 CREATE TABLE EnergySensors (
-  SensorId STRING(36) NOT NULL,
+  EnergySensorId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
-  RegisteredToGatewayId STRING(36) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  TelemetryObservationId STRING(36),
-  CONSTRAINT FK_EnergySensor_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
-  CONSTRAINT FK_EnergySensor_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_EnergySensor_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId),
-  CONSTRAINT FK_EnergySensor_Observation FOREIGN KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-) PRIMARY KEY (SensorId);
-
--- Relational Junction Table: Spatial Containment (Transitive Hierarchy)
-CREATE TABLE SpatialContainments (
-  ChildSpatialEntityId STRING(36) NOT NULL,
-  ParentSpatialEntityId STRING(36) NOT NULL
-) PRIMARY KEY (ChildSpatialEntityId, ParentSpatialEntityId);
-
--- Relational Junction Table: Symmetric Microgrid Interconnections
-CREATE TABLE BuildingMicrogridShares (
-  BuildingId STRING(36) NOT NULL,
-  SharedBuildingId STRING(36) NOT NULL,
-  CONSTRAINT FK_Microgrid_Source FOREIGN KEY (BuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_Microgrid_Target FOREIGN KEY (SharedBuildingId) REFERENCES SmartBuildings (BuildingId)
-) PRIMARY KEY (BuildingId, SharedBuildingId);
+  HasMaintenanceJobId STRING(36),
+  RegisteredToGatewayId STRING(36) NOT NULL,
+  RecordedObservationId STRING(36),
+  CONSTRAINT FK_EnergySensors_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_EnergySensors_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId),
+  CONSTRAINT FK_EnergySensors_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
+  CONSTRAINT FK_EnergySensors_Observation FOREIGN KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+) PRIMARY KEY (EnergySensorId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA
 -- =============================================================================
 
-CREATE PROPERTY GRAPH SmartCityGraph
+CREATE OR REPLACE PROPERTY GRAPH SmartCityGraph
   NODE TABLES (
-    -- Node Table: CityZones
     CityZones
-      KEY (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A designated urban zone or geographical sector within the smart city.&quot;,
-        synonyms = [&quot;zone&quot;, &quot;district&quot;, &quot;sector&quot;, &quot;area&quot;, &quot;region&quot;]
+        description = &quot;Represents a geographic city zone or district within the smart city.&quot;,
+        synonyms = [&quot;zone&quot;, &quot;district&quot;, &quot;sector&quot;, &quot;area&quot;]
       ) NO PROPERTIES
-      LABEL CityZone PROPERTIES (CityZoneId, SpatialName)
+      LABEL CityZone PROPERTIES (CityZoneId, SpatialName, ContainedInSpatialEntityId)
       LABEL SpatialEntity PROPERTIES (SpatialName),
 
-    -- Node Table: SmartBuildings
     SmartBuildings
-      KEY (BuildingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A connected smart building equipped with telemetry, microgrids, and IoT hardware.&quot;,
-        synonyms = [&quot;building&quot;, &quot;facility&quot;, &quot;structure&quot;, &quot;premise&quot;]
+        description = &quot;Represents a smart building equipped with IoT infrastructure and microgrid connections.&quot;,
+        synonyms = [&quot;building&quot;, &quot;structure&quot;, &quot;facility&quot;, &quot;edifice&quot;]
       ) NO PROPERTIES
-      LABEL SmartBuilding PROPERTIES (BuildingId, SpatialName)
+      LABEL SmartBuilding PROPERTIES (SmartBuildingId, SpatialName, ContainedInSpatialEntityId, SharesMicrogridWithBuildingId)
       LABEL SpatialEntity PROPERTIES (SpatialName),
 
-    -- Node Table: MaintenanceJobs
-    MaintenanceJobs
-      KEY (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;An operational service ticket or maintenance task assigned to IoT equipment.&quot;,
-        synonyms = [&quot;job&quot;, &quot;ticket&quot;, &quot;task&quot;, &quot;workorder&quot;, &quot;repair&quot;]
-      ) NO PROPERTIES
-      LABEL MaintenanceJob PROPERTIES (JobId, JobStatus),
-
-    -- Node Table: TelemetryObservations
-    TelemetryObservations
-      KEY (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;A metric reading recorded by an IoT sensor, flagged if values exceed normal thresholds.&quot;,
-        synonyms = [&quot;reading&quot;, &quot;measurement&quot;, &quot;observation&quot;, &quot;telemetry&quot;, &quot;metric&quot;]
-      ) NO PROPERTIES
-      LABEL TelemetryObservation PROPERTIES (ObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading)
-      LABEL AnomalousReading PROPERTIES (ObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading),
-
-    -- Node Table: GatewayNodes
     GatewayNodes
-      KEY (GatewayNodeId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;An edge gateway hub aggregating sensor communication within a facility.&quot;,
-        synonyms = [&quot;gateway&quot;, &quot;hub&quot;, &quot;concentrator&quot;, &quot;router&quot;]
+        description = &quot;Represents an IoT gateway node that aggregates and routes telemetry from sensors.&quot;,
+        synonyms = [&quot;gateway&quot;, &quot;hub&quot;, &quot;router&quot;, &quot;concentrator&quot;]
       ) NO PROPERTIES
-      LABEL GatewayNode PROPERTIES (GatewayNodeId, MacAddress)
+      LABEL GatewayNode PROPERTIES (GatewayNodeId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId)
       LABEL IotDevice PROPERTIES (MacAddress),
 
-    -- Node Table: TemperatureSensors
     TemperatureSensors
-      KEY (SensorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A telemetry device monitoring environmental temperature in smart infrastructure.&quot;,
-        synonyms = [&quot;thermometer&quot;, &quot;thermostat&quot;, &quot;sensor&quot;, &quot;probe&quot;]
+        description = &quot;Represents an IoT sensor that measures ambient or equipment temperature.&quot;,
+        synonyms = [&quot;thermometer&quot;, &quot;thermostat&quot;, &quot;probe&quot;, &quot;sensor&quot;]
       ) NO PROPERTIES
-      LABEL TemperatureSensor PROPERTIES (SensorId, MacAddress)
-      LABEL Sensor PROPERTIES (SensorId, MacAddress)
+      LABEL TemperatureSensor PROPERTIES (TemperatureSensorId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId, RegisteredToGatewayId, RecordedObservationId)
+      LABEL Sensor PROPERTIES (MacAddress, RegisteredToGatewayId)
       LABEL IotDevice PROPERTIES (MacAddress),
 
-    -- Node Table: EnergySensors
     EnergySensors
-      KEY (SensorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A telemetry device measuring electrical consumption and power metrics.&quot;,
-        synonyms = [&quot;powermeter&quot;, &quot;meter&quot;, &quot;sensor&quot;, &quot;ammeter&quot;]
+        description = &quot;Represents an IoT sensor that measures electrical energy consumption or generation.&quot;,
+        synonyms = [&quot;meter&quot;, &quot;monitor&quot;, &quot;sensor&quot;, &quot;wattmeter&quot;]
       ) NO PROPERTIES
-      LABEL EnergySensor PROPERTIES (SensorId, MacAddress)
-      LABEL Sensor PROPERTIES (SensorId, MacAddress)
-      LABEL IotDevice PROPERTIES (MacAddress)
+      LABEL EnergySensor PROPERTIES (EnergySensorId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId, RegisteredToGatewayId, RecordedObservationId)
+      LABEL Sensor PROPERTIES (MacAddress, RegisteredToGatewayId)
+      LABEL IotDevice PROPERTIES (MacAddress),
+
+    TelemetryObservations
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a time-stamped telemetry measurement recorded by a sensor.&quot;,
+        synonyms = [&quot;observation&quot;, &quot;reading&quot;, &quot;measurement&quot;, &quot;telemetry&quot;]
+      ) NO PROPERTIES
+      LABEL TelemetryObservation PROPERTIES (TelemetryObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading),
+
+    MaintenanceJobs
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a scheduled or active maintenance service job for an IoT device.&quot;,
+        synonyms = [&quot;job&quot;, &quot;ticket&quot;, &quot;workorder&quot;, &quot;maintenance&quot;]
+      ) NO PROPERTIES
+      LABEL MaintenanceJob PROPERTIES (MaintenanceJobId, JobId, JobStatus)
   )
   EDGE TABLES (
-    -- Edge Table: TemperatureSensor -&gt; GatewayNode (registeredToGateway)
-    TemperatureSensors AS TempSensorRegisteredToGateway
-      KEY (SensorId, RegisteredToGatewayId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+    -- Transitive containment: containedIn (and inverse containsSpace)
+    CityZones AS CityZoneContainedInCityZone
+      SOURCE KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a temperature sensor with its communication gateway node.&quot;,
-        synonyms = [&quot;registers&quot;, &quot;connects&quot;, &quot;links&quot;]
-      ) NO PROPERTIES
-      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -&gt; GatewayNode (registeredToGateway)
-    EnergySensors AS EnergySensorRegisteredToGateway
-      KEY (SensorId, RegisteredToGatewayId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an energy sensor with its communication gateway node.&quot;,
-        synonyms = [&quot;registers&quot;, &quot;connects&quot;, &quot;links&quot;]
-      ) NO PROPERTIES
-      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
-
-    -- Edge Table: GatewayNode -&gt; SmartBuilding (installedInBuilding)
-    GatewayNodes AS GatewayInstalledInBuilding
-      KEY (GatewayNodeId, InstalledInBuildingId)
-      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates the physical smart building hosting a gateway node.&quot;,
-        synonyms = [&quot;located&quot;, &quot;placed&quot;, &quot;housed&quot;]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -&gt; SmartBuilding (installedInBuilding)
-    TemperatureSensors AS TempSensorInstalledInBuilding
-      KEY (SensorId, InstalledInBuildingId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates the physical smart building hosting a temperature sensor.&quot;,
-        synonyms = [&quot;located&quot;, &quot;placed&quot;, &quot;housed&quot;]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -&gt; SmartBuilding (installedInBuilding)
-    EnergySensors AS EnergySensorInstalledInBuilding
-      KEY (SensorId, InstalledInBuildingId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates the physical smart building hosting an energy sensor.&quot;,
-        synonyms = [&quot;located&quot;, &quot;placed&quot;, &quot;housed&quot;]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -&gt; TelemetryObservation (recordedObservation)
-    TemperatureSensors AS TempSensorRecordedObservation
-      KEY (SensorId, TelemetryObservationId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Links a temperature sensor to an emitted telemetry reading record.&quot;,
-        synonyms = [&quot;records&quot;, &quot;emits&quot;, &quot;captures&quot;, &quot;produces&quot;]
-      ) NO PROPERTIES
-      LABEL RECORDED_OBSERVATION NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -&gt; TelemetryObservation (recordedObservation)
-    EnergySensors AS EnergySensorRecordedObservation
-      KEY (SensorId, TelemetryObservationId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Links an energy sensor to an emitted telemetry reading record.&quot;,
-        synonyms = [&quot;records&quot;, &quot;emits&quot;, &quot;captures&quot;, &quot;produces&quot;]
-      ) NO PROPERTIES
-      LABEL RECORDED_OBSERVATION NO PROPERTIES,
-
-    -- Edge Table: GatewayNode -&gt; MaintenanceJob (hasMaintenanceJob)
-    GatewayNodes AS GatewayHasMaintenanceJob
-      KEY (GatewayNodeId, MaintenanceJobId)
-      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Assigns a service or maintenance work order to a gateway device.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;servicing&quot;, &quot;maintains&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -&gt; MaintenanceJob (hasMaintenanceJob)
-    TemperatureSensors AS TempSensorHasMaintenanceJob
-      KEY (SensorId, MaintenanceJobId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Assigns a service or maintenance work order to a temperature sensor.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;servicing&quot;, &quot;maintains&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -&gt; MaintenanceJob (hasMaintenanceJob)
-    EnergySensors AS EnergySensorHasMaintenanceJob
-      KEY (SensorId, MaintenanceJobId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Assigns a service or maintenance work order to an energy sensor.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;servicing&quot;, &quot;maintains&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: SmartBuilding -&gt; SmartBuilding (sharesMicrogridWith, Symmetric)
-    BuildingMicrogridShares
-      KEY (BuildingId, SharedBuildingId)
-      SOURCE KEY (BuildingId) REFERENCES SmartBuildings (BuildingId)
-      DESTINATION KEY (SharedBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a symmetric power sharing connection between two smart buildings.&quot;,
-        synonyms = [&quot;shares&quot;, &quot;interconnects&quot;, &quot;powers&quot;, &quot;supplies&quot;]
-      ) NO PROPERTIES
-      LABEL SHARES_MICROGRID_WITH NO PROPERTIES,
-
-    -- Edge Table: Forward Spatial Containment (containedIn)
-    SpatialContainments AS SpatialEntityContainedIn
-      KEY (ChildSpatialEntityId, ParentSpatialEntityId)
-      SOURCE KEY (ChildSpatialEntityId) REFERENCES SmartBuildings (BuildingId)
-      DESTINATION KEY (ParentSpatialEntityId) REFERENCES CityZones (CityZoneId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents hierarchical spatial containment of a structure within a zone.&quot;,
-        synonyms = [&quot;inside&quot;, &quot;within&quot;, &quot;enclosed&quot;]
+        description = &quot;Indicates that a city zone is spatially contained within another city zone.&quot;,
+        synonyms = [&quot;within&quot;, &quot;inside&quot;, &quot;nested&quot;, &quot;belongs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINED_IN NO PROPERTIES,
 
-    -- Edge Table: Inverse Spatial Containment (containsSpace inverseOf containedIn)
-    SpatialContainments AS SpatialEntityContainsSpace
-      KEY (ParentSpatialEntityId, ChildSpatialEntityId)
-      SOURCE KEY (ParentSpatialEntityId) REFERENCES CityZones (CityZoneId)
-      DESTINATION KEY (ChildSpatialEntityId) REFERENCES SmartBuildings (BuildingId)
+    CityZones AS CityZoneContainsCityZone
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents the inverse containment of a smart building inside an urban zone.&quot;,
-        synonyms = [&quot;contains&quot;, &quot;encloses&quot;, &quot;encompasses&quot;]
+        description = &quot;Indicates that a city zone spatially contains another city zone.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;encloses&quot;, &quot;includes&quot;, &quot;holds&quot;]
       ) NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES
-      LABEL CONTAINS_SPACE NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    CityZones AS CityZoneContainedInBuilding
+      SOURCE KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a city zone is spatially contained within a smart building.&quot;,
+        synonyms = [&quot;within&quot;, &quot;inside&quot;, &quot;nested&quot;, &quot;belongs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    CityZones AS BuildingContainsCityZone
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a smart building spatially contains a city zone.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;encloses&quot;, &quot;includes&quot;, &quot;holds&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainedInCityZone
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a smart building is located within a city zone.&quot;,
+        synonyms = [&quot;within&quot;, &quot;inside&quot;, &quot;located&quot;, &quot;belongs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    SmartBuildings AS CityZoneContainsBuilding
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a city zone contains a smart building.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;encloses&quot;, &quot;includes&quot;, &quot;hosts&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainedInBuilding
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a smart building is spatially contained within another smart building.&quot;,
+        synonyms = [&quot;within&quot;, &quot;inside&quot;, &quot;nested&quot;, &quot;belongs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainsBuilding
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a smart building spatially contains another smart building.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;encloses&quot;, &quot;includes&quot;, &quot;holds&quot;]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    -- Symmetric microgrid interconnection
+    SmartBuildings AS BuildingSharesMicrogrid
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (SharesMicrogridWithBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects smart buildings that share a local electrical microgrid.&quot;,
+        synonyms = [&quot;shares&quot;, &quot;interconnects&quot;, &quot;links&quot;, &quot;grid&quot;]
+      ) NO PROPERTIES
+      LABEL SHARES_MICROGRID_WITH NO PROPERTIES,
+
+    -- installedInBuilding
+    GatewayNodes AS GatewayInstalledInBuilding
+      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates the smart building where a gateway node is installed.&quot;,
+        synonyms = [&quot;installed&quot;, &quot;located&quot;, &quot;mounted&quot;, &quot;deployed&quot;]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    TemperatureSensors AS TempSensorInstalledInBuilding
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates the smart building where a temperature sensor is installed.&quot;,
+        synonyms = [&quot;installed&quot;, &quot;located&quot;, &quot;mounted&quot;, &quot;deployed&quot;]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    EnergySensors AS EnergySensorInstalledInBuilding
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates the smart building where an energy sensor is installed.&quot;,
+        synonyms = [&quot;installed&quot;, &quot;located&quot;, &quot;mounted&quot;, &quot;deployed&quot;]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    -- hasMaintenanceJob
+    GatewayNodes AS GatewayHasMaintenanceJob
+      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a gateway node to an associated maintenance job.&quot;,
+        synonyms = [&quot;serviced&quot;, &quot;maintained&quot;, &quot;repaired&quot;, &quot;ticketed&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    TemperatureSensors AS TempSensorHasMaintenanceJob
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a temperature sensor to an associated maintenance job.&quot;,
+        synonyms = [&quot;serviced&quot;, &quot;maintained&quot;, &quot;repaired&quot;, &quot;ticketed&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    EnergySensors AS EnergySensorHasMaintenanceJob
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an energy sensor to an associated maintenance job.&quot;,
+        synonyms = [&quot;serviced&quot;, &quot;maintained&quot;, &quot;repaired&quot;, &quot;ticketed&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    -- registeredToGateway
+    TemperatureSensors AS TempSensorRegisteredToGateway
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects a temperature sensor to the gateway node it is registered with.&quot;,
+        synonyms = [&quot;registered&quot;, &quot;connected&quot;, &quot;paired&quot;, &quot;reports&quot;]
+      ) NO PROPERTIES
+      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
+
+    EnergySensors AS EnergySensorRegisteredToGateway
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Connects an energy sensor to the gateway node it is registered with.&quot;,
+        synonyms = [&quot;registered&quot;, &quot;connected&quot;, &quot;paired&quot;, &quot;reports&quot;]
+      ) NO PROPERTIES
+      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
+
+    -- recordedObservation
+    TemperatureSensors AS TempSensorRecordedObservation
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a temperature sensor to a telemetry observation it recorded.&quot;,
+        synonyms = [&quot;recorded&quot;, &quot;measured&quot;, &quot;observed&quot;, &quot;emitted&quot;]
+      ) NO PROPERTIES
+      LABEL RECORDED_OBSERVATION NO PROPERTIES,
+
+    EnergySensors AS EnergySensorRecordedObservation
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links an energy sensor to a telemetry observation it recorded.&quot;,
+        synonyms = [&quot;recorded&quot;, &quot;measured&quot;, &quot;observed&quot;, &quot;emitted&quot;]
+      ) NO PROPERTIES
+      LABEL RECORDED_OBSERVATION NO PROPERTIES
   );</code></pre>
       </div>
     </details>

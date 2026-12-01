@@ -173,7 +173,7 @@ rdf-spanner-translator validate \
 
 ## 5. Repository Examples, Benchmarks & Antigravity Skills
 
-- [`industry_ontologies/`](industry_ontologies/) — 14 domain ontologies (FinTech, Telco 3GPP/TMForum, Healthcare, Supply Chain, Cybersecurity, etc.) with SHACL shapes, RDF triples, verified Spanner schemas, and HTML reports.
+- [`industry_ontologies/`](industry_ontologies/) — 15 domain ontologies (Aviation Enterprise with 12 SKOS taxonomies, FinTech, FIBO, Telco 3GPP/TMForum, Healthcare, Supply Chain, DCSA Shipping, Cybersecurity, etc.) with SHACL shapes, RDF triples, verified Spanner schemas, and HTML reports.
 - [`evals/ontologies/`](evals/ontologies/) — 23 OWL/SHACL/SKOS feature test suites (inheritance, inverse/symmetric/transitive properties, SHACL `CHECK` constraints, `owl:deprecated` exclusion, Unified SKOS taxonomies, blank nodes, reification).
 - [`skills/`](skills/) — Antigravity (`agy`) skills registered by `agy plugin install .`:
   - [`owl-to-spanner-property-graph-translator`](skills/owl-to-spanner-property-graph-translator/SKILL.md) · [`spanner-graph-semantic-validator`](skills/spanner-graph-semantic-validator/SKILL.md) · [`rdf-triples-to-spanner-loader`](skills/rdf-triples-to-spanner-loader/SKILL.md) · [`spanner-graph-query-verifier`](skills/spanner-graph-query-verifier/SKILL.md)

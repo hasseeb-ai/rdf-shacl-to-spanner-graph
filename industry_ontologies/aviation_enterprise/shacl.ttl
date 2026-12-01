@@ -1,0 +1,475 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix avup:   <https://kg.skybridge-aviation.example/ontology/upper#> .
+@prefix avcore: <https://kg.skybridge-aviation.example/ontology/core#> .
+@prefix avops:  <https://kg.skybridge-aviation.example/ontology/flightops#> .
+@prefix avres:  <https://kg.skybridge-aviation.example/ontology/reservations#> .
+@prefix avloy:  <https://kg.skybridge-aviation.example/ontology/loyalty#> .
+@prefix avbag:  <https://kg.skybridge-aviation.example/ontology/baggage#> .
+@prefix avcrew: <https://kg.skybridge-aviation.example/ontology/crew#> .
+@prefix avrtl:  <https://kg.skybridge-aviation.example/ontology/retail#> .
+@prefix avsh:   <https://kg.skybridge-aviation.example/shapes/enterprise#> .
+@prefix txdl:   <https://kg.skybridge-aviation.example/taxonomy/delay-code/> .
+@prefix txsr:   <https://kg.skybridge-aviation.example/taxonomy/ssr-type/> .
+@prefix txoc:   <https://kg.skybridge-aviation.example/taxonomy/observation-category/> .
+@prefix txop:   <https://kg.skybridge-aviation.example/taxonomy/observation-polarity/> .
+@prefix txrs:   <https://kg.skybridge-aviation.example/taxonomy/observation-review-status/> .
+@prefix txlt:   <https://kg.skybridge-aviation.example/taxonomy/loyalty-tier/> .
+@prefix txas:   <https://kg.skybridge-aviation.example/taxonomy/accrual-source-type/> .
+@prefix txrt:   <https://kg.skybridge-aviation.example/taxonomy/redemption-type/> .
+@prefix txbe:   <https://kg.skybridge-aviation.example/taxonomy/bag-event-type/> .
+@prefix txbc:   <https://kg.skybridge-aviation.example/taxonomy/booking-class/> .
+@prefix txtm:   <https://kg.skybridge-aviation.example/taxonomy/transport-mode/> .
+@prefix txrc:   <https://kg.skybridge-aviation.example/taxonomy/retail-product-category/> .
+
+# =============================================================================
+# 0. SKOS CONCEPT SCHEME MEMBERSHIP & ASSIGNABILITY HELPER SHAPES
+# =============================================================================
+
+avsh:InDelayCodeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txdl:scheme ; sh:minCount 1 ] .
+
+avsh:NotDelayCodeGroup a sh:NodeShape ;
+    sh:property [
+        sh:path skos:broader ;
+        sh:minCount 1 ;
+        sh:message "Delay codes must reference a concrete sub-concept, not a top-level grouping header."
+    ] .
+
+avsh:InSsrTypeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txsr:scheme ; sh:minCount 1 ] .
+
+avsh:InObservationCategoryScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txoc:scheme ; sh:minCount 1 ] .
+
+avsh:InObservationPolarityScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txop:scheme ; sh:minCount 1 ] .
+
+avsh:InObservationReviewStatusScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txrs:scheme ; sh:minCount 1 ] .
+
+avsh:InLoyaltyTierScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txlt:scheme ; sh:minCount 1 ] .
+
+avsh:InAccrualSourceTypeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txas:scheme ; sh:minCount 1 ] .
+
+avsh:InRedemptionTypeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txrt:scheme ; sh:minCount 1 ] .
+
+avsh:InBagEventTypeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txbe:scheme ; sh:minCount 1 ] .
+
+avsh:InBookingClassScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txbc:scheme ; sh:minCount 1 ] .
+
+avsh:InTransportModeScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txtm:scheme ; sh:minCount 1 ] .
+
+avsh:InRetailProductCategoryScheme a sh:NodeShape ;
+    sh:property [ sh:path skos:inScheme ; sh:hasValue txrc:scheme ; sh:minCount 1 ] .
+
+# =============================================================================
+# 1. CORE REFERENCE SHAPES (avcore)
+# =============================================================================
+
+avsh:CountryShape a sh:NodeShape ;
+    sh:targetClass avcore:Country ;
+    sh:property [ sh:path avcore:isoCountryCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{2}$" ] ;
+    sh:property [ sh:path avcore:isoAlpha3CountryCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path avcore:isoCountryCode3 ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated property avcore:isoCountryCode3; use avcore:isoAlpha3CountryCode." ] ;
+    sh:property [ sh:path avcore:countryName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 120 ] .
+
+avsh:CityShape a sh:NodeShape ;
+    sh:targetClass avcore:City ;
+    sh:property [ sh:path avcore:iataCityCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path avcore:cityName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 120 ] ;
+    sh:property [ sh:path avcore:cityInCountry ; sh:class avcore:Country ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:AirportShape a sh:NodeShape ;
+    sh:targetClass avcore:Airport ;
+    sh:property [ sh:path avcore:iataAirportCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path avcore:icaoAirportCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[A-Z]{4}$" ] ;
+    sh:property [ sh:path avcore:airportName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 200 ] ;
+    sh:property [ sh:path avcore:timeZoneId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcore:airportInCity ; sh:class avcore:City ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcore:airportInCountry ; sh:class avcore:Country ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:RouteShape a sh:NodeShape ;
+    sh:targetClass avcore:Route ;
+    sh:property [ sh:path avcore:routeKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}-[A-Z]{3}$" ] ;
+    sh:property [ sh:path avcore:greatCircleDistanceKm ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path avcore:originAirport ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcore:destinationAirport ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:AircraftTypeShape a sh:NodeShape ;
+    sh:targetClass avcore:AircraftType ;
+    sh:property [ sh:path avcore:iataAircraftTypeCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 8 ] ;
+    sh:property [ sh:path avcore:manufacturerName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 80 ] ;
+    sh:property [ sh:path avcore:modelName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 80 ] ;
+    sh:property [ sh:path avcore:bodyType ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:in ( "NARROWBODY" "WIDEBODY" "REGIONAL" ) ] .
+
+avsh:AircraftShape a sh:NodeShape ;
+    sh:targetClass avcore:Aircraft ;
+    sh:property [ sh:path avcore:registrationNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z0-9-]{3,10}$" ] ;
+    sh:property [ sh:path avcore:aircraftStatus ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "ACTIVE" "MAINTENANCE" "STORED" "RETIRED" ) ] ;
+    sh:property [ sh:path avcore:ofType ; sh:class avcore:AircraftType ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcore:ownedOrLeasedBy ; sh:class avcore:Organisation ; sh:maxCount 1 ] .
+
+avsh:OrganisationShape a sh:NodeShape ;
+    sh:targetClass avcore:Organisation ;
+    sh:property [ sh:path avcore:organisationId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcore:organisationName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 200 ] ;
+    sh:property [ sh:path avcore:organisationType ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:in ( "AIRLINE" "ALLIANCE" "LOYALTY_PARTNER" "GROUND_HANDLER" "CATERER" "RETAILER" "HOLDING_GROUP" "LESSOR" ) ] ;
+    sh:property [ sh:path avcore:subsidiaryOf ; sh:class avcore:Organisation ; sh:maxCount 1 ] .
+
+avsh:AllianceShape a sh:NodeShape ;
+    sh:targetClass avcore:Alliance ;
+    sh:property [ sh:path avcore:allianceCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avcore:allianceName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated property avcore:allianceName; use avcore:organisationName." ] .
+
+avsh:AirlineShape a sh:NodeShape ;
+    sh:targetClass avcore:Airline ;
+    sh:property [ sh:path avcore:iataAirlineCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z0-9]{2}$" ] ;
+    sh:property [ sh:path avcore:icaoAirlineCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path avcore:airlineName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated property avcore:airlineName; use avcore:organisationName." ] ;
+    sh:property [ sh:path avcore:memberOf ; sh:class avcore:Alliance ; sh:maxCount 1 ] .
+
+avsh:PersonShape a sh:NodeShape ;
+    sh:targetClass avcore:Person ;
+    sh:property [ sh:path avcore:personId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcore:fullName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 200 ] .
+
+# =============================================================================
+# 2. FLIGHT OPERATIONS SHAPES (avops)
+# =============================================================================
+
+avsh:FlightShape a sh:NodeShape ;
+    sh:targetClass avops:Flight ;
+    sh:property [ sh:path avops:flightKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avops:carrierCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z0-9]{2}$" ] ;
+    sh:property [ sh:path avops:flightNumber ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ; sh:maxInclusive 9999 ] ;
+    sh:property [ sh:path avops:scheduledDepartureDateLocal ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:scheduledDepartureTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:scheduledArrivalTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:actualDepartureTimeUtc ; sh:datatype xsd:dateTime ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:actualArrivalTimeUtc ; sh:datatype xsd:dateTime ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:departureUtcOffsetMinutes ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive -720 ; sh:maxInclusive 840 ] ;
+    sh:property [ sh:path avops:scheduledArrivalUtcOffsetMinutes ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive -720 ; sh:maxInclusive 840 ] ;
+    sh:property [ sh:path avops:actualArrivalUtcOffsetMinutes ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive -720 ; sh:maxInclusive 840 ] ;
+    sh:property [ sh:path avops:flightStatus ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "SCHEDULED" "DEPARTED" "IN_FLIGHT" "ARRIVED" "DIVERTED" "CANCELLED" ) ] ;
+    sh:property [ sh:path avops:scheduledDepartureTimeLocal ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; use scheduledDepartureTimeUtc + departureUtcOffsetMinutes." ] ;
+    sh:property [ sh:path avops:actualArrivalTimeLocal ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; use actualArrivalTimeUtc + actualArrivalUtcOffsetMinutes." ] ;
+    sh:property [ sh:path avops:operatedByAirline ; sh:class avcore:Airline ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:operatedByAircraft ; sh:class avcore:Aircraft ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:departsFrom ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:arrivesAt ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avops:fliesRoute ; sh:class avcore:Route ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:DelayShape a sh:NodeShape ;
+    sh:targetClass avops:Delay ;
+    sh:property [ sh:path avops:delayId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avops:delayMinutes ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avops:delayPhase ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "DEPARTURE" "ARRIVAL" "ENROUTE" ) ] ;
+    sh:property [
+        sh:path avops:hasDelayCode ;
+        sh:class skos:Concept ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:node avsh:InDelayCodeScheme ;
+        sh:node avsh:NotDelayCodeGroup ;
+    ] .
+
+# =============================================================================
+# 3. LOYALTY SHAPES (avloy)
+# =============================================================================
+
+avsh:LoyaltyProgrammeShape a sh:NodeShape ;
+    sh:targetClass avloy:LoyaltyProgramme ;
+    sh:property [ sh:path avloy:programmeCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avloy:programmeName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 120 ] ;
+    sh:property [ sh:path avloy:programmeOwnedBy ; sh:class avcore:Organisation ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:LoyaltyPartnerShape a sh:NodeShape ;
+    sh:targetClass avloy:LoyaltyPartner ;
+    sh:property [ sh:path avloy:partnerCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avloy:partnerName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated property avloy:partnerName; use avcore:organisationName." ] ;
+    sh:property [ sh:path avloy:partnerCategory ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:in ( "AIRLINE" "HOTEL" "BANK" "RETAIL" "CAR_RENTAL" ) ] .
+
+avsh:LoyaltyAccountShape a sh:NodeShape ;
+    sh:targetClass avloy:LoyaltyAccount ;
+    sh:property [ sh:path avloy:memberProfileId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avloy:membershipNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avloy:rewardMilesBalance ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avloy:statusPointsBalance ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avloy:enrolledIn ; sh:class avloy:LoyaltyProgramme ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:hasTier ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InLoyaltyTierScheme ] .
+
+avsh:TierStatusShape a sh:NodeShape ;
+    sh:targetClass avloy:TierStatus ;
+    sh:property [ sh:path avloy:tierStatusId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avloy:effectiveFrom ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:lessThanOrEquals avloy:effectiveTo ] ;
+    sh:property [ sh:path avloy:effectiveTo ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:tierStatusHasTier ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InLoyaltyTierScheme ] .
+
+avsh:AccrualShape a sh:NodeShape ;
+    sh:targetClass avloy:Accrual ;
+    sh:property [ sh:path avloy:accrualId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avloy:rewardMilesEarned ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path avloy:postedTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:accruedTo ; sh:class avloy:LoyaltyAccount ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:accruedWithPartner ; sh:class avloy:LoyaltyPartner ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:hasAccrualSourceType ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InAccrualSourceTypeScheme ] .
+
+avsh:RedemptionShape a sh:NodeShape ;
+    sh:targetClass avloy:Redemption ;
+    sh:property [ sh:path avloy:redemptionId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avloy:rewardMilesBurned ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path avloy:redeemedTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:redeemedFrom ; sh:class avloy:LoyaltyAccount ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avloy:hasRedemptionType ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InRedemptionTypeScheme ] .
+
+# =============================================================================
+# 4. RESERVATIONS, TICKETING & AIRPORT SHAPES (avres)
+# =============================================================================
+
+avsh:PointOfSaleShape a sh:NodeShape ;
+    sh:targetClass avres:PointOfSale ;
+    sh:property [ sh:path avres:posCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avres:channelType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "WEB" "MOBILE" "GDS" "NDC" "CALL_CENTRE" "AIRPORT_TICKET_OFFICE" ) ] ;
+    sh:property [ sh:path avres:posOwnedBy ; sh:class avcore:Organisation ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:posCountry ; sh:class avcore:Country ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:BookingShape a sh:NodeShape ;
+    sh:targetClass avres:Booking ;
+    sh:property [ sh:path avres:bookingKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:recordLocator ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z0-9]{6}$" ] ;
+    sh:property [ sh:path avres:bookingStatus ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "CONFIRMED" "TICKETED" "CANCELLED" "WAITLISTED" ) ] ;
+    sh:property [ sh:path avres:bookedThrough ; sh:class avres:PointOfSale ; sh:maxCount 1 ] .
+
+avsh:PassengerShape a sh:NodeShape ;
+    sh:targetClass avres:Passenger ;
+    sh:property [ sh:path avres:passengerKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:passengerTypeCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "ADT" "CHD" "INF" "YTH" ) ] ;
+    sh:property [ sh:path avres:playedBy ; sh:class avcore:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:creditedTo ; sh:class avloy:LoyaltyAccount ; sh:maxCount 1 ] .
+
+avsh:JourneyShape a sh:NodeShape ;
+    sh:targetClass avres:Journey ;
+    sh:property [ sh:path avres:journeyKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] .
+
+avsh:FlightSegmentShape a sh:NodeShape ;
+    sh:targetClass avres:FlightSegment ;
+    sh:property [ sh:path avres:flightSegmentKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] .
+
+avsh:BookedSegmentShape a sh:NodeShape ;
+    sh:targetClass avres:BookedSegment ;
+    sh:property [ sh:path avres:bookedSegmentKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:cabinCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "F" "J" "W" "Y" ) ] ;
+    sh:property [ sh:path avres:partOfJourney ; sh:class avres:Journey ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:operatedAs ; sh:class avres:FlightSegment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:hasTransportMode ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InTransportModeScheme ] ;
+    sh:property [ sh:path avres:hasBookingClass ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InBookingClassScheme ] .
+
+avsh:ConnectionShape a sh:NodeShape ;
+    sh:targetClass avres:Connection ;
+    sh:property [ sh:path avres:connectionKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:minimumConnectMinutes ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:actualConnectMinutes ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:inboundSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:outboundSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:connectsAt ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:SpecialServiceRequestShape a sh:NodeShape ;
+    sh:targetClass avres:SpecialServiceRequest ;
+    sh:property [ sh:path avres:ssrKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:ssrCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{4}$" ] ;
+    sh:property [ sh:path avres:ssrFreeText ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:maxLength 200 ] ;
+    sh:property [ sh:path avres:ssrForPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:ssrForSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:hasSsrType ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InSsrTypeScheme ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "SSR type must reference a concrete SSR code rather than a top-level grouping concept (except txsr:OTHER)." ;
+        sh:select """
+            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+            PREFIX avres: <https://kg.skybridge-aviation.example/ontology/reservations#>
+            PREFIX txsr: <https://kg.skybridge-aviation.example/taxonomy/ssr-type/>
+            SELECT $this ?c WHERE {
+                $this avres:hasSsrType ?c .
+                ?c skos:topConceptOf txsr:scheme .
+                FILTER (?c != txsr:OTHER)
+            }
+        """
+    ] .
+
+avsh:SeatAssignmentShape a sh:NodeShape ;
+    sh:targetClass avres:SeatAssignment ;
+    sh:property [ sh:path avres:seatAssignmentKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:seatNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]{1,2}[A-K]$" ] ;
+    sh:property [ sh:path avres:seatForPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:seatOnSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:BaggageAllowanceShape a sh:NodeShape ;
+    sh:targetClass avres:BaggageAllowance ;
+    sh:property [ sh:path avres:allowanceId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:maxPieces ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:maxWeightKg ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:allowanceForSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:TicketShape a sh:NodeShape ;
+    sh:targetClass avres:Ticket ;
+    sh:property [ sh:path avres:documentNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]{13}$" ] ;
+    sh:property [ sh:path avres:issuedDate ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:totalAmountUsd ; sh:datatype xsd:decimal ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:ticketForBooking ; sh:class avres:Booking ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:ticketForPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:EmdShape a sh:NodeShape ;
+    sh:targetClass avres:Emd ;
+    sh:property [ sh:path avres:documentNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]{13}$" ] ;
+    sh:property [ sh:path avres:issuedDate ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:totalAmountUsd ; sh:datatype xsd:decimal ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avres:emdForBooking ; sh:class avres:Booking ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:CouponShape a sh:NodeShape ;
+    sh:targetClass avres:Coupon ;
+    sh:property [ sh:path avres:couponKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:couponStatus ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "OPEN" "CHECKED_IN" "BOARDED" "FLOWN" "EXCHANGED" "REFUNDED" "VOID" ) ] ;
+    sh:property [ sh:path avres:couponForSegment ; sh:class avres:BookedSegment ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:TravelDocumentShape a sh:NodeShape ;
+    sh:targetClass avres:TravelDocument ;
+    sh:property [ sh:path avres:travelDocumentKey ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:documentType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "PASSPORT" "NATIONAL_ID" "VISA" "RESIDENCE_PERMIT" ) ] ;
+    sh:property [ sh:path avres:expiryDate ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:issuedByCountry ; sh:class avcore:Country ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:issuingCountryCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avres:issuedByCountry." ] .
+
+avsh:CheckInShape a sh:NodeShape ;
+    sh:targetClass avres:CheckIn ;
+    sh:property [ sh:path avres:checkInId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:checkInTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:checkInForPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:checkInForFlight ; sh:class avops:Flight ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:BoardingShape a sh:NodeShape ;
+    sh:targetClass avres:Boarding ;
+    sh:property [ sh:path avres:boardingId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avres:boardingTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:boardingForPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avres:boardingForFlight ; sh:class avops:Flight ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# 5. BAGGAGE SHAPES (avbag)
+# =============================================================================
+
+avsh:BagShape a sh:NodeShape ;
+    sh:targetClass avbag:Bag ;
+    sh:property [ sh:path avbag:bagTagNumber ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]{10}$" ] ;
+    sh:property [ sh:path avbag:bagWeightKg ; sh:datatype xsd:double ; sh:maxCount 1 ; sh:minInclusive 0.0 ] ;
+    sh:property [ sh:path avbag:checkedByPassenger ; sh:class avres:Passenger ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:BagEventShape a sh:NodeShape ;
+    sh:targetClass avbag:BagEvent ;
+    sh:property [ sh:path avbag:bagEventId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avbag:eventTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avbag:eventForBag ; sh:class avbag:Bag ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avbag:eventAtAirport ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avbag:eventForFlight ; sh:class avops:Flight ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avbag:hasBagEventType ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InBagEventTypeScheme ] .
+
+avsh:MishandledBagCaseShape a sh:NodeShape ;
+    sh:targetClass avbag:MishandledBagCase ;
+    sh:property [ sh:path avbag:caseFileReference ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avbag:caseStatus ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "OPEN" "TRACING" "LOCATED" "DELIVERED" "CLOSED" ) ] .
+
+# =============================================================================
+# 6. CREW & VOYAGE INTELLIGENCE SHAPES (avcrew)
+# =============================================================================
+
+avsh:CrewMemberShape a sh:NodeShape ;
+    sh:targetClass avcrew:CrewMember ;
+    sh:property [ sh:path avcrew:crewMemberId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:crewRank ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "CAPTAIN" "FIRST_OFFICER" "PURSER" "CABIN_SENIOR" "CABIN_CREW" ) ] ;
+    sh:property [ sh:path avcrew:basedAtAirport ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:baseCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avcrew:basedAtAirport." ] .
+
+avsh:CrewAssignmentShape a sh:NodeShape ;
+    sh:targetClass avcrew:CrewAssignment ;
+    sh:property [ sh:path avcrew:assignmentId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:dutyRole ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "PIC" "FO" "SCCM" "CABIN_LEAD" "CABIN_ATTENDANT" ) ] ;
+    sh:property [ sh:path avcrew:assignedCrew ; sh:class avcrew:CrewMember ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:assignedToFlight ; sh:class avops:Flight ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:VoyageReportShape a sh:NodeShape ;
+    sh:targetClass avcrew:VoyageReport ;
+    sh:property [ sh:path avcrew:voyageReportId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:submittedTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:submittedAt ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avcrew:submittedTimeUtc." ] ;
+    sh:property [ sh:path avcrew:reportForFlight ; sh:class avops:Flight ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:submittedByCrew ; sh:class avcrew:CrewMember ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:ObservationShape a sh:NodeShape ;
+    sh:targetClass avcrew:Observation ;
+    sh:property [ sh:path avcrew:observationId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:summary ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 1000 ] ;
+    sh:property [ sh:path avcrew:confidence ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0.0 ; sh:maxInclusive 1.0 ] ;
+    sh:property [ sh:path avcrew:originalExcerptRef ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:maxLength 128 ] ;
+    sh:property [ sh:path avcrew:extractorVersion ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avcrew:promptVersion ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avcrew:taxonomyVersion ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avcrew:modelId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:extractedTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:extractedAt ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avcrew:extractedTimeUtc." ] ;
+    sh:property [ sh:path avcrew:primaryCategory ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InObservationCategoryScheme ] ;
+    sh:property [ sh:path avcrew:hasPolarity ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InObservationPolarityScheme ] ;
+    sh:property [ sh:path avcrew:hasReviewStatus ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InObservationReviewStatusScheme ] ;
+    sh:property [ sh:path avcrew:attributedTo ; sh:class avcore:Organisation ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:observedAtStation ; sh:class avcore:Airport ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:supersededBy ; sh:class avcrew:Observation ; sh:maxCount 1 ] .
+
+avsh:BriefingPackShape a sh:NodeShape ;
+    sh:targetClass avcrew:BriefingPack ;
+    sh:property [ sh:path avcrew:briefingPackId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avcrew:generatedTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avcrew:generatedAt ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avcrew:generatedTimeUtc." ] ;
+    sh:property [ sh:path avcrew:briefingForFlight ; sh:class avops:Flight ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# 7. AIRPORT DUTY-FREE RETAIL SHAPES (avrtl)
+# =============================================================================
+
+avsh:RetailOutletShape a sh:NodeShape ;
+    sh:targetClass avrtl:RetailOutlet ;
+    sh:property [ sh:path avrtl:outletCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avrtl:outletName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 160 ] ;
+    sh:property [ sh:path avrtl:terminalArea ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avrtl:outletAtAirport ; sh:class avcore:Airport ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+avsh:RetailProductShape a sh:NodeShape ;
+    sh:targetClass avrtl:RetailProduct ;
+    sh:property [ sh:path avrtl:skuCode ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 32 ] ;
+    sh:property [ sh:path avrtl:productName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 160 ] ;
+    sh:property [ sh:path avrtl:inCategory ; sh:class skos:Concept ; sh:minCount 1 ; sh:maxCount 1 ; sh:node avsh:InRetailProductCategoryScheme ] .
+
+avsh:RetailSaleShape a sh:NodeShape ;
+    sh:targetClass avrtl:RetailSale ;
+    sh:property [ sh:path avrtl:saleId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avrtl:saleTimeUtc ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avrtl:atOutlet ; sh:class avrtl:RetailOutlet ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avrtl:earnsAccrual ; sh:class avloy:Accrual ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avrtl:paidWithRedemption ; sh:class avloy:Redemption ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avrtl:boardingPassFlight ; sh:class avops:Flight ; sh:maxCount 1 ] ;
+    sh:property [ sh:path avrtl:storeName ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avrtl:atOutlet." ] ;
+    sh:property [ sh:path avrtl:terminalCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:severity sh:Warning ; sh:message "Deprecated; replaced by avrtl:atOutlet." ] .
+
+avsh:RetailSaleLineShape a sh:NodeShape ;
+    sh:targetClass avrtl:RetailSaleLine ;
+    sh:property [ sh:path avrtl:saleLineId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:maxLength 64 ] ;
+    sh:property [ sh:path avrtl:quantity ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path avrtl:paidAmountUsd ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path avrtl:forProduct ; sh:class avrtl:RetailProduct ; sh:minCount 1 ; sh:maxCount 1 ] .

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - 3GPP 5G Network Resource Model (NRM)</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - 3GPP 5G NRM &amp; Slicing</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -112,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -134,42 +132,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -180,8 +142,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>3gpp-5g-nrm.ttl</code></div>
-          <div>SHACL: <code>3gpp-5g-nrm-shapes.ttl</code></div>
-          <div>Target DDL: <code>nrm_spanner_schema.sql</code></div>
+          <div>SHACL: <code>3gpp-5g-nrm-shacl.ttl</code></div>
+          <div>Target DDL: <code>FiveGNRMGraph.sql</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -194,11 +156,11 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">19</div>
+        <div class="num">20</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">24</div>
+        <div class="num">37</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -207,66 +169,296 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "SubNetworks", "label": "SubNetworks\n:SubNetwork :ManagedEntity", "group": "polymorphic", "meta": {"table": "SubNetworks", "pks": ["SubNetworkId"], "fks": [{"cols": ["ParentSubNetworkId"], "ref_table": "SubNetworks", "ref_cols": ["SubNetworkId"]}], "columns": ["SubNetworkId", "ParentSubNetworkId", "SubNetworkIdValue", "Dn", "AdministrativeState", "OperationalState"], "labels": ["SubNetwork", "ManagedEntity"], "labelProps": {"SubNetwork": ["SubNetworkId", "SubNetworkIdValue", "Dn", "AdministrativeState", "OperationalState"], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "5G SubNetwork administrative domain scope.", "synonyms": ["subnetwork", "domain", "scope", "region"]}}, {"id": "ManagedElements", "label": "ManagedElements\n:ManagedElement :ManagedEntity", "group": "polymorphic", "meta": {"table": "ManagedElements", "pks": ["ManagedElementId"], "fks": [{"cols": ["SubNetworkId"], "ref_table": "SubNetworks", "ref_cols": ["SubNetworkId"]}], "columns": ["ManagedElementId", "SubNetworkId", "ElementName", "Dn", "AdministrativeState", "OperationalState"], "labels": ["ManagedElement", "ManagedEntity"], "labelProps": {"ManagedElement": ["ManagedElementId", "ElementName", "Dn", "AdministrativeState", "OperationalState"], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "Base physical or virtual chassis hosting gNodeB or 5G Core network functions.", "synonyms": ["chassis", "node", "host", "hardware"]}}, {"id": "GNBCUCPFunctions", "label": "GNBCUCPFunctions\n:GNBCUCPFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "GNBCUCPFunctions", "pks": ["GNBCUCPFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["GNBCUCPFunctionId", "ManagedElementId", "GNBId", "Mcc", "Mnc", "Dn", "AdministrativeState", "OperationalState"], "labels": ["GNBCUCPFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"GNBCUCPFunction": ["GNBCUCPFunctionId", "GNBId", "Mcc", "Mnc", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "GNBCUUPFunctions", "label": "GNBCUUPFunctions\n:GNBCUUPFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "GNBCUUPFunctions", "pks": ["GNBCUUPFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["GNBCUUPFunctionId", "ManagedElementId", "MaxThroughputGbps", "Dn", "AdministrativeState", "OperationalState"], "labels": ["GNBCUUPFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"GNBCUUPFunction": ["GNBCUUPFunctionId", "MaxThroughputGbps", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "GNBDUFunctions", "label": "GNBDUFunctions\n:GNBDUFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "GNBDUFunctions", "pks": ["GNBDUFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["GNBDUFunctionId", "ManagedElementId", "CellCount", "Dn", "AdministrativeState", "OperationalState"], "labels": ["GNBDUFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"GNBDUFunction": ["GNBDUFunctionId", "CellCount", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "AMFFunctions", "label": "AMFFunctions\n:AMFFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "AMFFunctions", "pks": ["AMFFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["AMFFunctionId", "ManagedElementId", "Dn", "AdministrativeState", "OperationalState"], "labels": ["AMFFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"AMFFunction": ["AMFFunctionId", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "SMFFunctions", "label": "SMFFunctions\n:SMFFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "SMFFunctions", "pks": ["SMFFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["SMFFunctionId", "ManagedElementId", "Dn", "AdministrativeState", "OperationalState"], "labels": ["SMFFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"SMFFunction": ["SMFFunctionId", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "UPFFunctions", "label": "UPFFunctions\n:UPFFunction :ManagedFunction :ManagedEntity", "group": "polymorphic", "meta": {"table": "UPFFunctions", "pks": ["UPFFunctionId"], "fks": [{"cols": ["ManagedElementId"], "ref_table": "ManagedElements", "ref_cols": ["ManagedElementId"]}], "columns": ["UPFFunctionId", "ManagedElementId", "Dn", "AdministrativeState", "OperationalState"], "labels": ["UPFFunction", "ManagedFunction", "ManagedEntity"], "labelProps": {"UPFFunction": ["UPFFunctionId", "Dn", "AdministrativeState", "OperationalState"], "ManagedFunction": [], "ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "", "synonyms": []}}, {"id": "NetworkSlices", "label": "NetworkSlices\n:NetworkSlice", "group": "concrete", "meta": {"table": "NetworkSlices", "pks": ["NetworkSliceId"], "fks": [], "columns": ["NetworkSliceId", "SliceId", "Sst", "Sd", "GuaranteedLatencyMs"], "labels": ["NetworkSlice"], "labelProps": {"NetworkSlice": ["NetworkSliceId", "SliceId", "Sst", "Sd", "GuaranteedLatencyMs"]}, "description": "", "synonyms": []}}, {"id": "NetworkSliceSubnets", "label": "NetworkSliceSubnets\n:NetworkSliceSubnet", "group": "concrete", "meta": {"table": "NetworkSliceSubnets", "pks": ["NetworkSliceSubnetId"], "fks": [], "columns": ["NetworkSliceSubnetId"], "labels": ["NetworkSliceSubnet"], "labelProps": {"NetworkSliceSubnet": ["NetworkSliceSubnetId"]}, "description": "", "synonyms": []}}, {"id": "__abs_ManagedEntity", "label": "ManagedEntity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "ManagedEntity (Abstract)", "pks": [], "columns": ["Dn", "AdministrativeState", "OperationalState"], "labels": ["ManagedEntity"], "labelProps": {"ManagedEntity": ["Dn", "AdministrativeState", "OperationalState"]}, "description": "Abstract OWL superclass label :ManagedEntity flattened into 8 concrete tables.", "synonyms": []}}, {"id": "__abs_ManagedFunction", "label": "ManagedFunction\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "ManagedFunction (Abstract)", "pks": [], "columns": [], "labels": ["ManagedFunction"], "labelProps": {"ManagedFunction": []}, "description": "Abstract OWL superclass label :ManagedFunction flattened into 6 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "SubNetworks", "to": "SubNetworks", "label": "PARENT_SUB_NETWORK", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubNetworks", "alias": "SubNetworkParentSubNetworks", "source": "SubNetworks (SubNetworkId)", "target": "SubNetworks (ParentSubNetworkId)", "labels": ["PARENT_SUB_NETWORK"], "kind": "Embedded 1:N FK", "description": "Links a SubNetwork to its parent administrative SubNetwork.", "synonyms": ["parent", "belongs", "hierarchy"]}}, {"id": "e_1", "from": "SubNetworks", "to": "ManagedElements", "label": "CONTAINS_MANAGED_ELEMENT", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ManagedElements", "alias": "SubNetworkContainsManagedElements", "source": "SubNetworks (SubNetworkId)", "target": "ManagedElements (ManagedElementId)", "labels": ["CONTAINS_MANAGED_ELEMENT"], "kind": "Embedded 1:N FK", "description": "Indicates that a SubNetwork contains a ManagedElement chassis.", "synonyms": ["contains", "hosts", "includes"]}}, {"id": "e_2", "from": "ManagedElements", "to": "GNBCUCPFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPFunctions", "alias": "ManagedElementContainsGNBCUCPFunctions", "source": "ManagedElements (ManagedElementId)", "target": "GNBCUCPFunctions (GNBCUCPFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts a gNB-CU-CP function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_3", "from": "ManagedElements", "to": "GNBCUUPFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUUPFunctions", "alias": "ManagedElementContainsGNBCUUPFunctions", "source": "ManagedElements (ManagedElementId)", "target": "GNBCUUPFunctions (GNBCUUPFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts a gNB-CU-UP function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_4", "from": "ManagedElements", "to": "GNBDUFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "GNBDUFunctions", "alias": "ManagedElementContainsGNBDUFunctions", "source": "ManagedElements (ManagedElementId)", "target": "GNBDUFunctions (GNBDUFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts a gNB-DU function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_5", "from": "ManagedElements", "to": "AMFFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "AMFFunctions", "alias": "ManagedElementContainsAMFFunctions", "source": "ManagedElements (ManagedElementId)", "target": "AMFFunctions (AMFFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts an AMF function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_6", "from": "ManagedElements", "to": "SMFFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SMFFunctions", "alias": "ManagedElementContainsSMFFunctions", "source": "ManagedElements (ManagedElementId)", "target": "SMFFunctions (SMFFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts an SMF function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_7", "from": "ManagedElements", "to": "UPFFunctions", "label": "CONTAINS_MANAGED_FUNCTION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "UPFFunctions", "alias": "ManagedElementContainsUPFFunctions", "source": "ManagedElements (ManagedElementId)", "target": "UPFFunctions (UPFFunctionId)", "labels": ["CONTAINS_MANAGED_FUNCTION"], "kind": "Embedded 1:N FK", "description": "Indicates that a ManagedElement hosts a UPF function.", "synonyms": ["contains", "hosts", "runs"]}}, {"id": "e_8", "from": "GNBCUCPFunctions", "to": "GNBDUFunctions", "label": "CONTROLS_DU", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPControlsDUs", "alias": "GNBCUCPControlsDUs", "source": "GNBCUCPFunctions (GNBCUCPFunctionId)", "target": "GNBDUFunctions (GNBDUFunctionId)", "labels": ["CONTROLS_DU"], "kind": "Bridge / Association Table", "description": "Control plane F1-C interface between gNB-CU-CP and gNB-DU.", "synonyms": ["controls", "manages", "f1c"]}}, {"id": "e_9", "from": "GNBCUCPFunctions", "to": "GNBCUUPFunctions", "label": "CONTROLS_CUUP", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPControlsCUUPs", "alias": "GNBCUCPControlsCUUPs", "source": "GNBCUCPFunctions (GNBCUCPFunctionId)", "target": "GNBCUUPFunctions (GNBCUUPFunctionId)", "labels": ["CONTROLS_CUUP"], "kind": "Bridge / Association Table", "description": "Control-to-user-plane E1 interface between gNB-CU-CP and gNB-CU-UP.", "synonyms": ["controls", "manages", "e1"]}}, {"id": "e_10", "from": "GNBCUCPFunctions", "to": "GNBCUCPFunctions", "label": "XN_INTERFACE_WITH", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPXnInterfaces", "alias": "GNBCUCPXnInterfaces", "source": "GNBCUCPFunctions (SourceGNBCUCPFunctionId)", "target": "GNBCUCPFunctions (TargetGNBCUCPFunctionId)", "labels": ["XN_INTERFACE_WITH"], "kind": "Bridge / Association Table", "description": "Symmetric Xn handover and interconnection interface between peer gNodeBs.", "synonyms": ["neighbors", "handover", "xn"]}}, {"id": "e_11", "from": "GNBCUCPFunctions", "to": "AMFFunctions", "label": "CONNECTS_TO_AMF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPConnectsToAMFs", "alias": "GNBCUCPConnectsToAMFs", "source": "GNBCUCPFunctions (GNBCUCPFunctionId)", "target": "AMFFunctions (AMFFunctionId)", "labels": ["CONNECTS_TO_AMF"], "kind": "Bridge / Association Table", "description": "N2 control plane interface connecting gNB-CU-CP to 5G Core AMF.", "synonyms": ["connects", "links", "n2"]}}, {"id": "e_12", "from": "GNBCUUPFunctions", "to": "UPFFunctions", "label": "CONNECTS_TO_UPF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUUPConnectsToUPFs", "alias": "GNBCUUPConnectsToUPFs", "source": "GNBCUUPFunctions (GNBCUUPFunctionId)", "target": "UPFFunctions (UPFFunctionId)", "labels": ["CONNECTS_TO_UPF"], "kind": "Bridge / Association Table", "description": "N3 user plane interface connecting gNB-CU-UP to 5G Core UPF.", "synonyms": ["connects", "links", "n3"]}}, {"id": "e_13", "from": "NetworkSlices", "to": "NetworkSliceSubnets", "label": "ALLOCATES_SLICE_SUBNET", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "NetworkSliceAllocatesSubnets", "alias": "NetworkSliceAllocatesSubnets", "source": "NetworkSlices (NetworkSliceId)", "target": "NetworkSliceSubnets (NetworkSliceSubnetId)", "labels": ["ALLOCATES_SLICE_SUBNET"], "kind": "Bridge / Association Table", "description": "", "synonyms": []}}, {"id": "e_14", "from": "GNBCUCPFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUCPServesSlices", "alias": "GNBCUCPServesSlices", "source": "GNBCUCPFunctions (GNBCUCPFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that a gNB-CU-CP function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "e_15", "from": "GNBCUUPFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBCUUPServesSlices", "alias": "GNBCUUPServesSlices", "source": "GNBCUUPFunctions (GNBCUUPFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that a gNB-CU-UP function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "e_16", "from": "GNBDUFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "GNBDUServesSlices", "alias": "GNBDUServesSlices", "source": "GNBDUFunctions (GNBDUFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that a gNB-DU function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "e_17", "from": "AMFFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AMFServesSlices", "alias": "AMFServesSlices", "source": "AMFFunctions (AMFFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that an AMF function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "e_18", "from": "SMFFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "SMFServesSlices", "alias": "SMFServesSlices", "source": "SMFFunctions (SMFFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that an SMF function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "e_19", "from": "UPFFunctions", "to": "NetworkSlices", "label": "SERVES_SLICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "UPFServesSlices", "alias": "UPFServesSlices", "source": "UPFFunctions (UPFFunctionId)", "target": "NetworkSlices (NetworkSliceId)", "labels": ["SERVES_SLICE"], "kind": "Bridge / Association Table", "description": "Indicates that a UPF function serves a 5G Network Slice.", "synonyms": ["serves", "supports", "carries"]}}, {"id": "inh_0", "from": "SubNetworks", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SubNetworks", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "SubNetworks inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_1", "from": "ManagedElements", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ManagedElements", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "ManagedElements inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_2", "from": "GNBCUCPFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBCUCPFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "GNBCUCPFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_3", "from": "GNBCUUPFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBCUUPFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "GNBCUUPFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_4", "from": "GNBDUFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBDUFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "GNBDUFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_5", "from": "AMFFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "AMFFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "AMFFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_6", "from": "SMFFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SMFFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "SMFFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_7", "from": "UPFFunctions", "to": "__abs_ManagedEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "UPFFunctions", "target": "ManagedEntity (Dn, AdministrativeState, OperationalState)", "labels": ["subClassOf", "ManagedEntity"], "kind": "Property Inheritance (Flattened)", "description": "UPFFunctions inherits :ManagedEntity properties (Dn, AdministrativeState, OperationalState).", "synonyms": []}}, {"id": "inh_8", "from": "GNBCUCPFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBCUCPFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "GNBCUCPFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_9", "from": "GNBCUUPFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBCUUPFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "GNBCUUPFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_10", "from": "GNBDUFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "GNBDUFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "GNBDUFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_11", "from": "AMFFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "AMFFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "AMFFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_12", "from": "SMFFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SMFFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "SMFFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_13", "from": "UPFFunctions", "to": "__abs_ManagedFunction", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "UPFFunctions", "target": "ManagedFunction (NO PROPERTIES)", "labels": ["subClassOf", "ManagedFunction"], "kind": "Property Inheritance (Flattened)", "description": "UPFFunctions inherits :ManagedFunction properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    ManagedEntity["<b>ManagedEntity</b><br><i>&laquo;Abstract Root&raquo;</i><br>+ Dn: STRING(MAX)<br>+ AdministrativeState: STRING(50)<br>+ OperationalState: STRING(50)"]:::abstract
-    ManagedFunction["<b>ManagedFunction</b><br><i>&laquo;Abstract NF Root&raquo;</i>"]:::abstract
+    ManagedEntity[&quot;&lt;b&gt;ManagedEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Root&amp;raquo;&lt;/i&gt;&lt;br&gt;+ Dn: STRING(MAX)&lt;br&gt;+ AdministrativeState: STRING(32)&lt;br&gt;+ OperationalState: STRING(32)&quot;]:::abstract
+    ManagedFunction[&quot;&lt;b&gt;ManagedFunction&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
 
-    SubNetworks["<b>SubNetworks</b><br><i>&laquo;Node Table&raquo;</i><br>+ SubNetworkId [PK]<br>+ ParentSubNetworkId [FK]<br>+ Dn, AdminState, OperState"]:::concrete
-    ManagedElements["<b>ManagedElements</b><br><i>&laquo;Node Table&raquo;</i><br>+ ManagedElementId [PK]<br>+ SubNetworkId [FK]<br>+ ElementName, Dn, State"]:::concrete
-    GNBCUCPFunctions["<b>GNBCUCPFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ GNBCUCPFunctionId [PK]<br>+ GNBId, Mcc, Mnc<br>+ Dn, State"]:::concrete
-    GNBCUUPFunctions["<b>GNBCUUPFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ GNBCUUPFunctionId [PK]<br>+ MaxThroughputGbps<br>+ Dn, State"]:::concrete
-    GNBDUFunctions["<b>GNBDUFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ GNBDUFunctionId [PK]<br>+ CellCount<br>+ Dn, State"]:::concrete
-    AMFFunctions["<b>AMFFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ AMFFunctionId [PK]<br>+ Dn, State"]:::concrete
-    SMFFunctions["<b>SMFFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ SMFFunctionId [PK]<br>+ Dn, State"]:::concrete
-    UPFFunctions["<b>UPFFunctions</b><br><i>&laquo;Node Table&raquo;</i><br>+ UPFFunctionId [PK]<br>+ Dn, State"]:::concrete
-    NetworkSlices["<b>NetworkSlices</b><br><i>&laquo;Node Table&raquo;</i><br>+ SliceId [PK]<br>+ Sst, Sd, Latency"]:::concrete
-    NetworkSliceSubnets["<b>NetworkSliceSubnets</b><br><i>&laquo;Node Table&raquo;</i><br>+ NetworkSliceSubnetId [PK]"]:::concrete
+    SubNetworks[&quot;&lt;b&gt;SubNetworks&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SubNetworkId: STRING(36) [PK]&lt;br&gt;+ SubNetworkIdValue: STRING(MAX)&quot;]:::concrete
+    ManagedElements[&quot;&lt;b&gt;ManagedElements&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ManagedElementId: STRING(36) [PK]&lt;br&gt;+ ElementName: STRING(MAX)&quot;]:::concrete
 
-    ManagedEntity -.->|Flattened Properties| SubNetworks
-    ManagedEntity -.->|Flattened Properties| ManagedElements
-    ManagedEntity -.->|Inherits| ManagedFunction
-    ManagedFunction -.->|Table-Per-Concrete| GNBCUCPFunctions
-    ManagedFunction -.->|Table-Per-Concrete| GNBCUUPFunctions
-    ManagedFunction -.->|Table-Per-Concrete| GNBDUFunctions
-    ManagedFunction -.->|Table-Per-Concrete| AMFFunctions
-    ManagedFunction -.->|Table-Per-Concrete| SMFFunctions
-    ManagedFunction -.->|Table-Per-Concrete| UPFFunctions
+    GNBCUCPFunctions[&quot;&lt;b&gt;GNBCUCPFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBCUCPFunctionId: STRING(36) [PK]&lt;br&gt;+ GNBId: INT64&lt;br&gt;+ Mcc / Mnc: STRING(MAX)&quot;]:::concrete
+    GNBCUUPFunctions[&quot;&lt;b&gt;GNBCUUPFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBCUUPFunctionId: STRING(36) [PK]&lt;br&gt;+ MaxThroughputGbps: FLOAT64&quot;]:::concrete
+    GNBDUFunctions[&quot;&lt;b&gt;GNBDUFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBDUFunctionId: STRING(36) [PK]&lt;br&gt;+ CellCount: INT64&quot;]:::concrete
 
-    SubNetworks -->|PARENT_SUBNETWORK| SubNetworks
-    SubNetworks -->|CONTAINS_MANAGED_ELEMENT| ManagedElements
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| GNBCUCPFunctions
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| GNBCUUPFunctions
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| GNBDUFunctions
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| AMFFunctions
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| SMFFunctions
-    ManagedElements -->|CONTAINS_MANAGED_FUNCTION| UPFFunctions
+    AMFFunctions[&quot;&lt;b&gt;AMFFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AMFFunctionId: STRING(36) [PK]&quot;]:::concrete
+    SMFFunctions[&quot;&lt;b&gt;SMFFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SMFFunctionId: STRING(36) [PK]&quot;]:::concrete
+    UPFFunctions[&quot;&lt;b&gt;UPFFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UPFFunctionId: STRING(36) [PK]&quot;]:::concrete
 
-    GNBCUCPFunctions -->|CONTROLS_DU| GNBDUFunctions
-    GNBCUCPFunctions -->|CONTROLS_CUUP| GNBCUUPFunctions
-    GNBCUCPFunctions -->|XN_INTERFACE_WITH| GNBCUCPFunctions
-    GNBCUCPFunctions -->|CONNECTS_TO_AMF| AMFFunctions
-    GNBCUUPFunctions -->|CONNECTS_TO_UPF| UPFFunctions
+    NetworkSlices[&quot;&lt;b&gt;NetworkSlices&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NetworkSliceId: STRING(36) [PK]&lt;br&gt;+ SliceId: STRING(MAX)&lt;br&gt;+ Sst: INT64&lt;br&gt;+ GuaranteedLatencyMs: FLOAT64&quot;]:::concrete
+    NetworkSliceSubnets[&quot;&lt;b&gt;NetworkSliceSubnets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NetworkSliceSubnetId: STRING(36) [PK]&quot;]:::concrete
 
-    NetworkSlices -->|ALLOCATES_SLICE_SUBNET| NetworkSliceSubnets
-    GNBCUCPFunctions -->|SERVES_SLICE| NetworkSlices
-    GNBCUUPFunctions -->|SERVES_SLICE| NetworkSlices
-    GNBDUFunctions -->|SERVES_SLICE| NetworkSlices
-    AMFFunctions -->|SERVES_SLICE| NetworkSlices
-    SMFFunctions -->|SERVES_SLICE| NetworkSlices
-    UPFFunctions -->|SERVES_SLICE| NetworkSlices
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Labeled)</div>
-    </div>
+    ManagedEntity -.-&gt;|Table-Per-Concrete| SubNetworks
+    ManagedEntity -.-&gt;|Table-Per-Concrete| ManagedElements
+    ManagedEntity --&gt;|rdfs:subClassOf| ManagedFunction
 
-    <!-- 3. Node Table Mapping -->
+    ManagedFunction -.-&gt;|Table-Per-Concrete| GNBCUCPFunctions
+    ManagedFunction -.-&gt;|Table-Per-Concrete| GNBCUUPFunctions
+    ManagedFunction -.-&gt;|Table-Per-Concrete| GNBDUFunctions
+    ManagedFunction -.-&gt;|Table-Per-Concrete| AMFFunctions
+    ManagedFunction -.-&gt;|Table-Per-Concrete| SMFFunctions
+    ManagedFunction -.-&gt;|Table-Per-Concrete| UPFFunctions
+
+    SubNetworks --&gt;|PARENT_SUB_NETWORK| SubNetworks
+    SubNetworks --&gt;|CONTAINS_MANAGED_ELEMENT| ManagedElements
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| GNBCUCPFunctions
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| GNBCUUPFunctions
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| GNBDUFunctions
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| AMFFunctions
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| SMFFunctions
+    ManagedElements --&gt;|CONTAINS_MANAGED_FUNCTION| UPFFunctions
+
+    GNBCUCPFunctions --&gt;|CONTROLS_DU| GNBDUFunctions
+    GNBCUCPFunctions --&gt;|CONTROLS_CUUP| GNBCUUPFunctions
+    GNBCUCPFunctions --&gt;|XN_INTERFACE_WITH| GNBCUCPFunctions
+    GNBCUCPFunctions --&gt;|CONNECTS_TO_AMF| AMFFunctions
+    GNBCUUPFunctions --&gt;|CONNECTS_TO_UPF| UPFFunctions
+
+    GNBCUCPFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    GNBCUUPFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    GNBDUFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    AMFFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    SMFFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    UPFFunctions --&gt;|SERVES_SLICE| NetworkSlices
+    NetworkSlices --&gt;|ALLOCATES_SLICE_SUBNET| NetworkSliceSubnets
+    &lt;/div&gt;</code></pre></div></details>
+
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -280,10 +472,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>nrm:SubNetwork</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedEntity</small>
-          </td>
+          <td><code>nrm:SubNetwork</code><br><small style="color:var(--muted)">&sub; nrm:ManagedEntity</small></td>
           <td><code>SubNetworks</code></td>
           <td>
             <span class="label-pill">:SubNetwork</span>
@@ -292,17 +481,15 @@ flowchart TD
           <td>
             <code>SubNetworkId STRING(36) [PK]</code><br>
             <code>ParentSubNetworkId STRING(36) [FK]</code><br>
+            <code>SubNetworkIdValue STRING(MAX)</code><br>
             <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>AdministrativeState STRING(32) NOT NULL</code><br>
+            <code>OperationalState STRING(32) NOT NULL</code>
           </td>
-          <td>Concrete leaf table. Root properties (<code>dn</code>, <code>administrativeState</code>, <code>operationalState</code>) flattened into physical columns. Self-referencing FK models subnetwork containment.</td>
+          <td>Inherits <code>ManagedEntity</code> SHACL <code>NOT NULL</code> &amp; <code>CHECK</code> constraints. Renames <code>nrm:subNetworkId</code> to <code>SubNetworkIdValue</code> to avoid PK collision.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:ManagedElement</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedEntity</small>
-          </td>
+          <td><code>nrm:ManagedElement</code><br><small style="color:var(--muted)">&sub; nrm:ManagedEntity</small></td>
           <td><code>ManagedElements</code></td>
           <td>
             <span class="label-pill">:ManagedElement</span>
@@ -310,19 +497,16 @@ flowchart TD
           </td>
           <td>
             <code>ManagedElementId STRING(36) [PK]</code><br>
-            <code>SubNetworkId STRING(36) [FK] NOT NULL</code><br>
+            <code>SubNetworkId STRING(36) [FK]</code><br>
             <code>ElementName STRING(MAX)</code><br>
             <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>AdministrativeState STRING(32) NOT NULL</code><br>
+            <code>OperationalState STRING(32) NOT NULL</code>
           </td>
-          <td>Concrete leaf table. Stores chassis instance with physical containment FK to <code>SubNetworks</code>. Inherits universal root properties.</td>
+          <td>Table-Per-Concrete-Class with <code>ManagedEntity</code> properties flattened and <code>CHECK</code> constraints enforced.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:GNBCUCPFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:GNBCUCPFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>GNBCUCPFunctions</code></td>
           <td>
             <span class="label-pill">:GNBCUCPFunction</span>
@@ -331,21 +515,16 @@ flowchart TD
           </td>
           <td>
             <code>GNBCUCPFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
             <code>GNBId INT64 NOT NULL</code><br>
             <code>Mcc STRING(MAX) NOT NULL</code><br>
             <code>Mnc STRING(MAX) NOT NULL</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>Table-Per-Concrete strategy. Accumulates full inheritance chain labels. Strict mandatory columns derived from SHACL <code>sh:minCount 1</code> constraints on gNBId, MCC, and MNC.</td>
+          <td>Multi-label accumulation across 3-tier hierarchy. Enforces <code>GNBCUCPFunctionShape</code> <code>minCount 1</code> as <code>NOT NULL</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:GNBCUUPFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:GNBCUUPFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>GNBCUUPFunctions</code></td>
           <td>
             <span class="label-pill">:GNBCUUPFunction</span>
@@ -354,19 +533,14 @@ flowchart TD
           </td>
           <td>
             <code>GNBCUUPFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
             <code>MaxThroughputGbps FLOAT64</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>Table-Per-Concrete strategy. Propagates <code>maxThroughputGbps</code> as <code>FLOAT64</code>. Inherits <code>ManagedEntity</code> metadata properties.</td>
+          <td>Maps <code>xsd:double</code> to <code>FLOAT64</code>. Bottom-up isolation prevents RAN CU-UP properties from leaking to sibling NFs.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:GNBDUFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:GNBDUFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>GNBDUFunctions</code></td>
           <td>
             <span class="label-pill">:GNBDUFunction</span>
@@ -375,19 +549,14 @@ flowchart TD
           </td>
           <td>
             <code>GNBDUFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
             <code>CellCount INT64</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>Table-Per-Concrete strategy. Cell count mapped to <code>INT64</code>. Multi-label hierarchy guarantees polymorphic discovery via <code>:ManagedFunction</code>.</td>
+          <td>Maps <code>xsd:integer</code> to <code>INT64</code>. Multi-label accumulation enables polymorphic <code>:ManagedFunction</code> queries.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:AMFFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:AMFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>AMFFunctions</code></td>
           <td>
             <span class="label-pill">:AMFFunction</span>
@@ -396,18 +565,13 @@ flowchart TD
           </td>
           <td>
             <code>AMFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>5GC Control plane function. Maintains element chassis containment reference and inherits state enums.</td>
+          <td>5G Core AMF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:SMFFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:SMFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>SMFFunctions</code></td>
           <td>
             <span class="label-pill">:SMFFunction</span>
@@ -416,18 +580,13 @@ flowchart TD
           </td>
           <td>
             <code>SMFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>5GC Session management function. Inherits <code>ManagedEntity</code> properties and state check constraints.</td>
+          <td>5G Core SMF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:UPFFunction</code><br>
-            <small style="color:var(--muted)">subClassOf ManagedFunction &rarr; ManagedEntity</small>
-          </td>
+          <td><code>nrm:UPFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
           <td><code>UPFFunctions</code></td>
           <td>
             <span class="label-pill">:UPFFunction</span>
@@ -436,35 +595,28 @@ flowchart TD
           </td>
           <td>
             <code>UPFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK] NOT NULL</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(50) NOT NULL</code><br>
-            <code>OperationalState STRING(50) NOT NULL</code>
+            <code>ManagedElementId STRING(36) [FK]</code><br>
+            <code>Dn, AdministrativeState, OperationalState</code>
           </td>
-          <td>5GC Data plane gateway function. Inherits <code>ManagedEntity</code> properties and participates in slicing relationships.</td>
+          <td>5G Core UPF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:NetworkSlice</code><br>
-            <small style="color:var(--muted)">Top-level Concept</small>
-          </td>
+          <td><code>nrm:NetworkSlice</code><br><small style="color:var(--muted)">Independent Root Class</small></td>
           <td><code>NetworkSlices</code></td>
           <td>
             <span class="label-pill">:NetworkSlice</span>
           </td>
           <td>
-            <code>SliceId STRING(36) [PK]</code><br>
+            <code>NetworkSliceId STRING(36) [PK]</code><br>
+            <code>SliceId STRING(MAX) NOT NULL</code><br>
             <code>Sst INT64 NOT NULL</code><br>
             <code>Sd STRING(MAX)</code><br>
             <code>GuaranteedLatencyMs FLOAT64 NOT NULL</code>
           </td>
-          <td>End-to-end slice definition with standard 3GPP SST enum constraint (<code>1, 2, 3, 4</code>) and latency SLA attribute.</td>
+          <td>Enforces <code>NetworkSliceShape</code> <code>minCount 1</code> on <code>SliceId</code>, <code>Sst</code>, <code>GuaranteedLatencyMs</code>; <code>Sd</code> remains nullable.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:NetworkSliceSubnet</code><br>
-            <small style="color:var(--muted)">Top-level Concept</small>
-          </td>
+          <td><code>nrm:NetworkSliceSubnet</code><br><small style="color:var(--muted)">Independent Root Class</small></td>
           <td><code>NetworkSliceSubnets</code></td>
           <td>
             <span class="label-pill">:NetworkSliceSubnet</span>
@@ -472,7 +624,7 @@ flowchart TD
           <td>
             <code>NetworkSliceSubnetId STRING(36) [PK]</code>
           </td>
-          <td>Subnet instance (NSSI) representing domain partition in RAN/Core/Transport.</td>
+          <td>Minimal concrete node table with surrogate PK and clean singular label.</td>
         </tr>
       </tbody>
     </table>
@@ -491,123 +643,74 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>nrm:parentSubNetwork</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty</small>
-          </td>
+          <td><code>nrm:parentSubNetwork</code><br><small style="color:var(--muted)">owl:TransitiveProperty</small></td>
           <td><code>SubNetworks</code> &rarr; <code>SubNetworks</code></td>
-          <td><code>SubNetworks AS SubNetworkHierarchyEdge</code></td>
-          <td><span class="label-pill">:PARENT_SUBNETWORK</span></td>
-          <td>Zero-overhead self-referencing edge table alias utilizing <code>ParentSubNetworkId</code> FK.</td>
+          <td><code>SubNetworks AS SubNetworkParentSubNetworks</code></td>
+          <td><span class="label-pill">:PARENT_SUB_NETWORK</span></td>
+          <td>Self-referential FK (<code>ParentSubNetworkId</code>) exposed as an aliased edge table; supports variable-length GQL path traversal.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:containsManagedElement</code><br>
-            <small style="color:var(--muted)">Administrative Containment</small>
-          </td>
+          <td><code>nrm:containsManagedElement</code></td>
           <td><code>SubNetworks</code> &rarr; <code>ManagedElements</code></td>
-          <td><code>ManagedElements AS SubNetworkContainsElementEdge</code></td>
+          <td><code>ManagedElements AS SubNetworkContainsManagedElements</code></td>
           <td><span class="label-pill">:CONTAINS_MANAGED_ELEMENT</span></td>
-          <td>Reuses the 1:N chassis foreign key (<code>SubNetworkId</code>) without requiring an auxiliary join table.</td>
+          <td>FK-backed edge table alias on <code>ManagedElements</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:containsManagedFunction</code><br>
-            <small style="color:var(--muted)">Polymorphic Chassis Containment</small>
-          </td>
-          <td>
-            <code>ManagedElements</code> &rarr;<br>
-            (<code>GNBCUCPFunctions</code>, <code>GNBCUUPFunctions</code>, <code>GNBDUFunctions</code>, <code>AMFFunctions</code>, <code>SMFFunctions</code>, <code>UPFFunctions</code>)
-          </td>
-          <td>
-            <code>GNBCUCPFunctions AS ElementContainsCuCpEdge</code><br>
-            <code>GNBCUUPFunctions AS ElementContainsCuUpEdge</code><br>
-            <code>GNBDUFunctions AS ElementContainsDuEdge</code><br>
-            <code>AMFFunctions AS ElementContainsAmfEdge</code><br>
-            <code>SMFFunctions AS ElementContainsSmfEdge</code><br>
-            <code>UPFFunctions AS ElementContainsUpfEdge</code>
-          </td>
+          <td><code>nrm:containsManagedFunction</code><br><small style="color:var(--muted)">Abstract Range: nrm:ManagedFunction</small></td>
+          <td><code>ManagedElements</code> &rarr; 6 Concrete NF Tables</td>
+          <td><code>ManagedElementContains*Functions</code> (6 aliases)</td>
           <td><span class="label-pill">:CONTAINS_MANAGED_FUNCTION</span></td>
-          <td>Polymorphic range resolution. 6 physical foreign keys declared under a single uniform label (<code>:CONTAINS_MANAGED_FUNCTION</code>) with <code>NO PROPERTIES</code>.</td>
+          <td>Polymorphic range resolved via 6 separate aliased edge tables sharing uniform <code>:CONTAINS_MANAGED_FUNCTION</code> label.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:controlsDU</code><br>
-            <small style="color:var(--muted)">3GPP F1-C Interface</small>
-          </td>
+          <td><code>nrm:controlsDU</code></td>
           <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBDUFunctions</code></td>
           <td><code>GNBCUCPControlsDUs</code></td>
           <td><span class="label-pill">:CONTROLS_DU</span></td>
-          <td>Dedicated association table representing F1-C control interface.</td>
+          <td>Dedicated many-to-many join table for F1-C interface.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:controlsCUUP</code><br>
-            <small style="color:var(--muted)">3GPP E1 Interface</small>
-          </td>
+          <td><code>nrm:controlsCUUP</code></td>
           <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBCUUPFunctions</code></td>
           <td><code>GNBCUCPControlsCUUPs</code></td>
           <td><span class="label-pill">:CONTROLS_CUUP</span></td>
-          <td>Dedicated association table representing E1 user plane control interface.</td>
+          <td>Dedicated many-to-many join table for E1 interface.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:xnInterfaceWith</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty (3GPP Xn Handover)</small>
-          </td>
+          <td><code>nrm:xnInterfaceWith</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
           <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBCUCPFunctions</code></td>
-          <td><code>XnInterfaces</code></td>
+          <td><code>GNBCUCPXnInterfaces</code></td>
           <td><span class="label-pill">:XN_INTERFACE_WITH</span></td>
-          <td>Symmetric peer relation between gNB-CU-CP nodes with composite PK (<code>SourceGNBCUCPFunctionId</code>, <code>TargetGNBCUCPFunctionId</code>).</td>
+          <td>Single self-referential join table supporting bidirectional GQL traversal (<code>-[:XN_INTERFACE_WITH]-</code>).</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:connectsToAMF</code><br>
-            <small style="color:var(--muted)">3GPP N2 Control Plane Interface</small>
-          </td>
+          <td><code>nrm:connectsToAMF</code></td>
           <td><code>GNBCUCPFunctions</code> &rarr; <code>AMFFunctions</code></td>
           <td><code>GNBCUCPConnectsToAMFs</code></td>
           <td><span class="label-pill">:CONNECTS_TO_AMF</span></td>
-          <td>Association table mapping RAN-to-5GC control signaling.</td>
+          <td>Dedicated join table for N2 control-plane interface.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:connectsToUPF</code><br>
-            <small style="color:var(--muted)">3GPP N3 Data Plane Tunnel</small>
-          </td>
+          <td><code>nrm:connectsToUPF</code></td>
           <td><code>GNBCUUPFunctions</code> &rarr; <code>UPFFunctions</code></td>
           <td><code>GNBCUUPConnectsToUPFs</code></td>
           <td><span class="label-pill">:CONNECTS_TO_UPF</span></td>
-          <td>Association table mapping RAN-to-5GC user plane data traffic.</td>
+          <td>Dedicated join table for N3 user-plane interface.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:allocatesSliceSubnet</code><br>
-            <small style="color:var(--muted)">S-NSSAI Allocation</small>
-          </td>
+          <td><code>nrm:allocatesSliceSubnet</code></td>
           <td><code>NetworkSlices</code> &rarr; <code>NetworkSliceSubnets</code></td>
-          <td><code>SliceAllocatesSubnets</code></td>
+          <td><code>NetworkSliceAllocatesSubnets</code></td>
           <td><span class="label-pill">:ALLOCATES_SLICE_SUBNET</span></td>
-          <td>Physical association table connecting slice root instances to segment instances.</td>
+          <td>Dedicated join table linking E2E Network Slices to NSSIs.</td>
         </tr>
         <tr>
-          <td>
-            <code>nrm:servesSlice</code><br>
-            <small style="color:var(--muted)">Polymorphic NF Service Binding</small>
-          </td>
-          <td>
-            (<code>GNBCUCPFunctions</code>, <code>GNBCUUPFunctions</code>, <code>GNBDUFunctions</code>, <code>AMFFunctions</code>, <code>SMFFunctions</code>, <code>UPFFunctions</code>) &rarr; <code>NetworkSlices</code>
-          </td>
-          <td>
-            <code>GNBCUCPServesSlices</code><br>
-            <code>GNBCUUPServesSlices</code><br>
-            <code>GNBDUServesSlices</code><br>
-            <code>AMFServesSlices</code><br>
-            <code>SMFServesSlices</code><br>
-            <code>UPFServesSlices</code>
-          </td>
+          <td><code>nrm:servesSlice</code><br><small style="color:var(--muted)">Abstract Domain: nrm:ManagedFunction</small></td>
+          <td>6 Concrete NF Tables &rarr; <code>NetworkSlices</code></td>
+          <td><code>*ServesSlices</code> (6 join tables)</td>
           <td><span class="label-pill">:SERVES_SLICE</span></td>
-          <td>Polymorphic domain realization. Each concrete NF table connects to <code>NetworkSlices</code> via dedicated association tables exposing the unified edge label <code>:SERVES_SLICE</code>.</td>
+          <td>Polymorphic domain resolved via 6 join tables sharing uniform <code>:SERVES_SLICE</code> label.</td>
         </tr>
       </tbody>
     </table>
@@ -617,50 +720,26 @@ flowchart TD
     <table>
       <thead>
         <tr>
-          <th>Pattern / Telecom Query Scenario</th>
-          <th>Cloud Spanner GQL Implementation</th>
+          <th>Pattern / Capability</th>
+          <th>Spanner GQL Query Example</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic NF Audit:</strong><br>Query all network functions across RAN and Core belonging to a specific administrative chassis</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query all 5G Network Functions serving a URLLC slice (<code>Sst = 2</code>)</td>
           <td>
-            <div class="query-box">
-GRAPH NetworkResourceModelGraph
-MATCH (me:ManagedElement)-[:CONTAINS_MANAGED_FUNCTION]->(nf:ManagedFunction)
-WHERE me.ManagedElementId = 'chassis-iad-01'
-RETURN me.ElementName, nf.Dn, nf.AdministrativeState, nf.OperationalState;</div>
+            <div class="query-box">GRAPH FiveGNRMGraph
+MATCH (nf:ManagedFunction)-[:SERVES_SLICE]->(s:NetworkSlice)
+WHERE s.Sst = 2
+RETURN nf.Dn, nf.OperationalState, s.SliceId, s.GuaranteedLatencyMs;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>End-to-End Slice Path Navigation:</strong><br>Find all RAN and Core NFs serving an ultra-reliable low-latency slice (URLLC: SST=2)</td>
+          <td><strong>Symmetric &amp; Multi-Hop Traversal:</strong><br>Find peer gNodeB-CU-CPs via Xn interface and their connected 5GC AMFs</td>
           <td>
-            <div class="query-box">
-GRAPH NetworkResourceModelGraph
-MATCH (nf:ManagedFunction)-[:SERVES_SLICE]->(slice:NetworkSlice)
-WHERE slice.Sst = 2
-RETURN slice.SliceId, slice.GuaranteedLatencyMs, nf.Dn;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Disaggregated 5G gNodeB Topology Traversal:</strong><br>Trace gNodeB CU-CP to connected DU and CU-UP entities, plus 5GC AMF/UPF exits</td>
-          <td>
-            <div class="query-box">
-GRAPH NetworkResourceModelGraph
-MATCH (cucp:GNBCUCPFunction)-[:CONTROLS_DU]->(du:GNBDUFunction),
-      (cucp)-[:CONTROLS_CUUP]->(cuup:GNBCUUPFunction),
-      (cucp)-[:CONNECTS_TO_AMF]->(amf:AMFFunction),
-      (cuup)-[:CONNECTS_TO_UPF]->(upf:UPFFunction)
-RETURN cucp.GNBId, du.CellCount, cuup.MaxThroughputGbps, amf.Dn, upf.Dn;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Transitive SubNetwork Scope Resolution:</strong><br>Traverse nested administrative scopes from subnetwork root to leaf components</td>
-          <td>
-            <div class="query-box">
-GRAPH NetworkResourceModelGraph
-MATCH (child:SubNetwork)-[:PARENT_SUBNETWORK]->{1,5}(parent:SubNetwork)
-RETURN child.SubNetworkId, parent.SubNetworkId;</div>
+            <div class="query-box">GRAPH FiveGNRMGraph
+MATCH (cucp1:GNBCUCPFunction)-[:XN_INTERFACE_WITH]-(cucp2:GNBCUCPFunction)-[:CONNECTS_TO_AMF]->(amf:AMFFunction)
+RETURN cucp1.GNBId AS SourceGNB, cucp2.GNBId AS PeerGNB, amf.Dn AS PeerAMF;</div>
           </td>
         </tr>
       </tbody>
@@ -670,16 +749,15 @@ RETURN child.SubNetworkId, parent.SubNetworkId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Uniformity:</strong> <code>LABEL ManagedEntity</code> consistently exposes <code>(Dn, AdministrativeState, OperationalState)</code> across all 8 implementing node tables. <code>LABEL ManagedFunction</code> consistently declares <code>NO PROPERTIES</code> across all 6 implementing NF tables.</li>
-        <li><strong>No Label/Table Name Collisions:</strong> All relational tables use pluralized names (<code>GNBCUCPFunctions</code>, <code>NetworkSlices</code>) while graph labels retain standard singular ontology terms (<code>GNBCUCPFunction</code>, <code>NetworkSlice</code>).</li>
-        <li><strong>Annotation Cleanliness:</strong> <code>DEFAULT LABEL OPTIONS</code> contains valid descriptions and clean single-token synonym arrays without prefixes or invalid characters.</li>
-        <li><strong>Referential Integrity:</strong> All foreign keys and property graph <code>SOURCE KEY</code> / <code>DESTINATION KEY</code> clauses reference valid indexed primary keys.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>:ManagedEntity</code> exposes identical <code>(Dn, AdministrativeState, OperationalState)</code> types across all 8 tables; <code>:ManagedFunction</code>, <code>:CONTAINS_MANAGED_FUNCTION</code>, and <code>:SERVES_SLICE</code> expose <code>NO PROPERTIES</code> uniformly.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (e.g., <code>SubNetworks</code>, <code>AMFFunctions</code>) while explicit labels use singular names (<code>SubNetwork</code>, <code>AMFFunction</code>).</li>
+        <li><strong>Annotation Hygiene:</strong> All <code>DEFAULT LABEL OPTIONS</code> use clean descriptions and single-word lowercase <code>synonyms</code> arrays with <code>NO PROPERTIES</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -970,20 +1048,16 @@ nrm:NetworkSliceShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL (TABLE-PER-CONCRETE-CLASS)
--- 3GPP 5G Network Resource Model (NRM) &amp; Network Slicing Schema
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
 -- =============================================================================
-
--- -----------------------------------------------------------------------------
--- 1. Administrative Containment &amp; Physical Chassis Tables
--- -----------------------------------------------------------------------------
 
 CREATE TABLE SubNetworks (
   SubNetworkId STRING(36) NOT NULL,
   ParentSubNetworkId STRING(36),
+  SubNetworkIdValue STRING(MAX),
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
   CONSTRAINT CK_SubNetworks_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
   CONSTRAINT CK_SubNetworks_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
   CONSTRAINT FK_SubNetworks_Parent FOREIGN KEY (ParentSubNetworkId) REFERENCES SubNetworks (SubNetworkId)
@@ -991,381 +1065,356 @@ CREATE TABLE SubNetworks (
 
 CREATE TABLE ManagedElements (
   ManagedElementId STRING(36) NOT NULL,
-  SubNetworkId STRING(36) NOT NULL,
+  SubNetworkId STRING(36),
   ElementName STRING(MAX),
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
   CONSTRAINT CK_ManagedElements_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
   CONSTRAINT CK_ManagedElements_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
   CONSTRAINT FK_ManagedElements_SubNetwork FOREIGN KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
 ) PRIMARY KEY (ManagedElementId);
 
--- -----------------------------------------------------------------------------
--- 2. 5G RAN Concrete Managed Network Functions
--- -----------------------------------------------------------------------------
-
 CREATE TABLE GNBCUCPFunctions (
   GNBCUCPFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   GNBId INT64 NOT NULL,
   Mcc STRING(MAX) NOT NULL,
   Mnc STRING(MAX) NOT NULL,
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_GNBCUCP_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_GNBCUCP_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_GNBCUCP_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_GNBCUCPFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_GNBCUCPFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_GNBCUCPFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (GNBCUCPFunctionId);
 
 CREATE TABLE GNBCUUPFunctions (
   GNBCUUPFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   MaxThroughputGbps FLOAT64,
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_GNBCUUP_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_GNBCUUP_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_GNBCUUP_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_GNBCUUPFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_GNBCUUPFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_GNBCUUPFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (GNBCUUPFunctionId);
 
 CREATE TABLE GNBDUFunctions (
   GNBDUFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   CellCount INT64,
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_GNBDU_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_GNBDU_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_GNBDU_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_GNBDUFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_GNBDUFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_GNBDUFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (GNBDUFunctionId);
-
--- -----------------------------------------------------------------------------
--- 3. 5G Core (5GC) Concrete Managed Network Functions
--- -----------------------------------------------------------------------------
 
 CREATE TABLE AMFFunctions (
   AMFFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_AMF_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_AMF_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_AMF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_AMFFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_AMFFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_AMFFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (AMFFunctionId);
 
 CREATE TABLE SMFFunctions (
   SMFFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_SMF_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_SMF_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_SMF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_SMFFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_SMFFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_SMFFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (SMFFunctionId);
 
 CREATE TABLE UPFFunctions (
   UPFFunctionId STRING(36) NOT NULL,
-  ManagedElementId STRING(36) NOT NULL,
+  ManagedElementId STRING(36),
   Dn STRING(MAX) NOT NULL,
-  AdministrativeState STRING(50) NOT NULL,
-  OperationalState STRING(50) NOT NULL,
-  CONSTRAINT CK_UPF_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
-  CONSTRAINT CK_UPF_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
-  CONSTRAINT FK_UPF_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
+  AdministrativeState STRING(32) NOT NULL,
+  OperationalState STRING(32) NOT NULL,
+  CONSTRAINT CK_UPFFunctions_AdminState CHECK (AdministrativeState IN (&#x27;LOCKED&#x27;, &#x27;UNLOCKED&#x27;, &#x27;SHUTTING_DOWN&#x27;)),
+  CONSTRAINT CK_UPFFunctions_OperState CHECK (OperationalState IN (&#x27;ENABLED&#x27;, &#x27;DISABLED&#x27;)),
+  CONSTRAINT FK_UPFFunctions_ManagedElement FOREIGN KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
 ) PRIMARY KEY (UPFFunctionId);
 
--- -----------------------------------------------------------------------------
--- 4. 5G Network Slicing Infrastructure
--- -----------------------------------------------------------------------------
-
 CREATE TABLE NetworkSlices (
-  SliceId STRING(36) NOT NULL,
+  NetworkSliceId STRING(36) NOT NULL,
+  SliceId STRING(MAX) NOT NULL,
   Sst INT64 NOT NULL,
   Sd STRING(MAX),
-  GuaranteedLatencyMs FLOAT64 NOT NULL,
-  CONSTRAINT CK_NetworkSlices_SST CHECK (Sst IN (1, 2, 3, 4))
-) PRIMARY KEY (SliceId);
+  GuaranteedLatencyMs FLOAT64 NOT NULL
+) PRIMARY KEY (NetworkSliceId);
 
 CREATE TABLE NetworkSliceSubnets (
   NetworkSliceSubnetId STRING(36) NOT NULL
 ) PRIMARY KEY (NetworkSliceSubnetId);
 
--- -----------------------------------------------------------------------------
--- 5. Relational Association &amp; Interface Tables (Graph Edges)
--- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 2. MANY-TO-MANY &amp; INTERFACE EDGE TABLES
+-- =============================================================================
 
 CREATE TABLE GNBCUCPControlsDUs (
   GNBCUCPFunctionId STRING(36) NOT NULL,
   GNBDUFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_CuCpControlsDu_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
-  CONSTRAINT FK_CuCpControlsDu_Du FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
+  CONSTRAINT FK_ControlsDU_CUCP FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_ControlsDU_DU FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
 ) PRIMARY KEY (GNBCUCPFunctionId, GNBDUFunctionId);
 
 CREATE TABLE GNBCUCPControlsCUUPs (
   GNBCUCPFunctionId STRING(36) NOT NULL,
   GNBCUUPFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_CuCpControlsCuUp_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
-  CONSTRAINT FK_CuCpControlsCuUp_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
+  CONSTRAINT FK_ControlsCUUP_CUCP FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_ControlsCUUP_CUUP FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
 ) PRIMARY KEY (GNBCUCPFunctionId, GNBCUUPFunctionId);
 
-CREATE TABLE XnInterfaces (
+CREATE TABLE GNBCUCPXnInterfaces (
   SourceGNBCUCPFunctionId STRING(36) NOT NULL,
   TargetGNBCUCPFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_Xn_Src FOREIGN KEY (SourceGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
-  CONSTRAINT FK_Xn_Dst FOREIGN KEY (TargetGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
+  CONSTRAINT FK_Xn_Source FOREIGN KEY (SourceGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_Xn_Target FOREIGN KEY (TargetGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
 ) PRIMARY KEY (SourceGNBCUCPFunctionId, TargetGNBCUCPFunctionId);
 
 CREATE TABLE GNBCUCPConnectsToAMFs (
   GNBCUCPFunctionId STRING(36) NOT NULL,
   AMFFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_N2_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
-  CONSTRAINT FK_N2_Amf FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
+  CONSTRAINT FK_ConnectsAMF_CUCP FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_ConnectsAMF_AMF FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
 ) PRIMARY KEY (GNBCUCPFunctionId, AMFFunctionId);
 
 CREATE TABLE GNBCUUPConnectsToUPFs (
   GNBCUUPFunctionId STRING(36) NOT NULL,
   UPFFunctionId STRING(36) NOT NULL,
-  CONSTRAINT FK_N3_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
-  CONSTRAINT FK_N3_Upf FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
+  CONSTRAINT FK_ConnectsUPF_CUUP FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
+  CONSTRAINT FK_ConnectsUPF_UPF FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
 ) PRIMARY KEY (GNBCUUPFunctionId, UPFFunctionId);
 
-CREATE TABLE SliceAllocatesSubnets (
-  SliceId STRING(36) NOT NULL,
+CREATE TABLE NetworkSliceAllocatesSubnets (
+  NetworkSliceId STRING(36) NOT NULL,
   NetworkSliceSubnetId STRING(36) NOT NULL,
-  CONSTRAINT FK_SliceAlloc_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId),
-  CONSTRAINT FK_SliceAlloc_Subnet FOREIGN KEY (NetworkSliceSubnetId) REFERENCES NetworkSliceSubnets (NetworkSliceSubnetId)
-) PRIMARY KEY (SliceId, NetworkSliceSubnetId);
+  CONSTRAINT FK_AllocatesSubnet_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId),
+  CONSTRAINT FK_AllocatesSubnet_Subnet FOREIGN KEY (NetworkSliceSubnetId) REFERENCES NetworkSliceSubnets (NetworkSliceSubnetId)
+) PRIMARY KEY (NetworkSliceId, NetworkSliceSubnetId);
 
 CREATE TABLE GNBCUCPServesSlices (
   GNBCUCPFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_CuCpServes_CuCp FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
-  CONSTRAINT FK_CuCpServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (GNBCUCPFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_CUCPServes_Func FOREIGN KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId),
+  CONSTRAINT FK_CUCPServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (GNBCUCPFunctionId, NetworkSliceId);
 
 CREATE TABLE GNBCUUPServesSlices (
   GNBCUUPFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_CuUpServes_CuUp FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
-  CONSTRAINT FK_CuUpServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (GNBCUUPFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_CUUPServes_Func FOREIGN KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId),
+  CONSTRAINT FK_CUUPServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (GNBCUUPFunctionId, NetworkSliceId);
 
 CREATE TABLE GNBDUServesSlices (
   GNBDUFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_DuServes_Du FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId),
-  CONSTRAINT FK_DuServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (GNBDUFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_DUServes_Func FOREIGN KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId),
+  CONSTRAINT FK_DUServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (GNBDUFunctionId, NetworkSliceId);
 
 CREATE TABLE AMFServesSlices (
   AMFFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_AmfServes_Amf FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId),
-  CONSTRAINT FK_AmfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (AMFFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_AMFServes_Func FOREIGN KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId),
+  CONSTRAINT FK_AMFServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (AMFFunctionId, NetworkSliceId);
 
 CREATE TABLE SMFServesSlices (
   SMFFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_SmfServes_Smf FOREIGN KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId),
-  CONSTRAINT FK_SmfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (SMFFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_SMFServes_Func FOREIGN KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId),
+  CONSTRAINT FK_SMFServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (SMFFunctionId, NetworkSliceId);
 
 CREATE TABLE UPFServesSlices (
   UPFFunctionId STRING(36) NOT NULL,
-  SliceId STRING(36) NOT NULL,
-  CONSTRAINT FK_UpfServes_Upf FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId),
-  CONSTRAINT FK_UpfServes_Slice FOREIGN KEY (SliceId) REFERENCES NetworkSlices (SliceId)
-) PRIMARY KEY (UPFFunctionId, SliceId);
+  NetworkSliceId STRING(36) NOT NULL,
+  CONSTRAINT FK_UPFServes_Func FOREIGN KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId),
+  CONSTRAINT FK_UPFServes_Slice FOREIGN KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
+) PRIMARY KEY (UPFFunctionId, NetworkSliceId);
 
 -- =============================================================================
--- LOGICAL PROPERTY GRAPH SCHEMA
+-- 3. LOGICAL PROPERTY GRAPH SCHEMA
 -- =============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH NetworkResourceModelGraph
+CREATE OR REPLACE PROPERTY GRAPH FiveGNRMGraph
   NODE TABLES (
     SubNetworks
-      KEY (SubNetworkId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an administrative domain scope managing a set of network elements.&quot;,
+        description = &quot;5G SubNetwork administrative domain scope.&quot;,
         synonyms = [&quot;subnetwork&quot;, &quot;domain&quot;, &quot;scope&quot;, &quot;region&quot;]
       ) NO PROPERTIES
-      LABEL SubNetwork PROPERTIES (SubNetworkId, Dn, AdministrativeState, OperationalState)
+      LABEL SubNetwork PROPERTIES (SubNetworkId, SubNetworkIdValue, Dn, AdministrativeState, OperationalState)
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     ManagedElements
-      KEY (ManagedElementId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a physical or virtual chassis hosting telecom network functions.&quot;,
-        synonyms = [&quot;chassis&quot;, &quot;node&quot;, &quot;host&quot;, &quot;element&quot;]
+        description = &quot;Base physical or virtual chassis hosting gNodeB or 5G Core network functions.&quot;,
+        synonyms = [&quot;chassis&quot;, &quot;node&quot;, &quot;host&quot;, &quot;hardware&quot;]
       ) NO PROPERTIES
       LABEL ManagedElement PROPERTIES (ManagedElementId, ElementName, Dn, AdministrativeState, OperationalState)
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     GNBCUCPFunctions
-      KEY (GNBCUCPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;gNodeB Central Unit Control Plane hosting RRC and PDCP control plane protocols.&quot;,
-        synonyms = [&quot;cucp&quot;, &quot;controller&quot;, &quot;rrc&quot;, &quot;gnodeb&quot;]
+        description = &quot;gNodeB Central Unit Control Plane (gNB-CU-CP) network function.&quot;,
+        synonyms = [&quot;cucp&quot;, &quot;control&quot;, &quot;gnodeb&quot;, &quot;ran&quot;]
       ) NO PROPERTIES
       LABEL GNBCUCPFunction PROPERTIES (GNBCUCPFunctionId, GNBId, Mcc, Mnc, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     GNBCUUPFunctions
-      KEY (GNBCUUPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;gNodeB Central Unit User Plane terminating user plane PDCP and SDAP protocols.&quot;,
-        synonyms = [&quot;cuup&quot;, &quot;gateway&quot;, &quot;dataplane&quot;, &quot;forwarder&quot;]
+        description = &quot;gNodeB Central Unit User Plane (gNB-CU-UP) network function.&quot;,
+        synonyms = [&quot;cuup&quot;, &quot;userplane&quot;, &quot;gnodeb&quot;, &quot;ran&quot;]
       ) NO PROPERTIES
       LABEL GNBCUUPFunction PROPERTIES (GNBCUUPFunctionId, MaxThroughputGbps, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     GNBDUFunctions
-      KEY (GNBDUFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;gNodeB Distributed Unit hosting RLC, MAC, and physical lower layer protocol stacks.&quot;,
-        synonyms = [&quot;du&quot;, &quot;radiounit&quot;, &quot;basestation&quot;, &quot;cellsite&quot;]
+        description = &quot;gNodeB Distributed Unit (gNB-DU) network function.&quot;,
+        synonyms = [&quot;du&quot;, &quot;distributed&quot;, &quot;gnodeb&quot;, &quot;cell&quot;]
       ) NO PROPERTIES
       LABEL GNBDUFunction PROPERTIES (GNBDUFunctionId, CellCount, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     AMFFunctions
-      KEY (AMFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;5G Core Access and Mobility Management Function handling registration and mobility.&quot;,
-        synonyms = [&quot;amf&quot;, &quot;core&quot;, &quot;mobility&quot;, &quot;authenticator&quot;]
+        description = &quot;5G Core Access and Mobility Management Function (AMF).&quot;,
+        synonyms = [&quot;amf&quot;, &quot;mobility&quot;, &quot;access&quot;, &quot;core&quot;]
       ) NO PROPERTIES
       LABEL AMFFunction PROPERTIES (AMFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     SMFFunctions
-      KEY (SMFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;5G Core Session Management Function controlling user plane sessions and IP allocation.&quot;,
-        synonyms = [&quot;smf&quot;, &quot;session&quot;, &quot;controller&quot;, &quot;allocator&quot;]
+        description = &quot;5G Core Session Management Function (SMF).&quot;,
+        synonyms = [&quot;smf&quot;, &quot;session&quot;, &quot;core&quot;]
       ) NO PROPERTIES
       LABEL SMFFunction PROPERTIES (SMFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     UPFFunctions
-      KEY (UPFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;5G Core User Plane Function routing and forwarding packet traffic to external DN.&quot;,
-        synonyms = [&quot;upf&quot;, &quot;dataplane&quot;, &quot;router&quot;, &quot;gateway&quot;]
+        description = &quot;5G Core User Plane Function (UPF).&quot;,
+        synonyms = [&quot;upf&quot;, &quot;userplane&quot;, &quot;gateway&quot;, &quot;core&quot;]
       ) NO PROPERTIES
       LABEL UPFFunction PROPERTIES (UPFFunctionId, Dn, AdministrativeState, OperationalState)
       LABEL ManagedFunction NO PROPERTIES
       LABEL ManagedEntity PROPERTIES (Dn, AdministrativeState, OperationalState),
 
     NetworkSlices
-      KEY (SliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;End-to-end logical network partition providing specific network capabilities and SLAs.&quot;,
-        synonyms = [&quot;slice&quot;, &quot;partition&quot;, &quot;service&quot;, &quot;tenant&quot;]
+        description = &quot;End-to-End 5G Network Slice identified by S-NSSAI (SST and SD).&quot;,
+        synonyms = [&quot;slice&quot;, &quot;snssai&quot;, &quot;sla&quot;, &quot;service&quot;]
       ) NO PROPERTIES
-      LABEL NetworkSlice PROPERTIES (SliceId, Sst, Sd, GuaranteedLatencyMs),
+      LABEL NetworkSlice PROPERTIES (NetworkSliceId, SliceId, Sst, Sd, GuaranteedLatencyMs),
 
     NetworkSliceSubnets
-      KEY (NetworkSliceSubnetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Domain-specific segment of a network slice in RAN, Core, or Transport.&quot;,
-        synonyms = [&quot;nssi&quot;, &quot;subnet&quot;, &quot;segment&quot;, &quot;slicesubnet&quot;]
+        description = &quot;Network Slice Subnet Instance (NSSI) for RAN, Core, or Transport.&quot;,
+        synonyms = [&quot;subnet&quot;, &quot;nssi&quot;, &quot;segment&quot;]
       ) NO PROPERTIES
       LABEL NetworkSliceSubnet PROPERTIES (NetworkSliceSubnetId)
   )
   EDGE TABLES (
-    -- SubNetwork Containment &amp; Hierarchy
-    SubNetworks AS SubNetworkHierarchyEdge
+    SubNetworks AS SubNetworkParentSubNetworks
       SOURCE KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
       DESTINATION KEY (ParentSubNetworkId) REFERENCES SubNetworks (SubNetworkId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a child administrative subnetwork to its parent administrative subnetwork.&quot;,
-        synonyms = [&quot;contained&quot;, &quot;parent&quot;, &quot;hierarchy&quot;, &quot;belongs&quot;]
+        description = &quot;Links a SubNetwork to its parent administrative SubNetwork.&quot;,
+        synonyms = [&quot;parent&quot;, &quot;belongs&quot;, &quot;hierarchy&quot;]
       ) NO PROPERTIES
-      LABEL PARENT_SUBNETWORK NO PROPERTIES,
+      LABEL PARENT_SUB_NETWORK NO PROPERTIES,
 
-    ManagedElements AS SubNetworkContainsElementEdge
+    ManagedElements AS SubNetworkContainsManagedElements
       SOURCE KEY (SubNetworkId) REFERENCES SubNetworks (SubNetworkId)
       DESTINATION KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates an administrative subnetwork to the physical/virtual chassis it contains.&quot;,
-        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;manages&quot;, &quot;encloses&quot;]
+        description = &quot;Indicates that a SubNetwork contains a ManagedElement chassis.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;includes&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_ELEMENT NO PROPERTIES,
 
-    -- ManagedElement Containment of Functions
-    GNBCUCPFunctions AS ElementContainsCuCpEdge
+    GNBCUCPFunctions AS ManagedElementContainsGNBCUCPFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated CU-CP function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts a gNB-CU-CP function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    GNBCUUPFunctions AS ElementContainsCuUpEdge
+    GNBCUUPFunctions AS ManagedElementContainsGNBCUUPFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated CU-UP function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts a gNB-CU-UP function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    GNBDUFunctions AS ElementContainsDuEdge
+    GNBDUFunctions AS ManagedElementContainsGNBDUFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated DU function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts a gNB-DU function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    AMFFunctions AS ElementContainsAmfEdge
+    AMFFunctions AS ManagedElementContainsAMFFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated AMF function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts an AMF function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    SMFFunctions AS ElementContainsSmfEdge
+    SMFFunctions AS ManagedElementContainsSMFFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated SMF function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts an SMF function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    UPFFunctions AS ElementContainsUpfEdge
+    UPFFunctions AS ManagedElementContainsUPFFunctions
       SOURCE KEY (ManagedElementId) REFERENCES ManagedElements (ManagedElementId)
       DESTINATION KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a managed element chassis to an instantiated UPF function.&quot;,
-        synonyms = [&quot;hosts&quot;, &quot;contains&quot;, &quot;executes&quot;, &quot;houses&quot;]
+        description = &quot;Indicates that a ManagedElement hosts a UPF function.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;hosts&quot;, &quot;runs&quot;]
       ) NO PROPERTIES
       LABEL CONTAINS_MANAGED_FUNCTION NO PROPERTIES,
 
-    -- 5G Control &amp; User Plane Functional Interconnects
     GNBCUCPControlsDUs
       SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DESTINATION KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;F1-C control interface linking gNB-CU-CP to gNB-DU.&quot;,
-        synonyms = [&quot;controls&quot;, &quot;commands&quot;, &quot;configures&quot;, &quot;supervises&quot;]
+        description = &quot;Control plane F1-C interface between gNB-CU-CP and gNB-DU.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;manages&quot;, &quot;f1c&quot;]
       ) NO PROPERTIES
       LABEL CONTROLS_DU NO PROPERTIES,
 
@@ -1373,17 +1422,17 @@ CREATE OR REPLACE PROPERTY GRAPH NetworkResourceModelGraph
       SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DESTINATION KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;E1 control interface linking gNB-CU-CP to gNB-CU-UP.&quot;,
-        synonyms = [&quot;controls&quot;, &quot;manages&quot;, &quot;supervises&quot;, &quot;instructs&quot;]
+        description = &quot;Control-to-user-plane E1 interface between gNB-CU-CP and gNB-CU-UP.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;manages&quot;, &quot;e1&quot;]
       ) NO PROPERTIES
       LABEL CONTROLS_CUUP NO PROPERTIES,
 
-    XnInterfaces
+    GNBCUCPXnInterfaces
       SOURCE KEY (SourceGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DESTINATION KEY (TargetGNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Xn neighbor handover interface connecting peer gNodeB instances.&quot;,
-        synonyms = [&quot;peers&quot;, &quot;connects&quot;, &quot;neighbors&quot;, &quot;links&quot;]
+        description = &quot;Symmetric Xn handover and interconnection interface between peer gNodeBs.&quot;,
+        synonyms = [&quot;neighbors&quot;, &quot;handover&quot;, &quot;xn&quot;]
       ) NO PROPERTIES
       LABEL XN_INTERFACE_WITH NO PROPERTIES,
 
@@ -1391,8 +1440,8 @@ CREATE OR REPLACE PROPERTY GRAPH NetworkResourceModelGraph
       SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
       DESTINATION KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;N2 signaling interface connecting gNB-CU-CP to 5G Core AMF.&quot;,
-        synonyms = [&quot;signals&quot;, &quot;connects&quot;, &quot;registers&quot;, &quot;attaches&quot;]
+        description = &quot;N2 control plane interface connecting gNB-CU-CP to 5G Core AMF.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;n2&quot;]
       ) NO PROPERTIES
       LABEL CONNECTS_TO_AMF NO PROPERTIES,
 
@@ -1400,72 +1449,71 @@ CREATE OR REPLACE PROPERTY GRAPH NetworkResourceModelGraph
       SOURCE KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
       DESTINATION KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;N3 user plane packet tunnel connecting gNB-CU-UP to 5G Core UPF.&quot;,
-        synonyms = [&quot;tunnels&quot;, &quot;forwards&quot;, &quot;connects&quot;, &quot;routes&quot;]
+        description = &quot;N3 user plane interface connecting gNB-CU-UP to 5G Core UPF.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;n3&quot;]
       ) NO PROPERTIES
       LABEL CONNECTS_TO_UPF NO PROPERTIES,
 
-    -- Slicing Relationships
-    SliceAllocatesSubnets
-      SOURCE KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+    NetworkSliceAllocatesSubnets
+      SOURCE KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DESTINATION KEY (NetworkSliceSubnetId) REFERENCES NetworkSliceSubnets (NetworkSliceSubnetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Allocates a network slice subnet instance to an end-to-end slice.&quot;,
-        synonyms = [&quot;allocates&quot;, &quot;binds&quot;, &quot;assigns&quot;, &quot;partitions&quot;]
+        description = &quot;Allocates a Network Slice Subnet Instance (NSSI) to an end-to-end Network Slice.&quot;,
+        synonyms = [&quot;allocates&quot;, &quot;assigns&quot;, &quot;composes&quot;]
       ) NO PROPERTIES
       LABEL ALLOCATES_SLICE_SUBNET NO PROPERTIES,
 
     GNBCUCPServesSlices
       SOURCE KEY (GNBCUCPFunctionId) REFERENCES GNBCUCPFunctions (GNBCUCPFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a CU-CP network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that a gNB-CU-CP function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
 
     GNBCUUPServesSlices
       SOURCE KEY (GNBCUUPFunctionId) REFERENCES GNBCUUPFunctions (GNBCUUPFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a CU-UP network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that a gNB-CU-UP function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
 
     GNBDUServesSlices
       SOURCE KEY (GNBDUFunctionId) REFERENCES GNBDUFunctions (GNBDUFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a DU network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that a gNB-DU function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
 
     AMFServesSlices
       SOURCE KEY (AMFFunctionId) REFERENCES AMFFunctions (AMFFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates an AMF network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that an AMF function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
 
     SMFServesSlices
       SOURCE KEY (SMFFunctionId) REFERENCES SMFFunctions (SMFFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates an SMF network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that an SMF function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES,
 
     UPFServesSlices
       SOURCE KEY (UPFFunctionId) REFERENCES UPFFunctions (UPFFunctionId)
-      DESTINATION KEY (SliceId) REFERENCES NetworkSlices (SliceId)
+      DESTINATION KEY (NetworkSliceId) REFERENCES NetworkSlices (NetworkSliceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a UPF network function to the slice it serves.&quot;,
-        synonyms = [&quot;serves&quot;, &quot;allocates&quot;, &quot;supports&quot;, &quot;provisions&quot;]
+        description = &quot;Indicates that a UPF function serves a 5G Network Slice.&quot;,
+        synonyms = [&quot;serves&quot;, &quot;supports&quot;, &quot;carries&quot;]
       ) NO PROPERTIES
       LABEL SERVES_SLICE NO PROPERTIES
   );</code></pre>

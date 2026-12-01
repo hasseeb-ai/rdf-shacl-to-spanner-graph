@@ -141,8 +141,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:PharmaOntology</code></div>
-          <div>SHACL: <code>4 NodeShapes Validated</code></div>
-          <div>Target DDL: <code>PharmaGraph (Google Cloud Spanner)</code></div>
+          <div>SHACL: <code>4 NodeShapes</code></div>
+          <div>Target Graph: <code>PharmaGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -159,7 +159,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
+        <div class="num">8</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -170,28 +170,252 @@
 
     <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Diseases", "label": "Diseases\n:Disease", "group": "concrete", "meta": {"table": "Diseases", "pks": ["DiseaseId"], "fks": [], "columns": ["DiseaseId"], "labels": ["Disease"], "labelProps": {"Disease": ["DiseaseId"]}, "description": "Represents a disease or medical condition targeted by drugs or associated with biological targets.", "synonyms": ["illness", "condition", "disorder", "pathology"]}}, {"id": "Targets", "label": "Targets\n:Target", "group": "concrete", "meta": {"table": "Targets", "pks": ["TargetId"], "fks": [{"cols": ["AssociatedWithDiseaseId"], "ref_table": "Diseases", "ref_cols": ["DiseaseId"]}], "columns": ["TargetId", "AssociatedWithDiseaseId"], "labels": ["Target"], "labelProps": {"Target": ["TargetId"]}, "description": "Represents a biological target such as a protein or receptor that compounds bind to.", "synonyms": ["receptor", "protein", "biomarker", "enzyme"]}}, {"id": "Compounds", "label": "Compounds\n:Compound", "group": "concrete", "meta": {"table": "Compounds", "pks": ["CompoundId"], "fks": [{"cols": ["BindsToTargetId"], "ref_table": "Targets", "ref_cols": ["TargetId"]}], "columns": ["CompoundId", "MolecularWeight", "ChemicalFormula", "BindsToTargetId", "AffinityKi"], "labels": ["Compound"], "labelProps": {"Compound": ["Id", "MolecularWeight", "ChemicalFormula"]}, "description": "Represents a chemical compound with molecular properties and target binding affinity.", "synonyms": ["molecule", "substance", "chemical", "agent"]}}, {"id": "Drugs", "label": "Drugs\n:Drug :Compound", "group": "polymorphic", "meta": {"table": "Drugs", "pks": ["DrugId"], "fks": [{"cols": ["BindsToTargetId"], "ref_table": "Targets", "ref_cols": ["TargetId"]}, {"cols": ["IndicatedForDiseaseId"], "ref_table": "Diseases", "ref_cols": ["DiseaseId"]}], "columns": ["DrugId", "MolecularWeight", "ChemicalFormula", "BindsToTargetId", "AffinityKi", "ApprovalYear", "IndicatedForDiseaseId"], "labels": ["Drug", "Compound"], "labelProps": {"Drug": ["DrugId", "MolecularWeight", "ChemicalFormula", "ApprovalYear"], "Compound": ["Id", "MolecularWeight", "ChemicalFormula"]}, "description": "Represents an approved or investigational drug compound indicated for a specific disease.", "synonyms": ["medication", "pharmaceutical", "therapy", "medicine"]}}];
+        const rawEdges = [{"id": "e_0", "from": "Compounds", "to": "Targets", "label": "BINDS_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Compounds", "alias": "CompoundBindsTo", "source": "Compounds (CompoundId)", "target": "Targets (BindsToTargetId)", "labels": ["BINDS_TO"], "kind": "Embedded 1:N FK", "description": "Links a chemical compound to a biological target it binds to, with optional binding affinity Ki.", "synonyms": ["binds", "interacts", "targets", "attaches"]}}, {"id": "e_1", "from": "Drugs", "to": "Targets", "label": "BINDS_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Drugs", "alias": "DrugBindsTo", "source": "Drugs (DrugId)", "target": "Targets (BindsToTargetId)", "labels": ["BINDS_TO"], "kind": "Embedded 1:N FK", "description": "Links a drug to a biological target it binds to, with optional binding affinity Ki.", "synonyms": ["binds", "interacts", "targets", "attaches"]}}, {"id": "e_2", "from": "Drugs", "to": "Diseases", "label": "INDICATED_FOR", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Drugs", "alias": "DrugIndicatedFor", "source": "Drugs (DrugId)", "target": "Diseases (IndicatedForDiseaseId)", "labels": ["INDICATED_FOR"], "kind": "Embedded 1:N FK", "description": "Links a drug to the disease it is indicated to treat.", "synonyms": ["treats", "cures", "prescribed", "indicated"]}}, {"id": "e_3", "from": "Targets", "to": "Diseases", "label": "ASSOCIATED_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Targets", "alias": "TargetAssociatedWith", "source": "Targets (TargetId)", "target": "Diseases (AssociatedWithDiseaseId)", "labels": ["ASSOCIATED_WITH"], "kind": "Embedded 1:N FK", "description": "Links a biological target to a disease it is associated with.", "synonyms": ["linked", "implicated", "related", "connected"]}}, {"id": "inh_0", "from": "Drugs", "to": "Compounds", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Drugs", "target": "Compound (Id, MolecularWeight, ChemicalFormula)", "labels": ["subClassOf", "Compound"], "kind": "Property Inheritance (Flattened)", "description": "Drugs inherits :Compound properties (Id, MolecularWeight, ChemicalFormula).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef edgeTable fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#92400e;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Compounds["<b>Compounds</b><br><i>&laquo;Spanner Node :Compound&raquo;</i><br>+ CompoundId: STRING(36) [PK]<br>+ MolecularWeight: FLOAT64<br>+ ChemicalFormula: STRING(MAX)"]:::concrete
+    Compounds[&quot;&lt;b&gt;Compounds&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompoundId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&lt;br&gt;+ BindsToTargetId: STRING(36) [FK]&lt;br&gt;+ AffinityKi: FLOAT64&quot;]:::concrete
+    Drugs[&quot;&lt;b&gt;Drugs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DrugId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&lt;br&gt;+ BindsToTargetId: STRING(36) [FK]&lt;br&gt;+ AffinityKi: FLOAT64&lt;br&gt;+ ApprovalYear: INT64&lt;br&gt;+ IndicatedForDiseaseId: STRING(36) [FK, NOT NULL]&quot;]:::concrete
+    Targets[&quot;&lt;b&gt;Targets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TargetId: STRING(36) [PK]&lt;br&gt;+ AssociatedWithDiseaseId: STRING(36) [FK]&quot;]:::concrete
+    Diseases[&quot;&lt;b&gt;Diseases&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DiseaseId: STRING(36) [PK]&quot;]:::concrete
 
-    Drugs["<b>Drugs</b><br><i>&laquo;Spanner Node :Drug :Compound&raquo;</i><br>+ DrugId: STRING(36) [PK]<br>+ MolecularWeight: FLOAT64<br>+ ChemicalFormula: STRING(MAX)<br>+ ApprovalYear: INT64<br>+ IndicatedDiseaseId: STRING(36) [FK, NOT NULL]"]:::concrete
-
-    Targets["<b>Targets</b><br><i>&laquo;Spanner Node :Target&raquo;</i><br>+ TargetId: STRING(36) [PK]<br>+ TargetName: STRING(MAX)<br>+ AssociatedDiseaseId: STRING(36) [FK]"]:::concrete
-
-    Diseases["<b>Diseases</b><br><i>&laquo;Spanner Node :Disease&raquo;</i><br>+ DiseaseId: STRING(36) [PK]<br>+ DiseaseName: STRING(MAX)"]:::concrete
-
-    Compounds -->|BINDS_TO {AffinityKi}| Targets
-    Drugs -->|BINDS_TO {AffinityKi}| Targets
-    Drugs -->|INDICATED_FOR| Diseases
-    Targets -->|ASSOCIATED_WITH| Diseases
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Node Table</strong></div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:1px solid #d97706; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Edge / Association Mapping</strong></div>
-    </div>
+    Compounds --&gt;|rdfs:subClassOf| Drugs
+    Compounds --&gt;|BINDS_TO| Targets
+    Drugs --&gt;|BINDS_TO| Targets
+    Drugs --&gt;|INDICATED_FOR| Diseases
+    Targets --&gt;|ASSOCIATED_WITH| Diseases
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -207,58 +431,60 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><code>ex:Compound</code><br><code>ex:CompoundShape</code></td>
+          <td><code>ex:Disease</code><br><small style="color:var(--muted)"><code>ex:DiseaseShape</code></small></td>
+          <td><code>Diseases</code></td>
+          <td>
+            <span class="label-pill">:Disease</span>
+          </td>
+          <td>
+            <code>DiseaseId STRING(36) NOT NULL [PK]</code>
+          </td>
+          <td>Concrete leaf class mapped 1:1 to physical table with surrogate UUID PK and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Target</code><br><small style="color:var(--muted)"><code>ex:TargetShape</code></small></td>
+          <td><code>Targets</code></td>
+          <td>
+            <span class="label-pill">:Target</span>
+          </td>
+          <td>
+            <code>TargetId STRING(36) NOT NULL [PK]</code><br>
+            <code>AssociatedWithDiseaseId STRING(36) [FK]</code>
+          </td>
+          <td>Concrete class with scalar <code>ex:associatedWith</code> FK (<code>sh:maxCount 1</code>) referencing <code>Diseases(DiseaseId)</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Compound</code><br><small style="color:var(--muted)"><code>ex:CompoundShape</code></small></td>
           <td><code>Compounds</code></td>
           <td>
             <span class="label-pill">:Compound</span>
           </td>
           <td>
-            <code>CompoundId STRING(36) [PK]</code><br>
+            <code>CompoundId STRING(36) NOT NULL [PK]</code><br>
             <code>MolecularWeight FLOAT64</code><br>
-            <code>ChemicalFormula STRING(MAX)</code>
+            <code>ChemicalFormula STRING(MAX)</code><br>
+            <code>BindsToTargetId STRING(36) [FK]</code><br>
+            <code>AffinityKi FLOAT64</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Direct mapping for base chemical entity. Exposes uniform signature for <code>:Compound</code>.</td>
+          <td>Concrete base class. Aliases <code>CompoundId AS Id</code> under <code>LABEL Compound</code> to ensure uniform property signatures with <code>Drugs</code>.</td>
         </tr>
         <tr>
-          <td><code>ex:Drug</code><br><code>ex:DrugShape</code></td>
+          <td><code>ex:Drug</code><br><small style="color:var(--muted)"><code>ex:DrugShape</code></small></td>
           <td><code>Drugs</code></td>
           <td>
             <span class="label-pill">:Drug</span>
             <span class="label-pill">:Compound</span>
           </td>
           <td>
-            <code>DrugId STRING(36) [PK]</code><br>
-            <code>MolecularWeight FLOAT64</code> <em>(Inherited)</em><br>
-            <code>ChemicalFormula STRING(MAX)</code> <em>(Inherited)</em><br>
+            <code>DrugId STRING(36) NOT NULL [PK]</code><br>
+            <code>MolecularWeight FLOAT64</code> <em>(inherited)</em><br>
+            <code>ChemicalFormula STRING(MAX)</code> <em>(inherited)</em><br>
+            <code>BindsToTargetId STRING(36) [FK]</code> <em>(inherited)</em><br>
+            <code>AffinityKi FLOAT64</code> <em>(inherited)</em><br>
             <code>ApprovalYear INT64</code><br>
-            <code>IndicatedDiseaseId STRING(36) [FK, NOT NULL]</code>
+            <code>IndicatedForDiseaseId STRING(36) NOT NULL [FK]</code>
           </td>
-          <td><strong>Inheritance &amp; Multi-Label Accumulation:</strong> Inherited properties flattened from <code>ex:Compound</code>. Declares <code>LABEL Compound PROPERTIES (DrugId AS CompoundId, ...)</code> to guarantee signature uniformity. SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code> on <code>IndicatedDiseaseId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Target</code><br><code>ex:TargetShape</code></td>
-          <td><code>Targets</code></td>
-          <td>
-            <span class="label-pill">:Target</span>
-          </td>
-          <td>
-            <code>TargetId STRING(36) [PK]</code><br>
-            <code>TargetName STRING(MAX)</code><br>
-            <code>AssociatedDiseaseId STRING(36) [FK]</code>
-          </td>
-          <td><strong>Entity Mapping &amp; Inlined FK:</strong> Scalar object property <code>associatedWith</code> (SHACL <code>maxCount 1</code>) represented as relational FK and property graph edge endpoint.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Disease</code><br><code>ex:DiseaseShape</code></td>
-          <td><code>Diseases</code></td>
-          <td>
-            <span class="label-pill">:Disease</span>
-          </td>
-          <td>
-            <code>DiseaseId STRING(36) [PK]</code><br>
-            <code>DiseaseName STRING(MAX)</code>
-          </td>
-          <td><strong>Entity Mapping:</strong> Standard leaf entity table.</td>
+          <td>Top-down inheritance flattening from <code>ex:Compound</code>; <code>IndicatedForDiseaseId</code> enforced <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>. Multi-label accumulation exposes both <code>:Drug</code> and <code>:Compound</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -279,50 +505,50 @@ flowchart TD
         <tr>
           <td>
             <code>ex:bindsTo</code><br>
-            <small style="color:var(--muted)">Domain: ex:Compound, Range: ex:Target. Reified with ex:affinityKi (xsd:double)</small>
+            <small style="color:var(--muted)">Carries edge property <code>ex:affinityKi</code> (<code>FLOAT64</code>)</small>
           </td>
           <td><code>Compounds</code> &rarr; <code>Targets</code></td>
-          <td><code>CompoundTargetBindings</code></td>
+          <td><code>Compounds AS CompoundBindsTo</code></td>
           <td>
             <span class="label-pill">:BINDS_TO</span>
           </td>
-          <td><strong>Junction Table with Properties:</strong> Physical associative table capturing edge attribute <code>AffinityKi FLOAT64</code>. Composite primary key <code>(CompoundId, TargetId)</code>.</td>
+          <td>Inlined FK edge on <code>Compounds(BindsToTargetId)</code> with <code>AffinityKi</code> exposed as an edge property.</td>
         </tr>
         <tr>
           <td>
-            <code>ex:bindsTo</code><br>
-            <small style="color:var(--muted)">Inherited by ex:Drug via rdfs:subClassOf ex:Compound</small>
+            <code>ex:bindsTo</code> <em>(inherited)</em><br>
+            <small style="color:var(--muted)">Carries edge property <code>ex:affinityKi</code> (<code>FLOAT64</code>)</small>
           </td>
           <td><code>Drugs</code> &rarr; <code>Targets</code></td>
-          <td><code>DrugTargetBindings</code></td>
+          <td><code>Drugs AS DrugBindsTo</code></td>
           <td>
             <span class="label-pill">:BINDS_TO</span>
           </td>
-          <td><strong>Polymorphic Edge Specialization:</strong> Dedicated binding table for drug instances preserving the unified <code>:BINDS_TO</code> label and property signature (<code>AffinityKi</code>).</td>
+          <td>Polymorphic domain expansion for <code>ex:Drug</code> subclass; exposes identical <code>AffinityKi FLOAT64</code> signature under <code>LABEL BINDS_TO</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:indicatedFor</code><br>
-            <small style="color:var(--muted)">Domain: ex:Drug, Range: ex:Disease (SHACL minCount 1, maxCount 1)</small>
+            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
           </td>
           <td><code>Drugs</code> &rarr; <code>Diseases</code></td>
-          <td><code>Drugs AS DrugIndications</code></td>
+          <td><code>Drugs AS DrugIndicatedFor</code></td>
           <td>
             <span class="label-pill">:INDICATED_FOR</span>
           </td>
-          <td><strong>Node-Table-As-Edge Optimization:</strong> Directly leverages the foreign key <code>IndicatedDiseaseId</code> in <code>Drugs</code> as a directed edge alias without extra storage overhead.</td>
+          <td>Inlined mandatory FK edge on <code>Drugs(IndicatedForDiseaseId)</code> referencing <code>Diseases(DiseaseId)</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:associatedWith</code><br>
-            <small style="color:var(--muted)">Domain: ex:Target, Range: ex:Disease (SHACL maxCount 1)</small>
+            <small style="color:var(--muted)">SHACL <code>sh:maxCount 1</code></small>
           </td>
           <td><code>Targets</code> &rarr; <code>Diseases</code></td>
-          <td><code>Targets AS TargetDiseaseAssociations</code></td>
+          <td><code>Targets AS TargetAssociatedWith</code></td>
           <td>
             <span class="label-pill">:ASSOCIATED_WITH</span>
           </td>
-          <td><strong>Node-Table-As-Edge Optimization:</strong> Employs <code>AssociatedDiseaseId</code> in <code>Targets</code> to project the logical edge cleanly into Spanner Graph.</td>
+          <td>Inlined scalar FK edge on <code>Targets(AssociatedWithDiseaseId)</code> referencing <code>Diseases(DiseaseId)</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -338,24 +564,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Compound Traversal:</strong><br>Query all compounds (both generic compounds and drugs) binding to targets</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across <code>:Compound</code> label (matches both <code>Compounds</code> and <code>Drugs</code>)</td>
           <td>
-            <div class="query-box">
-GRAPH PharmaGraph
+            <div class="query-box">GRAPH PharmaGraph
 MATCH (c:Compound)-[b:BINDS_TO]->(t:Target)
-WHERE b.AffinityKi &lt; 50.0
-RETURN c.CompoundId, c.MolecularWeight, t.TargetName, b.AffinityKi
-ORDER BY b.AffinityKi ASC;</div>
+RETURN c.Id, c.ChemicalFormula, b.AffinityKi, t.TargetId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Full Drug Repurposing Path:</strong><br>Traverse Drug &rarr; Target &rarr; Disease and compare indicated vs associated disease</td>
+          <td><strong>Multi-Hop Drug-Target-Disease Traversal:</strong><br>Find drugs indicated for a disease and their biological targets</td>
           <td>
-            <div class="query-box">
-GRAPH PharmaGraph
-MATCH (d:Drug)-[:BINDS_TO]->(t:Target)-[:ASSOCIATED_WITH]->(dis:Disease)
-MATCH (d)-[:INDICATED_FOR]->(indDis:Disease)
-RETURN d.DrugId, d.ApprovalYear, t.TargetName, indDis.DiseaseName AS IndicatedFor, dis.DiseaseName AS TargetDisease;</div>
+            <div class="query-box">GRAPH PharmaGraph
+MATCH (d:Drug)-[:INDICATED_FOR]->(dis:Disease)&lt;-[:ASSOCIATED_WITH]-(t:Target)
+WHERE d.ApprovalYear &gt;= 2020
+RETURN d.DrugId, d.ApprovalYear, dis.DiseaseId, t.TargetId;</div>
           </td>
         </tr>
       </tbody>
@@ -365,15 +587,15 @@ RETURN d.DrugId, d.ApprovalYear, t.TargetName, indDis.DiseaseName AS IndicatedFo
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The <code>:Compound</code> label exposed across <code>Compounds</code> and <code>Drugs</code> exposes identical types: <code>CompoundId STRING(36)</code>, <code>MolecularWeight FLOAT64</code>, <code>ChemicalFormula STRING(MAX)</code>. The <code>:BINDS_TO</code> edge label across both bindings tables exposes <code>AffinityKi FLOAT64</code> uniformly.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>Diseases</code>, <code>Targets</code>, <code>Compounds</code>, <code>Drugs</code>), avoiding collision with singular <code>DEFAULT LABEL</code> and explicit labels.</li>
-        <li><strong>Cardinality &amp; Constraint Compliance:</strong> Mandatory cardinality <code>sh:minCount 1</code> on <code>DrugShape.indicatedFor</code> is strictly enforced via <code>IndicatedDiseaseId STRING(36) NOT NULL</code> and foreign key referential integrity.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> <code>LABEL Compound</code> exposes identical <code>(Id STRING(36), MolecularWeight FLOAT64, ChemicalFormula STRING(MAX))</code> across <code>Compounds</code> and <code>Drugs</code>; <code>LABEL BINDS_TO</code> exposes identical <code>(AffinityKi FLOAT64)</code> across <code>CompoundBindsTo</code> and <code>DrugBindsTo</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>Diseases</code>, <code>Targets</code>, <code>Compounds</code>, <code>Drugs</code>) and qualified edge aliases (<code>CompoundBindsTo</code>, <code>DrugBindsTo</code>, <code>DrugIndicatedFor</code>, <code>TargetAssociatedWith</code>) avoid collisions with singular/uppercase explicit labels.</li>
+        <li><strong>Referential &amp; SHACL Integrity:</strong> All 4 object-property FK columns have matching <code>EDGE TABLE</code> declarations, and <code>Drugs.IndicatedForDiseaseId</code> enforces <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -498,142 +720,112 @@ ex:TargetShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- ============================================================================
--- Google Cloud Spanner Schema: Pharma Drug Discovery
--- Generated from OWL Ontology and SHACL Shapes
--- ============================================================================
-
--- ----------------------------------------------------------------------------
--- 1. Relational Tables (Table-Per-Concrete-Class Pattern)
--- ----------------------------------------------------------------------------
+        <pre><code>-- =============================================================================
+-- Physical Relational Schema (Google Cloud Spanner GoogleSQL)
+-- =============================================================================
 
 CREATE TABLE Diseases (
-  DiseaseId STRING(36) NOT NULL,
-  DiseaseName STRING(MAX)
+  DiseaseId STRING(36) NOT NULL
 ) PRIMARY KEY (DiseaseId);
 
 CREATE TABLE Targets (
   TargetId STRING(36) NOT NULL,
-  TargetName STRING(MAX),
-  AssociatedDiseaseId STRING(36),
-  CONSTRAINT FK_Targets_AssociatedDisease FOREIGN KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  AssociatedWithDiseaseId STRING(36),
+  CONSTRAINT FK_Targets_AssociatedWith FOREIGN KEY (AssociatedWithDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (TargetId);
 
 CREATE TABLE Compounds (
   CompoundId STRING(36) NOT NULL,
   MolecularWeight FLOAT64,
-  ChemicalFormula STRING(MAX)
+  ChemicalFormula STRING(MAX),
+  BindsToTargetId STRING(36),
+  AffinityKi FLOAT64,
+  CONSTRAINT FK_Compounds_BindsTo FOREIGN KEY (BindsToTargetId) REFERENCES Targets (TargetId)
 ) PRIMARY KEY (CompoundId);
 
 CREATE TABLE Drugs (
   DrugId STRING(36) NOT NULL,
-  -- Inherited Datatype Properties from Compound (Flattened)
   MolecularWeight FLOAT64,
   ChemicalFormula STRING(MAX),
-  -- Drug-specific Properties
+  BindsToTargetId STRING(36),
+  AffinityKi FLOAT64,
   ApprovalYear INT64,
-  IndicatedDiseaseId STRING(36) NOT NULL,
-  CONSTRAINT FK_Drugs_IndicatedDisease FOREIGN KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  IndicatedForDiseaseId STRING(36) NOT NULL,
+  CONSTRAINT FK_Drugs_BindsTo FOREIGN KEY (BindsToTargetId) REFERENCES Targets (TargetId),
+  CONSTRAINT FK_Drugs_IndicatedFor FOREIGN KEY (IndicatedForDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (DrugId);
 
--- Association table for bindsTo relationship with affinityKi datatype property
-CREATE TABLE CompoundTargetBindings (
-  CompoundId STRING(36) NOT NULL,
-  TargetId STRING(36) NOT NULL,
-  AffinityKi FLOAT64,
-  CONSTRAINT FK_CompoundTargetBindings_Compound FOREIGN KEY (CompoundId) REFERENCES Compounds (CompoundId),
-  CONSTRAINT FK_CompoundTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
-) PRIMARY KEY (CompoundId, TargetId);
-
-CREATE TABLE DrugTargetBindings (
-  DrugId STRING(36) NOT NULL,
-  TargetId STRING(36) NOT NULL,
-  AffinityKi FLOAT64,
-  CONSTRAINT FK_DrugTargetBindings_Drug FOREIGN KEY (DrugId) REFERENCES Drugs (DrugId),
-  CONSTRAINT FK_DrugTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
-) PRIMARY KEY (DrugId, TargetId);
-
--- ----------------------------------------------------------------------------
--- 2. Property Graph Schema (GQL / Spanner Graph)
--- ----------------------------------------------------------------------------
+-- =============================================================================
+-- Logical Property Graph Schema (Spanner Graph)
+-- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH PharmaGraph
   NODE TABLES (
     Diseases
       KEY (DiseaseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a pathological condition or disease entity.&quot;,
-        synonyms = [&quot;disease&quot;, &quot;condition&quot;, &quot;disorder&quot;, &quot;pathology&quot;, &quot;illness&quot;]
+        description = &quot;Represents a disease or medical condition targeted by drugs or associated with biological targets.&quot;,
+        synonyms = [&quot;illness&quot;, &quot;condition&quot;, &quot;disorder&quot;, &quot;pathology&quot;]
       ) NO PROPERTIES
-      LABEL Disease PROPERTIES (DiseaseId, DiseaseName),
-
+      LABEL Disease PROPERTIES (DiseaseId),
     Targets
       KEY (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a biological macromolecule or target involved in disease pathology.&quot;,
-        synonyms = [&quot;target&quot;, &quot;protein&quot;, &quot;receptor&quot;, &quot;enzyme&quot;, &quot;biomarker&quot;]
+        description = &quot;Represents a biological target such as a protein or receptor that compounds bind to.&quot;,
+        synonyms = [&quot;receptor&quot;, &quot;protein&quot;, &quot;biomarker&quot;, &quot;enzyme&quot;]
       ) NO PROPERTIES
-      LABEL Target PROPERTIES (TargetId, TargetName, AssociatedDiseaseId),
-
+      LABEL Target PROPERTIES (TargetId),
     Compounds
       KEY (CompoundId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a chemical entity or compound under investigation.&quot;,
-        synonyms = [&quot;compound&quot;, &quot;molecule&quot;, &quot;chemical&quot;, &quot;ligand&quot;, &quot;substance&quot;]
+        description = &quot;Represents a chemical compound with molecular properties and target binding affinity.&quot;,
+        synonyms = [&quot;molecule&quot;, &quot;substance&quot;, &quot;chemical&quot;, &quot;agent&quot;]
       ) NO PROPERTIES
-      LABEL Compound PROPERTIES (CompoundId, MolecularWeight, ChemicalFormula),
-
+      LABEL Compound PROPERTIES (CompoundId AS Id, MolecularWeight, ChemicalFormula),
     Drugs
       KEY (DrugId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an approved or investigational medicinal drug entity.&quot;,
-        synonyms = [&quot;drug&quot;, &quot;medication&quot;, &quot;medicine&quot;, &quot;pharmaceutical&quot;, &quot;therapeutic&quot;]
+        description = &quot;Represents an approved or investigational drug compound indicated for a specific disease.&quot;,
+        synonyms = [&quot;medication&quot;, &quot;pharmaceutical&quot;, &quot;therapy&quot;, &quot;medicine&quot;]
       ) NO PROPERTIES
-      LABEL Drug PROPERTIES (DrugId, MolecularWeight, ChemicalFormula, ApprovalYear, IndicatedDiseaseId)
-      LABEL Compound PROPERTIES (DrugId AS CompoundId, MolecularWeight, ChemicalFormula)
+      LABEL Drug PROPERTIES (DrugId, MolecularWeight, ChemicalFormula, ApprovalYear)
+      LABEL Compound PROPERTIES (DrugId AS Id, MolecularWeight, ChemicalFormula)
   )
   EDGE TABLES (
-    -- Compound bindsTo Target
-    CompoundTargetBindings
-      KEY (CompoundId, TargetId)
+    Compounds AS CompoundBindsTo
+      KEY (CompoundId)
       SOURCE KEY (CompoundId) REFERENCES Compounds (CompoundId)
-      DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
+      DESTINATION KEY (BindsToTargetId) REFERENCES Targets (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a chemical compound to its biological target with binding affinity.&quot;,
-        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;inhibits&quot;, &quot;modulates&quot;, &quot;targets&quot;]
+        description = &quot;Links a chemical compound to a biological target it binds to, with optional binding affinity Ki.&quot;,
+        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;targets&quot;, &quot;attaches&quot;]
       ) NO PROPERTIES
       LABEL BINDS_TO PROPERTIES (AffinityKi),
-
-    -- Drug bindsTo Target (inheriting bindsTo relationship)
-    DrugTargetBindings
-      KEY (DrugId, TargetId)
-      SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
-      DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a drug entity to its biological target with binding affinity.&quot;,
-        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;inhibits&quot;, &quot;modulates&quot;, &quot;engages&quot;]
-      ) NO PROPERTIES
-      LABEL BINDS_TO PROPERTIES (AffinityKi),
-
-    -- Drug indicatedFor Disease
-    Drugs AS DrugIndications
+    Drugs AS DrugBindsTo
       KEY (DrugId)
       SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
-      DESTINATION KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DESTINATION KEY (BindsToTargetId) REFERENCES Targets (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a drug to the disease or medical condition for which it is indicated.&quot;,
-        synonyms = [&quot;treats&quot;, &quot;indicated&quot;, &quot;cures&quot;, &quot;alleviates&quot;, &quot;prescribed&quot;]
+        description = &quot;Links a drug to a biological target it binds to, with optional binding affinity Ki.&quot;,
+        synonyms = [&quot;binds&quot;, &quot;interacts&quot;, &quot;targets&quot;, &quot;attaches&quot;]
+      ) NO PROPERTIES
+      LABEL BINDS_TO PROPERTIES (AffinityKi),
+    Drugs AS DrugIndicatedFor
+      KEY (DrugId)
+      SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
+      DESTINATION KEY (IndicatedForDiseaseId) REFERENCES Diseases (DiseaseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a drug to the disease it is indicated to treat.&quot;,
+        synonyms = [&quot;treats&quot;, &quot;cures&quot;, &quot;prescribed&quot;, &quot;indicated&quot;]
       ) NO PROPERTIES
       LABEL INDICATED_FOR NO PROPERTIES,
-
-    -- Target associatedWith Disease
-    Targets AS TargetDiseaseAssociations
+    Targets AS TargetAssociatedWith
       KEY (TargetId)
       SOURCE KEY (TargetId) REFERENCES Targets (TargetId)
-      DESTINATION KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DESTINATION KEY (AssociatedWithDiseaseId) REFERENCES Diseases (DiseaseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a biological target to a disease condition it is involved in.&quot;,
-        synonyms = [&quot;associated&quot;, &quot;linked&quot;, &quot;implicated&quot;, &quot;involved&quot;, &quot;related&quot;]
+        description = &quot;Links a biological target to a disease it is associated with.&quot;,
+        synonyms = [&quot;linked&quot;, &quot;implicated&quot;, &quot;related&quot;, &quot;connected&quot;]
       ) NO PROPERTIES
       LABEL ASSOCIATED_WITH NO PROPERTIES
   );</code></pre>

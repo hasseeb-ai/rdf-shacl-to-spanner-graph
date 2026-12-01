@@ -1,369 +1,419 @@
--- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL SCHEMA
--- Table-Per-Concrete-Class Pattern with Flattened Inheritance
--- =============================================================================
+-- ============================================================================
+-- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL / Cloud Spanner)
+--    Pattern: Table-Per-Concrete-Class with Flattened Inheritance
+-- ============================================================================
 
--- -----------------------------------------------------------------------------
--- 1. Location Taxonomy Tables (Concrete subclasses of ex:Location / ex:Asset)
--- -----------------------------------------------------------------------------
-
+-- Concrete Location Subclasses
 CREATE TABLE Warehouses (
   WarehouseId STRING(36) NOT NULL,
   LocationCode STRING(MAX) NOT NULL,
+  ConnectedToLocationId STRING(36)
 ) PRIMARY KEY (WarehouseId);
 
 CREATE TABLE ManufacturingPlants (
-  PlantId STRING(36) NOT NULL,
+  ManufacturingPlantId STRING(36) NOT NULL,
   LocationCode STRING(MAX),
-) PRIMARY KEY (PlantId);
+  ConnectedToLocationId STRING(36)
+) PRIMARY KEY (ManufacturingPlantId);
 
 CREATE TABLE SupplierFacilities (
-  FacilityId STRING(36) NOT NULL,
+  SupplierFacilityId STRING(36) NOT NULL,
   LocationCode STRING(MAX),
-) PRIMARY KEY (FacilityId);
+  ConnectedToLocationId STRING(36)
+) PRIMARY KEY (SupplierFacilityId);
 
--- Many-to-many symmetric connections between locations (ex:connectedTo)
-CREATE TABLE LocationConnections (
-  LocationId STRING(36) NOT NULL,
-  ConnectedLocationId STRING(36) NOT NULL,
-) PRIMARY KEY (LocationId, ConnectedLocationId);
-
--- -----------------------------------------------------------------------------
--- 2. Item Taxonomy Tables (Concrete subclasses of ex:Item / ex:Asset)
--- -----------------------------------------------------------------------------
-
+-- Concrete Item Subclasses
 CREATE TABLE RawMaterials (
-  ItemId STRING(36) NOT NULL,
+  RawMaterialId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost > 5000.00) STORED,
   StoredInWarehouseId STRING(36),
-  SuppliedByFacilityId STRING(36),
+  PartOfItemId STRING(36),
+  SuppliedBySupplierFacilityId STRING(36),
   CONSTRAINT FK_RawMaterials_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
-) PRIMARY KEY (ItemId);
+  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedBySupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+) PRIMARY KEY (RawMaterialId);
 
 CREATE TABLE SubAssemblies (
-  ItemId STRING(36) NOT NULL,
+  SubAssemblyId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost > 5000.00) STORED,
   StoredInWarehouseId STRING(36),
+  PartOfItemId STRING(36),
   CONSTRAINT FK_SubAssemblies_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-) PRIMARY KEY (ItemId);
+) PRIMARY KEY (SubAssemblyId);
 
 CREATE TABLE FinishedProducts (
-  ItemId STRING(36) NOT NULL,
+  FinishedProductId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost > 5000.00) STORED,
   StoredInWarehouseId STRING(36),
+  PartOfItemId STRING(36),
   ManufacturedAtPlantId STRING(36) NOT NULL,
   CONSTRAINT FK_FinishedProducts_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
-) PRIMARY KEY (ItemId);
+  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+) PRIMARY KEY (FinishedProductId);
 
--- Transitive parts hierarchy mapping (ex:partOf / ex:hasPart)
-CREATE TABLE ItemParts (
-  ChildItemId STRING(36) NOT NULL,
-  ParentItemId STRING(36) NOT NULL,
-) PRIMARY KEY (ChildItemId, ParentItemId);
-
--- -----------------------------------------------------------------------------
--- 3. Logistics & Carrier Tables
--- -----------------------------------------------------------------------------
-
+-- Logistics Entities
 CREATE TABLE Carriers (
   CarrierId STRING(36) NOT NULL,
-  CarrierName STRING(MAX),
+  CarrierName STRING(MAX)
 ) PRIMARY KEY (CarrierId);
 
 CREATE TABLE Shipments (
   ShipmentId STRING(36) NOT NULL,
   ShipmentTrackingNumber STRING(MAX),
   ShipmentDate TIMESTAMP,
-  CarrierId STRING(36),
+  ShippedViaCarrierId STRING(36),
   OriginLocationId STRING(36),
   DestinationLocationId STRING(36),
-  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (CarrierId) REFERENCES Carriers (CarrierId)
+  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
 ) PRIMARY KEY (ShipmentId);
 
--- Shipment Items Link
-CREATE TABLE ShipmentItems (
-  ShipmentId STRING(36) NOT NULL,
-  ItemId STRING(36) NOT NULL,
-  Quantity INT64,
-  CONSTRAINT FK_ShipmentItems_Shipment FOREIGN KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-) PRIMARY KEY (ShipmentId, ItemId);
-
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL SCHEMA
--- =============================================================================
+-- ============================================================================
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GQL-Compliant)
+-- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SupplyChainGraph
   NODE TABLES (
-    -- Location Taxonomy Nodes
     Warehouses
-      KEY (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "A storage location used for warehousing and inventory staging.",
+        description = "A storage warehouse facility in the supply chain network.",
         synonyms = ["warehouse", "depot", "storage", "hub"]
       ) NO PROPERTIES
       LABEL Warehouse PROPERTIES (WarehouseId, LocationCode)
-      LABEL Location PROPERTIES (WarehouseId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (WarehouseId AS AssetId),
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
     ManufacturingPlants
-      KEY (PlantId)
       DEFAULT LABEL OPTIONS (
-        description = "An industrial site where finished products and assemblies are manufactured.",
-        synonyms = ["plant", "factory", "mill", "facility"]
+        description = "A manufacturing plant where finished products are produced.",
+        synonyms = ["plant", "factory", "facility", "mill"]
       ) NO PROPERTIES
-      LABEL ManufacturingPlant PROPERTIES (PlantId, LocationCode)
-      LABEL Location PROPERTIES (PlantId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (PlantId AS AssetId),
+      LABEL ManufacturingPlant PROPERTIES (ManufacturingPlantId, LocationCode)
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
     SupplierFacilities
-      KEY (FacilityId)
       DEFAULT LABEL OPTIONS (
-        description = "A facility operated by an external supplier providing raw materials.",
-        synonyms = ["supplier", "vendor", "facility", "provider"]
+        description = "A supplier facility that provides raw materials.",
+        synonyms = ["supplier", "vendor", "provider", "source"]
       ) NO PROPERTIES
-      LABEL SupplierFacility PROPERTIES (FacilityId, LocationCode)
-      LABEL Location PROPERTIES (FacilityId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (FacilityId AS AssetId),
+      LABEL SupplierFacility PROPERTIES (SupplierFacilityId, LocationCode)
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
-    -- Item Taxonomy Nodes
     RawMaterials
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = "Unprocessed materials sourced from external suppliers for production.",
-        synonyms = ["material", "input", "resource", "stock"]
+        description = "A raw material item used in manufacturing.",
+        synonyms = ["material", "commodity", "input", "resource"]
       ) NO PROPERTIES
-      LABEL RawMaterial PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL RawMaterial PROPERTIES (RawMaterialId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
     SubAssemblies
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = "Intermediate assembled components that form part of a finished product.",
-        synonyms = ["subassembly", "component", "assembly", "module"]
+        description = "An intermediate sub-assembly item composed of parts.",
+        synonyms = ["subassembly", "component", "module", "part"]
       ) NO PROPERTIES
-      LABEL SubAssembly PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL SubAssembly PROPERTIES (SubAssemblyId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
     FinishedProducts
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = "Completed manufactured goods ready for shipment and sale.",
-        synonyms = ["product", "good", "merchandise", "output"]
+        description = "A finished product item ready for distribution.",
+        synonyms = ["product", "goods", "merchandise", "output"]
       ) NO PROPERTIES
-      LABEL FinishedProduct PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL FinishedProduct PROPERTIES (FinishedProductId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
-    -- Logistics Nodes
     Carriers
-      KEY (CarrierId)
       DEFAULT LABEL OPTIONS (
-        description = "Logistics service provider responsible for transporting shipments.",
-        synonyms = ["carrier", "transporter", "shipper", "courier"]
+        description = "A logistics carrier responsible for transporting shipments.",
+        synonyms = ["carrier", "transporter", "shipper", "freight"]
       ) NO PROPERTIES
       LABEL Carrier PROPERTIES (CarrierId, CarrierName),
 
     Shipments
-      KEY (ShipmentId)
       DEFAULT LABEL OPTIONS (
-        description = "Consignment of items transported between locations by a carrier.",
-        synonyms = ["shipment", "consignment", "delivery", "freight"]
+        description = "A logistics shipment moving goods between locations via a carrier.",
+        synonyms = ["shipment", "delivery", "consignment", "cargo"]
       ) NO PROPERTIES
       LABEL Shipment PROPERTIES (ShipmentId, ShipmentTrackingNumber, ShipmentDate)
   )
   EDGE TABLES (
-    -- Location Interconnections (ex:connectedTo)
-    LocationConnections AS WarehouseToWarehouseConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      DEFAULT LABEL OPTIONS (
-        description = "Direct logistics transport connection between two warehouses.",
-        synonyms = ["connects", "links", "routes"]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    LocationConnections AS PlantToWarehouseConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (PlantId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      DEFAULT LABEL OPTIONS (
-        description = "Direct transport link between a manufacturing plant and a warehouse.",
-        synonyms = ["connects", "links", "routes"]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    LocationConnections AS SupplierToPlantConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (FacilityId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = "Supply route from a supplier facility to a manufacturing plant.",
-        synonyms = ["connects", "links", "routes"]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    -- Item Part Hierarchy (ex:partOf and inverse ex:hasPart)
-    ItemParts AS RawMaterialPartOfSubAssembly
-      KEY (ChildItemId, ParentItemId)
-      SOURCE KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
-      DESTINATION KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates a raw material component is part of a sub-assembly.",
-        synonyms = ["composes", "constitutes", "forms"]
-      ) NO PROPERTIES
-      LABEL PART_OF NO PROPERTIES,
-
-    ItemParts AS SubAssemblyHasRawMaterialPart
-      KEY (ParentItemId, ChildItemId)
-      SOURCE KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
-      DESTINATION KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates a sub-assembly consists of a specific raw material.",
-        synonyms = ["includes", "contains", "incorporates"]
-      ) NO PROPERTIES
-      LABEL HAS_PART NO PROPERTIES,
-
-    ItemParts AS SubAssemblyPartOfFinishedProduct
-      KEY (ChildItemId, ParentItemId)
-      SOURCE KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
-      DESTINATION KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates a sub-assembly is built into a finished product.",
-        synonyms = ["composes", "constitutes", "forms"]
-      ) NO PROPERTIES
-      LABEL PART_OF NO PROPERTIES,
-
-    ItemParts AS FinishedProductHasSubAssemblyPart
-      KEY (ParentItemId, ChildItemId)
-      SOURCE KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
-      DESTINATION KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates a finished product contains a sub-assembly.",
-        synonyms = ["includes", "contains", "incorporates"]
-      ) NO PROPERTIES
-      LABEL HAS_PART NO PROPERTIES,
-
-    -- Sourcing and Manufacturing Relationships
-    RawMaterials AS RawMaterialSuppliedBySupplier
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
-      DESTINATION KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates a raw material with the supplying facility.",
-        synonyms = ["sources", "procures", "provides"]
-      ) NO PROPERTIES
-      LABEL SUPPLIED_BY NO PROPERTIES,
-
-    FinishedProducts AS ProductManufacturedAtPlant
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
-      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates a finished product with the manufacturing plant where it was produced.",
-        synonyms = ["manufactures", "produces", "fabricates"]
-      ) NO PROPERTIES
-      LABEL MANUFACTURED_AT NO PROPERTIES,
-
-    -- Storage Relationships (ex:storedIn)
+    -- ex:storedIn (Item -> Warehouse)
     RawMaterials AS RawMaterialStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a raw material with the warehouse where it is stored.",
-        synonyms = ["stores", "houses", "stocks"]
+        description = "Indicates the warehouse where a raw material is stored.",
+        synonyms = ["stored", "housed", "stocked", "kept"]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
     SubAssemblies AS SubAssemblyStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES SubAssemblies (ItemId)
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a sub-assembly with the warehouse where it is stored.",
-        synonyms = ["stores", "houses", "stocks"]
+        description = "Indicates the warehouse where a sub-assembly is stored.",
+        synonyms = ["stored", "housed", "stocked", "kept"]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
     FinishedProducts AS FinishedProductStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a finished product with the warehouse where it is stored.",
-        synonyms = ["stores", "houses", "stocks"]
+        description = "Indicates the warehouse where a finished product is stored.",
+        synonyms = ["stored", "housed", "stocked", "kept"]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
-    -- Logistics & Transport Relationships
-    Shipments AS ShipmentShippedViaCarrier
-      KEY (ShipmentId)
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (CarrierId) REFERENCES Carriers (CarrierId)
+    -- ex:suppliedBy (RawMaterial -> SupplierFacility)
+    RawMaterials AS RawMaterialSuppliedByFacility
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (SuppliedBySupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the freight carrier transporting the shipment.",
-        synonyms = ["conveys", "transports", "carries"]
+        description = "Links a raw material to the supplier facility that provides it.",
+        synonyms = ["supplied", "sourced", "provided", "delivered"]
+      ) NO PROPERTIES
+      LABEL SUPPLIED_BY NO PROPERTIES,
+
+    -- ex:manufacturedAt (FinishedProduct -> ManufacturingPlant)
+    FinishedProducts AS FinishedProductManufacturedAtPlant
+      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a finished product to the manufacturing plant where it is produced.",
+        synonyms = ["manufactured", "produced", "built", "assembled"]
+      ) NO PROPERTIES
+      LABEL MANUFACTURED_AT NO PROPERTIES,
+
+    -- ex:shippedVia (Shipment -> Carrier)
+    Shipments AS ShipmentShippedViaCarrier
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a shipment to the carrier transporting it.",
+        synonyms = ["carried", "transported", "shipped", "moved"]
       ) NO PROPERTIES
       LABEL SHIPPED_VIA NO PROPERTIES,
 
+    -- ex:origin (Shipment -> Location)
     Shipments AS ShipmentOriginWarehouse
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (OriginLocationId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the origin warehouse for a shipment dispatch.",
-        synonyms = ["departs", "originates", "leaves"]
+        description = "Specifies a warehouse as the origin location of a shipment.",
+        synonyms = ["originates", "departs", "starts", "from"]
       ) NO PROPERTIES
       LABEL ORIGIN NO PROPERTIES,
 
+    Shipments AS ShipmentOriginPlant
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies a manufacturing plant as the origin location of a shipment.",
+        synonyms = ["originates", "departs", "starts", "from"]
+      ) NO PROPERTIES
+      LABEL ORIGIN NO PROPERTIES,
+
+    Shipments AS ShipmentOriginSupplier
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (OriginLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = "Specifies a supplier facility as the origin location of a shipment.",
+        synonyms = ["originates", "departs", "starts", "from"]
+      ) NO PROPERTIES
+      LABEL ORIGIN NO PROPERTIES,
+
+    -- ex:destination (Shipment -> Location)
     Shipments AS ShipmentDestinationWarehouse
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (DestinationLocationId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the destination warehouse receiving the shipment.",
-        synonyms = ["terminates", "arrives", "lands"]
+        description = "Specifies a warehouse as the destination location of a shipment.",
+        synonyms = ["arrives", "targets", "ends", "to"]
       ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
-
-    Shipments AS ShipmentOriginPlant
-      KEY (ShipmentId)
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = "Identifies the origin manufacturing plant dispatching a shipment.",
-        synonyms = ["departs", "originates", "leaves"]
-      ) NO PROPERTIES
-      LABEL ORIGIN NO PROPERTIES,
 
     Shipments AS ShipmentDestinationPlant
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (PlantId)
+      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the destination manufacturing plant receiving incoming goods.",
-        synonyms = ["terminates", "arrives", "lands"]
+        description = "Specifies a manufacturing plant as the destination location of a shipment.",
+        synonyms = ["arrives", "targets", "ends", "to"]
       ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
 
-    ShipmentItems AS ShipmentContainsItem
-      KEY (ShipmentId, ItemId)
+    Shipments AS ShipmentDestinationSupplier
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      DESTINATION KEY (DestinationLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a shipment to the finished products it contains.",
-        synonyms = ["carries", "holds", "contains"]
+        description = "Specifies a supplier facility as the destination location of a shipment.",
+        synonyms = ["arrives", "targets", "ends", "to"]
       ) NO PROPERTIES
-      LABEL `CONTAINS` PROPERTIES (Quantity)
+      LABEL DESTINATION NO PROPERTIES,
+
+    -- ex:partOf (Item -> Item) & Inverse ex:hasPart (Item -> Item)
+    RawMaterials AS RawMaterialPartOfSubAssembly
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a raw material is a component part of a sub-assembly.",
+        synonyms = ["component", "belongs", "inside", "part"]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    RawMaterials AS SubAssemblyHasPartRawMaterial
+      SOURCE KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a sub-assembly contains a raw material as a part.",
+        synonyms = ["contains", "includes", "comprises", "has"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    RawMaterials AS RawMaterialPartOfFinishedProduct
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a raw material is a component part of a finished product.",
+        synonyms = ["component", "belongs", "inside", "part"]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    RawMaterials AS FinishedProductHasPartRawMaterial
+      SOURCE KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a finished product contains a raw material as a part.",
+        synonyms = ["contains", "includes", "comprises", "has"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyPartOfSubAssembly
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a sub-assembly is a component part of another sub-assembly.",
+        synonyms = ["component", "belongs", "inside", "part"]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyHasPartSubAssembly
+      SOURCE KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a sub-assembly contains another sub-assembly as a part.",
+        synonyms = ["contains", "includes", "comprises", "has"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyPartOfFinishedProduct
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a sub-assembly is a component part of a finished product.",
+        synonyms = ["component", "belongs", "inside", "part"]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    SubAssemblies AS FinishedProductHasPartSubAssembly
+      SOURCE KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a finished product contains a sub-assembly as a part.",
+        synonyms = ["contains", "includes", "comprises", "has"]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    -- ex:connectedTo (Symmetric: Location -> Location)
+    Warehouses AS WarehouseConnectedToWarehouse
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection between two warehouses.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    Warehouses AS WarehouseConnectedToPlant
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a warehouse to a manufacturing plant.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    Warehouses AS WarehouseConnectedToSupplier
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a warehouse to a supplier facility.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToWarehouse
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a manufacturing plant to a warehouse.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToPlant
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection between two manufacturing plants.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToSupplier
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a manufacturing plant to a supplier facility.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToWarehouse
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a supplier facility to a warehouse.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToPlant
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection from a supplier facility to a manufacturing plant.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToSupplier
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a route connection between two supplier facilities.",
+        synonyms = ["connected", "linked", "routed", "adjacent"]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES
   );

@@ -1,307 +1,306 @@
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- Concrete Table: City Zones (Subclass of SpatialEntity)
 CREATE TABLE CityZones (
   CityZoneId STRING(36) NOT NULL,
   SpatialName STRING(MAX),
-  ParentSpatialEntityId STRING(36)
+  ContainedInSpatialEntityId STRING(36) -- Polymorphic reference to CityZones or SmartBuildings
 ) PRIMARY KEY (CityZoneId);
 
--- Concrete Table: Smart Buildings (Subclass of SpatialEntity)
 CREATE TABLE SmartBuildings (
-  BuildingId STRING(36) NOT NULL,
+  SmartBuildingId STRING(36) NOT NULL,
   SpatialName STRING(MAX),
-  ParentSpatialEntityId STRING(36)
-) PRIMARY KEY (BuildingId);
+  ContainedInSpatialEntityId STRING(36), -- Polymorphic reference to CityZones or SmartBuildings
+  SharesMicrogridWithBuildingId STRING(36),
+  CONSTRAINT FK_SmartBuildings_SharesMicrogrid FOREIGN KEY (SharesMicrogridWithBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+) PRIMARY KEY (SmartBuildingId);
 
--- Concrete Table: Maintenance Jobs
 CREATE TABLE MaintenanceJobs (
-  JobId STRING(36) NOT NULL,
+  MaintenanceJobId STRING(36) NOT NULL,
+  JobId STRING(MAX),
   JobStatus STRING(MAX)
-) PRIMARY KEY (JobId);
+) PRIMARY KEY (MaintenanceJobId);
 
--- Concrete Table: Telemetry Observations
--- Implements equivalent class 'AnomalousReading' via a STORED generated column
 CREATE TABLE TelemetryObservations (
-  ObservationId STRING(36) NOT NULL,
+  TelemetryObservationId STRING(36) NOT NULL,
   ReadingValue NUMERIC,
   ReadingTimestamp TIMESTAMP,
   IsAnomalousReading BOOL AS (ReadingValue > 100.00) STORED
-) PRIMARY KEY (ObservationId);
+) PRIMARY KEY (TelemetryObservationId);
 
--- Concrete Table: Gateway Nodes (Subclass of IotDevice)
 CREATE TABLE GatewayNodes (
   GatewayNodeId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  CONSTRAINT FK_Gateway_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_Gateway_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
+  HasMaintenanceJobId STRING(36),
+  CONSTRAINT FK_GatewayNodes_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_GatewayNodes_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
 ) PRIMARY KEY (GatewayNodeId);
 
--- Concrete Table: Temperature Sensors (Subclass of Sensor -> IotDevice)
 CREATE TABLE TemperatureSensors (
-  SensorId STRING(36) NOT NULL,
+  TemperatureSensorId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
-  RegisteredToGatewayId STRING(36) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  TelemetryObservationId STRING(36),
-  CONSTRAINT FK_TempSensor_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
-  CONSTRAINT FK_TempSensor_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_TempSensor_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId),
-  CONSTRAINT FK_TempSensor_Observation FOREIGN KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-) PRIMARY KEY (SensorId);
+  HasMaintenanceJobId STRING(36),
+  RegisteredToGatewayId STRING(36) NOT NULL,
+  RecordedObservationId STRING(36),
+  CONSTRAINT FK_TemperatureSensors_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_TemperatureSensors_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId),
+  CONSTRAINT FK_TemperatureSensors_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
+  CONSTRAINT FK_TemperatureSensors_Observation FOREIGN KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+) PRIMARY KEY (TemperatureSensorId);
 
--- Concrete Table: Energy Sensors (Subclass of Sensor -> IotDevice)
 CREATE TABLE EnergySensors (
-  SensorId STRING(36) NOT NULL,
+  EnergySensorId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
-  RegisteredToGatewayId STRING(36) NOT NULL,
   InstalledInBuildingId STRING(36),
-  MaintenanceJobId STRING(36),
-  TelemetryObservationId STRING(36),
-  CONSTRAINT FK_EnergySensor_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
-  CONSTRAINT FK_EnergySensor_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_EnergySensor_Job FOREIGN KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId),
-  CONSTRAINT FK_EnergySensor_Observation FOREIGN KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-) PRIMARY KEY (SensorId);
-
--- Relational Junction Table: Spatial Containment (Transitive Hierarchy)
-CREATE TABLE SpatialContainments (
-  ChildSpatialEntityId STRING(36) NOT NULL,
-  ParentSpatialEntityId STRING(36) NOT NULL
-) PRIMARY KEY (ChildSpatialEntityId, ParentSpatialEntityId);
-
--- Relational Junction Table: Symmetric Microgrid Interconnections
-CREATE TABLE BuildingMicrogridShares (
-  BuildingId STRING(36) NOT NULL,
-  SharedBuildingId STRING(36) NOT NULL,
-  CONSTRAINT FK_Microgrid_Source FOREIGN KEY (BuildingId) REFERENCES SmartBuildings (BuildingId),
-  CONSTRAINT FK_Microgrid_Target FOREIGN KEY (SharedBuildingId) REFERENCES SmartBuildings (BuildingId)
-) PRIMARY KEY (BuildingId, SharedBuildingId);
+  HasMaintenanceJobId STRING(36),
+  RegisteredToGatewayId STRING(36) NOT NULL,
+  RecordedObservationId STRING(36),
+  CONSTRAINT FK_EnergySensors_Building FOREIGN KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId),
+  CONSTRAINT FK_EnergySensors_MaintenanceJob FOREIGN KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId),
+  CONSTRAINT FK_EnergySensors_Gateway FOREIGN KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId),
+  CONSTRAINT FK_EnergySensors_Observation FOREIGN KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+) PRIMARY KEY (EnergySensorId);
 
 -- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA
 -- =============================================================================
 
-CREATE PROPERTY GRAPH SmartCityGraph
+CREATE OR REPLACE PROPERTY GRAPH SmartCityGraph
   NODE TABLES (
-    -- Node Table: CityZones
     CityZones
-      KEY (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = "A designated urban zone or geographical sector within the smart city.",
-        synonyms = ["zone", "district", "sector", "area", "region"]
+        description = "Represents a geographic city zone or district within the smart city.",
+        synonyms = ["zone", "district", "sector", "area"]
       ) NO PROPERTIES
-      LABEL CityZone PROPERTIES (CityZoneId, SpatialName)
+      LABEL CityZone PROPERTIES (CityZoneId, SpatialName, ContainedInSpatialEntityId)
       LABEL SpatialEntity PROPERTIES (SpatialName),
 
-    -- Node Table: SmartBuildings
     SmartBuildings
-      KEY (BuildingId)
       DEFAULT LABEL OPTIONS (
-        description = "A connected smart building equipped with telemetry, microgrids, and IoT hardware.",
-        synonyms = ["building", "facility", "structure", "premise"]
+        description = "Represents a smart building equipped with IoT infrastructure and microgrid connections.",
+        synonyms = ["building", "structure", "facility", "edifice"]
       ) NO PROPERTIES
-      LABEL SmartBuilding PROPERTIES (BuildingId, SpatialName)
+      LABEL SmartBuilding PROPERTIES (SmartBuildingId, SpatialName, ContainedInSpatialEntityId, SharesMicrogridWithBuildingId)
       LABEL SpatialEntity PROPERTIES (SpatialName),
 
-    -- Node Table: MaintenanceJobs
-    MaintenanceJobs
-      KEY (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = "An operational service ticket or maintenance task assigned to IoT equipment.",
-        synonyms = ["job", "ticket", "task", "workorder", "repair"]
-      ) NO PROPERTIES
-      LABEL MaintenanceJob PROPERTIES (JobId, JobStatus),
-
-    -- Node Table: TelemetryObservations
-    TelemetryObservations
-      KEY (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = "A metric reading recorded by an IoT sensor, flagged if values exceed normal thresholds.",
-        synonyms = ["reading", "measurement", "observation", "telemetry", "metric"]
-      ) NO PROPERTIES
-      LABEL TelemetryObservation PROPERTIES (ObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading)
-      LABEL AnomalousReading PROPERTIES (ObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading),
-
-    -- Node Table: GatewayNodes
     GatewayNodes
-      KEY (GatewayNodeId)
       DEFAULT LABEL OPTIONS (
-        description = "An edge gateway hub aggregating sensor communication within a facility.",
-        synonyms = ["gateway", "hub", "concentrator", "router"]
+        description = "Represents an IoT gateway node that aggregates and routes telemetry from sensors.",
+        synonyms = ["gateway", "hub", "router", "concentrator"]
       ) NO PROPERTIES
-      LABEL GatewayNode PROPERTIES (GatewayNodeId, MacAddress)
+      LABEL GatewayNode PROPERTIES (GatewayNodeId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId)
       LABEL IotDevice PROPERTIES (MacAddress),
 
-    -- Node Table: TemperatureSensors
     TemperatureSensors
-      KEY (SensorId)
       DEFAULT LABEL OPTIONS (
-        description = "A telemetry device monitoring environmental temperature in smart infrastructure.",
-        synonyms = ["thermometer", "thermostat", "sensor", "probe"]
+        description = "Represents an IoT sensor that measures ambient or equipment temperature.",
+        synonyms = ["thermometer", "thermostat", "probe", "sensor"]
       ) NO PROPERTIES
-      LABEL TemperatureSensor PROPERTIES (SensorId, MacAddress)
-      LABEL Sensor PROPERTIES (SensorId, MacAddress)
+      LABEL TemperatureSensor PROPERTIES (TemperatureSensorId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId, RegisteredToGatewayId, RecordedObservationId)
+      LABEL Sensor PROPERTIES (MacAddress, RegisteredToGatewayId)
       LABEL IotDevice PROPERTIES (MacAddress),
 
-    -- Node Table: EnergySensors
     EnergySensors
-      KEY (SensorId)
       DEFAULT LABEL OPTIONS (
-        description = "A telemetry device measuring electrical consumption and power metrics.",
-        synonyms = ["powermeter", "meter", "sensor", "ammeter"]
+        description = "Represents an IoT sensor that measures electrical energy consumption or generation.",
+        synonyms = ["meter", "monitor", "sensor", "wattmeter"]
       ) NO PROPERTIES
-      LABEL EnergySensor PROPERTIES (SensorId, MacAddress)
-      LABEL Sensor PROPERTIES (SensorId, MacAddress)
-      LABEL IotDevice PROPERTIES (MacAddress)
+      LABEL EnergySensor PROPERTIES (EnergySensorId, MacAddress, InstalledInBuildingId, HasMaintenanceJobId, RegisteredToGatewayId, RecordedObservationId)
+      LABEL Sensor PROPERTIES (MacAddress, RegisteredToGatewayId)
+      LABEL IotDevice PROPERTIES (MacAddress),
+
+    TelemetryObservations
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a time-stamped telemetry measurement recorded by a sensor.",
+        synonyms = ["observation", "reading", "measurement", "telemetry"]
+      ) NO PROPERTIES
+      LABEL TelemetryObservation PROPERTIES (TelemetryObservationId, ReadingValue, ReadingTimestamp, IsAnomalousReading),
+
+    MaintenanceJobs
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a scheduled or active maintenance service job for an IoT device.",
+        synonyms = ["job", "ticket", "workorder", "maintenance"]
+      ) NO PROPERTIES
+      LABEL MaintenanceJob PROPERTIES (MaintenanceJobId, JobId, JobStatus)
   )
   EDGE TABLES (
-    -- Edge Table: TemperatureSensor -> GatewayNode (registeredToGateway)
-    TemperatureSensors AS TempSensorRegisteredToGateway
-      KEY (SensorId, RegisteredToGatewayId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+    -- Transitive containment: containedIn (and inverse containsSpace)
+    CityZones AS CityZoneContainedInCityZone
+      SOURCE KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a temperature sensor with its communication gateway node.",
-        synonyms = ["registers", "connects", "links"]
-      ) NO PROPERTIES
-      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -> GatewayNode (registeredToGateway)
-    EnergySensors AS EnergySensorRegisteredToGateway
-      KEY (SensorId, RegisteredToGatewayId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates an energy sensor with its communication gateway node.",
-        synonyms = ["registers", "connects", "links"]
-      ) NO PROPERTIES
-      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
-
-    -- Edge Table: GatewayNode -> SmartBuilding (installedInBuilding)
-    GatewayNodes AS GatewayInstalledInBuilding
-      KEY (GatewayNodeId, InstalledInBuildingId)
-      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates the physical smart building hosting a gateway node.",
-        synonyms = ["located", "placed", "housed"]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -> SmartBuilding (installedInBuilding)
-    TemperatureSensors AS TempSensorInstalledInBuilding
-      KEY (SensorId, InstalledInBuildingId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates the physical smart building hosting a temperature sensor.",
-        synonyms = ["located", "placed", "housed"]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -> SmartBuilding (installedInBuilding)
-    EnergySensors AS EnergySensorInstalledInBuilding
-      KEY (SensorId, InstalledInBuildingId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = "Indicates the physical smart building hosting an energy sensor.",
-        synonyms = ["located", "placed", "housed"]
-      ) NO PROPERTIES
-      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -> TelemetryObservation (recordedObservation)
-    TemperatureSensors AS TempSensorRecordedObservation
-      KEY (SensorId, TelemetryObservationId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = "Links a temperature sensor to an emitted telemetry reading record.",
-        synonyms = ["records", "emits", "captures", "produces"]
-      ) NO PROPERTIES
-      LABEL RECORDED_OBSERVATION NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -> TelemetryObservation (recordedObservation)
-    EnergySensors AS EnergySensorRecordedObservation
-      KEY (SensorId, TelemetryObservationId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (TelemetryObservationId) REFERENCES TelemetryObservations (ObservationId)
-      DEFAULT LABEL OPTIONS (
-        description = "Links an energy sensor to an emitted telemetry reading record.",
-        synonyms = ["records", "emits", "captures", "produces"]
-      ) NO PROPERTIES
-      LABEL RECORDED_OBSERVATION NO PROPERTIES,
-
-    -- Edge Table: GatewayNode -> MaintenanceJob (hasMaintenanceJob)
-    GatewayNodes AS GatewayHasMaintenanceJob
-      KEY (GatewayNodeId, MaintenanceJobId)
-      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = "Assigns a service or maintenance work order to a gateway device.",
-        synonyms = ["assigned", "servicing", "maintains"]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: TemperatureSensor -> MaintenanceJob (hasMaintenanceJob)
-    TemperatureSensors AS TempSensorHasMaintenanceJob
-      KEY (SensorId, MaintenanceJobId)
-      SOURCE KEY (SensorId) REFERENCES TemperatureSensors (SensorId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = "Assigns a service or maintenance work order to a temperature sensor.",
-        synonyms = ["assigned", "servicing", "maintains"]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: EnergySensor -> MaintenanceJob (hasMaintenanceJob)
-    EnergySensors AS EnergySensorHasMaintenanceJob
-      KEY (SensorId, MaintenanceJobId)
-      SOURCE KEY (SensorId) REFERENCES EnergySensors (SensorId)
-      DESTINATION KEY (MaintenanceJobId) REFERENCES MaintenanceJobs (JobId)
-      DEFAULT LABEL OPTIONS (
-        description = "Assigns a service or maintenance work order to an energy sensor.",
-        synonyms = ["assigned", "servicing", "maintains"]
-      ) NO PROPERTIES
-      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
-
-    -- Edge Table: SmartBuilding -> SmartBuilding (sharesMicrogridWith, Symmetric)
-    BuildingMicrogridShares
-      KEY (BuildingId, SharedBuildingId)
-      SOURCE KEY (BuildingId) REFERENCES SmartBuildings (BuildingId)
-      DESTINATION KEY (SharedBuildingId) REFERENCES SmartBuildings (BuildingId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents a symmetric power sharing connection between two smart buildings.",
-        synonyms = ["shares", "interconnects", "powers", "supplies"]
-      ) NO PROPERTIES
-      LABEL SHARES_MICROGRID_WITH NO PROPERTIES,
-
-    -- Edge Table: Forward Spatial Containment (containedIn)
-    SpatialContainments AS SpatialEntityContainedIn
-      KEY (ChildSpatialEntityId, ParentSpatialEntityId)
-      SOURCE KEY (ChildSpatialEntityId) REFERENCES SmartBuildings (BuildingId)
-      DESTINATION KEY (ParentSpatialEntityId) REFERENCES CityZones (CityZoneId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents hierarchical spatial containment of a structure within a zone.",
-        synonyms = ["inside", "within", "enclosed"]
+        description = "Indicates that a city zone is spatially contained within another city zone.",
+        synonyms = ["within", "inside", "nested", "belongs"]
       ) NO PROPERTIES
       LABEL CONTAINED_IN NO PROPERTIES,
 
-    -- Edge Table: Inverse Spatial Containment (containsSpace inverseOf containedIn)
-    SpatialContainments AS SpatialEntityContainsSpace
-      KEY (ParentSpatialEntityId, ChildSpatialEntityId)
-      SOURCE KEY (ParentSpatialEntityId) REFERENCES CityZones (CityZoneId)
-      DESTINATION KEY (ChildSpatialEntityId) REFERENCES SmartBuildings (BuildingId)
+    CityZones AS CityZoneContainsCityZone
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents the inverse containment of a smart building inside an urban zone.",
-        synonyms = ["contains", "encloses", "encompasses"]
+        description = "Indicates that a city zone spatially contains another city zone.",
+        synonyms = ["contains", "encloses", "includes", "holds"]
       ) NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES
-      LABEL CONTAINS_SPACE NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    CityZones AS CityZoneContainedInBuilding
+      SOURCE KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a city zone is spatially contained within a smart building.",
+        synonyms = ["within", "inside", "nested", "belongs"]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    CityZones AS BuildingContainsCityZone
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (CityZoneId) REFERENCES CityZones (CityZoneId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a smart building spatially contains a city zone.",
+        synonyms = ["contains", "encloses", "includes", "holds"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainedInCityZone
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a smart building is located within a city zone.",
+        synonyms = ["within", "inside", "located", "belongs"]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    SmartBuildings AS CityZoneContainsBuilding
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES CityZones (CityZoneId)
+      DESTINATION KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a city zone contains a smart building.",
+        synonyms = ["contains", "encloses", "includes", "hosts"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainedInBuilding
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a smart building is spatially contained within another smart building.",
+        synonyms = ["within", "inside", "nested", "belongs"]
+      ) NO PROPERTIES
+      LABEL CONTAINED_IN NO PROPERTIES,
+
+    SmartBuildings AS BuildingContainsBuilding
+      SOURCE KEY (ContainedInSpatialEntityId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates that a smart building spatially contains another smart building.",
+        synonyms = ["contains", "encloses", "includes", "holds"]
+      ) NO PROPERTIES
+      LABEL CONTAINS_SPACE NO PROPERTIES,
+
+    -- Symmetric microgrid interconnection
+    SmartBuildings AS BuildingSharesMicrogrid
+      SOURCE KEY (SmartBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DESTINATION KEY (SharesMicrogridWithBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects smart buildings that share a local electrical microgrid.",
+        synonyms = ["shares", "interconnects", "links", "grid"]
+      ) NO PROPERTIES
+      LABEL SHARES_MICROGRID_WITH NO PROPERTIES,
+
+    -- installedInBuilding
+    GatewayNodes AS GatewayInstalledInBuilding
+      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates the smart building where a gateway node is installed.",
+        synonyms = ["installed", "located", "mounted", "deployed"]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    TemperatureSensors AS TempSensorInstalledInBuilding
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates the smart building where a temperature sensor is installed.",
+        synonyms = ["installed", "located", "mounted", "deployed"]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    EnergySensors AS EnergySensorInstalledInBuilding
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (InstalledInBuildingId) REFERENCES SmartBuildings (SmartBuildingId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates the smart building where an energy sensor is installed.",
+        synonyms = ["installed", "located", "mounted", "deployed"]
+      ) NO PROPERTIES
+      LABEL INSTALLED_IN_BUILDING NO PROPERTIES,
+
+    -- hasMaintenanceJob
+    GatewayNodes AS GatewayHasMaintenanceJob
+      SOURCE KEY (GatewayNodeId) REFERENCES GatewayNodes (GatewayNodeId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a gateway node to an associated maintenance job.",
+        synonyms = ["serviced", "maintained", "repaired", "ticketed"]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    TemperatureSensors AS TempSensorHasMaintenanceJob
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a temperature sensor to an associated maintenance job.",
+        synonyms = ["serviced", "maintained", "repaired", "ticketed"]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    EnergySensors AS EnergySensorHasMaintenanceJob
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (HasMaintenanceJobId) REFERENCES MaintenanceJobs (MaintenanceJobId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links an energy sensor to an associated maintenance job.",
+        synonyms = ["serviced", "maintained", "repaired", "ticketed"]
+      ) NO PROPERTIES
+      LABEL HAS_MAINTENANCE_JOB NO PROPERTIES,
+
+    -- registeredToGateway
+    TemperatureSensors AS TempSensorRegisteredToGateway
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects a temperature sensor to the gateway node it is registered with.",
+        synonyms = ["registered", "connected", "paired", "reports"]
+      ) NO PROPERTIES
+      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
+
+    EnergySensors AS EnergySensorRegisteredToGateway
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (RegisteredToGatewayId) REFERENCES GatewayNodes (GatewayNodeId)
+      DEFAULT LABEL OPTIONS (
+        description = "Connects an energy sensor to the gateway node it is registered with.",
+        synonyms = ["registered", "connected", "paired", "reports"]
+      ) NO PROPERTIES
+      LABEL REGISTERED_TO_GATEWAY NO PROPERTIES,
+
+    -- recordedObservation
+    TemperatureSensors AS TempSensorRecordedObservation
+      SOURCE KEY (TemperatureSensorId) REFERENCES TemperatureSensors (TemperatureSensorId)
+      DESTINATION KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a temperature sensor to a telemetry observation it recorded.",
+        synonyms = ["recorded", "measured", "observed", "emitted"]
+      ) NO PROPERTIES
+      LABEL RECORDED_OBSERVATION NO PROPERTIES,
+
+    EnergySensors AS EnergySensorRecordedObservation
+      SOURCE KEY (EnergySensorId) REFERENCES EnergySensors (EnergySensorId)
+      DESTINATION KEY (RecordedObservationId) REFERENCES TelemetryObservations (TelemetryObservationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links an energy sensor to a telemetry observation it recorded.",
+        synonyms = ["recorded", "measured", "observed", "emitted"]
+      ) NO PROPERTIES
+      LABEL RECORDED_OBSERVATION NO PROPERTIES
   );

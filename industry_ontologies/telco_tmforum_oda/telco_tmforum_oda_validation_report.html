@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - TM Forum ODA &amp; SID Framework</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - TM Forum ODA</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -112,6 +112,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -134,41 +135,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -176,14 +142,14 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>TM Forum ODA/SID to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>tmforum_oda.ttl</code></div>
-          <div>SHACL: <code>oda_shapes.shacl.ttl</code></div>
-          <div>Target DDL: <code>oda_spanner_graph.sql</code></div>
+          <div>SHACL: <code>tmforum_oda_shacl.ttl</code></div>
+          <div>Target Graph: <code>TmForumOdaGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED (PASS)</div>
+      <div class="status-badge">🟢 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -197,7 +163,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">17</div>
+        <div class="num">18</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -208,38 +174,264 @@
 
     <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "IndividualParties", "label": "IndividualParties\n:IndividualParty :Party", "group": "polymorphic", "meta": {"table": "IndividualParties", "pks": ["PartyId"], "fks": [], "columns": ["PartyId", "PartyName", "NationalId"], "labels": ["IndividualParty", "Party"], "labelProps": {"IndividualParty": ["PartyId", "PartyName", "NationalId"], "Party": ["PartyId", "PartyName"]}, "description": "Represents an individual person party in the TM Forum ODA model.", "synonyms": ["person", "individual", "subscriber", "consumer"]}}, {"id": "OrganizationParties", "label": "OrganizationParties\n:OrganizationParty :Party", "group": "polymorphic", "meta": {"table": "OrganizationParties", "pks": ["PartyId"], "fks": [], "columns": ["PartyId", "PartyName", "TaxRegistrationNumber"], "labels": ["OrganizationParty", "Party"], "labelProps": {"OrganizationParty": ["PartyId", "PartyName", "TaxRegistrationNumber"], "Party": ["PartyId", "PartyName"]}, "description": "Represents an organization, enterprise, or carrier party in the TM Forum ODA model.", "synonyms": ["organization", "company", "enterprise", "carrier"]}}, {"id": "CustomerAccounts", "label": "CustomerAccounts\n:CustomerAccount", "group": "concrete", "meta": {"table": "CustomerAccounts", "pks": ["AccountId"], "fks": [], "columns": ["AccountId", "AccountStatus", "CreditLimit"], "labels": ["CustomerAccount"], "labelProps": {"CustomerAccount": ["AccountId", "AccountStatus", "CreditLimit"]}, "description": "Represents a customer billing account.", "synonyms": ["account", "billing", "ledger", "profile"]}}, {"id": "ProductOfferings", "label": "ProductOfferings\n:ProductOffering", "group": "concrete", "meta": {"table": "ProductOfferings", "pks": ["OfferingId"], "fks": [], "columns": ["OfferingId", "OfferingName", "MonthlyPrice", "IsBundle"], "labels": ["ProductOffering"], "labelProps": {"ProductOffering": ["OfferingId", "OfferingName", "MonthlyPrice", "IsBundle"]}, "description": "Represents a commercial product offering such as a 5G Unlimited Mobile Plan.", "synonyms": ["offering", "plan", "package", "product"]}}, {"id": "ProductSpecifications", "label": "ProductSpecifications\n:ProductSpecification", "group": "concrete", "meta": {"table": "ProductSpecifications", "pks": ["ProductSpecId"], "fks": [], "columns": ["ProductSpecId"], "labels": ["ProductSpecification"], "labelProps": {"ProductSpecification": ["ProductSpecId"]}, "description": "Represents a technical product specification.", "synonyms": ["specification", "blueprint", "template", "definition"]}}, {"id": "ServiceSpecifications", "label": "ServiceSpecifications\n:ServiceSpecification", "group": "concrete", "meta": {"table": "ServiceSpecifications", "pks": ["ServiceSpecId"], "fks": [], "columns": ["ServiceSpecId", "TargetSlaAvailability"], "labels": ["ServiceSpecification"], "labelProps": {"ServiceSpecification": ["ServiceSpecId", "TargetSlaAvailability"]}, "description": "Represents a customer-facing or resource-facing service specification.", "synonyms": ["service", "cfs", "rfs", "sla"]}}, {"id": "ResourceSpecifications", "label": "ResourceSpecifications\n:ResourceSpecification", "group": "concrete", "meta": {"table": "ResourceSpecifications", "pks": ["ResourceSpecId"], "fks": [], "columns": ["ResourceSpecId", "ResourceType"], "labels": ["ResourceSpecification"], "labelProps": {"ResourceSpecification": ["ResourceSpecId", "ResourceType"]}, "description": "Represents a physical or logical network resource specification.", "synonyms": ["resource", "infrastructure", "hardware", "network"]}}, {"id": "ProductOrders", "label": "ProductOrders\n:ProductOrder", "group": "concrete", "meta": {"table": "ProductOrders", "pks": ["OrderId"], "fks": [], "columns": ["OrderId", "OrderDate"], "labels": ["ProductOrder"], "labelProps": {"ProductOrder": ["OrderId", "OrderDate"]}, "description": "Represents a customer product order.", "synonyms": ["order", "purchase", "request", "transaction"]}}, {"id": "__abs_Party", "label": "Party\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Party (Abstract)", "pks": [], "columns": ["PartyId", "PartyName"], "labels": ["Party"], "labelProps": {"Party": ["PartyId", "PartyName"]}, "description": "Abstract OWL superclass label :Party flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "IndividualParties", "to": "CustomerAccounts", "label": "HOLDS_ACCOUNT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "IndividualPartyAccounts", "alias": "IndividualPartyAccounts", "source": "IndividualParties (PartyId)", "target": "CustomerAccounts (AccountId)", "labels": ["HOLDS_ACCOUNT"], "kind": "Bridge / Association Table", "description": "Connects an individual party to a customer billing account they hold.", "synonyms": ["holds", "owns", "manages"]}}, {"id": "e_1", "from": "OrganizationParties", "to": "CustomerAccounts", "label": "HOLDS_ACCOUNT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "OrganizationPartyAccounts", "alias": "OrganizationPartyAccounts", "source": "OrganizationParties (PartyId)", "target": "CustomerAccounts (AccountId)", "labels": ["HOLDS_ACCOUNT"], "kind": "Bridge / Association Table", "description": "Connects an organization party to a customer billing account it holds.", "synonyms": ["holds", "owns", "manages"]}}, {"id": "e_2", "from": "ProductSpecifications", "to": "ProductOfferings", "label": "SPECIFIES_OFFERING", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProductSpecOfferings", "alias": "ProductSpecOfferings", "source": "ProductSpecifications (ProductSpecId)", "target": "ProductOfferings (OfferingId)", "labels": ["SPECIFIES_OFFERING"], "kind": "Bridge / Association Table", "description": "Connects a technical product specification to the commercial product offering it specifies.", "synonyms": ["specifies", "defines", "backs"]}}, {"id": "e_3", "from": "ProductSpecifications", "to": "ServiceSpecifications", "label": "REALIZED_BY_SERVICE_SPEC", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProductSpecServiceSpecs", "alias": "ProductSpecServiceSpecs", "source": "ProductSpecifications (ProductSpecId)", "target": "ServiceSpecifications (ServiceSpecId)", "labels": ["REALIZED_BY_SERVICE_SPEC"], "kind": "Bridge / Association Table", "description": "Connects a product specification to the service specification that realizes it.", "synonyms": ["realizes", "implements", "delivers"]}}, {"id": "e_4", "from": "ServiceSpecifications", "to": "ResourceSpecifications", "label": "REQUIRES_RESOURCE_SPEC", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ServiceSpecResourceSpecs", "alias": "ServiceSpecResourceSpecs", "source": "ServiceSpecifications (ServiceSpecId)", "target": "ResourceSpecifications (ResourceSpecId)", "labels": ["REQUIRES_RESOURCE_SPEC"], "kind": "Bridge / Association Table", "description": "Connects a service specification to the physical or logical resource specification it requires.", "synonyms": ["requires", "uses", "consumes"]}}, {"id": "e_5", "from": "ProductOfferings", "to": "ProductOfferings", "label": "BUNDLES_OFFERING", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProductOfferingBundles", "alias": "ProductOfferingBundles", "source": "ProductOfferings (OfferingId)", "target": "ProductOfferings (BundledOfferingId)", "labels": ["BUNDLES_OFFERING"], "kind": "Bridge / Association Table", "description": "Connects a parent product offering to a bundled sub-offering in a transitive package composition.", "synonyms": ["bundles", "includes", "packages"]}}, {"id": "e_6", "from": "OrganizationParties", "to": "OrganizationParties", "label": "PEERING_PARTNER_OF", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "OrganizationPeeringPartners", "alias": "OrganizationPeeringPartners", "source": "OrganizationParties (PartyId)", "target": "OrganizationParties (PartnerPartyId)", "labels": ["PEERING_PARTNER_OF"], "kind": "Bridge / Association Table", "description": "Connects two organization parties in a symmetric inter-carrier roaming or peering partnership.", "synonyms": ["peers", "roams", "partners"]}}, {"id": "e_7", "from": "ProductOrders", "to": "ProductOfferings", "label": "ORDERS_OFFERING", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProductOrderOfferings", "alias": "ProductOrderOfferings", "source": "ProductOrders (OrderId)", "target": "ProductOfferings (OfferingId)", "labels": ["ORDERS_OFFERING"], "kind": "Bridge / Association Table", "description": "Connects a product order to the commercial product offering being ordered.", "synonyms": ["orders", "purchases", "requests"]}}, {"id": "e_8", "from": "ProductOrders", "to": "CustomerAccounts", "label": "PLACED_FOR_ACCOUNT", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "ProductOrderAccounts", "alias": "ProductOrderAccounts", "source": "ProductOrders (OrderId)", "target": "CustomerAccounts (AccountId)", "labels": ["PLACED_FOR_ACCOUNT"], "kind": "Bridge / Association Table", "description": "Connects a product order to the customer billing account it is placed for.", "synonyms": ["bills", "targets", "charges"]}}, {"id": "inh_0", "from": "IndividualParties", "to": "__abs_Party", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "IndividualParties", "target": "Party (PartyId, PartyName)", "labels": ["subClassOf", "Party"], "kind": "Property Inheritance (Flattened)", "description": "IndividualParties inherits :Party properties (PartyId, PartyName).", "synonyms": []}}, {"id": "inh_1", "from": "OrganizationParties", "to": "__abs_Party", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "OrganizationParties", "target": "Party (PartyId, PartyName)", "labels": ["subClassOf", "Party"], "kind": "Property Inheritance (Flattened)", "description": "OrganizationParties inherits :Party properties (PartyId, PartyName).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party["<b>Party</b><br><i>&laquo;Abstract Class&raquo;</i><br>+PartyId: STRING(36)<br>+PartyName: STRING(MAX)"]:::abstract
-    IndividualParties["<b>IndividualParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+PartyId: STRING(36) [PK]<br>+PartyName: STRING(MAX)<br>+NationalId: STRING(MAX)"]:::concrete
-    OrganizationParties["<b>OrganizationParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+PartyId: STRING(36) [PK]<br>+PartyName: STRING(MAX)<br>+TaxRegistrationNumber: STRING(MAX)"]:::concrete
-    CustomerAccounts["<b>CustomerAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+AccountId: STRING(36) [PK]<br>+AccountStatus: STRING(50)<br>+CreditLimit: NUMERIC"]:::concrete
-    ProductOfferings["<b>ProductOfferings</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+OfferingId: STRING(36) [PK]<br>+OfferingName: STRING(MAX)<br>+MonthlyPrice: NUMERIC<br>+IsBundle: BOOL"]:::concrete
-    ProductSpecifications["<b>ProductSpecifications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ProductSpecId: STRING(36) [PK]"]:::concrete
-    ServiceSpecifications["<b>ServiceSpecifications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ServiceSpecId: STRING(36) [PK]<br>+TargetSlaAvailability: FLOAT64"]:::concrete
-    ResourceSpecifications["<b>ResourceSpecifications</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ResourceSpecId: STRING(36) [PK]<br>+ResourceType: STRING(50)"]:::concrete
-    ProductOrders["<b>ProductOrders</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+OrderId: STRING(36) [PK]<br>+OrderDate: TIMESTAMP<br>+AccountId: STRING(36) [FK]"]:::concrete
+    Party[&quot;&lt;b&gt;tm:Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartyId: STRING(MAX)&lt;br&gt;+ PartyName: STRING(MAX)&quot;]:::abstract
+    IndividualParties[&quot;&lt;b&gt;IndividualParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartyId: STRING(MAX) [PK]&lt;br&gt;+ PartyName: STRING(MAX)&lt;br&gt;+ NationalId: STRING(MAX)&quot;]:::concrete
+    OrganizationParties[&quot;&lt;b&gt;OrganizationParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartyId: STRING(MAX) [PK]&lt;br&gt;+ PartyName: STRING(MAX)&lt;br&gt;+ TaxRegistrationNumber: STRING(MAX)&quot;]:::concrete
+    CustomerAccounts[&quot;&lt;b&gt;CustomerAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(MAX) [PK]&lt;br&gt;+ AccountStatus: STRING(MAX)&lt;br&gt;+ CreditLimit: NUMERIC&quot;]:::concrete
+    ProductOrders[&quot;&lt;b&gt;ProductOrders&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrderId: STRING(MAX) [PK]&lt;br&gt;+ OrderDate: TIMESTAMP&quot;]:::concrete
+    ProductOfferings[&quot;&lt;b&gt;ProductOfferings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OfferingId: STRING(MAX) [PK]&lt;br&gt;+ OfferingName: STRING(MAX)&lt;br&gt;+ MonthlyPrice: NUMERIC&lt;br&gt;+ IsBundle: BOOL&quot;]:::concrete
+    ProductSpecifications[&quot;&lt;b&gt;ProductSpecifications&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductSpecId: STRING(MAX) [PK]&quot;]:::concrete
+    ServiceSpecifications[&quot;&lt;b&gt;ServiceSpecifications&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServiceSpecId: STRING(MAX) [PK]&lt;br&gt;+ TargetSlaAvailability: FLOAT64&quot;]:::concrete
+    ResourceSpecifications[&quot;&lt;b&gt;ResourceSpecifications&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ResourceSpecId: STRING(MAX) [PK]&lt;br&gt;+ ResourceType: STRING(MAX)&quot;]:::concrete
 
-    Party -.->|Table-Per-Concrete| IndividualParties
-    Party -.->|Table-Per-Concrete| OrganizationParties
+    Party -.-&gt;|Table-Per-Concrete| IndividualParties
+    Party -.-&gt;|Table-Per-Concrete| OrganizationParties
 
-    IndividualParties -->|HOLDS_ACCOUNT| CustomerAccounts
-    OrganizationParties -->|HOLDS_ACCOUNT| CustomerAccounts
-    ProductSpecifications -->|SPECIFIES_OFFERING| ProductOfferings
-    ProductSpecifications -->|REALIZED_BY_SERVICE_SPEC| ServiceSpecifications
-    ServiceSpecifications -->|REQUIRES_RESOURCE_SPEC| ResourceSpecifications
-    ProductOfferings -->|BUNDLES_OFFERING| ProductOfferings
-    OrganizationParties -->|PEERING_PARTNER_OF| OrganizationParties
-    ProductOrders -->|ORDERS_OFFERING| ProductOfferings
-    ProductOrders -->|PLACED_FOR_ACCOUNT| CustomerAccounts
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node Table)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Label Superclass)</div>
-    </div>
+    IndividualParties --&gt;|HOLDS_ACCOUNT| CustomerAccounts
+    OrganizationParties --&gt;|HOLDS_ACCOUNT| CustomerAccounts
+    OrganizationParties --&gt;|PEERING_PARTNER_OF| OrganizationParties
+    ProductOrders --&gt;|PLACED_FOR_ACCOUNT| CustomerAccounts
+    ProductOrders --&gt;|ORDERS_OFFERING| ProductOfferings
+    ProductOfferings --&gt;|BUNDLES_OFFERING| ProductOfferings
+    ProductSpecifications --&gt;|SPECIFIES_OFFERING| ProductOfferings
+    ProductSpecifications --&gt;|REALIZED_BY_SERVICE_SPEC| ServiceSpecifications
+    ServiceSpecifications --&gt;|REQUIRES_RESOURCE_SPEC| ResourceSpecifications
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -256,102 +448,98 @@ flowchart TD
       <tbody>
         <tr>
           <td><code>tm:Party</code></td>
-          <td><em>None (Abstract Class)</em></td>
+          <td><em>Suppressed (Abstract)</em></td>
           <td><span class="label-pill">:Party</span></td>
-          <td>
-            <code>PartyId STRING(36) [PK]</code><br>
-            <code>PartyName STRING(MAX)</code>
-          </td>
-          <td>Abstract superclass resolved via top-down property propagation to leaf tables; exposed as a multi-label with uniform property signature across all concrete nodes.</td>
+          <td><code>PartyId</code>, <code>PartyName</code> (propagated)</td>
+          <td>Abstract superclass flattened into concrete leaf tables; exposed as a polymorphic GQL label with uniform <code>(PartyId, PartyName)</code> signature.</td>
         </tr>
         <tr>
-          <td><code>tm:IndividualParty</code><br><code>tm:PartyShape</code></td>
+          <td><code>tm:IndividualParty</code><br><small style="color:var(--muted)">subClassOf tm:Party</small></td>
           <td><code>IndividualParties</code></td>
           <td>
             <span class="label-pill">:IndividualParty</span>
             <span class="label-pill">:Party</span>
           </td>
           <td>
-            <code>PartyId STRING(36) [PK]</code><br>
+            <code>PartyId STRING(MAX) [PK, NOT NULL]</code><br>
             <code>PartyName STRING(MAX) [NOT NULL]</code><br>
             <code>NationalId STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table implementing top-down flattening of <code>Party</code>. Declares dual labels (<code>IndividualParty</code>, <code>Party</code>) and captures single-word synonyms.</td>
+          <td>Top-down inheritance flattening from <code>tm:Party</code>; <code>NationalId</code> isolated to individual parties; SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code>.</td>
         </tr>
         <tr>
-          <td><code>tm:OrganizationParty</code><br><code>tm:PartyShape</code></td>
+          <td><code>tm:OrganizationParty</code><br><small style="color:var(--muted)">subClassOf tm:Party</small></td>
           <td><code>OrganizationParties</code></td>
           <td>
             <span class="label-pill">:OrganizationParty</span>
             <span class="label-pill">:Party</span>
           </td>
           <td>
-            <code>PartyId STRING(36) [PK]</code><br>
+            <code>PartyId STRING(MAX) [PK, NOT NULL]</code><br>
             <code>PartyName STRING(MAX) [NOT NULL]</code><br>
             <code>TaxRegistrationNumber STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table. Enforces bottom-up isolation (<code>TaxRegistrationNumber</code> does not pollute <code>IndividualParties</code>). Declares dual labels with uniform <code>Party</code> properties.</td>
+          <td>Top-down inheritance flattening from <code>tm:Party</code>; <code>TaxRegistrationNumber</code> isolated to organization parties; disjoint with <code>IndividualParties</code>.</td>
         </tr>
         <tr>
-          <td><code>tm:CustomerAccount</code><br><code>tm:CustomerAccountShape</code></td>
+          <td><code>tm:CustomerAccount</code></td>
           <td><code>CustomerAccounts</code></td>
           <td><span class="label-pill">:CustomerAccount</span></td>
           <td>
-            <code>AccountId STRING(36) [PK]</code><br>
-            <code>AccountStatus STRING(50) [NOT NULL]</code><br>
+            <code>AccountId STRING(MAX) [PK, NOT NULL]</code><br>
+            <code>AccountStatus STRING(MAX) [NOT NULL]</code><br>
             <code>CreditLimit NUMERIC [NOT NULL]</code>
           </td>
-          <td>Mapped with SHACL enumerated value constraint <code>CK_CustomerAccounts_AccountStatus</code> and high-precision <code>NUMERIC</code> mapping for <code>xsd:decimal</code> currency.</td>
+          <td>SHACL <code>sh:in</code> enumeration enforced via <code>CK_CustomerAccounts_AccountStatus</code>; <code>xsd:decimal</code> mapped to <code>NUMERIC</code>.</td>
         </tr>
         <tr>
-          <td><code>tm:ProductOffering</code><br><code>tm:ProductOfferingShape</code></td>
+          <td><code>tm:ProductOffering</code></td>
           <td><code>ProductOfferings</code></td>
           <td><span class="label-pill">:ProductOffering</span></td>
           <td>
-            <code>OfferingId STRING(36) [PK]</code><br>
+            <code>OfferingId STRING(MAX) [PK, NOT NULL]</code><br>
             <code>OfferingName STRING(MAX) [NOT NULL]</code><br>
             <code>MonthlyPrice NUMERIC [NOT NULL]</code><br>
             <code>IsBundle BOOL [NOT NULL]</code>
           </td>
-          <td>Standard concrete node table with strict non-null boolean flag and financial numeric attributes.</td>
+          <td>Direct concrete table mapping; serves as parent table for interleaved <code>ProductOfferingBundles</code>.</td>
         </tr>
         <tr>
           <td><code>tm:ProductSpecification</code></td>
           <td><code>ProductSpecifications</code></td>
           <td><span class="label-pill">:ProductSpecification</span></td>
-          <td><code>ProductSpecId STRING(36) [PK]</code></td>
-          <td>Direct 1:1 entity table mapping acting as specification anchor in SID catalog graph.</td>
+          <td><code>ProductSpecId STRING(MAX) [PK, NOT NULL]</code></td>
+          <td>Direct concrete table mapping; single-word synonyms and description preserved in <code>DEFAULT LABEL OPTIONS</code>.</td>
         </tr>
         <tr>
-          <td><code>tm:ServiceSpecification</code><br><code>tm:ServiceSpecificationShape</code></td>
+          <td><code>tm:ServiceSpecification</code></td>
           <td><code>ServiceSpecifications</code></td>
           <td><span class="label-pill">:ServiceSpecification</span></td>
           <td>
-            <code>ServiceSpecId STRING(36) [PK]</code><br>
+            <code>ServiceSpecId STRING(MAX) [PK, NOT NULL]</code><br>
             <code>TargetSlaAvailability FLOAT64 [NOT NULL]</code>
           </td>
-          <td>Direct entity mapping with IEEE double-precision float representation for SLA uptime metrics.</td>
+          <td><code>xsd:double</code> mapped to <code>FLOAT64</code>; SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code>.</td>
         </tr>
         <tr>
           <td><code>tm:ResourceSpecification</code></td>
           <td><code>ResourceSpecifications</code></td>
           <td><span class="label-pill">:ResourceSpecification</span></td>
           <td>
-            <code>ResourceSpecId STRING(36) [PK]</code><br>
-            <code>ResourceType STRING(50)</code>
+            <code>ResourceSpecId STRING(MAX) [PK, NOT NULL]</code><br>
+            <code>ResourceType STRING(MAX)</code>
           </td>
-          <td>Physical/logical resource specification catalog node table.</td>
+          <td>Direct concrete table mapping; <code>ResourceType</code> remains nullable as no SHACL <code>minCount</code> constraint is defined.</td>
         </tr>
         <tr>
-          <td><code>tm:ProductOrder</code><br><code>tm:ProductOrderShape</code></td>
+          <td><code>tm:ProductOrder</code></td>
           <td><code>ProductOrders</code></td>
           <td><span class="label-pill">:ProductOrder</span></td>
           <td>
-            <code>OrderId STRING(36) [PK]</code><br>
-            <code>OrderDate TIMESTAMP [NOT NULL]</code><br>
-            <code>AccountId STRING(36) [FK]</code>
+            <code>OrderId STRING(MAX) [PK, NOT NULL]</code><br>
+            <code>OrderDate TIMESTAMP [NOT NULL]</code>
           </td>
-          <td>Node table mapping with ISO 8601 timestamp precision and embedded foreign key enabling direct edge view reuse.</td>
+          <td><code>xsd:dateTime</code> mapped to <code>TIMESTAMP</code>; SHACL <code>minCount 1</code> enforced via <code>NOT NULL</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -370,94 +558,60 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>tm:holdsAccount</code><br>
-            <small style="color:var(--muted)">Abstract Domain: tm:Party &rarr; tm:CustomerAccount</small>
-          </td>
-          <td><code>IndividualParties</code> &rarr; <code>CustomerAccounts</code></td>
-          <td><code>IndividualPartyAccounts</code></td>
+          <td><code>tm:holdsAccount</code><br><small style="color:var(--muted)">Polymorphic abstract domain (tm:Party)</small></td>
+          <td><code>IndividualParties</code> &rarr; <code>CustomerAccounts</code><br><code>OrganizationParties</code> &rarr; <code>CustomerAccounts</code></td>
+          <td><code>IndividualPartyAccounts</code><br><code>OrganizationPartyAccounts</code></td>
           <td><span class="label-pill">:HOLDS_ACCOUNT</span></td>
-          <td>Polymorphic domain realization (Leg 1): Dedicated association table connecting concrete <code>IndividualParties</code> to <code>CustomerAccounts</code> with composite PK.</td>
+          <td>Polymorphic domain split into two physical edge tables sharing the uniform <code>HOLDS_ACCOUNT</code> label (<code>NO PROPERTIES</code>).</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:holdsAccount</code><br>
-            <small style="color:var(--muted)">Abstract Domain: tm:Party &rarr; tm:CustomerAccount</small>
-          </td>
-          <td><code>OrganizationParties</code> &rarr; <code>CustomerAccounts</code></td>
-          <td><code>OrganizationPartyAccounts</code></td>
-          <td><span class="label-pill">:HOLDS_ACCOUNT</span></td>
-          <td>Polymorphic domain realization (Leg 2): Dedicated association table connecting concrete <code>OrganizationParties</code> to <code>CustomerAccounts</code> with composite PK. Uniform <code>HOLDS_ACCOUNT</code> label.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>tm:specifiesOffering</code><br>
-            <small style="color:var(--muted)">tm:ProductSpecification &rarr; tm:ProductOffering</small>
-          </td>
+          <td><code>tm:specifiesOffering</code></td>
           <td><code>ProductSpecifications</code> &rarr; <code>ProductOfferings</code></td>
           <td><code>ProductSpecOfferings</code></td>
           <td><span class="label-pill">:SPECIFIES_OFFERING</span></td>
-          <td>Binary junction edge table preserving catalog template instantiation semantics.</td>
+          <td>Standard many-to-many join table with composite PK and dual foreign keys.</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:realizedByServiceSpec</code><br>
-            <small style="color:var(--muted)">tm:ProductSpecification &rarr; tm:ServiceSpecification</small>
-          </td>
+          <td><code>tm:realizedByServiceSpec</code></td>
           <td><code>ProductSpecifications</code> &rarr; <code>ServiceSpecifications</code></td>
           <td><code>ProductSpecServiceSpecs</code></td>
           <td><span class="label-pill">:REALIZED_BY_SERVICE_SPEC</span></td>
-          <td>Junction table realizing commercial-to-technical service breakdown.</td>
+          <td>Standard many-to-many join table with composite PK and dual foreign keys.</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:requiresResourceSpec</code><br>
-            <small style="color:var(--muted)">tm:ServiceSpecification &rarr; tm:ResourceSpecification</small>
-          </td>
+          <td><code>tm:requiresResourceSpec</code></td>
           <td><code>ServiceSpecifications</code> &rarr; <code>ResourceSpecifications</code></td>
           <td><code>ServiceSpecResourceSpecs</code></td>
           <td><span class="label-pill">:REQUIRES_RESOURCE_SPEC</span></td>
-          <td>Junction table mapping CFS/RFS service dependencies to network/compute resource templates.</td>
+          <td>Standard many-to-many join table with composite PK and dual foreign keys.</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:bundlesOffering</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty (Self-referencing)</small>
-          </td>
+          <td><code>tm:bundlesOffering</code><br><small style="color:var(--muted)">owl:TransitiveProperty</small></td>
           <td><code>ProductOfferings</code> &rarr; <code>ProductOfferings</code></td>
           <td><code>ProductOfferingBundles</code></td>
           <td><span class="label-pill">:BUNDLES_OFFERING</span></td>
-          <td>Recursive directed adjacency edge table supporting arbitrary nesting and GQL variable-length path traversal (<code>+</code>/<code>*</code>).</td>
+          <td>Self-referential edge table <code>INTERLEAVE IN PARENT ProductOfferings ON DELETE CASCADE</code> for co-located recursive GQL traversal.</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:peeringPartnerOf</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
-          </td>
+          <td><code>tm:peeringPartnerOf</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
           <td><code>OrganizationParties</code> &rarr; <code>OrganizationParties</code></td>
           <td><code>OrganizationPeeringPartners</code></td>
           <td><span class="label-pill">:PEERING_PARTNER_OF</span></td>
-          <td>Peer adjacency table supporting bidirectional GQL path queries between carrier organizations.</td>
+          <td>Single physical table supporting bidirectional/undirected GQL pattern matching (<code>-[:PEERING_PARTNER_OF]-</code>).</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:ordersOffering</code><br>
-            <small style="color:var(--muted)">tm:ProductOrder &rarr; tm:ProductOffering</small>
-          </td>
+          <td><code>tm:ordersOffering</code></td>
           <td><code>ProductOrders</code> &rarr; <code>ProductOfferings</code></td>
           <td><code>ProductOrderOfferings</code></td>
           <td><span class="label-pill">:ORDERS_OFFERING</span></td>
-          <td>Order line-item association edge connecting customer transactions to ordered catalog packages.</td>
+          <td>Standard many-to-many join table with composite PK and dual foreign keys.</td>
         </tr>
         <tr>
-          <td>
-            <code>tm:placedForAccount</code><br>
-            <small style="color:var(--muted)">tm:ProductOrder &rarr; tm:CustomerAccount (Functional 1:N)</small>
-          </td>
+          <td><code>tm:placedForAccount</code></td>
           <td><code>ProductOrders</code> &rarr; <code>CustomerAccounts</code></td>
-          <td><code>ProductOrders AS OrderPlacedForAccount</code></td>
+          <td><code>ProductOrderAccounts</code></td>
           <td><span class="label-pill">:PLACED_FOR_ACCOUNT</span></td>
-          <td>Zero-storage overhead FK reuse: The physical <code>ProductOrders</code> table is declared directly as an edge table with destination referencing <code>CustomerAccounts(AccountId)</code>.</td>
+          <td>Standard many-to-many join table with composite PK and dual foreign keys.</td>
         </tr>
       </tbody>
     </table>
@@ -473,44 +627,40 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Party Traversal:</strong><br>Query across both Individual and Organization parties via abstract <code>Party</code> label</td>
+          <td><strong>Polymorphic Party Query:</strong><br>Query across both Individual and Organization parties via abstract <code>:Party</code> label</td>
           <td>
-            <div class="query-box">
-GRAPH ODAInformationGraph
-MATCH (p:Party)-[:HOLDS_ACCOUNT]->(acc:CustomerAccount)
-WHERE acc.AccountStatus = 'ACTIVE'
-RETURN p.PartyId, p.PartyName, acc.AccountId, acc.CreditLimit;</div>
+            <div class="query-box">GRAPH TmForumOdaGraph
+MATCH (p:Party)-[:HOLDS_ACCOUNT]->(a:CustomerAccount)
+WHERE a.AccountStatus = 'ACTIVE'
+RETURN p.PartyId, p.PartyName, a.AccountId, a.CreditLimit;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Bundle Path Traversal:</strong><br>Find all atomic sub-offerings within a top-level composite bundle</td>
+          <td><strong>Transitive Bundle Traversal:</strong><br>Recursively expand <code>owl:TransitiveProperty</code> product bundles</td>
           <td>
-            <div class="query-box">
-GRAPH ODAInformationGraph
-MATCH (parent:ProductOffering {OfferingId: 'PO-5G-BUNDLE'})-[:BUNDLES_OFFERING]->+ (leaf:ProductOffering)
-RETURN parent.OfferingName AS BundleName, leaf.OfferingName AS SubOffering, leaf.MonthlyPrice;</div>
+            <div class="query-box">GRAPH TmForumOdaGraph
+MATCH (root:ProductOffering)-[:BUNDLES_OFFERING]->{1,5}(sub:ProductOffering)
+WHERE root.IsBundle = TRUE
+RETURN root.OfferingName AS BundleName, sub.OfferingName AS ComponentName, sub.MonthlyPrice;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>End-to-End SID Catalog Fulfillment Chain:</strong><br>Trace an Order through Offerings, Specs, Service Specs, to Resource Specs</td>
+          <td><strong>Symmetric Peering Traversal:</strong><br>Undirected traversal for <code>owl:SymmetricProperty</code> carrier peering</td>
           <td>
-            <div class="query-box">
-GRAPH ODAInformationGraph
+            <div class="query-box">GRAPH TmForumOdaGraph
+MATCH (c1:OrganizationParty)-[:PEERING_PARTNER_OF]-(c2:OrganizationParty)
+RETURN c1.PartyName AS CarrierA, c2.PartyName AS CarrierB;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>End-to-End ODA Lineage:</strong><br>Trace Order &rarr; Offering &larr; ProductSpec &rarr; ServiceSpec &rarr; ResourceSpec</td>
+          <td>
+            <div class="query-box">GRAPH TmForumOdaGraph
 MATCH (ord:ProductOrder)-[:ORDERS_OFFERING]->(off:ProductOffering)
       <-[:SPECIFIES_OFFERING]-(ps:ProductSpecification)
       -[:REALIZED_BY_SERVICE_SPEC]->(ss:ServiceSpecification)
       -[:REQUIRES_RESOURCE_SPEC]->(rs:ResourceSpecification)
-WHERE ord.OrderId = 'ORD-2026-001'
 RETURN ord.OrderId, off.OfferingName, ss.TargetSlaAvailability, rs.ResourceType;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric Roaming Interconnect:</strong><br>Find direct peering partners of an enterprise telecom carrier</td>
-          <td>
-            <div class="query-box">
-GRAPH ODAInformationGraph
-MATCH (org1:OrganizationParty {PartyId: 'ORG-TELCO-A'})-[:PEERING_PARTNER_OF]-(org2:OrganizationParty)
-RETURN org1.PartyName AS Carrier, org2.PartyName AS PeeringPartner;</div>
           </td>
         </tr>
       </tbody>
@@ -520,18 +670,16 @@ RETURN org1.PartyName AS Carrier, org2.PartyName AS PeeringPartner;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The <code>LABEL Party</code> exposed on both <code>IndividualParties</code> and <code>OrganizationParties</code> defines identical property signatures (<code>PartyId STRING(36)</code>, <code>PartyName STRING(MAX)</code>).</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical table names use plural form (<code>IndividualParties</code>, <code>ProductOfferings</code>) while exposed GQL labels use singular form (<code>IndividualParty</code>, <code>ProductOffering</code>), strictly adhering to Spanner's <code>DEFAULT LABEL</code> conflict invariant.</li>
-        <li><strong>FK Storage Optimization:</strong> <code>ProductOrders</code> utilizes direct table aliasing (<code>ProductOrders AS OrderPlacedForAccount</code>) for 1:N relationship mapping without redundant link table overhead.</li>
-        <li><strong>Referential Integrity:</strong> All foreign keys define explicit matching composite keys and target primary keys on concrete tables.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Party</code> exposes identical <code>(PartyId STRING(MAX), PartyName STRING(MAX))</code> across <code>IndividualParties</code> and <code>OrganizationParties</code>; <code>LABEL HOLDS_ACCOUNT</code> uses <code>NO PROPERTIES</code> across both party-account edge tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (e.g., <code>IndividualParties</code>, <code>ProductOfferings</code>) while explicit labels use singular names (e.g., <code>IndividualParty</code>, <code>ProductOffering</code>), avoiding conflicts with <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Interleaved PK Alignment:</strong> <code>ProductOfferingBundles</code> declares <code>PRIMARY KEY (OfferingId, BundledOfferingId)</code> aligned with parent <code>ProductOfferings (OfferingId)</code>.</li>
+        <li><strong>SHACL Constraint Enforcement:</strong> All <code>sh:minCount 1</code> properties are <code>NOT NULL</code> and <code>AccountStatus</code> enumeration is enforced via <code>CK_CustomerAccounts_AccountStatus</code>.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts Inspector Notice -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -837,294 +985,266 @@ tm:ProductOrderShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- TM Forum Open Digital Architecture (ODA) &amp; SID Information Framework
--- Pattern: Table-Per-Concrete-Class with Flattened Superclass Properties
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
 -- =============================================================================
 
--- 1. Individual Party Table (Concrete leaf class of tm:Party)
 CREATE TABLE IndividualParties (
-  PartyId STRING(36) NOT NULL,
+  PartyId STRING(MAX) NOT NULL,
   PartyName STRING(MAX) NOT NULL,
-  NationalId STRING(MAX),
+  NationalId STRING(MAX)
 ) PRIMARY KEY (PartyId);
 
--- 2. Organization Party Table (Concrete leaf class of tm:Party)
 CREATE TABLE OrganizationParties (
-  PartyId STRING(36) NOT NULL,
+  PartyId STRING(MAX) NOT NULL,
   PartyName STRING(MAX) NOT NULL,
-  TaxRegistrationNumber STRING(MAX),
+  TaxRegistrationNumber STRING(MAX)
 ) PRIMARY KEY (PartyId);
 
--- 3. Customer Billing Account Table
 CREATE TABLE CustomerAccounts (
-  AccountId STRING(36) NOT NULL,
-  AccountStatus STRING(50) NOT NULL,
+  AccountId STRING(MAX) NOT NULL,
+  AccountStatus STRING(MAX) NOT NULL,
   CreditLimit NUMERIC NOT NULL,
-  CONSTRAINT CK_CustomerAccounts_AccountStatus CHECK (AccountStatus IN (&#x27;ACTIVE&#x27;, &#x27;SUSPENDED&#x27;, &#x27;CLOSED&#x27;, &#x27;PENDING&#x27;)),
+  CONSTRAINT CK_CustomerAccounts_AccountStatus CHECK (AccountStatus IN (&#x27;ACTIVE&#x27;, &#x27;SUSPENDED&#x27;, &#x27;CLOSED&#x27;, &#x27;PENDING&#x27;))
 ) PRIMARY KEY (AccountId);
 
--- 4. Commercial Product Offering Table
 CREATE TABLE ProductOfferings (
-  OfferingId STRING(36) NOT NULL,
+  OfferingId STRING(MAX) NOT NULL,
   OfferingName STRING(MAX) NOT NULL,
   MonthlyPrice NUMERIC NOT NULL,
-  IsBundle BOOL NOT NULL,
+  IsBundle BOOL NOT NULL
 ) PRIMARY KEY (OfferingId);
 
--- 5. Technical Product Specification Table
 CREATE TABLE ProductSpecifications (
-  ProductSpecId STRING(36) NOT NULL,
+  ProductSpecId STRING(MAX) NOT NULL
 ) PRIMARY KEY (ProductSpecId);
 
--- 6. Customer &amp; Resource Facing Service Specification Table
 CREATE TABLE ServiceSpecifications (
-  ServiceSpecId STRING(36) NOT NULL,
-  TargetSlaAvailability FLOAT64 NOT NULL,
+  ServiceSpecId STRING(MAX) NOT NULL,
+  TargetSlaAvailability FLOAT64 NOT NULL
 ) PRIMARY KEY (ServiceSpecId);
 
--- 7. Physical &amp; Logical Network Resource Specification Table
 CREATE TABLE ResourceSpecifications (
-  ResourceSpecId STRING(36) NOT NULL,
-  ResourceType STRING(50),
+  ResourceSpecId STRING(MAX) NOT NULL,
+  ResourceType STRING(MAX)
 ) PRIMARY KEY (ResourceSpecId);
 
--- 8. Customer Product Order Table
 CREATE TABLE ProductOrders (
-  OrderId STRING(36) NOT NULL,
-  OrderDate TIMESTAMP NOT NULL,
-  AccountId STRING(36) NOT NULL,
-  CONSTRAINT FK_ProductOrders_CustomerAccount FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId),
+  OrderId STRING(MAX) NOT NULL,
+  OrderDate TIMESTAMP NOT NULL
 ) PRIMARY KEY (OrderId);
 
 -- =============================================================================
--- Relational Edge / Link Tables for Domain Relationships
+-- 2. RELATIONSHIP &amp; HIERARCHY EDGE TABLES
 -- =============================================================================
 
--- Relationship: IndividualParty -&gt; holdsAccount -&gt; CustomerAccount
 CREATE TABLE IndividualPartyAccounts (
-  PartyId STRING(36) NOT NULL,
-  AccountId STRING(36) NOT NULL,
+  PartyId STRING(MAX) NOT NULL,
+  AccountId STRING(MAX) NOT NULL,
   CONSTRAINT FK_IndividualPartyAccounts_Party FOREIGN KEY (PartyId) REFERENCES IndividualParties (PartyId),
-  CONSTRAINT FK_IndividualPartyAccounts_Account FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId),
+  CONSTRAINT FK_IndividualPartyAccounts_Account FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
 ) PRIMARY KEY (PartyId, AccountId);
 
--- Relationship: OrganizationParty -&gt; holdsAccount -&gt; CustomerAccount
 CREATE TABLE OrganizationPartyAccounts (
-  PartyId STRING(36) NOT NULL,
-  AccountId STRING(36) NOT NULL,
+  PartyId STRING(MAX) NOT NULL,
+  AccountId STRING(MAX) NOT NULL,
   CONSTRAINT FK_OrganizationPartyAccounts_Party FOREIGN KEY (PartyId) REFERENCES OrganizationParties (PartyId),
-  CONSTRAINT FK_OrganizationPartyAccounts_Account FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId),
+  CONSTRAINT FK_OrganizationPartyAccounts_Account FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
 ) PRIMARY KEY (PartyId, AccountId);
 
--- Relationship: ProductSpecification -&gt; specifiesOffering -&gt; ProductOffering
 CREATE TABLE ProductSpecOfferings (
-  ProductSpecId STRING(36) NOT NULL,
-  OfferingId STRING(36) NOT NULL,
+  ProductSpecId STRING(MAX) NOT NULL,
+  OfferingId STRING(MAX) NOT NULL,
   CONSTRAINT FK_ProductSpecOfferings_Spec FOREIGN KEY (ProductSpecId) REFERENCES ProductSpecifications (ProductSpecId),
-  CONSTRAINT FK_ProductSpecOfferings_Offering FOREIGN KEY (OfferingId) REFERENCES ProductOfferings (OfferingId),
+  CONSTRAINT FK_ProductSpecOfferings_Offering FOREIGN KEY (OfferingId) REFERENCES ProductOfferings (OfferingId)
 ) PRIMARY KEY (ProductSpecId, OfferingId);
 
--- Relationship: ProductSpecification -&gt; realizedByServiceSpec -&gt; ServiceSpecification
 CREATE TABLE ProductSpecServiceSpecs (
-  ProductSpecId STRING(36) NOT NULL,
-  ServiceSpecId STRING(36) NOT NULL,
+  ProductSpecId STRING(MAX) NOT NULL,
+  ServiceSpecId STRING(MAX) NOT NULL,
   CONSTRAINT FK_ProductSpecServiceSpecs_ProductSpec FOREIGN KEY (ProductSpecId) REFERENCES ProductSpecifications (ProductSpecId),
-  CONSTRAINT FK_ProductSpecServiceSpecs_ServiceSpec FOREIGN KEY (ServiceSpecId) REFERENCES ServiceSpecifications (ServiceSpecId),
+  CONSTRAINT FK_ProductSpecServiceSpecs_ServiceSpec FOREIGN KEY (ServiceSpecId) REFERENCES ServiceSpecifications (ServiceSpecId)
 ) PRIMARY KEY (ProductSpecId, ServiceSpecId);
 
--- Relationship: ServiceSpecification -&gt; requiresResourceSpec -&gt; ResourceSpecification
 CREATE TABLE ServiceSpecResourceSpecs (
-  ServiceSpecId STRING(36) NOT NULL,
-  ResourceSpecId STRING(36) NOT NULL,
+  ServiceSpecId STRING(MAX) NOT NULL,
+  ResourceSpecId STRING(MAX) NOT NULL,
   CONSTRAINT FK_ServiceSpecResourceSpecs_ServiceSpec FOREIGN KEY (ServiceSpecId) REFERENCES ServiceSpecifications (ServiceSpecId),
-  CONSTRAINT FK_ServiceSpecResourceSpecs_ResourceSpec FOREIGN KEY (ResourceSpecId) REFERENCES ResourceSpecifications (ResourceSpecId),
+  CONSTRAINT FK_ServiceSpecResourceSpecs_ResourceSpec FOREIGN KEY (ResourceSpecId) REFERENCES ResourceSpecifications (ResourceSpecId)
 ) PRIMARY KEY (ServiceSpecId, ResourceSpecId);
 
--- Transitive Hierarchy: ProductOffering -&gt; bundlesOffering -&gt; ProductOffering
+-- Transitive Product Offering Bundling Hierarchy (Interleaved)
 CREATE TABLE ProductOfferingBundles (
-  ParentOfferingId STRING(36) NOT NULL,
-  ChildOfferingId STRING(36) NOT NULL,
-  CONSTRAINT FK_ProductOfferingBundles_Parent FOREIGN KEY (ParentOfferingId) REFERENCES ProductOfferings (OfferingId),
-  CONSTRAINT FK_ProductOfferingBundles_Child FOREIGN KEY (ChildOfferingId) REFERENCES ProductOfferings (OfferingId),
-) PRIMARY KEY (ParentOfferingId, ChildOfferingId);
+  OfferingId STRING(MAX) NOT NULL,
+  BundledOfferingId STRING(MAX) NOT NULL,
+  CONSTRAINT FK_ProductOfferingBundles_Bundled FOREIGN KEY (BundledOfferingId) REFERENCES ProductOfferings (OfferingId)
+) PRIMARY KEY (OfferingId, BundledOfferingId),
+  INTERLEAVE IN PARENT ProductOfferings ON DELETE CASCADE;
 
--- Symmetric Relationship: OrganizationParty -&gt; peeringPartnerOf -&gt; OrganizationParty
+-- Symmetric Inter-Carrier Roaming &amp; Peering Partnership
 CREATE TABLE OrganizationPeeringPartners (
-  OrgPartyId STRING(36) NOT NULL,
-  PartnerOrgPartyId STRING(36) NOT NULL,
-  CONSTRAINT FK_OrgPeeringPartners_Org FOREIGN KEY (OrgPartyId) REFERENCES OrganizationParties (PartyId),
-  CONSTRAINT FK_OrgPeeringPartners_Partner FOREIGN KEY (PartnerOrgPartyId) REFERENCES OrganizationParties (PartyId),
-) PRIMARY KEY (OrgPartyId, PartnerOrgPartyId);
+  PartyId STRING(MAX) NOT NULL,
+  PartnerPartyId STRING(MAX) NOT NULL,
+  CONSTRAINT FK_OrganizationPeeringPartners_Party FOREIGN KEY (PartyId) REFERENCES OrganizationParties (PartyId),
+  CONSTRAINT FK_OrganizationPeeringPartners_Partner FOREIGN KEY (PartnerPartyId) REFERENCES OrganizationParties (PartyId)
+) PRIMARY KEY (PartyId, PartnerPartyId);
 
--- Relationship: ProductOrder -&gt; ordersOffering -&gt; ProductOffering
 CREATE TABLE ProductOrderOfferings (
-  OrderId STRING(36) NOT NULL,
-  OfferingId STRING(36) NOT NULL,
+  OrderId STRING(MAX) NOT NULL,
+  OfferingId STRING(MAX) NOT NULL,
   CONSTRAINT FK_ProductOrderOfferings_Order FOREIGN KEY (OrderId) REFERENCES ProductOrders (OrderId),
-  CONSTRAINT FK_ProductOrderOfferings_Offering FOREIGN KEY (OfferingId) REFERENCES ProductOfferings (OfferingId),
+  CONSTRAINT FK_ProductOrderOfferings_Offering FOREIGN KEY (OfferingId) REFERENCES ProductOfferings (OfferingId)
 ) PRIMARY KEY (OrderId, OfferingId);
 
+CREATE TABLE ProductOrderAccounts (
+  OrderId STRING(MAX) NOT NULL,
+  AccountId STRING(MAX) NOT NULL,
+  CONSTRAINT FK_ProductOrderAccounts_Order FOREIGN KEY (OrderId) REFERENCES ProductOrders (OrderId),
+  CONSTRAINT FK_ProductOrderAccounts_Account FOREIGN KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
+) PRIMARY KEY (OrderId, AccountId);
+
 -- =============================================================================
--- Google Cloud Spanner Property Graph Schema
+-- 3. LOGICAL PROPERTY GRAPH SCHEMA
 -- =============================================================================
 
-CREATE OR REPLACE PROPERTY GRAPH ODAInformationGraph
+CREATE OR REPLACE PROPERTY GRAPH TmForumOdaGraph
   NODE TABLES (
     IndividualParties
-      KEY (PartyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an individual customer, consumer, or contact person within the ODA framework.&quot;,
-        synonyms = [&quot;individual&quot;, &quot;person&quot;, &quot;subscriber&quot;, &quot;customer&quot;]
+        description = &quot;Represents an individual person party in the TM Forum ODA model.&quot;,
+        synonyms = [&quot;person&quot;, &quot;individual&quot;, &quot;subscriber&quot;, &quot;consumer&quot;]
       ) NO PROPERTIES
       LABEL IndividualParty PROPERTIES (PartyId, PartyName, NationalId)
       LABEL Party PROPERTIES (PartyId, PartyName),
 
     OrganizationParties
-      KEY (PartyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an enterprise, corporate entity, partner, or carrier organization.&quot;,
-        synonyms = [&quot;organization&quot;, &quot;enterprise&quot;, &quot;company&quot;, &quot;carrier&quot;]
+        description = &quot;Represents an organization, enterprise, or carrier party in the TM Forum ODA model.&quot;,
+        synonyms = [&quot;organization&quot;, &quot;company&quot;, &quot;enterprise&quot;, &quot;carrier&quot;]
       ) NO PROPERTIES
       LABEL OrganizationParty PROPERTIES (PartyId, PartyName, TaxRegistrationNumber)
       LABEL Party PROPERTIES (PartyId, PartyName),
 
     CustomerAccounts
-      KEY (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a customer billing account tracking credit limits, financial interactions, and lifecycle status.&quot;,
-        synonyms = [&quot;account&quot;, &quot;billing&quot;, &quot;subscription&quot;, &quot;profile&quot;]
+        description = &quot;Represents a customer billing account.&quot;,
+        synonyms = [&quot;account&quot;, &quot;billing&quot;, &quot;ledger&quot;, &quot;profile&quot;]
       ) NO PROPERTIES
       LABEL CustomerAccount PROPERTIES (AccountId, AccountStatus, CreditLimit),
 
     ProductOfferings
-      KEY (OfferingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a commercial product offering made available to market segments and customers.&quot;,
-        synonyms = [&quot;offering&quot;, &quot;package&quot;, &quot;plan&quot;, &quot;product&quot;, &quot;bundle&quot;]
+        description = &quot;Represents a commercial product offering such as a 5G Unlimited Mobile Plan.&quot;,
+        synonyms = [&quot;offering&quot;, &quot;plan&quot;, &quot;package&quot;, &quot;product&quot;]
       ) NO PROPERTIES
       LABEL ProductOffering PROPERTIES (OfferingId, OfferingName, MonthlyPrice, IsBundle),
 
     ProductSpecifications
-      KEY (ProductSpecId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an invariant technical product specification detailing characteristics and catalog templates.&quot;,
-        synonyms = [&quot;specification&quot;, &quot;catalog&quot;, &quot;template&quot;, &quot;blueprint&quot;]
+        description = &quot;Represents a technical product specification.&quot;,
+        synonyms = [&quot;specification&quot;, &quot;blueprint&quot;, &quot;template&quot;, &quot;definition&quot;]
       ) NO PROPERTIES
       LABEL ProductSpecification PROPERTIES (ProductSpecId),
 
     ServiceSpecifications
-      KEY (ServiceSpecId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a customer-facing or resource-facing service specification with target SLA parameters.&quot;,
-        synonyms = [&quot;service&quot;, &quot;cfs&quot;, &quot;rfs&quot;, &quot;connectivity&quot;]
+        description = &quot;Represents a customer-facing or resource-facing service specification.&quot;,
+        synonyms = [&quot;service&quot;, &quot;cfs&quot;, &quot;rfs&quot;, &quot;sla&quot;]
       ) NO PROPERTIES
       LABEL ServiceSpecification PROPERTIES (ServiceSpecId, TargetSlaAvailability),
 
     ResourceSpecifications
-      KEY (ResourceSpecId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents physical, logical, or cloud-native network resource specifications.&quot;,
-        synonyms = [&quot;resource&quot;, &quot;hardware&quot;, &quot;device&quot;, &quot;infrastructure&quot;]
+        description = &quot;Represents a physical or logical network resource specification.&quot;,
+        synonyms = [&quot;resource&quot;, &quot;infrastructure&quot;, &quot;hardware&quot;, &quot;network&quot;]
       ) NO PROPERTIES
       LABEL ResourceSpecification PROPERTIES (ResourceSpecId, ResourceType),
 
     ProductOrders
-      KEY (OrderId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a customer order requesting provisioning or change of product offerings.&quot;,
+        description = &quot;Represents a customer product order.&quot;,
         synonyms = [&quot;order&quot;, &quot;purchase&quot;, &quot;request&quot;, &quot;transaction&quot;]
       ) NO PROPERTIES
       LABEL ProductOrder PROPERTIES (OrderId, OrderDate)
   )
   EDGE TABLES (
     IndividualPartyAccounts
-      KEY (PartyId, AccountId)
       SOURCE KEY (PartyId) REFERENCES IndividualParties (PartyId)
       DESTINATION KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an individual party with their held billing account.&quot;,
-        synonyms = [&quot;holds&quot;, &quot;owns&quot;, &quot;bills&quot;, &quot;subscribes&quot;]
+        description = &quot;Connects an individual party to a customer billing account they hold.&quot;,
+        synonyms = [&quot;holds&quot;, &quot;owns&quot;, &quot;manages&quot;]
       ) NO PROPERTIES
       LABEL HOLDS_ACCOUNT NO PROPERTIES,
 
     OrganizationPartyAccounts
-      KEY (PartyId, AccountId)
       SOURCE KEY (PartyId) REFERENCES OrganizationParties (PartyId)
       DESTINATION KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an enterprise organization with its corporate billing account.&quot;,
-        synonyms = [&quot;holds&quot;, &quot;owns&quot;, &quot;bills&quot;, &quot;contracts&quot;]
+        description = &quot;Connects an organization party to a customer billing account it holds.&quot;,
+        synonyms = [&quot;holds&quot;, &quot;owns&quot;, &quot;manages&quot;]
       ) NO PROPERTIES
       LABEL HOLDS_ACCOUNT NO PROPERTIES,
 
     ProductSpecOfferings
-      KEY (ProductSpecId, OfferingId)
       SOURCE KEY (ProductSpecId) REFERENCES ProductSpecifications (ProductSpecId)
       DESTINATION KEY (OfferingId) REFERENCES ProductOfferings (OfferingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Maps a technical product specification to its commercial product offering.&quot;,
-        synonyms = [&quot;specifies&quot;, &quot;defines&quot;, &quot;configures&quot;, &quot;describes&quot;]
+        description = &quot;Connects a technical product specification to the commercial product offering it specifies.&quot;,
+        synonyms = [&quot;specifies&quot;, &quot;defines&quot;, &quot;backs&quot;]
       ) NO PROPERTIES
       LABEL SPECIFIES_OFFERING NO PROPERTIES,
 
     ProductSpecServiceSpecs
-      KEY (ProductSpecId, ServiceSpecId)
       SOURCE KEY (ProductSpecId) REFERENCES ProductSpecifications (ProductSpecId)
       DESTINATION KEY (ServiceSpecId) REFERENCES ServiceSpecifications (ServiceSpecId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a product specification to the realizing service specifications (CFS/RFS).&quot;,
-        synonyms = [&quot;realizes&quot;, &quot;implements&quot;, &quot;requires&quot;, &quot;fulfills&quot;]
+        description = &quot;Connects a product specification to the service specification that realizes it.&quot;,
+        synonyms = [&quot;realizes&quot;, &quot;implements&quot;, &quot;delivers&quot;]
       ) NO PROPERTIES
       LABEL REALIZED_BY_SERVICE_SPEC NO PROPERTIES,
 
     ServiceSpecResourceSpecs
-      KEY (ServiceSpecId, ResourceSpecId)
       SOURCE KEY (ServiceSpecId) REFERENCES ServiceSpecifications (ServiceSpecId)
       DESTINATION KEY (ResourceSpecId) REFERENCES ResourceSpecifications (ResourceSpecId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Defines the physical or logical resource specifications required by a service specification.&quot;,
-        synonyms = [&quot;requires&quot;, &quot;allocates&quot;, &quot;provisions&quot;, &quot;needs&quot;]
+        description = &quot;Connects a service specification to the physical or logical resource specification it requires.&quot;,
+        synonyms = [&quot;requires&quot;, &quot;uses&quot;, &quot;consumes&quot;]
       ) NO PROPERTIES
       LABEL REQUIRES_RESOURCE_SPEC NO PROPERTIES,
 
     ProductOfferingBundles
-      KEY (ParentOfferingId, ChildOfferingId)
-      SOURCE KEY (ParentOfferingId) REFERENCES ProductOfferings (OfferingId)
-      DESTINATION KEY (ChildOfferingId) REFERENCES ProductOfferings (OfferingId)
+      SOURCE KEY (OfferingId) REFERENCES ProductOfferings (OfferingId)
+      DESTINATION KEY (BundledOfferingId) REFERENCES ProductOfferings (OfferingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents hierarchical product bundling and package compositions.&quot;,
-        synonyms = [&quot;bundles&quot;, &quot;contains&quot;, &quot;composes&quot;, &quot;includes&quot;]
+        description = &quot;Connects a parent product offering to a bundled sub-offering in a transitive package composition.&quot;,
+        synonyms = [&quot;bundles&quot;, &quot;includes&quot;, &quot;packages&quot;]
       ) NO PROPERTIES
       LABEL BUNDLES_OFFERING NO PROPERTIES,
 
     OrganizationPeeringPartners
-      KEY (OrgPartyId, PartnerOrgPartyId)
-      SOURCE KEY (OrgPartyId) REFERENCES OrganizationParties (PartyId)
-      DESTINATION KEY (PartnerOrgPartyId) REFERENCES OrganizationParties (PartyId)
+      SOURCE KEY (PartyId) REFERENCES OrganizationParties (PartyId)
+      DESTINATION KEY (PartnerPartyId) REFERENCES OrganizationParties (PartyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents symmetric inter-carrier roaming and peering partnerships between organizations.&quot;,
-        synonyms = [&quot;peers&quot;, &quot;roams&quot;, &quot;partners&quot;, &quot;interconnects&quot;]
+        description = &quot;Connects two organization parties in a symmetric inter-carrier roaming or peering partnership.&quot;,
+        synonyms = [&quot;peers&quot;, &quot;roams&quot;, &quot;partners&quot;]
       ) NO PROPERTIES
       LABEL PEERING_PARTNER_OF NO PROPERTIES,
 
     ProductOrderOfferings
-      KEY (OrderId, OfferingId)
       SOURCE KEY (OrderId) REFERENCES ProductOrders (OrderId)
       DESTINATION KEY (OfferingId) REFERENCES ProductOfferings (OfferingId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the commercial product offerings included within a product order.&quot;,
-        synonyms = [&quot;orders&quot;, &quot;purchases&quot;, &quot;includes&quot;, &quot;selects&quot;]
+        description = &quot;Connects a product order to the commercial product offering being ordered.&quot;,
+        synonyms = [&quot;orders&quot;, &quot;purchases&quot;, &quot;requests&quot;]
       ) NO PROPERTIES
       LABEL ORDERS_OFFERING NO PROPERTIES,
 
-    ProductOrders AS OrderPlacedForAccount
-      KEY (OrderId)
+    ProductOrderAccounts
       SOURCE KEY (OrderId) REFERENCES ProductOrders (OrderId)
       DESTINATION KEY (AccountId) REFERENCES CustomerAccounts (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a product order to the customer account responsible for billing and settlement.&quot;,
-        synonyms = [&quot;placed&quot;, &quot;associated&quot;, &quot;billed&quot;, &quot;targets&quot;]
+        description = &quot;Connects a product order to the customer billing account it is placed for.&quot;,
+        synonyms = [&quot;bills&quot;, &quot;targets&quot;, &quot;charges&quot;]
       ) NO PROPERTIES
       LABEL PLACED_FOR_ACCOUNT NO PROPERTIES
   );</code></pre>

@@ -1,0 +1,448 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix avcore: <https://kg.skybridge-aviation.example/ontology/core#> .
+@prefix avops:  <https://kg.skybridge-aviation.example/ontology/flightops#> .
+@prefix avres:  <https://kg.skybridge-aviation.example/ontology/reservations#> .
+@prefix avloy:  <https://kg.skybridge-aviation.example/ontology/loyalty#> .
+@prefix avbag:  <https://kg.skybridge-aviation.example/ontology/baggage#> .
+@prefix avcrew: <https://kg.skybridge-aviation.example/ontology/crew#> .
+@prefix avrtl:  <https://kg.skybridge-aviation.example/ontology/retail#> .
+@prefix data:   <https://kg.skybridge-aviation.example/data/> .
+@prefix txdl:   <https://kg.skybridge-aviation.example/taxonomy/delay-code/> .
+@prefix txsr:   <https://kg.skybridge-aviation.example/taxonomy/ssr-type/> .
+@prefix txoc:   <https://kg.skybridge-aviation.example/taxonomy/observation-category/> .
+@prefix txop:   <https://kg.skybridge-aviation.example/taxonomy/observation-polarity/> .
+@prefix txrs:   <https://kg.skybridge-aviation.example/taxonomy/observation-review-status/> .
+@prefix txlt:   <https://kg.skybridge-aviation.example/taxonomy/loyalty-tier/> .
+@prefix txas:   <https://kg.skybridge-aviation.example/taxonomy/accrual-source-type/> .
+@prefix txrt:   <https://kg.skybridge-aviation.example/taxonomy/redemption-type/> .
+@prefix txbe:   <https://kg.skybridge-aviation.example/taxonomy/bag-event-type/> .
+@prefix txbc:   <https://kg.skybridge-aviation.example/taxonomy/booking-class/> .
+@prefix txtm:   <https://kg.skybridge-aviation.example/taxonomy/transport-mode/> .
+@prefix txrc:   <https://kg.skybridge-aviation.example/taxonomy/retail-product-category/> .
+
+# =============================================================================
+# 1. CORE REFERENCE ENTITIES
+# =============================================================================
+
+data:country_GB a avcore:Country ;
+    avcore:isoCountryCode "GB" ;
+    avcore:isoAlpha3CountryCode "GBR" ;
+    avcore:countryName "United Kingdom" .
+
+data:country_DE a avcore:Country ;
+    avcore:isoCountryCode "DE" ;
+    avcore:isoAlpha3CountryCode "DEU" ;
+    avcore:countryName "Germany" .
+
+data:country_US a avcore:Country ;
+    avcore:isoCountryCode "US" ;
+    avcore:isoAlpha3CountryCode "USA" ;
+    avcore:countryName "United States" .
+
+data:city_LON a avcore:City ;
+    avcore:iataCityCode "LON" ;
+    avcore:cityName "London" ;
+    avcore:cityInCountry data:country_GB .
+
+data:city_FRA a avcore:City ;
+    avcore:iataCityCode "FRA" ;
+    avcore:cityName "Frankfurt" ;
+    avcore:cityInCountry data:country_DE .
+
+data:city_NYC a avcore:City ;
+    avcore:iataCityCode "NYC" ;
+    avcore:cityName "New York" ;
+    avcore:cityInCountry data:country_US .
+
+data:airport_LHR a avcore:Airport ;
+    avcore:iataAirportCode "LHR" ;
+    avcore:icaoAirportCode "EGLL" ;
+    avcore:airportName "London Heathrow Airport" ;
+    avcore:timeZoneId "Europe/London" ;
+    avcore:airportInCity data:city_LON ;
+    avcore:airportInCountry data:country_GB .
+
+data:airport_FRA a avcore:Airport ;
+    avcore:iataAirportCode "FRA" ;
+    avcore:icaoAirportCode "EDDF" ;
+    avcore:airportName "Frankfurt Airport" ;
+    avcore:timeZoneId "Europe/Berlin" ;
+    avcore:airportInCity data:city_FRA ;
+    avcore:airportInCountry data:country_DE .
+
+data:airport_JFK a avcore:Airport ;
+    avcore:iataAirportCode "JFK" ;
+    avcore:icaoAirportCode "KJFK" ;
+    avcore:airportName "John F. Kennedy International Airport" ;
+    avcore:timeZoneId "America/New_York" ;
+    avcore:airportInCity data:city_NYC ;
+    avcore:airportInCountry data:country_US .
+
+data:route_LHR_FRA a avcore:Route ;
+    avcore:routeKey "LHR-FRA" ;
+    avcore:greatCircleDistanceKm 654 ;
+    avcore:originAirport data:airport_LHR ;
+    avcore:destinationAirport data:airport_FRA .
+
+data:route_FRA_JFK a avcore:Route ;
+    avcore:routeKey "FRA-JFK" ;
+    avcore:greatCircleDistanceKm 6205 ;
+    avcore:originAirport data:airport_FRA ;
+    avcore:destinationAirport data:airport_JFK .
+
+data:actype_359 a avcore:AircraftType ;
+    avcore:iataAircraftTypeCode "359" ;
+    avcore:manufacturerName "Airbus" ;
+    avcore:modelName "A350-900" ;
+    avcore:bodyType "WIDEBODY" .
+
+data:org_holding a avcore:Organisation ;
+    avcore:organisationId "ORG_SB_HOLDING" ;
+    avcore:organisationName "SkyBridge Aviation Group Holdings" ;
+    avcore:organisationType "HOLDING_GROUP" .
+
+data:org_catering a avcore:Organisation ;
+    avcore:organisationId "ORG_SB_CATERING" ;
+    avcore:organisationName "SkyBridge Culinary Services" ;
+    avcore:organisationType "CATERER" ;
+    avcore:subsidiaryOf data:org_holding .
+
+data:org_retail a avcore:Organisation ;
+    avcore:organisationId "ORG_SB_RETAIL" ;
+    avcore:organisationName "SkyBridge Airport Duty Free" ;
+    avcore:organisationType "RETAILER" ;
+    avcore:subsidiaryOf data:org_holding .
+
+data:alliance_skyall a avcore:Alliance ;
+    avcore:organisationId "ORG_ALL_SKYALL" ;
+    avcore:organisationName "SkyBridge Global Alliance" ;
+    avcore:organisationType "ALLIANCE" ;
+    avcore:allianceCode "SKYALL" .
+
+data:airline_SB a avcore:Airline ;
+    avcore:organisationId "ORG_AIR_SB" ;
+    avcore:organisationName "SkyBridge Air" ;
+    avcore:organisationType "AIRLINE" ;
+    avcore:iataAirlineCode "SB" ;
+    avcore:icaoAirlineCode "SBA" ;
+    avcore:memberOf data:alliance_skyall .
+
+data:aircraft_G901SB a avcore:Aircraft ;
+    avcore:registrationNumber "G-901SB" ;
+    avcore:aircraftStatus "ACTIVE" ;
+    avcore:ofType data:actype_359 ;
+    avcore:ownedOrLeasedBy data:org_holding .
+
+data:person_001 a avcore:Person ;
+    avcore:personId "PER-001" ;
+    avcore:fullName "Elena Vance" ;
+    avloy:holdsAccount data:loyalty_account_001 ;
+    avres:holdsTravelDocument data:travel_doc_001 .
+
+# =============================================================================
+# 2. FLIGHT OPERATIONS
+# =============================================================================
+
+data:flight_SB101 a avops:Flight ;
+    avops:flightKey "SB101-2026-06-15" ;
+    avops:carrierCode "SB" ;
+    avops:flightNumber 101 ;
+    avops:scheduledDepartureDateLocal "2026-06-15"^^xsd:date ;
+    avops:scheduledDepartureTimeUtc "2026-06-15T07:00:00Z"^^xsd:dateTime ;
+    avops:scheduledArrivalTimeUtc "2026-06-15T08:40:00Z"^^xsd:dateTime ;
+    avops:actualDepartureTimeUtc "2026-06-15T07:24:00Z"^^xsd:dateTime ;
+    avops:actualArrivalTimeUtc "2026-06-15T09:02:00Z"^^xsd:dateTime ;
+    avops:departureUtcOffsetMinutes 60 ;
+    avops:scheduledArrivalUtcOffsetMinutes 120 ;
+    avops:actualArrivalUtcOffsetMinutes 120 ;
+    avops:flightStatus "ARRIVED" ;
+    avops:operatedByAirline data:airline_SB ;
+    avops:operatedByAircraft data:aircraft_G901SB ;
+    avops:departsFrom data:airport_LHR ;
+    avops:arrivesAt data:airport_FRA ;
+    avops:fliesRoute data:route_LHR_FRA ;
+    avops:hasDelay data:delay_001 .
+
+data:flight_SB204 a avops:Flight ;
+    avops:flightKey "SB204-2026-06-15" ;
+    avops:carrierCode "SB" ;
+    avops:flightNumber 204 ;
+    avops:scheduledDepartureDateLocal "2026-06-15"^^xsd:date ;
+    avops:scheduledDepartureTimeUtc "2026-06-15T10:15:00Z"^^xsd:dateTime ;
+    avops:scheduledArrivalTimeUtc "2026-06-15T18:45:00Z"^^xsd:dateTime ;
+    avops:actualDepartureTimeUtc "2026-06-15T10:17:00Z"^^xsd:dateTime ;
+    avops:departureUtcOffsetMinutes 120 ;
+    avops:scheduledArrivalUtcOffsetMinutes -240 ;
+    avops:actualArrivalUtcOffsetMinutes -240 ;
+    avops:flightStatus "DEPARTED" ;
+    avops:operatedByAirline data:airline_SB ;
+    avops:operatedByAircraft data:aircraft_G901SB ;
+    avops:departsFrom data:airport_FRA ;
+    avops:arrivesAt data:airport_JFK ;
+    avops:fliesRoute data:route_FRA_JFK .
+
+data:delay_001 a avops:Delay ;
+    avops:delayId "DLY-2026-001" ;
+    avops:delayMinutes 24 ;
+    avops:delayPhase "DEPARTURE" ;
+    avops:hasDelayCode txdl:AF .
+
+# =============================================================================
+# 3. LOYALTY PROGRAMME
+# =============================================================================
+
+data:loyalty_prog_001 a avloy:LoyaltyProgramme ;
+    avloy:programmeCode "SKYMILES" ;
+    avloy:programmeName "SkyMiles Club" ;
+    avloy:programmeOwnedBy data:org_holding .
+
+data:loyalty_partner_retail a avloy:LoyaltyPartner ;
+    avcore:organisationId "ORG_LP_RETAIL" ;
+    avcore:organisationName "SkyBridge Duty Free Partner" ;
+    avcore:organisationType "LOYALTY_PARTNER" ;
+    avloy:partnerCode "SKYRTL" ;
+    avloy:partnerCategory "RETAIL" .
+
+data:loyalty_account_001 a avloy:LoyaltyAccount ;
+    avloy:memberProfileId "MP-99001" ;
+    avloy:membershipNumber "SB88421001" ;
+    avloy:rewardMilesBalance 142500 ;
+    avloy:statusPointsBalance 640 ;
+    avloy:enrolledIn data:loyalty_prog_001 ;
+    avloy:hasTier txlt:GL ;
+    avloy:hasTierStatus data:tier_status_001 .
+
+data:tier_status_001 a avloy:TierStatus ;
+    avloy:tierStatusId "TS-99001-2026" ;
+    avloy:effectiveFrom "2026-01-01"^^xsd:date ;
+    avloy:effectiveTo "2026-12-31"^^xsd:date ;
+    avloy:tierStatusHasTier txlt:GL .
+
+data:accrual_001 a avloy:Accrual ;
+    avloy:accrualId "ACR-2026-501" ;
+    avloy:rewardMilesEarned 1850 ;
+    avloy:postedTimeUtc "2026-06-15T09:35:00Z"^^xsd:dateTime ;
+    avloy:accruedTo data:loyalty_account_001 ;
+    avloy:accruedWithPartner data:loyalty_partner_retail ;
+    avloy:hasAccrualSourceType txas:RETAIL .
+
+data:redemption_001 a avloy:Redemption ;
+    avloy:redemptionId "RDM-2026-201" ;
+    avloy:rewardMilesBurned 5000 ;
+    avloy:redeemedTimeUtc "2026-06-15T09:34:00Z"^^xsd:dateTime ;
+    avloy:redeemedFrom data:loyalty_account_001 ;
+    avloy:hasRedemptionType txrt:DUTY_FREE .
+
+# =============================================================================
+# 4. RESERVATIONS, TICKETING & AIRPORT
+# =============================================================================
+
+data:pos_web_gb a avres:PointOfSale ;
+    avres:posCode "GB-WEB-01" ;
+    avres:channelType "WEB" ;
+    avres:posOwnedBy data:org_holding ;
+    avres:posCountry data:country_GB .
+
+data:booking_001 a avres:Booking ;
+    avres:bookingKey "BKG-K7M4P2" ;
+    avres:recordLocator "K7M4P2" ;
+    avres:bookingStatus "TICKETED" ;
+    avres:bookedThrough data:pos_web_gb ;
+    avres:includesPassenger data:passenger_001 ;
+    avres:hasJourney data:journey_001 ;
+    avres:hasSegment data:booked_seg_001 , data:booked_seg_002 .
+
+data:passenger_001 a avres:Passenger ;
+    avres:passengerKey "PAX-K7M4P2-1" ;
+    avres:passengerTypeCode "ADT" ;
+    avres:playedBy data:person_001 ;
+    avres:creditedTo data:loyalty_account_001 .
+
+data:journey_001 a avres:Journey ;
+    avres:journeyKey "JRN-K7M4P2-1" .
+
+data:flight_seg_001 a avres:FlightSegment ;
+    avres:flightSegmentKey "FSEG-SB101-20260615" ;
+    avres:operatedVia data:flight_SB101 .
+
+data:flight_seg_002 a avres:FlightSegment ;
+    avres:flightSegmentKey "FSEG-SB204-20260615" ;
+    avres:operatedVia data:flight_SB204 .
+
+data:booked_seg_001 a avres:BookedSegment ;
+    avres:bookedSegmentKey "BSEG-K7M4P2-1" ;
+    avres:cabinCode "J" ;
+    avres:partOfJourney data:journey_001 ;
+    avres:operatedAs data:flight_seg_001 ;
+    avres:hasTransportMode txtm:AIR ;
+    avres:hasBookingClass txbc:J .
+
+data:booked_seg_002 a avres:BookedSegment ;
+    avres:bookedSegmentKey "BSEG-K7M4P2-2" ;
+    avres:cabinCode "J" ;
+    avres:partOfJourney data:journey_001 ;
+    avres:operatedAs data:flight_seg_002 ;
+    avres:hasTransportMode txtm:AIR ;
+    avres:hasBookingClass txbc:J .
+
+data:connection_001 a avres:Connection ;
+    avres:connectionKey "CONN-K7M4P2-FRA" ;
+    avres:minimumConnectMinutes 45 ;
+    avres:actualConnectMinutes 73 ;
+    avres:inboundSegment data:booked_seg_001 ;
+    avres:outboundSegment data:booked_seg_002 ;
+    avres:connectsAt data:airport_FRA .
+
+data:ssr_001 a avres:SpecialServiceRequest ;
+    avres:ssrKey "SSR-K7M4P2-1" ;
+    avres:ssrCode "SPML" ;
+    avres:ssrFreeText "Dairy-free special meal" ;
+    avres:ssrForPassenger data:passenger_001 ;
+    avres:ssrForSegment data:booked_seg_001 ;
+    avres:hasSsrType txsr:SPML .
+
+data:seat_001 a avres:SeatAssignment ;
+    avres:seatAssignmentKey "SEAT-K7M4P2-1" ;
+    avres:seatNumber "4A" ;
+    avres:seatForPassenger data:passenger_001 ;
+    avres:seatOnSegment data:booked_seg_001 .
+
+data:allowance_001 a avres:BaggageAllowance ;
+    avres:allowanceId "ALW-K7M4P2-1" ;
+    avres:maxPieces 2 ;
+    avres:maxWeightKg 32 ;
+    avres:allowanceForSegment data:booked_seg_001 .
+
+data:ticket_001 a avres:Ticket ;
+    avres:documentNumber "5122400198321" ;
+    avres:issuedDate "2026-05-10"^^xsd:date ;
+    avres:totalAmountUsd "3480.00"^^xsd:decimal ;
+    avres:ticketForBooking data:booking_001 ;
+    avres:ticketForPassenger data:passenger_001 ;
+    avres:hasCoupon data:coupon_001 .
+
+data:emd_001 a avres:Emd ;
+    avres:documentNumber "5124500198322" ;
+    avres:issuedDate "2026-05-12"^^xsd:date ;
+    avres:totalAmountUsd "95.00"^^xsd:decimal ;
+    avres:emdForBooking data:booking_001 .
+
+data:coupon_001 a avres:Coupon ;
+    avres:couponKey "CPN-5122400198321-1" ;
+    avres:couponStatus "FLOWN" ;
+    avres:couponForSegment data:booked_seg_001 .
+
+data:travel_doc_001 a avres:TravelDocument ;
+    avres:travelDocumentKey "TDOC-PER001-PP" ;
+    avres:documentType "PASSPORT" ;
+    avres:expiryDate "2032-08-14"^^xsd:date ;
+    avres:issuedByCountry data:country_GB .
+
+data:checkin_001 a avres:CheckIn ;
+    avres:checkInId "CHK-SB101-1" ;
+    avres:checkInTimeUtc "2026-06-15T05:10:00Z"^^xsd:dateTime ;
+    avres:checkInForPassenger data:passenger_001 ;
+    avres:checkInForFlight data:flight_SB101 .
+
+data:boarding_001 a avres:Boarding ;
+    avres:boardingId "BRD-SB101-1" ;
+    avres:boardingTimeUtc "2026-06-15T06:32:00Z"^^xsd:dateTime ;
+    avres:boardingForPassenger data:passenger_001 ;
+    avres:boardingForFlight data:flight_SB101 .
+
+# =============================================================================
+# 5. BAGGAGE TRACKING
+# =============================================================================
+
+data:bag_001 a avbag:Bag ;
+    avbag:bagTagNumber "0512987654" ;
+    avbag:bagWeightKg "21.4"^^xsd:double ;
+    avbag:checkedByPassenger data:passenger_001 .
+
+data:bag_event_001 a avbag:BagEvent ;
+    avbag:bagEventId "BEV-2026-001" ;
+    avbag:eventTimeUtc "2026-06-15T06:20:00Z"^^xsd:dateTime ;
+    avbag:eventForBag data:bag_001 ;
+    avbag:eventAtAirport data:airport_LHR ;
+    avbag:eventForFlight data:flight_SB101 ;
+    avbag:hasBagEventType txbe:LOAD .
+
+data:mishandled_case_001 a avbag:MishandledBagCase ;
+    avbag:caseFileReference "FRASB10492" ;
+    avbag:caseStatus "LOCATED" ;
+    avbag:caseCoversBag data:bag_001 ;
+    avbag:reflightedOn data:flight_SB204 .
+
+# =============================================================================
+# 6. CREW & VOYAGE INTELLIGENCE
+# =============================================================================
+
+data:crew_001 a avcrew:CrewMember ;
+    avcrew:crewMemberId "CREW-4410" ;
+    avcrew:crewRank "PURSER" ;
+    avcrew:basedAtAirport data:airport_LHR .
+
+data:crew_assign_001 a avcrew:CrewAssignment ;
+    avcrew:assignmentId "CAS-SB101-4410" ;
+    avcrew:dutyRole "SCCM" ;
+    avcrew:assignedCrew data:crew_001 ;
+    avcrew:assignedToFlight data:flight_SB101 .
+
+data:voyage_report_001 a avcrew:VoyageReport ;
+    avcrew:voyageReportId "VR-SB101-20260615" ;
+    avcrew:submittedTimeUtc "2026-06-15T09:18:00Z"^^xsd:dateTime ;
+    avcrew:reportForFlight data:flight_SB101 ;
+    avcrew:submittedByCrew data:crew_001 ;
+    avcrew:containsObservation data:observation_001 .
+
+data:observation_001 a avcrew:Observation ;
+    avcrew:observationId "OBS-2026-9001" ;
+    avcrew:summary "Dairy-free special meal requested under SPML was missing from the forward Business galley cart." ;
+    avcrew:confidence "0.94"^^xsd:double ;
+    avcrew:originalExcerptRef "VR-SB101#section-2" ;
+    avcrew:extractorVersion "ext-2.1" ;
+    avcrew:promptVersion "prm-1.4" ;
+    avcrew:taxonomyVersion "1.0.0" ;
+    avcrew:modelId "gemini-2.5-pro" ;
+    avcrew:extractedTimeUtc "2026-06-15T09:20:00Z"^^xsd:dateTime ;
+    avcrew:primaryCategory txoc:CATERING.SPML_DISCREPANCY ;
+    avcrew:hasPolarity txop:NEG ;
+    avcrew:hasReviewStatus txrs:ACCEPTED ;
+    avcrew:attributedTo data:org_catering ;
+    avcrew:observedAtStation data:airport_LHR .
+
+data:briefing_pack_001 a avcrew:BriefingPack ;
+    avcrew:briefingPackId "BRF-SB204-20260615" ;
+    avcrew:generatedTimeUtc "2026-06-15T09:30:00Z"^^xsd:dateTime ;
+    avcrew:briefingForFlight data:flight_SB204 .
+
+# =============================================================================
+# 7. AIRPORT DUTY-FREE RETAIL
+# =============================================================================
+
+data:outlet_001 a avrtl:RetailOutlet ;
+    avrtl:outletCode "FRA-DF-B2" ;
+    avrtl:outletName "SkyBridge Duty Free Concourse B" ;
+    avrtl:terminalArea "Terminal 1 Concourse B" ;
+    avrtl:outletAtAirport data:airport_FRA .
+
+data:product_001 a avrtl:RetailProduct ;
+    avrtl:skuCode "SKU-FRG-8810" ;
+    avrtl:productName "Nordic Cedar Eau de Parfum 100ml" ;
+    avrtl:inCategory txrc:BEAUTY .
+
+data:sale_001 a avrtl:RetailSale ;
+    avrtl:saleId "SAL-2026-7741" ;
+    avrtl:saleTimeUtc "2026-06-15T09:34:00Z"^^xsd:dateTime ;
+    avrtl:atOutlet data:outlet_001 ;
+    avrtl:earnsAccrual data:accrual_001 ;
+    avrtl:paidWithRedemption data:redemption_001 ;
+    avrtl:boardingPassFlight data:flight_SB204 ;
+    avrtl:hasLine data:sale_line_001 .
+
+data:sale_line_001 a avrtl:RetailSaleLine ;
+    avrtl:saleLineId "SLINE-7741-1" ;
+    avrtl:quantity 1 ;
+    avrtl:paidAmountUsd "145.00"^^xsd:decimal ;
+    avrtl:forProduct data:product_001 .

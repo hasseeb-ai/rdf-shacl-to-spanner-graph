@@ -1,0 +1,174 @@
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix avops:   <https://kg.skybridge-aviation.example/ontology/flightops#> .
+@prefix txdl:    <https://kg.skybridge-aviation.example/taxonomy/delay-code/> .
+@prefix txsr:    <https://kg.skybridge-aviation.example/taxonomy/ssr-type/> .
+@prefix txoc:    <https://kg.skybridge-aviation.example/taxonomy/observation-category/> .
+@prefix txop:    <https://kg.skybridge-aviation.example/taxonomy/observation-polarity/> .
+@prefix txrs:    <https://kg.skybridge-aviation.example/taxonomy/observation-review-status/> .
+@prefix txlt:    <https://kg.skybridge-aviation.example/taxonomy/loyalty-tier/> .
+@prefix txas:    <https://kg.skybridge-aviation.example/taxonomy/accrual-source-type/> .
+@prefix txrt:    <https://kg.skybridge-aviation.example/taxonomy/redemption-type/> .
+@prefix txbe:    <https://kg.skybridge-aviation.example/taxonomy/bag-event-type/> .
+@prefix txbc:    <https://kg.skybridge-aviation.example/taxonomy/booking-class/> .
+@prefix txtm:    <https://kg.skybridge-aviation.example/taxonomy/transport-mode/> .
+@prefix txrc:    <https://kg.skybridge-aviation.example/taxonomy/retail-product-category/> .
+
+# ===== 1. Delay Code (3-Level Hierarchy, Leaf-Only Assignable, Multi-Notation, ExtraAttributes) =====
+txdl:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Flight Delay Code"@en ;
+    skos:definition "Standard aviation operational delay codes grouped by functional root cause."@en ;
+    dcterms:creator "Flight Operations Standards" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txdl:GRP_TECHNICAL , txdl:GRP_AIRPORT_ATFM , txdl:GRP_PASSENGER_BAGGAGE , txdl:GRP_WEATHER .
+
+txdl:GRP_TECHNICAL a skos:Concept ; skos:inScheme txdl:scheme ; skos:topConceptOf txdl:scheme ; skos:notation "GRP_TECHNICAL" ; skos:prefLabel "Technical and aircraft equipment"@en .
+txdl:GRP_AIRPORT_ATFM a skos:Concept ; skos:inScheme txdl:scheme ; skos:topConceptOf txdl:scheme ; skos:notation "GRP_AIRPORT_ATFM" ; skos:prefLabel "ATFM, airport and governmental authorities"@en .
+txdl:GRP_PASSENGER_BAGGAGE a skos:Concept ; skos:inScheme txdl:scheme ; skos:topConceptOf txdl:scheme ; skos:notation "GRP_PASSENGER_BAGGAGE" ; skos:prefLabel "Passenger and baggage handling"@en .
+txdl:GRP_WEATHER a skos:Concept ; skos:inScheme txdl:scheme ; skos:topConceptOf txdl:scheme ; skos:notation "GRP_WEATHER" ; skos:prefLabel "Weather"@en .
+
+txdl:SUB_AIRFRAME a skos:Concept ; skos:inScheme txdl:scheme ; skos:broader txdl:GRP_TECHNICAL ; skos:notation "SUB_AIRFRAME" ; skos:prefLabel "Airframe and avionics maintenance"@en .
+
+txdl:TD a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:SUB_AIRFRAME ;
+    skos:notation "41" , "TD" ; skos:prefLabel "Aircraft defects"@en ;
+    avops:responsibleDepartment "Line Maintenance" ; avops:controllable true .
+txdl:TM a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:SUB_AIRFRAME ;
+    skos:notation "42" , "TM" ; skos:prefLabel "Scheduled maintenance late release"@en ;
+    avops:responsibleDepartment "Base Maintenance" ; avops:controllable true .
+txdl:AF a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:GRP_AIRPORT_ATFM ;
+    skos:notation "87" , "AF" ; skos:prefLabel "Airport facilities"@en ;
+    avops:responsibleDepartment "Airport Authority" ; avops:controllable false .
+txdl:AT a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:GRP_AIRPORT_ATFM ;
+    skos:notation "81" , "AT" ; skos:prefLabel "ATFM due to ATC en-route demand"@en ;
+    avops:responsibleDepartment "Air Traffic Control" ; avops:controllable false .
+txdl:PD a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:GRP_PASSENGER_BAGGAGE ;
+    skos:notation "11" , "PD" ; skos:prefLabel "Late check-in and boarding"@en ;
+    avops:responsibleDepartment "Station Operations" ; avops:controllable true .
+txdl:PB a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:GRP_PASSENGER_BAGGAGE ;
+    skos:notation "18" , "PB" ; skos:prefLabel "Baggage processing and offload"@en ;
+    avops:responsibleDepartment "Baggage Operations" ; avops:controllable true .
+txdl:WO a skos:Concept ;
+    skos:inScheme txdl:scheme ; skos:broader txdl:GRP_WEATHER ;
+    skos:notation "71" , "WO" ; skos:prefLabel "Departure station weather below limits"@en ;
+    avops:responsibleDepartment "Meteorology" ; avops:controllable false .
+
+# ===== 2. Special Service Request Type (2-Level Hierarchy, Leaf-Only + OTHER Exception, Cross-Scheme RELATED) =====
+txsr:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Special Service Request Type"@en ;
+    skos:definition "Standard 4-letter aviation SSR codes grouped by service category."@en ;
+    dcterms:creator "Reservations Standards" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txsr:ASSISTANCE , txsr:MEAL , txsr:MINOR_INFANT , txsr:SEATING , txsr:OTHER .
+
+txsr:ASSISTANCE a skos:Concept ; skos:inScheme txsr:scheme ; skos:topConceptOf txsr:scheme ; skos:notation "ASSISTANCE" ; skos:prefLabel "Mobility and PRM assistance"@en .
+txsr:MEAL a skos:Concept ; skos:inScheme txsr:scheme ; skos:topConceptOf txsr:scheme ; skos:notation "MEAL" ; skos:prefLabel "Special inflight meals"@en .
+txsr:MINOR_INFANT a skos:Concept ; skos:inScheme txsr:scheme ; skos:topConceptOf txsr:scheme ; skos:notation "MINOR_INFANT" ; skos:prefLabel "Unaccompanied minors and infants"@en .
+txsr:SEATING a skos:Concept ; skos:inScheme txsr:scheme ; skos:topConceptOf txsr:scheme ; skos:notation "SEATING" ; skos:prefLabel "Special cabin seating"@en .
+txsr:OTHER a skos:Concept ; skos:inScheme txsr:scheme ; skos:topConceptOf txsr:scheme ; skos:notation "OTHER" ; skos:prefLabel "Other unclassified SSR"@en .
+
+txsr:WCHR a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:ASSISTANCE ; skos:notation "WCHR" ; skos:prefLabel "Wheelchair - ramp (can climb steps)"@en .
+txsr:WCHC a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:ASSISTANCE ; skos:notation "WCHC" ; skos:prefLabel "Wheelchair - completely immobile to seat"@en .
+txsr:BLND a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:ASSISTANCE ; skos:notation "BLND" ; skos:prefLabel "Visually impaired passenger"@en .
+txsr:SPML a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:MEAL ; skos:notation "SPML" ; skos:prefLabel "Special meal request"@en ; skos:related txoc:CATERING.SPML_DISCREPANCY .
+txsr:VGML a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:MEAL ; skos:notation "VGML" ; skos:prefLabel "Vegetarian vegan meal"@en .
+txsr:UMNR a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:MINOR_INFANT ; skos:notation "UMNR" ; skos:prefLabel "Unaccompanied minor"@en .
+txsr:INFT a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:MINOR_INFANT ; skos:notation "INFT" ; skos:prefLabel "Infant travelling on lap"@en .
+txsr:BSCT a skos:Concept ; skos:inScheme txsr:scheme ; skos:broader txsr:SEATING ; skos:notation "BSCT" ; skos:prefLabel "Bassinet bulkhead seat"@en .
+
+# ===== 3. Observation Category (2-Level Hierarchy with Governance scopeNotes) =====
+txoc:scheme a skos:ConceptScheme ;
+    skos:prefLabel "Voyage Observation Category"@en ;
+    skos:definition "Operational and inflight service categories for crew voyage report observations."@en ;
+    dcterms:creator "Cabin Services Analytics" ;
+    owl:versionInfo "1.0.0" ;
+    skos:hasTopConcept txoc:CATERING , txoc:CABIN_EQUIPMENT , txoc:GROUND_OPERATIONS , txoc:SAFETY .
+
+txoc:CATERING a skos:Concept ; skos:inScheme txoc:scheme ; skos:topConceptOf txoc:scheme ; skos:notation "CATERING" ; skos:prefLabel "Inflight catering"@en .
+txoc:CABIN_EQUIPMENT a skos:Concept ; skos:inScheme txoc:scheme ; skos:topConceptOf txoc:scheme ; skos:notation "CABIN_EQUIPMENT" ; skos:prefLabel "Cabin equipment and IFE"@en .
+txoc:GROUND_OPERATIONS a skos:Concept ; skos:inScheme txoc:scheme ; skos:topConceptOf txoc:scheme ; skos:notation "GROUND_OPERATIONS" ; skos:prefLabel "Ground and boarding operations"@en .
+txoc:SAFETY a skos:Concept ; skos:inScheme txoc:scheme ; skos:topConceptOf txoc:scheme ; skos:notation "SAFETY" ; skos:prefLabel "Safety and security"@en ; skos:scopeNote "Restricted. Always routed to human review."@en .
+
+txoc:CATERING.BEVERAGE a skos:Concept ; skos:inScheme txoc:scheme ; skos:broader txoc:CATERING ; skos:notation "CATERING.BEVERAGE" ; skos:prefLabel "Beverage stock and provisioning"@en .
+txoc:CATERING.SPML_DISCREPANCY a skos:Concept ; skos:inScheme txoc:scheme ; skos:broader txoc:CATERING ; skos:notation "CATERING.SPML_DISCREPANCY" ; skos:prefLabel "Special meal loading discrepancy"@en .
+txoc:EQUIP.IFE a skos:Concept ; skos:inScheme txoc:scheme ; skos:broader txoc:CABIN_EQUIPMENT ; skos:notation "EQUIP.IFE" ; skos:prefLabel "Inflight entertainment fault"@en .
+txoc:GROUND.BOARDING a skos:Concept ; skos:inScheme txoc:scheme ; skos:broader txoc:GROUND_OPERATIONS ; skos:notation "GROUND.BOARDING" ; skos:prefLabel "Gate boarding congestion"@en .
+txoc:SAFETY.MEDICAL a skos:Concept ; skos:inScheme txoc:scheme ; skos:broader txoc:SAFETY ; skos:notation "SAFETY.MEDICAL" ; skos:prefLabel "Inflight medical incident"@en ; skos:scopeNote "Restricted. Summarised only; policy-led handling."@en .
+
+# ===== 4. Observation Polarity (Flat) =====
+txop:scheme a skos:ConceptScheme ; skos:prefLabel "Observation Polarity"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txop:POS , txop:NEU , txop:NEG .
+txop:POS a skos:Concept ; skos:inScheme txop:scheme ; skos:topConceptOf txop:scheme ; skos:notation "POS" ; skos:prefLabel "Positive"@en .
+txop:NEU a skos:Concept ; skos:inScheme txop:scheme ; skos:topConceptOf txop:scheme ; skos:notation "NEU" ; skos:prefLabel "Neutral"@en .
+txop:NEG a skos:Concept ; skos:inScheme txop:scheme ; skos:topConceptOf txop:scheme ; skos:notation "NEG" ; skos:prefLabel "Negative"@en .
+
+# ===== 5. Observation Review Status (Flat with Servability scopeNote) =====
+txrs:scheme a skos:ConceptScheme ; skos:prefLabel "Observation Review Status"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txrs:PENDING , txrs:AUTO_ACCEPTED , txrs:ACCEPTED , txrs:CORRECTED , txrs:REJECTED .
+txrs:PENDING a skos:Concept ; skos:inScheme txrs:scheme ; skos:topConceptOf txrs:scheme ; skos:notation "PENDING" ; skos:prefLabel "Pending review"@en ; skos:scopeNote "Not servable to crew."@en .
+txrs:AUTO_ACCEPTED a skos:Concept ; skos:inScheme txrs:scheme ; skos:topConceptOf txrs:scheme ; skos:notation "AUTO_ACCEPTED" ; skos:prefLabel "Auto-accepted"@en ; skos:scopeNote "Servable to crew."@en .
+txrs:ACCEPTED a skos:Concept ; skos:inScheme txrs:scheme ; skos:topConceptOf txrs:scheme ; skos:notation "ACCEPTED" ; skos:prefLabel "Accepted by reviewer"@en ; skos:scopeNote "Servable to crew."@en .
+txrs:CORRECTED a skos:Concept ; skos:inScheme txrs:scheme ; skos:topConceptOf txrs:scheme ; skos:notation "CORRECTED" ; skos:prefLabel "Corrected by reviewer"@en ; skos:scopeNote "Servable to crew."@en .
+txrs:REJECTED a skos:Concept ; skos:inScheme txrs:scheme ; skos:topConceptOf txrs:scheme ; skos:notation "REJECTED" ; skos:prefLabel "Rejected"@en ; skos:scopeNote "Not servable to crew."@en .
+
+# ===== 6. Loyalty Tier (Flat) =====
+txlt:scheme a skos:ConceptScheme ; skos:prefLabel "Frequent-Flyer Tier"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txlt:BR , txlt:SL , txlt:GL , txlt:PL .
+txlt:BR a skos:Concept ; skos:inScheme txlt:scheme ; skos:topConceptOf txlt:scheme ; skos:notation "BR" ; skos:prefLabel "Bronze"@en .
+txlt:SL a skos:Concept ; skos:inScheme txlt:scheme ; skos:topConceptOf txlt:scheme ; skos:notation "SL" ; skos:prefLabel "Silver"@en .
+txlt:GL a skos:Concept ; skos:inScheme txlt:scheme ; skos:topConceptOf txlt:scheme ; skos:notation "GL" ; skos:prefLabel "Gold"@en .
+txlt:PL a skos:Concept ; skos:inScheme txlt:scheme ; skos:topConceptOf txlt:scheme ; skos:notation "PL" ; skos:prefLabel "Platinum"@en .
+
+# ===== 7. Accrual Source Type (Flat) =====
+txas:scheme a skos:ConceptScheme ; skos:prefLabel "Accrual Source Type"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txas:FLIGHT , txas:PARTNER , txas:COBRAND , txas:RETAIL , txas:PROMO .
+txas:FLIGHT a skos:Concept ; skos:inScheme txas:scheme ; skos:topConceptOf txas:scheme ; skos:notation "FLIGHT" ; skos:prefLabel "Flight activity"@en .
+txas:PARTNER a skos:Concept ; skos:inScheme txas:scheme ; skos:topConceptOf txas:scheme ; skos:notation "PARTNER" ; skos:prefLabel "Partner accrual"@en .
+txas:COBRAND a skos:Concept ; skos:inScheme txas:scheme ; skos:topConceptOf txas:scheme ; skos:notation "COBRAND" ; skos:prefLabel "Co-brand payment card"@en .
+txas:RETAIL a skos:Concept ; skos:inScheme txas:scheme ; skos:topConceptOf txas:scheme ; skos:notation "RETAIL" ; skos:prefLabel "Airport duty-free retail"@en .
+txas:PROMO a skos:Concept ; skos:inScheme txas:scheme ; skos:topConceptOf txas:scheme ; skos:notation "PROMO" ; skos:prefLabel "Promotional bonus"@en .
+
+# ===== 8. Redemption Type (Flat) =====
+txrt:scheme a skos:ConceptScheme ; skos:prefLabel "Redemption Type"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txrt:AWARD_FLIGHT , txrt:CABIN_UPGRADE , txrt:DUTY_FREE , txrt:PARTNER_REWARD , txrt:OTHER .
+txrt:AWARD_FLIGHT a skos:Concept ; skos:inScheme txrt:scheme ; skos:topConceptOf txrt:scheme ; skos:notation "AWARD_FLIGHT" ; skos:prefLabel "Award flight ticket"@en .
+txrt:CABIN_UPGRADE a skos:Concept ; skos:inScheme txrt:scheme ; skos:topConceptOf txrt:scheme ; skos:notation "CABIN_UPGRADE" ; skos:prefLabel "Cabin upgrade"@en .
+txrt:DUTY_FREE a skos:Concept ; skos:inScheme txrt:scheme ; skos:topConceptOf txrt:scheme ; skos:notation "DUTY_FREE" ; skos:prefLabel "Airport duty-free spend"@en .
+txrt:PARTNER_REWARD a skos:Concept ; skos:inScheme txrt:scheme ; skos:topConceptOf txrt:scheme ; skos:notation "PARTNER_REWARD" ; skos:prefLabel "Partner reward"@en .
+txrt:OTHER a skos:Concept ; skos:inScheme txrt:scheme ; skos:topConceptOf txrt:scheme ; skos:notation "OTHER" ; skos:prefLabel "Other redemption"@en .
+
+# ===== 9. Bag Event Type (Flat) =====
+txbe:scheme a skos:ConceptScheme ; skos:prefLabel "Bag Event Type"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txbe:CHECK_IN , txbe:SORT , txbe:LOAD , txbe:TRANSFER , txbe:OFFLOAD , txbe:ARRIVAL .
+txbe:CHECK_IN a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "CHECK_IN" ; skos:prefLabel "Check-in induction"@en .
+txbe:SORT a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "SORT" ; skos:prefLabel "BHS sortation"@en .
+txbe:LOAD a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "LOAD" ; skos:prefLabel "Aircraft container load"@en .
+txbe:TRANSFER a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "TRANSFER" ; skos:prefLabel "Hub transfer scan"@en .
+txbe:OFFLOAD a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "OFFLOAD" ; skos:prefLabel "Offload from aircraft"@en .
+txbe:ARRIVAL a skos:Concept ; skos:inScheme txbe:scheme ; skos:topConceptOf txbe:scheme ; skos:notation "ARRIVAL" ; skos:prefLabel "Arrival carousel delivery"@en .
+
+# ===== 10. Booking Class / RBD (Flat) =====
+txbc:scheme a skos:ConceptScheme ; skos:prefLabel "Reservation Booking Designator"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txbc:F , txbc:A , txbc:J , txbc:C , txbc:Y , txbc:B , txbc:M .
+txbc:F a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "F" ; skos:prefLabel "F - First (full fare)"@en .
+txbc:A a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "A" ; skos:prefLabel "A - First (discounted)"@en .
+txbc:J a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "J" ; skos:prefLabel "J - Business (full fare)"@en .
+txbc:C a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "C" ; skos:prefLabel "C - Business"@en .
+txbc:Y a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "Y" ; skos:prefLabel "Y - Economy (full fare)"@en .
+txbc:B a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "B" ; skos:prefLabel "B - Economy (flex)"@en .
+txbc:M a skos:Concept ; skos:inScheme txbc:scheme ; skos:topConceptOf txbc:scheme ; skos:notation "M" ; skos:prefLabel "M - Economy (standard)"@en .
+
+# ===== 11. Transport Mode (Flat) =====
+txtm:scheme a skos:ConceptScheme ; skos:prefLabel "Transport Mode"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txtm:AIR , txtm:RAIL , txtm:ROAD , txtm:SEA .
+txtm:AIR a skos:Concept ; skos:inScheme txtm:scheme ; skos:topConceptOf txtm:scheme ; skos:notation "AIR" ; skos:prefLabel "Air"@en .
+txtm:RAIL a skos:Concept ; skos:inScheme txtm:scheme ; skos:topConceptOf txtm:scheme ; skos:notation "RAIL" ; skos:prefLabel "Rail"@en .
+txtm:ROAD a skos:Concept ; skos:inScheme txtm:scheme ; skos:topConceptOf txtm:scheme ; skos:notation "ROAD" ; skos:prefLabel "Road"@en .
+txtm:SEA a skos:Concept ; skos:inScheme txtm:scheme ; skos:topConceptOf txtm:scheme ; skos:notation "SEA" ; skos:prefLabel "Sea"@en .
+
+# ===== 12. Retail Product Category (Flat) =====
+txrc:scheme a skos:ConceptScheme ; skos:prefLabel "Retail Product Category"@en ; owl:versionInfo "1.0.0" ; skos:hasTopConcept txrc:BEAUTY , txrc:CONFECTIONERY , txrc:ELECTRONICS , txrc:FASHION , txrc:WATCHES .
+txrc:BEAUTY a skos:Concept ; skos:inScheme txrc:scheme ; skos:topConceptOf txrc:scheme ; skos:notation "BEAUTY" ; skos:prefLabel "Beauty and fragrances"@en .
+txrc:CONFECTIONERY a skos:Concept ; skos:inScheme txrc:scheme ; skos:topConceptOf txrc:scheme ; skos:notation "CONFECTIONERY" ; skos:prefLabel "Confectionery and gourmet"@en .
+txrc:ELECTRONICS a skos:Concept ; skos:inScheme txrc:scheme ; skos:topConceptOf txrc:scheme ; skos:notation "ELECTRONICS" ; skos:prefLabel "Consumer electronics"@en .
+txrc:FASHION a skos:Concept ; skos:inScheme txrc:scheme ; skos:topConceptOf txrc:scheme ; skos:notation "FASHION" ; skos:prefLabel "Apparel and fashion"@en .
+txrc:WATCHES a skos:Concept ; skos:inScheme txrc:scheme ; skos:topConceptOf txrc:scheme ; skos:notation "WATCHES" ; skos:prefLabel "Luxury watches and jewellery"@en .

@@ -1,339 +1,356 @@
--- =============================================================================
--- Google Cloud Spanner Schema Definition
--- FIBO-Aligned Financial Instrument & Business Entity Ontology
--- Table-Per-Concrete-Class Pattern with Multi-Label Property Graph Semantics
--- =============================================================================
+-- ============================================================================
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
+-- ============================================================================
 
--- =============================================================================
--- 1. PHYSICAL RELATIONAL TABLES (DDL)
--- =============================================================================
-
--- -----------------------------------------------------------------------------
--- Autonomous Agent Hierarchy: Legal Entities
--- -----------------------------------------------------------------------------
+CREATE TABLE ContractualParties (
+  ContractualPartyId STRING(36) NOT NULL
+) PRIMARY KEY (ContractualPartyId);
 
 CREATE TABLE Corporations (
   CorporationId STRING(36) NOT NULL,
-  LeiCode STRING(20) NOT NULL,
-  LegalName STRING(500),
-  JurisdictionCountry STRING(3),
-  RegistrationDate DATE
+  LeiCode STRING(MAX) NOT NULL,
+  LegalName STRING(MAX),
+  SharesGuarantorRiskWithId STRING(36),
+  ControlledById STRING(36)
 ) PRIMARY KEY (CorporationId);
 
 CREATE TABLE Partnerships (
   PartnershipId STRING(36) NOT NULL,
-  LeiCode STRING(20) NOT NULL,
-  LegalName STRING(500),
-  GeneralPartnerName STRING(500),
-  FormedDate DATE
+  LeiCode STRING(MAX) NOT NULL,
+  LegalName STRING(MAX),
+  SharesGuarantorRiskWithId STRING(36),
+  ControlledById STRING(36)
 ) PRIMARY KEY (PartnershipId);
-
--- -----------------------------------------------------------------------------
--- Autonomous Agent Hierarchy: Contractual Roles
--- -----------------------------------------------------------------------------
-
-CREATE TABLE ContractualParties (
-  PartyId STRING(36) NOT NULL,
-  PartyName STRING(500) NOT NULL,
-  PartyRole STRING(100)
-) PRIMARY KEY (PartyId);
-
--- -----------------------------------------------------------------------------
--- Financial Instrument Hierarchy: Securities & Debt
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Shares (
   ShareId STRING(36) NOT NULL,
-  IsinCode STRING(12),
+  IsinCode STRING(MAX),
   SharesOutstanding INT64,
-  ParValue NUMERIC,
-  IssuerCorporationId STRING(36),
-  OwnerCorporationId STRING(36),
-  OwnerPartnershipId STRING(36),
-  CONSTRAINT FK_Shares_IssuerCorporation FOREIGN KEY (IssuerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Shares_OwnerCorporation FOREIGN KEY (OwnerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Shares_OwnerPartnership FOREIGN KEY (OwnerPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  IssuedById STRING(36),
+  OwnedById STRING(36)
 ) PRIMARY KEY (ShareId);
 
 CREATE TABLE DebtInstruments (
   DebtInstrumentId STRING(36) NOT NULL,
-  IsinCode STRING(12),
-  MaturityDate DATE,
-  PrincipalAmount NUMERIC,
-  IssuerCorporationId STRING(36),
-  IssuerPartnershipId STRING(36),
-  CONSTRAINT FK_DebtInstruments_IssuerCorporation FOREIGN KEY (IssuerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_DebtInstruments_IssuerPartnership FOREIGN KEY (IssuerPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  IsinCode STRING(MAX),
+  IssuedById STRING(36)
 ) PRIMARY KEY (DebtInstrumentId);
-
--- -----------------------------------------------------------------------------
--- Financial Instrument Hierarchy: Loans
--- Includes equivalent class `SignificantCorporateLoan` as a STORED Generated Column
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Loans (
   LoanId STRING(36) NOT NULL,
-  LoanAmount NUMERIC NOT NULL,
+  LoanAmount NUMERIC,
   InterestRate NUMERIC,
-  LenderPartyId STRING(36) NOT NULL,
-  BorrowerPartyId STRING(36),
-  GuarantorCorporationId STRING(36),
-  GuarantorPartnershipId STRING(36),
   IsSignificantCorporateLoan BOOL AS (LoanAmount > 10000000.00) STORED,
-  CONSTRAINT FK_Loans_LenderParty FOREIGN KEY (LenderPartyId) 
-    REFERENCES ContractualParties (PartyId),
-  CONSTRAINT FK_Loans_BorrowerParty FOREIGN KEY (BorrowerPartyId) 
-    REFERENCES ContractualParties (PartyId),
-  CONSTRAINT FK_Loans_GuarantorCorporation FOREIGN KEY (GuarantorCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Loans_GuarantorPartnership FOREIGN KEY (GuarantorPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  LenderId STRING(36) NOT NULL,
+  BorrowerId STRING(36),
+  GuaranteedById STRING(36),
+  CONSTRAINT FK_Loans_Lender FOREIGN KEY (LenderId) REFERENCES ContractualParties (ContractualPartyId),
+  CONSTRAINT FK_Loans_Borrower FOREIGN KEY (BorrowerId) REFERENCES ContractualParties (ContractualPartyId)
 ) PRIMARY KEY (LoanId);
 
--- -----------------------------------------------------------------------------
--- Relationship Tables for N:M / Transitive / Symmetric Object Properties
--- -----------------------------------------------------------------------------
+-- ============================================================================
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GoogleSQL / GQL)
+-- ============================================================================
 
--- Transitive Property: Corporate Control Chains (fibo:controlledBy / fibo:controlsLegalEntity)
-CREATE TABLE LegalEntityControlStructures (
-  ParentEntityId STRING(36) NOT NULL,
-  ChildEntityId STRING(36) NOT NULL,
-  OwnershipPercentage NUMERIC,
-  EffectiveDate DATE
-) PRIMARY KEY (ParentEntityId, ChildEntityId);
-
--- Symmetric Property: Co-Guarantor Alliances (fibo:sharesGuarantorRiskWith)
-CREATE TABLE CoGuarantorAlliances (
-  EntityId1 STRING(36) NOT NULL,
-  EntityId2 STRING(36) NOT NULL,
-  AgreementId STRING(36),
-  SharedRiskPercentage NUMERIC
-) PRIMARY KEY (EntityId1, EntityId2);
-
-
--- =============================================================================
--- 2. LOGICAL PROPERTY GRAPH SCHEMA (DDL)
--- =============================================================================
-
-CREATE OR REPLACE PROPERTY GRAPH FinancialOntologyGraph
+CREATE OR REPLACE PROPERTY GRAPH FiboFinancialGraph
   NODE TABLES (
-    -- Concrete Class: Corporation
+    ContractualParties
+      KEY (ContractualPartyId)
+      DEFAULT LABEL OPTIONS (
+        description = "An autonomous agent acting as a party to a financial contract.",
+        synonyms = ["party", "counterparty", "signatory", "participant"]
+      ) NO PROPERTIES
+      LABEL ContractualParty PROPERTIES (ContractualPartyId)
+      LABEL AutonomousAgent NO PROPERTIES,
+
     Corporations
       KEY (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = "A legal entity that is separate and distinct from its owners, authorized to act as a single entity.",
+        description = "A legal entity incorporated as a corporate body.",
         synonyms = ["corporation", "company", "enterprise", "firm"]
       ) NO PROPERTIES
       LABEL Corporation PROPERTIES (CorporationId, LeiCode, LegalName)
-      LABEL LegalEntity PROPERTIES (LeiCode, LegalName)
+      LABEL LegalEntity PROPERTIES (CorporationId AS EntityId, LeiCode, LegalName)
       LABEL AutonomousAgent NO PROPERTIES,
 
-    -- Concrete Class: Partnership
     Partnerships
       KEY (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = "A formal arrangement by two or more parties to manage and operate a business and share its profits.",
+        description = "A legal entity formed as a business partnership.",
         synonyms = ["partnership", "firm", "association", "venture"]
       ) NO PROPERTIES
       LABEL Partnership PROPERTIES (PartnershipId, LeiCode, LegalName)
-      LABEL LegalEntity PROPERTIES (LeiCode, LegalName)
+      LABEL LegalEntity PROPERTIES (PartnershipId AS EntityId, LeiCode, LegalName)
       LABEL AutonomousAgent NO PROPERTIES,
 
-    -- Concrete Class: ContractualParty
-    ContractualParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = "An autonomous agent acting in a specific contractual role such as lender, borrower, or signatory.",
-        synonyms = ["party", "participant", "signatory", "agent"]
-      ) NO PROPERTIES
-      LABEL ContractualParty PROPERTIES (PartyId, PartyName, PartyRole)
-      LABEL AutonomousAgent NO PROPERTIES,
-
-    -- Concrete Class: Share
     Shares
       KEY (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = "A unit of equity ownership in a corporation or financial asset.",
-        synonyms = ["share", "equity", "stock", "holding"]
+        description = "An equity security representing ownership in a legal entity.",
+        synonyms = ["share", "stock", "equity", "holding"]
       ) NO PROPERTIES
       LABEL Share PROPERTIES (ShareId, IsinCode, SharesOutstanding)
-      LABEL Security PROPERTIES (IsinCode)
+      LABEL Security PROPERTIES (ShareId AS SecurityId, IsinCode)
       LABEL FinancialInstrument NO PROPERTIES,
 
-    -- Concrete Class: DebtInstrument
     DebtInstruments
       KEY (DebtInstrumentId)
       DEFAULT LABEL OPTIONS (
-        description = "A paper or electronic obligation that enables the issuing party to raise funds with a promise to repay.",
-        synonyms = ["bond", "debenture", "note", "obligation"]
+        description = "A fixed-income security representing a debt obligation.",
+        synonyms = ["bond", "note", "debenture", "debt"]
       ) NO PROPERTIES
-      LABEL DebtInstrument PROPERTIES (DebtInstrumentId, IsinCode, PrincipalAmount, MaturityDate)
-      LABEL Security PROPERTIES (IsinCode)
+      LABEL DebtInstrument PROPERTIES (DebtInstrumentId, IsinCode)
+      LABEL Security PROPERTIES (DebtInstrumentId AS SecurityId, IsinCode)
       LABEL FinancialInstrument NO PROPERTIES,
 
-    -- Concrete Class: Loan (Includes equivalent class SignificantCorporateLoan)
     Loans
       KEY (LoanId)
       DEFAULT LABEL OPTIONS (
-        description = "A debt provided by an entity or individual to another entity or individual at an interest rate.",
-        synonyms = ["loan", "credit", "borrowing", "facility"]
+        description = "A financial instrument representing a lending agreement between parties.",
+        synonyms = ["loan", "credit", "facility", "advance"]
       ) NO PROPERTIES
       LABEL Loan PROPERTIES (LoanId, LoanAmount, InterestRate, IsSignificantCorporateLoan)
-      LABEL SignificantCorporateLoan PROPERTIES (LoanId, LoanAmount, InterestRate, IsSignificantCorporateLoan)
       LABEL FinancialInstrument NO PROPERTIES
   )
-
   EDGE TABLES (
-    -- -------------------------------------------------------------------------
-    -- Loan Contractual Roles (hasLender / hasBorrower)
-    -- -------------------------------------------------------------------------
-    Loans AS LoanLenders
-      KEY (LoanId, LenderPartyId)
+    -- Loan -> ContractualParty (hasLender)
+    Loans AS LoanHasLenderEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (LenderPartyId) REFERENCES ContractualParties (PartyId)
+      DESTINATION KEY (LenderId) REFERENCES ContractualParties (ContractualPartyId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a loan to the contractual party extending the credit facility.",
-        synonyms = ["finances", "funds", "lends", "underwrites"]
+        description = "Links a loan to the contractual party acting as the lender.",
+        synonyms = ["lender", "creditor", "financier", "funded"]
       ) NO PROPERTIES
       LABEL HAS_LENDER NO PROPERTIES,
 
-    Loans AS LoanBorrowers
-      KEY (LoanId, BorrowerPartyId)
+    -- Loan -> ContractualParty (hasBorrower)
+    Loans AS LoanHasBorrowerEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (BorrowerPartyId) REFERENCES ContractualParties (PartyId)
+      DESTINATION KEY (BorrowerId) REFERENCES ContractualParties (ContractualPartyId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a loan to the contractual party receiving the funds.",
-        synonyms = ["borrows", "receives", "draws"]
+        description = "Links a loan to the contractual party acting as the borrower.",
+        synonyms = ["borrower", "debtor", "obligor", "recipient"]
       ) NO PROPERTIES
       LABEL HAS_BORROWER NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Loan Guarantees (guaranteedBy)
-    -- -------------------------------------------------------------------------
-    Loans AS LoanGuaranteedByCorporation
-      KEY (LoanId, GuarantorCorporationId)
+    -- Loan -> LegalEntity (guaranteedBy)
+    Loans AS LoanGuaranteedByCorporationEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (GuarantorCorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (GuaranteedById) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a loan facility to a corporate guarantor providing credit support.",
-        synonyms = ["guarantees", "backs", "secures", "underwrites"]
+        description = "Links a loan to a corporate guarantor.",
+        synonyms = ["guaranteed", "backed", "secured", "underwritten"]
       ) NO PROPERTIES
       LABEL GUARANTEED_BY NO PROPERTIES,
 
-    Loans AS LoanGuaranteedByPartnership
-      KEY (LoanId, GuarantorPartnershipId)
+    Loans AS LoanGuaranteedByPartnershipEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (GuarantorPartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (GuaranteedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a loan facility to a partnership entity providing credit support.",
-        synonyms = ["guarantees", "backs", "secures", "underwrites"]
+        description = "Links a loan to a partnership guarantor.",
+        synonyms = ["guaranteed", "backed", "secured", "underwritten"]
       ) NO PROPERTIES
       LABEL GUARANTEED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Security Issuance & Inverse (issuedBy / isIssuerOf)
-    -- -------------------------------------------------------------------------
-    Shares AS ShareIssuedByCorporation
-      KEY (ShareId, IssuerCorporationId)
+    -- Security -> LegalEntity (issuedBy) & Inverse (isIssuerOf)
+    Shares AS ShareIssuedByCorporationEdge
       SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (IssuedById) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects an equity share to the issuing corporation.",
-        synonyms = ["originates", "issues", "floats"]
+        description = "Links a share to the issuing corporation.",
+        synonyms = ["issued", "originated", "created", "floated"]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    Shares AS CorporationIsIssuerOfShare
-      KEY (IssuerCorporationId, ShareId)
-      SOURCE KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+    Shares AS CorporationIsIssuerOfShareEdge
+      SOURCE KEY (IssuedById) REFERENCES Corporations (CorporationId)
       DESTINATION KEY (ShareId) REFERENCES Shares (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects an issuing corporation to its circulating equity shares.",
-        synonyms = ["emits", "issues", "distributes"]
+        description = "Links a corporation to the shares it has issued.",
+        synonyms = ["issues", "originates", "floats", "offers"]
       ) NO PROPERTIES
       LABEL IS_ISSUER_OF NO PROPERTIES,
 
-    DebtInstruments AS DebtIssuedByCorporation
-      KEY (DebtInstrumentId, IssuerCorporationId)
-      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
-      DESTINATION KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+    Shares AS ShareIssuedByPartnershipEdge
+      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
+      DESTINATION KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a debt instrument to the issuing corporation.",
-        synonyms = ["issues", "offers", "underwrites"]
+        description = "Links a share to the issuing partnership.",
+        synonyms = ["issued", "originated", "created", "floated"]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    DebtInstruments AS DebtIssuedByPartnership
-      KEY (DebtInstrumentId, IssuerPartnershipId)
-      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
-      DESTINATION KEY (IssuerPartnershipId) REFERENCES Partnerships (PartnershipId)
+    Shares AS PartnershipIsIssuerOfShareEdge
+      SOURCE KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ShareId) REFERENCES Shares (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a debt instrument to the issuing partnership.",
-        synonyms = ["issues", "offers", "underwrites"]
+        description = "Links a partnership to the shares it has issued.",
+        synonyms = ["issues", "originates", "floats", "offers"]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    DebtInstruments AS DebtIssuedByCorporationEdge
+      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DESTINATION KEY (IssuedById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a debt instrument to the issuing corporation.",
+        synonyms = ["issued", "originated", "created", "floated"]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Equity Ownership (ownedBy)
-    -- -------------------------------------------------------------------------
-    Shares AS ShareOwnedByCorporation
-      KEY (ShareId, OwnerCorporationId)
-      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (OwnerCorporationId) REFERENCES Corporations (CorporationId)
+    DebtInstruments AS CorporationIsIssuerOfDebtEdge
+      SOURCE KEY (IssuedById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the corporate owner holding an equity share.",
-        synonyms = ["owns", "holds", "possesses"]
+        description = "Links a corporation to the debt instruments it has issued.",
+        synonyms = ["issues", "originates", "floats", "offers"]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    DebtInstruments AS DebtIssuedByPartnershipEdge
+      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DESTINATION KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a debt instrument to the issuing partnership.",
+        synonyms = ["issued", "originated", "created", "floated"]
+      ) NO PROPERTIES
+      LABEL ISSUED_BY NO PROPERTIES,
+
+    DebtInstruments AS PartnershipIsIssuerOfDebtEdge
+      SOURCE KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a partnership to the debt instruments it has issued.",
+        synonyms = ["issues", "originates", "floats", "offers"]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    -- Share -> LegalEntity (ownedBy)
+    Shares AS ShareOwnedByCorporationEdge
+      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
+      DESTINATION KEY (OwnedById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a share to the corporation that owns it.",
+        synonyms = ["owned", "held", "possessed", "retained"]
       ) NO PROPERTIES
       LABEL OWNED_BY NO PROPERTIES,
 
-    Shares AS ShareOwnedByPartnership
-      KEY (ShareId, OwnerPartnershipId)
+    Shares AS ShareOwnedByPartnershipEdge
       SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (OwnerPartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (OwnedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the partnership holding an equity share.",
-        synonyms = ["owns", "holds", "possesses"]
+        description = "Links a share to the partnership that owns it.",
+        synonyms = ["owned", "held", "possessed", "retained"]
       ) NO PROPERTIES
       LABEL OWNED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Transitive Control Chains (controlledBy / controlsLegalEntity)
-    -- -------------------------------------------------------------------------
-    LegalEntityControlStructures AS CorporationControlsCorporation
-      KEY (ParentEntityId, ChildEntityId)
-      SOURCE KEY (ChildEntityId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (ParentEntityId) REFERENCES Corporations (CorporationId)
+    -- LegalEntity -> LegalEntity (sharesGuarantorRiskWith - Symmetric)
+    Corporations AS CorpSharesRiskWithCorpEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents corporate parent-subsidiary governance and control chains.",
-        synonyms = ["governs", "controls", "directs", "manages"]
+        description = "Represents a co-guarantor risk-sharing relationship between corporations.",
+        synonyms = ["coguarantor", "alliance", "partner", "shares"]
       ) NO PROPERTIES
-      LABEL CONTROLLED_BY PROPERTIES (OwnershipPercentage),
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
 
-    LegalEntityControlStructures AS CorporationControlsCorporationInverse
-      KEY (ParentEntityId, ChildEntityId)
-      SOURCE KEY (ParentEntityId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (ChildEntityId) REFERENCES Corporations (CorporationId)
+    Corporations AS CorpSharesRiskWithPartnershipEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = "Inverse corporate control mapping from parent entity to subsidiary.",
-        synonyms = ["rules", "controls", "owns", "operates"]
+        description = "Represents a co-guarantor risk-sharing relationship between a corporation and a partnership.",
+        synonyms = ["coguarantor", "alliance", "partner", "shares"]
       ) NO PROPERTIES
-      LABEL CONTROLS_LEGAL_ENTITY PROPERTIES (OwnershipPercentage),
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Symmetric Alliances (sharesGuarantorRiskWith)
-    -- -------------------------------------------------------------------------
-    CoGuarantorAlliances AS CorporateGuarantorAlliance
-      KEY (EntityId1, EntityId2)
-      SOURCE KEY (EntityId1) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (EntityId2) REFERENCES Corporations (CorporationId)
+    Partnerships AS PartnershipSharesRiskWithCorpEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = "Symmetric risk sharing agreement between co-guarantor legal entities.",
-        synonyms = ["partners", "allies", "shares", "collaborates"]
+        description = "Represents a co-guarantor risk-sharing relationship between a partnership and a corporation.",
+        synonyms = ["coguarantor", "alliance", "partner", "shares"]
       ) NO PROPERTIES
-      LABEL SHARES_GUARANTOR_RISK_WITH PROPERTIES (SharedRiskPercentage)
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
+
+    Partnerships AS PartnershipSharesRiskWithPartnershipEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a co-guarantor risk-sharing relationship between partnerships.",
+        synonyms = ["coguarantor", "alliance", "partner", "shares"]
+      ) NO PROPERTIES
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
+
+    -- LegalEntity -> LegalEntity (controlledBy - Transitive) & Inverse (controlsLegalEntity)
+    Corporations AS CorpControlledByCorpEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a subsidiary corporation to its controlling parent corporation.",
+        synonyms = ["subsidiary", "controlled", "owned", "governed"]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Corporations AS CorpControlsCorpEdge
+      SOURCE KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent corporation to a subsidiary corporation it controls.",
+        synonyms = ["controls", "governs", "parent", "directs"]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Corporations AS CorpControlledByPartnershipEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a subsidiary corporation to its controlling parent partnership.",
+        synonyms = ["subsidiary", "controlled", "owned", "governed"]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Corporations AS PartnershipControlsCorpEdge
+      SOURCE KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent partnership to a subsidiary corporation it controls.",
+        synonyms = ["controls", "governs", "parent", "directs"]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlledByCorpEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a subsidiary partnership to its controlling parent corporation.",
+        synonyms = ["subsidiary", "controlled", "owned", "governed"]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Partnerships AS CorpControlsPartnershipEdge
+      SOURCE KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent corporation to a subsidiary partnership it controls.",
+        synonyms = ["controls", "governs", "parent", "directs"]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlledByPartnershipEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a subsidiary partnership to its controlling parent partnership.",
+        synonyms = ["subsidiary", "controlled", "owned", "governed"]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlsPartnershipEdge
+      SOURCE KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent partnership to a subsidiary partnership it controls.",
+        synonyms = ["controls", "governs", "parent", "directs"]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES
   );

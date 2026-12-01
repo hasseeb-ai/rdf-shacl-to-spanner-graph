@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - FIBO Financial Instrument &amp; Legal Entity</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - FIBO Financial Ontology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,10 +59,7 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +76,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +85,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -112,6 +107,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -134,42 +130,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -179,9 +139,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>fibo-financial-ontology.ttl</code></div>
-          <div>SHACL: <code>fibo-shapes.shacl.ttl</code></div>
-          <div>Target DDL: <code>fibo_spanner_graph_ddl.sql</code></div>
+          <div>Ontology: <code>fibo:FiboOntology</code></div>
+          <div>SHACL: <code>11 NodeShapes</code></div>
+          <div>Target Graph: <code>FiboFinancialGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -194,7 +154,7 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">13</div>
+        <div class="num">26</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
@@ -207,52 +167,274 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "ContractualParties", "label": "ContractualParties\n:ContractualParty :AutonomousAgent", "group": "polymorphic", "meta": {"table": "ContractualParties", "pks": ["ContractualPartyId"], "fks": [], "columns": ["ContractualPartyId"], "labels": ["ContractualParty", "AutonomousAgent"], "labelProps": {"ContractualParty": ["ContractualPartyId"], "AutonomousAgent": []}, "description": "An autonomous agent acting as a party to a financial contract.", "synonyms": ["party", "counterparty", "signatory", "participant"]}}, {"id": "Corporations", "label": "Corporations\n:Corporation :LegalEntity :AutonomousAgent", "group": "polymorphic", "meta": {"table": "Corporations", "pks": ["CorporationId"], "fks": [], "columns": ["CorporationId", "LeiCode", "LegalName", "SharesGuarantorRiskWithId", "ControlledById"], "labels": ["Corporation", "LegalEntity", "AutonomousAgent"], "labelProps": {"Corporation": ["CorporationId", "LeiCode", "LegalName"], "LegalEntity": ["EntityId", "LeiCode", "LegalName"], "AutonomousAgent": []}, "description": "A legal entity incorporated as a corporate body.", "synonyms": ["corporation", "company", "enterprise", "firm"]}}, {"id": "Partnerships", "label": "Partnerships\n:Partnership :LegalEntity :AutonomousAgent", "group": "polymorphic", "meta": {"table": "Partnerships", "pks": ["PartnershipId"], "fks": [], "columns": ["PartnershipId", "LeiCode", "LegalName", "SharesGuarantorRiskWithId", "ControlledById"], "labels": ["Partnership", "LegalEntity", "AutonomousAgent"], "labelProps": {"Partnership": ["PartnershipId", "LeiCode", "LegalName"], "LegalEntity": ["EntityId", "LeiCode", "LegalName"], "AutonomousAgent": []}, "description": "A legal entity formed as a business partnership.", "synonyms": ["partnership", "firm", "association", "venture"]}}, {"id": "Shares", "label": "Shares\n:Share :Security :FinancialInstrument", "group": "polymorphic", "meta": {"table": "Shares", "pks": ["ShareId"], "fks": [], "columns": ["ShareId", "IsinCode", "SharesOutstanding", "IssuedById", "OwnedById"], "labels": ["Share", "Security", "FinancialInstrument"], "labelProps": {"Share": ["ShareId", "IsinCode", "SharesOutstanding"], "Security": ["SecurityId", "IsinCode"], "FinancialInstrument": []}, "description": "An equity security representing ownership in a legal entity.", "synonyms": ["share", "stock", "equity", "holding"]}}, {"id": "DebtInstruments", "label": "DebtInstruments\n:DebtInstrument :Security :FinancialInstrument", "group": "polymorphic", "meta": {"table": "DebtInstruments", "pks": ["DebtInstrumentId"], "fks": [], "columns": ["DebtInstrumentId", "IsinCode", "IssuedById"], "labels": ["DebtInstrument", "Security", "FinancialInstrument"], "labelProps": {"DebtInstrument": ["DebtInstrumentId", "IsinCode"], "Security": ["SecurityId", "IsinCode"], "FinancialInstrument": []}, "description": "A fixed-income security representing a debt obligation.", "synonyms": ["bond", "note", "debenture", "debt"]}}, {"id": "Loans", "label": "Loans\n:Loan :FinancialInstrument", "group": "polymorphic", "meta": {"table": "Loans", "pks": ["LoanId"], "fks": [{"cols": ["LenderId"], "ref_table": "ContractualParties", "ref_cols": ["ContractualPartyId"]}, {"cols": ["BorrowerId"], "ref_table": "ContractualParties", "ref_cols": ["ContractualPartyId"]}], "columns": ["LoanId", "LoanAmount", "InterestRate", "IsSignificantCorporateLoan", "LenderId", "BorrowerId", "GuaranteedById"], "labels": ["Loan", "FinancialInstrument"], "labelProps": {"Loan": ["LoanId", "LoanAmount", "InterestRate", "IsSignificantCorporateLoan"], "FinancialInstrument": []}, "description": "A financial instrument representing a lending agreement between parties.", "synonyms": ["loan", "credit", "facility", "advance"]}}, {"id": "__abs_AutonomousAgent", "label": "AutonomousAgent\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "AutonomousAgent (Abstract)", "pks": [], "columns": [], "labels": ["AutonomousAgent"], "labelProps": {"AutonomousAgent": []}, "description": "Abstract OWL superclass label :AutonomousAgent flattened into 3 concrete tables.", "synonyms": []}}, {"id": "__abs_LegalEntity", "label": "LegalEntity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "LegalEntity (Abstract)", "pks": [], "columns": ["EntityId", "LeiCode", "LegalName"], "labels": ["LegalEntity"], "labelProps": {"LegalEntity": ["EntityId", "LeiCode", "LegalName"]}, "description": "Abstract OWL superclass label :LegalEntity flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_Security", "label": "Security\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Security (Abstract)", "pks": [], "columns": ["SecurityId", "IsinCode"], "labels": ["Security"], "labelProps": {"Security": ["SecurityId", "IsinCode"]}, "description": "Abstract OWL superclass label :Security flattened into 2 concrete tables.", "synonyms": []}}, {"id": "__abs_FinancialInstrument", "label": "FinancialInstrument\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "FinancialInstrument (Abstract)", "pks": [], "columns": [], "labels": ["FinancialInstrument"], "labelProps": {"FinancialInstrument": []}, "description": "Abstract OWL superclass label :FinancialInstrument flattened into 3 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Loans", "to": "ContractualParties", "label": "HAS_LENDER", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Loans", "alias": "LoanHasLenderEdge", "source": "Loans (LoanId)", "target": "ContractualParties (LenderId)", "labels": ["HAS_LENDER"], "kind": "Embedded 1:N FK", "description": "Links a loan to the contractual party acting as the lender.", "synonyms": ["lender", "creditor", "financier", "funded"]}}, {"id": "e_1", "from": "Loans", "to": "ContractualParties", "label": "HAS_BORROWER", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Loans", "alias": "LoanHasBorrowerEdge", "source": "Loans (LoanId)", "target": "ContractualParties (BorrowerId)", "labels": ["HAS_BORROWER"], "kind": "Embedded 1:N FK", "description": "Links a loan to the contractual party acting as the borrower.", "synonyms": ["borrower", "debtor", "obligor", "recipient"]}}, {"id": "e_2", "from": "Loans", "to": "Corporations", "label": "GUARANTEED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Loans", "alias": "LoanGuaranteedByCorporationEdge", "source": "Loans (LoanId)", "target": "Corporations (GuaranteedById)", "labels": ["GUARANTEED_BY"], "kind": "Embedded 1:N FK", "description": "Links a loan to a corporate guarantor.", "synonyms": ["guaranteed", "backed", "secured", "underwritten"]}}, {"id": "e_3", "from": "Loans", "to": "Partnerships", "label": "GUARANTEED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Loans", "alias": "LoanGuaranteedByPartnershipEdge", "source": "Loans (LoanId)", "target": "Partnerships (GuaranteedById)", "labels": ["GUARANTEED_BY"], "kind": "Embedded 1:N FK", "description": "Links a loan to a partnership guarantor.", "synonyms": ["guaranteed", "backed", "secured", "underwritten"]}}, {"id": "e_4", "from": "Shares", "to": "Corporations", "label": "ISSUED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "ShareIssuedByCorporationEdge", "source": "Shares (ShareId)", "target": "Corporations (IssuedById)", "labels": ["ISSUED_BY"], "kind": "Embedded 1:N FK", "description": "Links a share to the issuing corporation.", "synonyms": ["issued", "originated", "created", "floated"]}}, {"id": "e_5", "from": "Corporations", "to": "Shares", "label": "IS_ISSUER_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "CorporationIsIssuerOfShareEdge", "source": "Corporations (IssuedById)", "target": "Shares (ShareId)", "labels": ["IS_ISSUER_OF"], "kind": "Embedded 1:N FK", "description": "Links a corporation to the shares it has issued.", "synonyms": ["issues", "originates", "floats", "offers"]}}, {"id": "e_6", "from": "Shares", "to": "Partnerships", "label": "ISSUED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "ShareIssuedByPartnershipEdge", "source": "Shares (ShareId)", "target": "Partnerships (IssuedById)", "labels": ["ISSUED_BY"], "kind": "Embedded 1:N FK", "description": "Links a share to the issuing partnership.", "synonyms": ["issued", "originated", "created", "floated"]}}, {"id": "e_7", "from": "Partnerships", "to": "Shares", "label": "IS_ISSUER_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "PartnershipIsIssuerOfShareEdge", "source": "Partnerships (IssuedById)", "target": "Shares (ShareId)", "labels": ["IS_ISSUER_OF"], "kind": "Embedded 1:N FK", "description": "Links a partnership to the shares it has issued.", "synonyms": ["issues", "originates", "floats", "offers"]}}, {"id": "e_8", "from": "DebtInstruments", "to": "Corporations", "label": "ISSUED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "DebtInstruments", "alias": "DebtIssuedByCorporationEdge", "source": "DebtInstruments (DebtInstrumentId)", "target": "Corporations (IssuedById)", "labels": ["ISSUED_BY"], "kind": "Embedded 1:N FK", "description": "Links a debt instrument to the issuing corporation.", "synonyms": ["issued", "originated", "created", "floated"]}}, {"id": "e_9", "from": "Corporations", "to": "DebtInstruments", "label": "IS_ISSUER_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "DebtInstruments", "alias": "CorporationIsIssuerOfDebtEdge", "source": "Corporations (IssuedById)", "target": "DebtInstruments (DebtInstrumentId)", "labels": ["IS_ISSUER_OF"], "kind": "Embedded 1:N FK", "description": "Links a corporation to the debt instruments it has issued.", "synonyms": ["issues", "originates", "floats", "offers"]}}, {"id": "e_10", "from": "DebtInstruments", "to": "Partnerships", "label": "ISSUED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "DebtInstruments", "alias": "DebtIssuedByPartnershipEdge", "source": "DebtInstruments (DebtInstrumentId)", "target": "Partnerships (IssuedById)", "labels": ["ISSUED_BY"], "kind": "Embedded 1:N FK", "description": "Links a debt instrument to the issuing partnership.", "synonyms": ["issued", "originated", "created", "floated"]}}, {"id": "e_11", "from": "Partnerships", "to": "DebtInstruments", "label": "IS_ISSUER_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "DebtInstruments", "alias": "PartnershipIsIssuerOfDebtEdge", "source": "Partnerships (IssuedById)", "target": "DebtInstruments (DebtInstrumentId)", "labels": ["IS_ISSUER_OF"], "kind": "Embedded 1:N FK", "description": "Links a partnership to the debt instruments it has issued.", "synonyms": ["issues", "originates", "floats", "offers"]}}, {"id": "e_12", "from": "Shares", "to": "Corporations", "label": "OWNED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "ShareOwnedByCorporationEdge", "source": "Shares (ShareId)", "target": "Corporations (OwnedById)", "labels": ["OWNED_BY"], "kind": "Embedded 1:N FK", "description": "Links a share to the corporation that owns it.", "synonyms": ["owned", "held", "possessed", "retained"]}}, {"id": "e_13", "from": "Shares", "to": "Partnerships", "label": "OWNED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shares", "alias": "ShareOwnedByPartnershipEdge", "source": "Shares (ShareId)", "target": "Partnerships (OwnedById)", "labels": ["OWNED_BY"], "kind": "Embedded 1:N FK", "description": "Links a share to the partnership that owns it.", "synonyms": ["owned", "held", "possessed", "retained"]}}, {"id": "e_14", "from": "Corporations", "to": "Corporations", "label": "SHARES_GUARANTOR_RISK_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "CorpSharesRiskWithCorpEdge", "source": "Corporations (CorporationId)", "target": "Corporations (SharesGuarantorRiskWithId)", "labels": ["SHARES_GUARANTOR_RISK_WITH"], "kind": "Embedded 1:N FK", "description": "Represents a co-guarantor risk-sharing relationship between corporations.", "synonyms": ["coguarantor", "alliance", "partner", "shares"]}}, {"id": "e_15", "from": "Corporations", "to": "Partnerships", "label": "SHARES_GUARANTOR_RISK_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "CorpSharesRiskWithPartnershipEdge", "source": "Corporations (CorporationId)", "target": "Partnerships (SharesGuarantorRiskWithId)", "labels": ["SHARES_GUARANTOR_RISK_WITH"], "kind": "Embedded 1:N FK", "description": "Represents a co-guarantor risk-sharing relationship between a corporation and a partnership.", "synonyms": ["coguarantor", "alliance", "partner", "shares"]}}, {"id": "e_16", "from": "Partnerships", "to": "Corporations", "label": "SHARES_GUARANTOR_RISK_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "PartnershipSharesRiskWithCorpEdge", "source": "Partnerships (PartnershipId)", "target": "Corporations (SharesGuarantorRiskWithId)", "labels": ["SHARES_GUARANTOR_RISK_WITH"], "kind": "Embedded 1:N FK", "description": "Represents a co-guarantor risk-sharing relationship between a partnership and a corporation.", "synonyms": ["coguarantor", "alliance", "partner", "shares"]}}, {"id": "e_17", "from": "Partnerships", "to": "Partnerships", "label": "SHARES_GUARANTOR_RISK_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "PartnershipSharesRiskWithPartnershipEdge", "source": "Partnerships (PartnershipId)", "target": "Partnerships (SharesGuarantorRiskWithId)", "labels": ["SHARES_GUARANTOR_RISK_WITH"], "kind": "Embedded 1:N FK", "description": "Represents a co-guarantor risk-sharing relationship between partnerships.", "synonyms": ["coguarantor", "alliance", "partner", "shares"]}}, {"id": "e_18", "from": "Corporations", "to": "Corporations", "label": "CONTROLLED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "CorpControlledByCorpEdge", "source": "Corporations (CorporationId)", "target": "Corporations (ControlledById)", "labels": ["CONTROLLED_BY"], "kind": "Embedded 1:N FK", "description": "Links a subsidiary corporation to its controlling parent corporation.", "synonyms": ["subsidiary", "controlled", "owned", "governed"]}}, {"id": "e_19", "from": "Corporations", "to": "Corporations", "label": "CONTROLS_LEGAL_ENTITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "CorpControlsCorpEdge", "source": "Corporations (ControlledById)", "target": "Corporations (CorporationId)", "labels": ["CONTROLS_LEGAL_ENTITY"], "kind": "Embedded 1:N FK", "description": "Links a parent corporation to a subsidiary corporation it controls.", "synonyms": ["controls", "governs", "parent", "directs"]}}, {"id": "e_20", "from": "Corporations", "to": "Partnerships", "label": "CONTROLLED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "CorpControlledByPartnershipEdge", "source": "Corporations (CorporationId)", "target": "Partnerships (ControlledById)", "labels": ["CONTROLLED_BY"], "kind": "Embedded 1:N FK", "description": "Links a subsidiary corporation to its controlling parent partnership.", "synonyms": ["subsidiary", "controlled", "owned", "governed"]}}, {"id": "e_21", "from": "Partnerships", "to": "Corporations", "label": "CONTROLS_LEGAL_ENTITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Corporations", "alias": "PartnershipControlsCorpEdge", "source": "Partnerships (ControlledById)", "target": "Corporations (CorporationId)", "labels": ["CONTROLS_LEGAL_ENTITY"], "kind": "Embedded 1:N FK", "description": "Links a parent partnership to a subsidiary corporation it controls.", "synonyms": ["controls", "governs", "parent", "directs"]}}, {"id": "e_22", "from": "Partnerships", "to": "Corporations", "label": "CONTROLLED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "PartnershipControlledByCorpEdge", "source": "Partnerships (PartnershipId)", "target": "Corporations (ControlledById)", "labels": ["CONTROLLED_BY"], "kind": "Embedded 1:N FK", "description": "Links a subsidiary partnership to its controlling parent corporation.", "synonyms": ["subsidiary", "controlled", "owned", "governed"]}}, {"id": "e_23", "from": "Corporations", "to": "Partnerships", "label": "CONTROLS_LEGAL_ENTITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "CorpControlsPartnershipEdge", "source": "Corporations (ControlledById)", "target": "Partnerships (PartnershipId)", "labels": ["CONTROLS_LEGAL_ENTITY"], "kind": "Embedded 1:N FK", "description": "Links a parent corporation to a subsidiary partnership it controls.", "synonyms": ["controls", "governs", "parent", "directs"]}}, {"id": "e_24", "from": "Partnerships", "to": "Partnerships", "label": "CONTROLLED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "PartnershipControlledByPartnershipEdge", "source": "Partnerships (PartnershipId)", "target": "Partnerships (ControlledById)", "labels": ["CONTROLLED_BY"], "kind": "Embedded 1:N FK", "description": "Links a subsidiary partnership to its controlling parent partnership.", "synonyms": ["subsidiary", "controlled", "owned", "governed"]}}, {"id": "e_25", "from": "Partnerships", "to": "Partnerships", "label": "CONTROLS_LEGAL_ENTITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Partnerships", "alias": "PartnershipControlsPartnershipEdge", "source": "Partnerships (ControlledById)", "target": "Partnerships (PartnershipId)", "labels": ["CONTROLS_LEGAL_ENTITY"], "kind": "Embedded 1:N FK", "description": "Links a parent partnership to a subsidiary partnership it controls.", "synonyms": ["controls", "governs", "parent", "directs"]}}, {"id": "inh_0", "from": "ContractualParties", "to": "__abs_AutonomousAgent", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ContractualParties", "target": "AutonomousAgent (NO PROPERTIES)", "labels": ["subClassOf", "AutonomousAgent"], "kind": "Property Inheritance (Flattened)", "description": "ContractualParties inherits :AutonomousAgent properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "Corporations", "to": "__abs_AutonomousAgent", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Corporations", "target": "AutonomousAgent (NO PROPERTIES)", "labels": ["subClassOf", "AutonomousAgent"], "kind": "Property Inheritance (Flattened)", "description": "Corporations inherits :AutonomousAgent properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_2", "from": "Partnerships", "to": "__abs_AutonomousAgent", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Partnerships", "target": "AutonomousAgent (NO PROPERTIES)", "labels": ["subClassOf", "AutonomousAgent"], "kind": "Property Inheritance (Flattened)", "description": "Partnerships inherits :AutonomousAgent properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_3", "from": "Corporations", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Corporations", "target": "LegalEntity (EntityId, LeiCode, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "Corporations inherits :LegalEntity properties (EntityId, LeiCode, LegalName).", "synonyms": []}}, {"id": "inh_4", "from": "Partnerships", "to": "__abs_LegalEntity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Partnerships", "target": "LegalEntity (EntityId, LeiCode, LegalName)", "labels": ["subClassOf", "LegalEntity"], "kind": "Property Inheritance (Flattened)", "description": "Partnerships inherits :LegalEntity properties (EntityId, LeiCode, LegalName).", "synonyms": []}}, {"id": "inh_5", "from": "Shares", "to": "__abs_Security", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Shares", "target": "Security (SecurityId, IsinCode)", "labels": ["subClassOf", "Security"], "kind": "Property Inheritance (Flattened)", "description": "Shares inherits :Security properties (SecurityId, IsinCode).", "synonyms": []}}, {"id": "inh_6", "from": "DebtInstruments", "to": "__abs_Security", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "DebtInstruments", "target": "Security (SecurityId, IsinCode)", "labels": ["subClassOf", "Security"], "kind": "Property Inheritance (Flattened)", "description": "DebtInstruments inherits :Security properties (SecurityId, IsinCode).", "synonyms": []}}, {"id": "inh_7", "from": "Shares", "to": "__abs_FinancialInstrument", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Shares", "target": "FinancialInstrument (NO PROPERTIES)", "labels": ["subClassOf", "FinancialInstrument"], "kind": "Property Inheritance (Flattened)", "description": "Shares inherits :FinancialInstrument properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_8", "from": "DebtInstruments", "to": "__abs_FinancialInstrument", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "DebtInstruments", "target": "FinancialInstrument (NO PROPERTIES)", "labels": ["subClassOf", "FinancialInstrument"], "kind": "Property Inheritance (Flattened)", "description": "DebtInstruments inherits :FinancialInstrument properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_9", "from": "Loans", "to": "__abs_FinancialInstrument", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Loans", "target": "FinancialInstrument (NO PROPERTIES)", "labels": ["subClassOf", "FinancialInstrument"], "kind": "Property Inheritance (Flattened)", "description": "Loans inherits :FinancialInstrument properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    AutonomousAgent["<b>AutonomousAgent</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    LegalEntity["<b>LegalEntity</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ LeiCode: STRING(20)<br>+ LegalName: STRING(500)"]:::abstract
-    Security["<b>Security</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ IsinCode: STRING(12)"]:::abstract
-    FinancialInstrument["<b>FinancialInstrument</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
+    AutonomousAgent[&quot;&lt;b&gt;AutonomousAgent&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    LegalEntity[&quot;&lt;b&gt;LegalEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LeiCode: STRING(MAX)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::abstract
+    FinancialInstrument[&quot;&lt;b&gt;FinancialInstrument&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Security[&quot;&lt;b&gt;Security&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IsinCode: STRING(MAX)&quot;]:::abstract
 
-    Corporations["<b>Corporations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ CorporationId: STRING(36) [PK]<br>+ LeiCode: STRING(20)<br>+ LegalName: STRING(500)"]:::concrete
-    Partnerships["<b>Partnerships</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartnershipId: STRING(36) [PK]<br>+ LeiCode: STRING(20)<br>+ LegalName: STRING(500)"]:::concrete
-    ContractualParties["<b>ContractualParties</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PartyId: STRING(36) [PK]<br>+ PartyName: STRING(500)<br>+ PartyRole: STRING(100)"]:::concrete
-    Shares["<b>Shares</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ShareId: STRING(36) [PK]<br>+ IsinCode: STRING(12)<br>+ SharesOutstanding: INT64"]:::concrete
-    DebtInstruments["<b>DebtInstruments</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DebtInstrumentId: STRING(36) [PK]<br>+ IsinCode: STRING(12)<br>+ PrincipalAmount: NUMERIC"]:::concrete
-    Loans["<b>Loans</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ LoanId: STRING(36) [PK]<br>+ LoanAmount: NUMERIC<br>+ IsSignificantCorporateLoan: BOOL"]:::concrete
+    ContractualParties[&quot;&lt;b&gt;ContractualParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ContractualPartyId: STRING(36) [PK]&quot;]:::concrete
+    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporationId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    Partnerships[&quot;&lt;b&gt;Partnerships&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartnershipId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    Shares[&quot;&lt;b&gt;Shares&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShareId: STRING(36) [PK]&lt;br&gt;+ IsinCode: STRING(MAX)&lt;br&gt;+ SharesOutstanding: INT64&quot;]:::concrete
+    DebtInstruments[&quot;&lt;b&gt;DebtInstruments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DebtInstrumentId: STRING(36) [PK]&lt;br&gt;+ IsinCode: STRING(MAX)&quot;]:::concrete
+    Loans[&quot;&lt;b&gt;Loans&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LoanId: STRING(36) [PK]&lt;br&gt;+ LoanAmount: NUMERIC&lt;br&gt;+ InterestRate: NUMERIC&lt;br&gt;+ IsSignificantCorporateLoan: BOOL&quot;]:::concrete
 
-    AutonomousAgent -.->|Table-Per-Concrete| LegalEntity
-    AutonomousAgent -.->|Table-Per-Concrete| ContractualParties
-    LegalEntity -.->|Table-Per-Concrete| Corporations
-    LegalEntity -.->|Table-Per-Concrete| Partnerships
+    AutonomousAgent -.-&gt;|Table-Per-Concrete| ContractualParties
+    AutonomousAgent --&gt;|rdfs:subClassOf| LegalEntity
+    LegalEntity -.-&gt;|Table-Per-Concrete| Corporations
+    LegalEntity -.-&gt;|Table-Per-Concrete| Partnerships
 
-    FinancialInstrument -.->|Table-Per-Concrete| Security
-    FinancialInstrument -.->|Table-Per-Concrete| Loans
-    Security -.->|Table-Per-Concrete| Shares
-    Security -.->|Table-Per-Concrete| DebtInstruments
+    FinancialInstrument --&gt;|rdfs:subClassOf| Security
+    FinancialInstrument -.-&gt;|Table-Per-Concrete| Loans
+    Security -.-&gt;|Table-Per-Concrete| Shares
+    Security -.-&gt;|Table-Per-Concrete| DebtInstruments
 
-    Loans -->|HAS_LENDER| ContractualParties
-    Loans -->|HAS_BORROWER| ContractualParties
-    Loans -->|GUARANTEED_BY| Corporations
-    Loans -->|GUARANTEED_BY| Partnerships
-    Shares -->|ISSUED_BY| Corporations
-    Corporations -->|IS_ISSUER_OF| Shares
-    DebtInstruments -->|ISSUED_BY| Corporations
-    DebtInstruments -->|ISSUED_BY| Partnerships
-    Shares -->|OWNED_BY| Corporations
-    Shares -->|OWNED_BY| Partnerships
-    Corporations -->|CONTROLLED_BY / CONTROLS_LEGAL_ENTITY| Corporations
-    Corporations -->|SHARES_GUARANTOR_RISK_WITH| Corporations
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Suppressed)</div>
-    </div>
+    Loans --&gt;|HAS_LENDER / HAS_BORROWER| ContractualParties
+    Loans --&gt;|GUARANTEED_BY| Corporations
+    Loans --&gt;|GUARANTEED_BY| Partnerships
+    Shares --&gt;|ISSUED_BY / OWNED_BY| Corporations
+    Shares --&gt;|ISSUED_BY / OWNED_BY| Partnerships
+    DebtInstruments --&gt;|ISSUED_BY| Corporations
+    DebtInstruments --&gt;|ISSUED_BY| Partnerships
+    Corporations --&gt;|CONTROLLED_BY / SHARES_GUARANTOR_RISK_WITH| Partnerships
+    &lt;/div&gt;</code></pre></div></details>
 
     <!-- 3. Node Table Mapping -->
     <h2>2. Node &amp; Class Mapping</h2>
@@ -268,10 +450,19 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
+          <td><code>fibo:ContractualParty</code></td>
+          <td><code>ContractualParties</code></td>
           <td>
-            <code>fibo:Corporation</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:LegalEntity &rarr; fibo:AutonomousAgent</small>
+            <span class="label-pill">:ContractualParty</span>
+            <span class="label-pill">:AutonomousAgent</span>
           </td>
+          <td>
+            <code>ContractualPartyId STRING(36) [PK]</code>
+          </td>
+          <td>Concrete leaf of <code>fibo:AutonomousAgent</code>; target for loan lender/borrower foreign keys.</td>
+        </tr>
+        <tr>
+          <td><code>fibo:Corporation</code></td>
           <td><code>Corporations</code></td>
           <td>
             <span class="label-pill">:Corporation</span>
@@ -280,16 +471,13 @@ flowchart TD
           </td>
           <td>
             <code>CorporationId STRING(36) [PK]</code><br>
-            <code>LeiCode STRING(20) NOT NULL</code><br>
-            <code>LegalName STRING(500)</code>
+            <code>LeiCode STRING(MAX) NOT NULL</code><br>
+            <code>LegalName STRING(MAX)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits flattened <code>leiCode</code> and <code>legalName</code> from abstract <code>LegalEntity</code>. Multi-label declaration enables polymorphic querying on <code>:LegalEntity</code> and <code>:AutonomousAgent</code>.</td>
+          <td>Inherits <code>leiCode</code> (<code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>) and <code>legalName</code> from <code>fibo:LegalEntity</code>; aliases <code>CorporationId AS EntityId</code> for uniform <code>LegalEntity</code> label signature.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:Partnership</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:LegalEntity &rarr; fibo:AutonomousAgent</small>
-          </td>
+          <td><code>fibo:Partnership</code></td>
           <td><code>Partnerships</code></td>
           <td>
             <span class="label-pill">:Partnership</span>
@@ -298,33 +486,13 @@ flowchart TD
           </td>
           <td>
             <code>PartnershipId STRING(36) [PK]</code><br>
-            <code>LeiCode STRING(20) NOT NULL</code><br>
-            <code>LegalName STRING(500)</code>
+            <code>LeiCode STRING(MAX) NOT NULL</code><br>
+            <code>LegalName STRING(MAX)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Inherits attributes from abstract parent <code>LegalEntity</code>. Shares uniform property signature (<code>LeiCode</code>, <code>LegalName</code>) with <code>Corporations</code> under <code>LABEL LegalEntity</code>.</td>
+          <td>Disjoint sibling of <code>fibo:Corporation</code>; inherits <code>LegalEntity</code> properties and aliases <code>PartnershipId AS EntityId</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:ContractualParty</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:AutonomousAgent</small>
-          </td>
-          <td><code>ContractualParties</code></td>
-          <td>
-            <span class="label-pill">:ContractualParty</span>
-            <span class="label-pill">:AutonomousAgent</span>
-          </td>
-          <td>
-            <code>PartyId STRING(36) [PK]</code><br>
-            <code>PartyName STRING(500) NOT NULL</code><br>
-            <code>PartyRole STRING(100)</code>
-          </td>
-          <td><strong>Concrete Leaf Role:</strong> Concrete endpoint table for contractual object properties (<code>hasLender</code>, <code>hasBorrower</code>). Declares un-propertied <code>LABEL AutonomousAgent</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>fibo:Share</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:Security &rarr; fibo:FinancialInstrument</small>
-          </td>
+          <td><code>fibo:Share</code></td>
           <td><code>Shares</code></td>
           <td>
             <span class="label-pill">:Share</span>
@@ -333,16 +501,13 @@ flowchart TD
           </td>
           <td>
             <code>ShareId STRING(36) [PK]</code><br>
-            <code>IsinCode STRING(12)</code><br>
+            <code>IsinCode STRING(MAX)</code><br>
             <code>SharesOutstanding INT64</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Flattened <code>isinCode</code> from abstract <code>Security</code>. Exposes uniform signature <code>IsinCode</code> under <code>LABEL Security</code>.</td>
+          <td>Inherits <code>isinCode</code> from <code>fibo:Security</code>; isolates <code>sharesOutstanding</code>; aliases <code>ShareId AS SecurityId</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:DebtInstrument</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:Security &rarr; fibo:FinancialInstrument</small>
-          </td>
+          <td><code>fibo:DebtInstrument</code></td>
           <td><code>DebtInstruments</code></td>
           <td>
             <span class="label-pill">:DebtInstrument</span>
@@ -351,30 +516,24 @@ flowchart TD
           </td>
           <td>
             <code>DebtInstrumentId STRING(36) [PK]</code><br>
-            <code>IsinCode STRING(12)</code><br>
-            <code>PrincipalAmount NUMERIC</code><br>
-            <code>MaturityDate DATE</code>
+            <code>IsinCode STRING(MAX)</code>
           </td>
-          <td><strong>Table-Per-Concrete-Class:</strong> Bottom-up isolation preserves debt-specific attributes while sharing <code>IsinCode</code> with <code>Shares</code> under <code>LABEL Security</code>.</td>
+          <td>Disjoint sibling of <code>fibo:Share</code>; inherits <code>isinCode</code> and aliases <code>DebtInstrumentId AS SecurityId</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:Loan</code> &amp; <code>fibo:SignificantCorporateLoan</code><br>
-            <small style="color:var(--muted)">subClassOf fibo:FinancialInstrument | Equivalent Class</small>
-          </td>
+          <td><code>fibo:Loan</code><br><small style="color:var(--muted)">+ <code>fibo:SignificantCorporateLoan</code></small></td>
           <td><code>Loans</code></td>
           <td>
             <span class="label-pill">:Loan</span>
-            <span class="label-pill">:SignificantCorporateLoan</span>
             <span class="label-pill">:FinancialInstrument</span>
           </td>
           <td>
             <code>LoanId STRING(36) [PK]</code><br>
-            <code>LoanAmount NUMERIC NOT NULL</code><br>
+            <code>LoanAmount NUMERIC</code><br>
             <code>InterestRate NUMERIC</code><br>
             <code>IsSignificantCorporateLoan BOOL [STORED]</code>
           </td>
-          <td><strong>Equivalent Class via Generated Column:</strong> <code>owl:equivalentClass</code> threshold (<code>loanAmount &gt; 10000000.00</code>) mapped as <code>AS (LoanAmount &gt; 10000000.00) STORED</code> with dual label exposure.</td>
+          <td><code>fibo:SignificantCorporateLoan</code> equivalent class (<code>loanAmount &gt; 10000000.00</code>) materialized as a GoogleSQL <code>STORED</code> generated column.</td>
         </tr>
       </tbody>
     </table>
@@ -393,104 +552,53 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>fibo:hasLender</code><br>
-            <small style="color:var(--muted)">Domain: Loan, Range: ContractualParty (minCount 1)</small>
-          </td>
+          <td><code>fibo:hasLender</code><br><small style="color:var(--muted)"><code>sh:minCount 1</code></small></td>
           <td><code>Loans</code> &rarr; <code>ContractualParties</code></td>
-          <td><code>Loans AS LoanLenders</code></td>
+          <td><code>LoanHasLenderEdge</code></td>
           <td><span class="label-pill">:HAS_LENDER</span></td>
-          <td>Foreign key edge mapped directly from physical <code>LenderPartyId NOT NULL</code> column.</td>
+          <td>Enforced by <code>LenderId STRING(36) NOT NULL</code> and <code>FK_Loans_Lender</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:hasBorrower</code><br>
-            <small style="color:var(--muted)">Domain: Loan, Range: ContractualParty</small>
-          </td>
+          <td><code>fibo:hasBorrower</code></td>
           <td><code>Loans</code> &rarr; <code>ContractualParties</code></td>
-          <td><code>Loans AS LoanBorrowers</code></td>
+          <td><code>LoanHasBorrowerEdge</code></td>
           <td><span class="label-pill">:HAS_BORROWER</span></td>
-          <td>Foreign key edge mapped from physical <code>BorrowerPartyId</code> column.</td>
+          <td>Enforced by <code>BorrowerId STRING(36)</code> and <code>FK_Loans_Borrower</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:guaranteedBy</code><br>
-            <small style="color:var(--muted)">Domain: Loan, Range: LegalEntity (Abstract Polymorphic Range)</small>
-          </td>
-          <td>
-            <code>Loans</code> &rarr; <code>Corporations</code><br>
-            <code>Loans</code> &rarr; <code>Partnerships</code>
-          </td>
-          <td>
-            <code>Loans AS LoanGuaranteedByCorporation</code><br>
-            <code>Loans AS LoanGuaranteedByPartnership</code>
-          </td>
+          <td><code>fibo:guaranteedBy</code><br><small style="color:var(--muted)">Abstract range: <code>LegalEntity</code></small></td>
+          <td><code>Loans</code> &rarr; <code>Corporations</code> / <code>Partnerships</code></td>
+          <td><code>LoanGuaranteedByCorporationEdge</code>, <code>LoanGuaranteedByPartnershipEdge</code></td>
           <td><span class="label-pill">:GUARANTEED_BY</span></td>
-          <td>Polymorphic range resolution: Expands abstract <code>LegalEntity</code> into concrete <code>Corporations</code> and <code>Partnerships</code> endpoints under uniform <code>LABEL GUARANTEED_BY</code>.</td>
+          <td>Polymorphic range expansion from <code>Loans.GuaranteedById</code> to both concrete <code>LegalEntity</code> tables.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:issuedBy</code> &amp; <code>fibo:isIssuerOf</code><br>
-            <small style="color:var(--muted)">owl:inverseOf pair | Domain: Security, Range: LegalEntity</small>
-          </td>
-          <td>
-            <code>Shares</code> &harr; <code>Corporations</code><br>
-            <code>DebtInstruments</code> &rarr; <code>Corporations</code><br>
-            <code>DebtInstruments</code> &rarr; <code>Partnerships</code>
-          </td>
-          <td>
-            <code>Shares AS ShareIssuedByCorporation</code><br>
-            <code>Shares AS CorporationIsIssuerOfShare</code><br>
-            <code>DebtInstruments AS DebtIssuedByCorporation</code><br>
-            <code>DebtInstruments AS DebtIssuedByPartnership</code>
-          </td>
-          <td>
-            <span class="label-pill">:ISSUED_BY</span>
-            <span class="label-pill">:IS_ISSUER_OF</span>
-          </td>
-          <td><strong>Inverse Property Optimization:</strong> Inverts source and destination keys across the underlying physical table to provide zero-overhead bidirectional GQL traversal.</td>
+          <td><code>fibo:issuedBy</code> &amp; <code>fibo:isIssuerOf</code><br><small style="color:var(--muted)"><code>owl:inverseOf</code></small></td>
+          <td><code>Shares</code> / <code>DebtInstruments</code> &harr; <code>Corporations</code> / <code>Partnerships</code></td>
+          <td>8 edge aliases (4 <code>ISSUED_BY</code> + 4 <code>IS_ISSUER_OF</code>)</td>
+          <td><span class="label-pill">:ISSUED_BY</span> <span class="label-pill">:IS_ISSUER_OF</span></td>
+          <td>Inverse pairs share physical <code>IssuedById</code> storage on <code>Shares</code> and <code>DebtInstruments</code> with inverted source/destination keys.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:ownedBy</code><br>
-            <small style="color:var(--muted)">Domain: Share, Range: LegalEntity (Abstract Polymorphic Range)</small>
-          </td>
-          <td>
-            <code>Shares</code> &rarr; <code>Corporations</code><br>
-            <code>Shares</code> &rarr; <code>Partnerships</code>
-          </td>
-          <td>
-            <code>Shares AS ShareOwnedByCorporation</code><br>
-            <code>Shares AS ShareOwnedByPartnership</code>
-          </td>
+          <td><code>fibo:ownedBy</code><br><small style="color:var(--muted)">Abstract range: <code>LegalEntity</code></small></td>
+          <td><code>Shares</code> &rarr; <code>Corporations</code> / <code>Partnerships</code></td>
+          <td><code>ShareOwnedByCorporationEdge</code>, <code>ShareOwnedByPartnershipEdge</code></td>
           <td><span class="label-pill">:OWNED_BY</span></td>
-          <td>Foreign key edge expansion across all concrete sub-entities of <code>LegalEntity</code>.</td>
+          <td>Polymorphic range expansion from <code>Shares.OwnedById</code> to concrete <code>LegalEntity</code> tables.</td>
         </tr>
         <tr>
-          <td>
-            <code>fibo:controlledBy</code> &amp; <code>fibo:controlsLegalEntity</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty + owl:inverseOf | LegalEntity &harr; LegalEntity</small>
-          </td>
-          <td><code>Corporations</code> &harr; <code>Corporations</code></td>
-          <td>
-            <code>LegalEntityControlStructures AS CorporationControlsCorporation</code><br>
-            <code>LegalEntityControlStructures AS CorporationControlsCorporationInverse</code>
-          </td>
-          <td>
-            <span class="label-pill">:CONTROLLED_BY</span>
-            <span class="label-pill">:CONTROLS_LEGAL_ENTITY</span>
-          </td>
-          <td>Dedicated association table enabling recursive variable-length path traversal (<code>-[:CONTROLLED_BY*1..10]-&gt;</code>) and inverse queries with edge property <code>OwnershipPercentage</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>fibo:sharesGuarantorRiskWith</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty | LegalEntity &harr; LegalEntity</small>
-          </td>
-          <td><code>Corporations</code> &harr; <code>Corporations</code></td>
-          <td><code>CoGuarantorAlliances AS CorporateGuarantorAlliance</code></td>
+          <td><code>fibo:sharesGuarantorRiskWith</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small></td>
+          <td><code>LegalEntity</code> &harr; <code>LegalEntity</code></td>
+          <td>4 edge aliases across <code>Corporations</code> &amp; <code>Partnerships</code></td>
           <td><span class="label-pill">:SHARES_GUARANTOR_RISK_WITH</span></td>
-          <td>Symmetric alliance table supporting bidirectional risk-sharing traversal with edge property <code>SharedRiskPercentage</code>.</td>
+          <td>Single physical column <code>SharesGuarantorRiskWithId</code> per table; bidirectional GQL traversal supported.</td>
+        </tr>
+        <tr>
+          <td><code>fibo:controlledBy</code> &amp; <code>fibo:controlsLegalEntity</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code> &amp; <code>owl:inverseOf</code></small></td>
+          <td><code>LegalEntity</code> &harr; <code>LegalEntity</code></td>
+          <td>8 edge aliases (4 <code>CONTROLLED_BY</code> + 4 <code>CONTROLS_LEGAL_ENTITY</code>)</td>
+          <td><span class="label-pill">:CONTROLLED_BY</span> <span class="label-pill">:CONTROLS_LEGAL_ENTITY</span></td>
+          <td>Inverse pairs share physical <code>ControlledById</code> storage; supports multi-hop transitive GQL path queries.</td>
         </tr>
       </tbody>
     </table>
@@ -506,41 +614,29 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Legal Entity Query:</strong><br>Query across abstract superclass label</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>LegalEntity</code> label</td>
           <td>
-            <div class="query-box">
-GRAPH FinancialOntologyGraph
-MATCH (entity:LegalEntity)
-RETURN entity.LeiCode, entity.LegalName;</div>
+            <div class="query-box">GRAPH FiboFinancialGraph
+MATCH (e:LegalEntity)
+RETURN e.EntityId, e.LeiCode, e.LegalName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Loan Guarantee &amp; Lender Traversal:</strong><br>Find guarantors and lenders for significant loans</td>
+          <td><strong>Transitive Control Chain:</strong><br>Multi-hop <code>CONTROLLED_BY</code> traversal</td>
           <td>
-            <div class="query-box">
-GRAPH FinancialOntologyGraph
-MATCH (loan:SignificantCorporateLoan)-[:GUARANTEED_BY]->(guarantor:LegalEntity),
-      (loan)-[:HAS_LENDER]->(lender:ContractualParty)
-WHERE loan.IsSignificantCorporateLoan = TRUE
-RETURN loan.LoanId, loan.LoanAmount, guarantor.LegalName, lender.PartyName;</div>
+            <div class="query-box">GRAPH FiboFinancialGraph
+MATCH (sub:LegalEntity)-[:CONTROLLED_BY]-&gt;{1,5}(parent:LegalEntity)
+WHERE sub.LeiCode = '5493001KJTIIGC8Y1R12'
+RETURN sub.LegalName AS Subsidiary, parent.LegalName AS UltimateParent;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Corporate Ownership Chain:</strong><br>Traverse variable-length corporate control hierarchy</td>
+          <td><strong>Significant Corporate Loans:</strong><br>Filter using stored generated column</td>
           <td>
-            <div class="query-box">
-GRAPH FinancialOntologyGraph
-MATCH (subsidiary:Corporation)-[c:CONTROLLED_BY]->{1,5}(ultimateParent:Corporation)
-RETURN subsidiary.LegalName AS Subsidiary, ultimateParent.LegalName AS UltimateParent;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric Co-Guarantor Alliance Traversal:</strong><br>Discover risk-sharing partner networks</td>
-          <td>
-            <div class="query-box">
-GRAPH FinancialOntologyGraph
-MATCH (c1:Corporation)-[r:SHARES_GUARANTOR_RISK_WITH]-(c2:Corporation)
-RETURN c1.LegalName, c2.LegalName, r.SharedRiskPercentage;</div>
+            <div class="query-box">GRAPH FiboFinancialGraph
+MATCH (l:Loan)-[:GUARANTEED_BY]-&gt;(g:LegalEntity)
+WHERE l.IsSignificantCorporateLoan = TRUE
+RETURN l.LoanId, l.LoanAmount, g.LegalName AS Guarantor;</div>
           </td>
         </tr>
       </tbody>
@@ -550,16 +646,15 @@ RETURN c1.LegalName, c2.LegalName, r.SharedRiskPercentage;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Property Signatures:</strong> Verified identical property definitions for shared labels (<code>:LegalEntity</code> exposes <code>LeiCode STRING</code>, <code>LegalName STRING</code>; <code>:Security</code> exposes <code>IsinCode STRING</code>).</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All element tables use pluralized names (<code>Corporations</code>, <code>Shares</code>, <code>Loans</code>) while explicit class labels remain singular (<code>:Corporation</code>, <code>:Share</code>, <code>:Loan</code>), preventing Spanner compiler duplicate label conflicts.</li>
-        <li><strong>Stored Generated Columns:</strong> Verified GoogleSQL compliant syntax (<code>IsSignificantCorporateLoan BOOL AS (LoanAmount &gt; 10000000.00) STORED</code>) for equivalent class classification.</li>
-        <li><strong>Referential Integrity:</strong> All foreign keys and property graph source/destination key references strictly enforce integrity across concrete tables.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>LegalEntity</code> exposes identical <code>(EntityId, LeiCode, LegalName)</code> across <code>Corporations</code> and <code>Partnerships</code>; <code>Security</code> exposes identical <code>(SecurityId, IsinCode)</code> across <code>Shares</code> and <code>DebtInstruments</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical table names are plural (e.g., <code>Corporations</code>, <code>Shares</code>) while explicit class labels are singular (e.g., <code>Corporation</code>, <code>Share</code>).</li>
+        <li><strong>Stored Generated Column:</strong> <code>IsSignificantCorporateLoan BOOL AS (LoanAmount &gt; 10000000.00) STORED</code> uses valid GoogleSQL syntax.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -823,344 +918,361 @@ fibo:SignificantCorporateLoanShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Schema Definition
--- FIBO-Aligned Financial Instrument &amp; Business Entity Ontology
--- Table-Per-Concrete-Class Pattern with Multi-Label Property Graph Semantics
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- 1. PHYSICAL RELATIONAL SCHEMA (Table-Per-Concrete-Class)
+-- ============================================================================
 
--- =============================================================================
--- 1. PHYSICAL RELATIONAL TABLES (DDL)
--- =============================================================================
-
--- -----------------------------------------------------------------------------
--- Autonomous Agent Hierarchy: Legal Entities
--- -----------------------------------------------------------------------------
+CREATE TABLE ContractualParties (
+  ContractualPartyId STRING(36) NOT NULL
+) PRIMARY KEY (ContractualPartyId);
 
 CREATE TABLE Corporations (
   CorporationId STRING(36) NOT NULL,
-  LeiCode STRING(20) NOT NULL,
-  LegalName STRING(500),
-  JurisdictionCountry STRING(3),
-  RegistrationDate DATE
+  LeiCode STRING(MAX) NOT NULL,
+  LegalName STRING(MAX),
+  SharesGuarantorRiskWithId STRING(36),
+  ControlledById STRING(36)
 ) PRIMARY KEY (CorporationId);
 
 CREATE TABLE Partnerships (
   PartnershipId STRING(36) NOT NULL,
-  LeiCode STRING(20) NOT NULL,
-  LegalName STRING(500),
-  GeneralPartnerName STRING(500),
-  FormedDate DATE
+  LeiCode STRING(MAX) NOT NULL,
+  LegalName STRING(MAX),
+  SharesGuarantorRiskWithId STRING(36),
+  ControlledById STRING(36)
 ) PRIMARY KEY (PartnershipId);
-
--- -----------------------------------------------------------------------------
--- Autonomous Agent Hierarchy: Contractual Roles
--- -----------------------------------------------------------------------------
-
-CREATE TABLE ContractualParties (
-  PartyId STRING(36) NOT NULL,
-  PartyName STRING(500) NOT NULL,
-  PartyRole STRING(100)
-) PRIMARY KEY (PartyId);
-
--- -----------------------------------------------------------------------------
--- Financial Instrument Hierarchy: Securities &amp; Debt
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Shares (
   ShareId STRING(36) NOT NULL,
-  IsinCode STRING(12),
+  IsinCode STRING(MAX),
   SharesOutstanding INT64,
-  ParValue NUMERIC,
-  IssuerCorporationId STRING(36),
-  OwnerCorporationId STRING(36),
-  OwnerPartnershipId STRING(36),
-  CONSTRAINT FK_Shares_IssuerCorporation FOREIGN KEY (IssuerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Shares_OwnerCorporation FOREIGN KEY (OwnerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Shares_OwnerPartnership FOREIGN KEY (OwnerPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  IssuedById STRING(36),
+  OwnedById STRING(36)
 ) PRIMARY KEY (ShareId);
 
 CREATE TABLE DebtInstruments (
   DebtInstrumentId STRING(36) NOT NULL,
-  IsinCode STRING(12),
-  MaturityDate DATE,
-  PrincipalAmount NUMERIC,
-  IssuerCorporationId STRING(36),
-  IssuerPartnershipId STRING(36),
-  CONSTRAINT FK_DebtInstruments_IssuerCorporation FOREIGN KEY (IssuerCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_DebtInstruments_IssuerPartnership FOREIGN KEY (IssuerPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  IsinCode STRING(MAX),
+  IssuedById STRING(36)
 ) PRIMARY KEY (DebtInstrumentId);
-
--- -----------------------------------------------------------------------------
--- Financial Instrument Hierarchy: Loans
--- Includes equivalent class `SignificantCorporateLoan` as a STORED Generated Column
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Loans (
   LoanId STRING(36) NOT NULL,
-  LoanAmount NUMERIC NOT NULL,
+  LoanAmount NUMERIC,
   InterestRate NUMERIC,
-  LenderPartyId STRING(36) NOT NULL,
-  BorrowerPartyId STRING(36),
-  GuarantorCorporationId STRING(36),
-  GuarantorPartnershipId STRING(36),
   IsSignificantCorporateLoan BOOL AS (LoanAmount &gt; 10000000.00) STORED,
-  CONSTRAINT FK_Loans_LenderParty FOREIGN KEY (LenderPartyId) 
-    REFERENCES ContractualParties (PartyId),
-  CONSTRAINT FK_Loans_BorrowerParty FOREIGN KEY (BorrowerPartyId) 
-    REFERENCES ContractualParties (PartyId),
-  CONSTRAINT FK_Loans_GuarantorCorporation FOREIGN KEY (GuarantorCorporationId) 
-    REFERENCES Corporations (CorporationId),
-  CONSTRAINT FK_Loans_GuarantorPartnership FOREIGN KEY (GuarantorPartnershipId) 
-    REFERENCES Partnerships (PartnershipId)
+  LenderId STRING(36) NOT NULL,
+  BorrowerId STRING(36),
+  GuaranteedById STRING(36),
+  CONSTRAINT FK_Loans_Lender FOREIGN KEY (LenderId) REFERENCES ContractualParties (ContractualPartyId),
+  CONSTRAINT FK_Loans_Borrower FOREIGN KEY (BorrowerId) REFERENCES ContractualParties (ContractualPartyId)
 ) PRIMARY KEY (LoanId);
 
--- -----------------------------------------------------------------------------
--- Relationship Tables for N:M / Transitive / Symmetric Object Properties
--- -----------------------------------------------------------------------------
+-- ============================================================================
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GoogleSQL / GQL)
+-- ============================================================================
 
--- Transitive Property: Corporate Control Chains (fibo:controlledBy / fibo:controlsLegalEntity)
-CREATE TABLE LegalEntityControlStructures (
-  ParentEntityId STRING(36) NOT NULL,
-  ChildEntityId STRING(36) NOT NULL,
-  OwnershipPercentage NUMERIC,
-  EffectiveDate DATE
-) PRIMARY KEY (ParentEntityId, ChildEntityId);
-
--- Symmetric Property: Co-Guarantor Alliances (fibo:sharesGuarantorRiskWith)
-CREATE TABLE CoGuarantorAlliances (
-  EntityId1 STRING(36) NOT NULL,
-  EntityId2 STRING(36) NOT NULL,
-  AgreementId STRING(36),
-  SharedRiskPercentage NUMERIC
-) PRIMARY KEY (EntityId1, EntityId2);
-
-
--- =============================================================================
--- 2. LOGICAL PROPERTY GRAPH SCHEMA (DDL)
--- =============================================================================
-
-CREATE OR REPLACE PROPERTY GRAPH FinancialOntologyGraph
+CREATE OR REPLACE PROPERTY GRAPH FiboFinancialGraph
   NODE TABLES (
-    -- Concrete Class: Corporation
+    ContractualParties
+      KEY (ContractualPartyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;An autonomous agent acting as a party to a financial contract.&quot;,
+        synonyms = [&quot;party&quot;, &quot;counterparty&quot;, &quot;signatory&quot;, &quot;participant&quot;]
+      ) NO PROPERTIES
+      LABEL ContractualParty PROPERTIES (ContractualPartyId)
+      LABEL AutonomousAgent NO PROPERTIES,
+
     Corporations
       KEY (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A legal entity that is separate and distinct from its owners, authorized to act as a single entity.&quot;,
+        description = &quot;A legal entity incorporated as a corporate body.&quot;,
         synonyms = [&quot;corporation&quot;, &quot;company&quot;, &quot;enterprise&quot;, &quot;firm&quot;]
       ) NO PROPERTIES
       LABEL Corporation PROPERTIES (CorporationId, LeiCode, LegalName)
-      LABEL LegalEntity PROPERTIES (LeiCode, LegalName)
+      LABEL LegalEntity PROPERTIES (CorporationId AS EntityId, LeiCode, LegalName)
       LABEL AutonomousAgent NO PROPERTIES,
 
-    -- Concrete Class: Partnership
     Partnerships
       KEY (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A formal arrangement by two or more parties to manage and operate a business and share its profits.&quot;,
+        description = &quot;A legal entity formed as a business partnership.&quot;,
         synonyms = [&quot;partnership&quot;, &quot;firm&quot;, &quot;association&quot;, &quot;venture&quot;]
       ) NO PROPERTIES
       LABEL Partnership PROPERTIES (PartnershipId, LeiCode, LegalName)
-      LABEL LegalEntity PROPERTIES (LeiCode, LegalName)
+      LABEL LegalEntity PROPERTIES (PartnershipId AS EntityId, LeiCode, LegalName)
       LABEL AutonomousAgent NO PROPERTIES,
 
-    -- Concrete Class: ContractualParty
-    ContractualParties
-      KEY (PartyId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;An autonomous agent acting in a specific contractual role such as lender, borrower, or signatory.&quot;,
-        synonyms = [&quot;party&quot;, &quot;participant&quot;, &quot;signatory&quot;, &quot;agent&quot;]
-      ) NO PROPERTIES
-      LABEL ContractualParty PROPERTIES (PartyId, PartyName, PartyRole)
-      LABEL AutonomousAgent NO PROPERTIES,
-
-    -- Concrete Class: Share
     Shares
       KEY (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A unit of equity ownership in a corporation or financial asset.&quot;,
-        synonyms = [&quot;share&quot;, &quot;equity&quot;, &quot;stock&quot;, &quot;holding&quot;]
+        description = &quot;An equity security representing ownership in a legal entity.&quot;,
+        synonyms = [&quot;share&quot;, &quot;stock&quot;, &quot;equity&quot;, &quot;holding&quot;]
       ) NO PROPERTIES
       LABEL Share PROPERTIES (ShareId, IsinCode, SharesOutstanding)
-      LABEL Security PROPERTIES (IsinCode)
+      LABEL Security PROPERTIES (ShareId AS SecurityId, IsinCode)
       LABEL FinancialInstrument NO PROPERTIES,
 
-    -- Concrete Class: DebtInstrument
     DebtInstruments
       KEY (DebtInstrumentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A paper or electronic obligation that enables the issuing party to raise funds with a promise to repay.&quot;,
-        synonyms = [&quot;bond&quot;, &quot;debenture&quot;, &quot;note&quot;, &quot;obligation&quot;]
+        description = &quot;A fixed-income security representing a debt obligation.&quot;,
+        synonyms = [&quot;bond&quot;, &quot;note&quot;, &quot;debenture&quot;, &quot;debt&quot;]
       ) NO PROPERTIES
-      LABEL DebtInstrument PROPERTIES (DebtInstrumentId, IsinCode, PrincipalAmount, MaturityDate)
-      LABEL Security PROPERTIES (IsinCode)
+      LABEL DebtInstrument PROPERTIES (DebtInstrumentId, IsinCode)
+      LABEL Security PROPERTIES (DebtInstrumentId AS SecurityId, IsinCode)
       LABEL FinancialInstrument NO PROPERTIES,
 
-    -- Concrete Class: Loan (Includes equivalent class SignificantCorporateLoan)
     Loans
       KEY (LoanId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A debt provided by an entity or individual to another entity or individual at an interest rate.&quot;,
-        synonyms = [&quot;loan&quot;, &quot;credit&quot;, &quot;borrowing&quot;, &quot;facility&quot;]
+        description = &quot;A financial instrument representing a lending agreement between parties.&quot;,
+        synonyms = [&quot;loan&quot;, &quot;credit&quot;, &quot;facility&quot;, &quot;advance&quot;]
       ) NO PROPERTIES
       LABEL Loan PROPERTIES (LoanId, LoanAmount, InterestRate, IsSignificantCorporateLoan)
-      LABEL SignificantCorporateLoan PROPERTIES (LoanId, LoanAmount, InterestRate, IsSignificantCorporateLoan)
       LABEL FinancialInstrument NO PROPERTIES
   )
-
   EDGE TABLES (
-    -- -------------------------------------------------------------------------
-    -- Loan Contractual Roles (hasLender / hasBorrower)
-    -- -------------------------------------------------------------------------
-    Loans AS LoanLenders
-      KEY (LoanId, LenderPartyId)
+    -- Loan -&gt; ContractualParty (hasLender)
+    Loans AS LoanHasLenderEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (LenderPartyId) REFERENCES ContractualParties (PartyId)
+      DESTINATION KEY (LenderId) REFERENCES ContractualParties (ContractualPartyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a loan to the contractual party extending the credit facility.&quot;,
-        synonyms = [&quot;finances&quot;, &quot;funds&quot;, &quot;lends&quot;, &quot;underwrites&quot;]
+        description = &quot;Links a loan to the contractual party acting as the lender.&quot;,
+        synonyms = [&quot;lender&quot;, &quot;creditor&quot;, &quot;financier&quot;, &quot;funded&quot;]
       ) NO PROPERTIES
       LABEL HAS_LENDER NO PROPERTIES,
 
-    Loans AS LoanBorrowers
-      KEY (LoanId, BorrowerPartyId)
+    -- Loan -&gt; ContractualParty (hasBorrower)
+    Loans AS LoanHasBorrowerEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (BorrowerPartyId) REFERENCES ContractualParties (PartyId)
+      DESTINATION KEY (BorrowerId) REFERENCES ContractualParties (ContractualPartyId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a loan to the contractual party receiving the funds.&quot;,
-        synonyms = [&quot;borrows&quot;, &quot;receives&quot;, &quot;draws&quot;]
+        description = &quot;Links a loan to the contractual party acting as the borrower.&quot;,
+        synonyms = [&quot;borrower&quot;, &quot;debtor&quot;, &quot;obligor&quot;, &quot;recipient&quot;]
       ) NO PROPERTIES
       LABEL HAS_BORROWER NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Loan Guarantees (guaranteedBy)
-    -- -------------------------------------------------------------------------
-    Loans AS LoanGuaranteedByCorporation
-      KEY (LoanId, GuarantorCorporationId)
+    -- Loan -&gt; LegalEntity (guaranteedBy)
+    Loans AS LoanGuaranteedByCorporationEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (GuarantorCorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (GuaranteedById) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a loan facility to a corporate guarantor providing credit support.&quot;,
-        synonyms = [&quot;guarantees&quot;, &quot;backs&quot;, &quot;secures&quot;, &quot;underwrites&quot;]
+        description = &quot;Links a loan to a corporate guarantor.&quot;,
+        synonyms = [&quot;guaranteed&quot;, &quot;backed&quot;, &quot;secured&quot;, &quot;underwritten&quot;]
       ) NO PROPERTIES
       LABEL GUARANTEED_BY NO PROPERTIES,
 
-    Loans AS LoanGuaranteedByPartnership
-      KEY (LoanId, GuarantorPartnershipId)
+    Loans AS LoanGuaranteedByPartnershipEdge
       SOURCE KEY (LoanId) REFERENCES Loans (LoanId)
-      DESTINATION KEY (GuarantorPartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (GuaranteedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Relates a loan facility to a partnership entity providing credit support.&quot;,
-        synonyms = [&quot;guarantees&quot;, &quot;backs&quot;, &quot;secures&quot;, &quot;underwrites&quot;]
+        description = &quot;Links a loan to a partnership guarantor.&quot;,
+        synonyms = [&quot;guaranteed&quot;, &quot;backed&quot;, &quot;secured&quot;, &quot;underwritten&quot;]
       ) NO PROPERTIES
       LABEL GUARANTEED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Security Issuance &amp; Inverse (issuedBy / isIssuerOf)
-    -- -------------------------------------------------------------------------
-    Shares AS ShareIssuedByCorporation
-      KEY (ShareId, IssuerCorporationId)
+    -- Security -&gt; LegalEntity (issuedBy) &amp; Inverse (isIssuerOf)
+    Shares AS ShareIssuedByCorporationEdge
       SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (IssuedById) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects an equity share to the issuing corporation.&quot;,
-        synonyms = [&quot;originates&quot;, &quot;issues&quot;, &quot;floats&quot;]
+        description = &quot;Links a share to the issuing corporation.&quot;,
+        synonyms = [&quot;issued&quot;, &quot;originated&quot;, &quot;created&quot;, &quot;floated&quot;]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    Shares AS CorporationIsIssuerOfShare
-      KEY (IssuerCorporationId, ShareId)
-      SOURCE KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+    Shares AS CorporationIsIssuerOfShareEdge
+      SOURCE KEY (IssuedById) REFERENCES Corporations (CorporationId)
       DESTINATION KEY (ShareId) REFERENCES Shares (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects an issuing corporation to its circulating equity shares.&quot;,
-        synonyms = [&quot;emits&quot;, &quot;issues&quot;, &quot;distributes&quot;]
+        description = &quot;Links a corporation to the shares it has issued.&quot;,
+        synonyms = [&quot;issues&quot;, &quot;originates&quot;, &quot;floats&quot;, &quot;offers&quot;]
       ) NO PROPERTIES
       LABEL IS_ISSUER_OF NO PROPERTIES,
 
-    DebtInstruments AS DebtIssuedByCorporation
-      KEY (DebtInstrumentId, IssuerCorporationId)
-      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
-      DESTINATION KEY (IssuerCorporationId) REFERENCES Corporations (CorporationId)
+    Shares AS ShareIssuedByPartnershipEdge
+      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
+      DESTINATION KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a debt instrument to the issuing corporation.&quot;,
-        synonyms = [&quot;issues&quot;, &quot;offers&quot;, &quot;underwrites&quot;]
+        description = &quot;Links a share to the issuing partnership.&quot;,
+        synonyms = [&quot;issued&quot;, &quot;originated&quot;, &quot;created&quot;, &quot;floated&quot;]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    DebtInstruments AS DebtIssuedByPartnership
-      KEY (DebtInstrumentId, IssuerPartnershipId)
-      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
-      DESTINATION KEY (IssuerPartnershipId) REFERENCES Partnerships (PartnershipId)
+    Shares AS PartnershipIsIssuerOfShareEdge
+      SOURCE KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ShareId) REFERENCES Shares (ShareId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a debt instrument to the issuing partnership.&quot;,
-        synonyms = [&quot;issues&quot;, &quot;offers&quot;, &quot;underwrites&quot;]
+        description = &quot;Links a partnership to the shares it has issued.&quot;,
+        synonyms = [&quot;issues&quot;, &quot;originates&quot;, &quot;floats&quot;, &quot;offers&quot;]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    DebtInstruments AS DebtIssuedByCorporationEdge
+      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DESTINATION KEY (IssuedById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a debt instrument to the issuing corporation.&quot;,
+        synonyms = [&quot;issued&quot;, &quot;originated&quot;, &quot;created&quot;, &quot;floated&quot;]
       ) NO PROPERTIES
       LABEL ISSUED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Equity Ownership (ownedBy)
-    -- -------------------------------------------------------------------------
-    Shares AS ShareOwnedByCorporation
-      KEY (ShareId, OwnerCorporationId)
-      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (OwnerCorporationId) REFERENCES Corporations (CorporationId)
+    DebtInstruments AS CorporationIsIssuerOfDebtEdge
+      SOURCE KEY (IssuedById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the corporate owner holding an equity share.&quot;,
-        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;possesses&quot;]
+        description = &quot;Links a corporation to the debt instruments it has issued.&quot;,
+        synonyms = [&quot;issues&quot;, &quot;originates&quot;, &quot;floats&quot;, &quot;offers&quot;]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    DebtInstruments AS DebtIssuedByPartnershipEdge
+      SOURCE KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DESTINATION KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a debt instrument to the issuing partnership.&quot;,
+        synonyms = [&quot;issued&quot;, &quot;originated&quot;, &quot;created&quot;, &quot;floated&quot;]
+      ) NO PROPERTIES
+      LABEL ISSUED_BY NO PROPERTIES,
+
+    DebtInstruments AS PartnershipIsIssuerOfDebtEdge
+      SOURCE KEY (IssuedById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (DebtInstrumentId) REFERENCES DebtInstruments (DebtInstrumentId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a partnership to the debt instruments it has issued.&quot;,
+        synonyms = [&quot;issues&quot;, &quot;originates&quot;, &quot;floats&quot;, &quot;offers&quot;]
+      ) NO PROPERTIES
+      LABEL IS_ISSUER_OF NO PROPERTIES,
+
+    -- Share -&gt; LegalEntity (ownedBy)
+    Shares AS ShareOwnedByCorporationEdge
+      SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
+      DESTINATION KEY (OwnedById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a share to the corporation that owns it.&quot;,
+        synonyms = [&quot;owned&quot;, &quot;held&quot;, &quot;possessed&quot;, &quot;retained&quot;]
       ) NO PROPERTIES
       LABEL OWNED_BY NO PROPERTIES,
 
-    Shares AS ShareOwnedByPartnership
-      KEY (ShareId, OwnerPartnershipId)
+    Shares AS ShareOwnedByPartnershipEdge
       SOURCE KEY (ShareId) REFERENCES Shares (ShareId)
-      DESTINATION KEY (OwnerPartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (OwnedById) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the partnership holding an equity share.&quot;,
-        synonyms = [&quot;owns&quot;, &quot;holds&quot;, &quot;possesses&quot;]
+        description = &quot;Links a share to the partnership that owns it.&quot;,
+        synonyms = [&quot;owned&quot;, &quot;held&quot;, &quot;possessed&quot;, &quot;retained&quot;]
       ) NO PROPERTIES
       LABEL OWNED_BY NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Transitive Control Chains (controlledBy / controlsLegalEntity)
-    -- -------------------------------------------------------------------------
-    LegalEntityControlStructures AS CorporationControlsCorporation
-      KEY (ParentEntityId, ChildEntityId)
-      SOURCE KEY (ChildEntityId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (ParentEntityId) REFERENCES Corporations (CorporationId)
+    -- LegalEntity -&gt; LegalEntity (sharesGuarantorRiskWith - Symmetric)
+    Corporations AS CorpSharesRiskWithCorpEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents corporate parent-subsidiary governance and control chains.&quot;,
-        synonyms = [&quot;governs&quot;, &quot;controls&quot;, &quot;directs&quot;, &quot;manages&quot;]
+        description = &quot;Represents a co-guarantor risk-sharing relationship between corporations.&quot;,
+        synonyms = [&quot;coguarantor&quot;, &quot;alliance&quot;, &quot;partner&quot;, &quot;shares&quot;]
       ) NO PROPERTIES
-      LABEL CONTROLLED_BY PROPERTIES (OwnershipPercentage),
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
 
-    LegalEntityControlStructures AS CorporationControlsCorporationInverse
-      KEY (ParentEntityId, ChildEntityId)
-      SOURCE KEY (ParentEntityId) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (ChildEntityId) REFERENCES Corporations (CorporationId)
+    Corporations AS CorpSharesRiskWithPartnershipEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Partnerships (PartnershipId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Inverse corporate control mapping from parent entity to subsidiary.&quot;,
-        synonyms = [&quot;rules&quot;, &quot;controls&quot;, &quot;owns&quot;, &quot;operates&quot;]
+        description = &quot;Represents a co-guarantor risk-sharing relationship between a corporation and a partnership.&quot;,
+        synonyms = [&quot;coguarantor&quot;, &quot;alliance&quot;, &quot;partner&quot;, &quot;shares&quot;]
       ) NO PROPERTIES
-      LABEL CONTROLS_LEGAL_ENTITY PROPERTIES (OwnershipPercentage),
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
 
-    -- -------------------------------------------------------------------------
-    -- Symmetric Alliances (sharesGuarantorRiskWith)
-    -- -------------------------------------------------------------------------
-    CoGuarantorAlliances AS CorporateGuarantorAlliance
-      KEY (EntityId1, EntityId2)
-      SOURCE KEY (EntityId1) REFERENCES Corporations (CorporationId)
-      DESTINATION KEY (EntityId2) REFERENCES Corporations (CorporationId)
+    Partnerships AS PartnershipSharesRiskWithCorpEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Corporations (CorporationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Symmetric risk sharing agreement between co-guarantor legal entities.&quot;,
-        synonyms = [&quot;partners&quot;, &quot;allies&quot;, &quot;shares&quot;, &quot;collaborates&quot;]
+        description = &quot;Represents a co-guarantor risk-sharing relationship between a partnership and a corporation.&quot;,
+        synonyms = [&quot;coguarantor&quot;, &quot;alliance&quot;, &quot;partner&quot;, &quot;shares&quot;]
       ) NO PROPERTIES
-      LABEL SHARES_GUARANTOR_RISK_WITH PROPERTIES (SharedRiskPercentage)
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
+
+    Partnerships AS PartnershipSharesRiskWithPartnershipEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (SharesGuarantorRiskWithId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a co-guarantor risk-sharing relationship between partnerships.&quot;,
+        synonyms = [&quot;coguarantor&quot;, &quot;alliance&quot;, &quot;partner&quot;, &quot;shares&quot;]
+      ) NO PROPERTIES
+      LABEL SHARES_GUARANTOR_RISK_WITH NO PROPERTIES,
+
+    -- LegalEntity -&gt; LegalEntity (controlledBy - Transitive) &amp; Inverse (controlsLegalEntity)
+    Corporations AS CorpControlledByCorpEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a subsidiary corporation to its controlling parent corporation.&quot;,
+        synonyms = [&quot;subsidiary&quot;, &quot;controlled&quot;, &quot;owned&quot;, &quot;governed&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Corporations AS CorpControlsCorpEdge
+      SOURCE KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent corporation to a subsidiary corporation it controls.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;governs&quot;, &quot;parent&quot;, &quot;directs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Corporations AS CorpControlledByPartnershipEdge
+      SOURCE KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a subsidiary corporation to its controlling parent partnership.&quot;,
+        synonyms = [&quot;subsidiary&quot;, &quot;controlled&quot;, &quot;owned&quot;, &quot;governed&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Corporations AS PartnershipControlsCorpEdge
+      SOURCE KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (CorporationId) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent partnership to a subsidiary corporation it controls.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;governs&quot;, &quot;parent&quot;, &quot;directs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlledByCorpEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a subsidiary partnership to its controlling parent corporation.&quot;,
+        synonyms = [&quot;subsidiary&quot;, &quot;controlled&quot;, &quot;owned&quot;, &quot;governed&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Partnerships AS CorpControlsPartnershipEdge
+      SOURCE KEY (ControlledById) REFERENCES Corporations (CorporationId)
+      DESTINATION KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent corporation to a subsidiary partnership it controls.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;governs&quot;, &quot;parent&quot;, &quot;directs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlledByPartnershipEdge
+      SOURCE KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a subsidiary partnership to its controlling parent partnership.&quot;,
+        synonyms = [&quot;subsidiary&quot;, &quot;controlled&quot;, &quot;owned&quot;, &quot;governed&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLLED_BY NO PROPERTIES,
+
+    Partnerships AS PartnershipControlsPartnershipEdge
+      SOURCE KEY (ControlledById) REFERENCES Partnerships (PartnershipId)
+      DESTINATION KEY (PartnershipId) REFERENCES Partnerships (PartnershipId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent partnership to a subsidiary partnership it controls.&quot;,
+        synonyms = [&quot;controls&quot;, &quot;governs&quot;, &quot;parent&quot;, &quot;directs&quot;]
+      ) NO PROPERTIES
+      LABEL CONTROLS_LEGAL_ENTITY NO PROPERTIES
   );</code></pre>
       </div>
     </details>

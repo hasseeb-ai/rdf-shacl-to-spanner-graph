@@ -1,337 +1,359 @@
--- =============================================================================
--- GOOGLE CLOUD SPANNER PHYSICAL RELATIONAL SCHEMA
--- Architecture: Table-Per-Concrete-Class Pattern with Flattened Inheritance
--- =============================================================================
-
--- -----------------------------------------------------------------------------
--- 1. User Hierarchy (Concrete Leaf Tables)
--- -----------------------------------------------------------------------------
-
-CREATE TABLE Customers (
-  CustomerId STRING(36) NOT NULL,
-  UserName STRING(MAX),
-) PRIMARY KEY (CustomerId);
-
-CREATE TABLE Merchants (
-  MerchantId STRING(36) NOT NULL,
-  UserName STRING(MAX),
-) PRIMARY KEY (MerchantId);
-
--- -----------------------------------------------------------------------------
--- 2. Category Hierarchy
--- -----------------------------------------------------------------------------
+-- ============================================================================
+-- Google Cloud Spanner Relational Schema (Table-Per-Concrete-Class)
+-- ============================================================================
 
 CREATE TABLE Categories (
   CategoryId STRING(36) NOT NULL,
   CategoryName STRING(MAX),
-  ParentCategoryId STRING(36),
-  CONSTRAINT FK_Categories_Parent FOREIGN KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
+  SubCategoryOfCategoryId STRING(36),
+  CONSTRAINT FK_Categories_SubCategoryOf FOREIGN KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
 ) PRIMARY KEY (CategoryId);
-
--- -----------------------------------------------------------------------------
--- 3. Product Taxonomy (Concrete Leaf Tables with Flattened Product Properties)
--- -----------------------------------------------------------------------------
-
-CREATE TABLE Books (
-  BookId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_Books_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (BookId);
-
-CREATE TABLE ElectronicsItems (
-  ElectronicsId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_ElectronicsItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (ElectronicsId);
-
-CREATE TABLE ClothingItems (
-  ClothingId STRING(36) NOT NULL,
-  ProductPrice NUMERIC,
-  CategoryId STRING(36),
-  CONSTRAINT FK_ClothingItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
-) PRIMARY KEY (ClothingId);
-
--- -----------------------------------------------------------------------------
--- 4. Transactional & Interaction Tables
--- -----------------------------------------------------------------------------
 
 CREATE TABLE Orders (
   OrderId STRING(36) NOT NULL,
   OrderDate TIMESTAMP,
-  CustomerId STRING(36) NOT NULL,
-  CONSTRAINT FK_Orders_Customer FOREIGN KEY (CustomerId) REFERENCES Customers (CustomerId)
+  OrderContainsProductId STRING(36) NOT NULL
 ) PRIMARY KEY (OrderId);
 
-CREATE TABLE OrderProducts (
-  OrderId STRING(36) NOT NULL,
+CREATE TABLE Customers (
+  UserId STRING(36) NOT NULL,
+  UserName STRING(MAX),
+  PlacedOrderId STRING(36) NOT NULL,
+  CONSTRAINT FK_Customers_PlacedOrder FOREIGN KEY (PlacedOrderId) REFERENCES Orders (OrderId)
+) PRIMARY KEY (UserId);
+
+CREATE TABLE Merchants (
+  UserId STRING(36) NOT NULL,
+  UserName STRING(MAX)
+) PRIMARY KEY (UserId);
+
+CREATE TABLE Books (
   ProductId STRING(36) NOT NULL,
-  CONSTRAINT FK_OrderProducts_Order FOREIGN KEY (OrderId) REFERENCES Orders (OrderId)
-) PRIMARY KEY (OrderId, ProductId);
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_Books_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
+
+CREATE TABLE ElectronicsItems (
+  ProductId STRING(36) NOT NULL,
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_ElectronicsItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
+
+CREATE TABLE ClothingItems (
+  ProductId STRING(36) NOT NULL,
+  ProductPrice NUMERIC,
+  CategoryId STRING(36),
+  FrequentlyBoughtWithProductId STRING(36),
+  CONSTRAINT FK_ClothingItems_Category FOREIGN KEY (CategoryId) REFERENCES Categories (CategoryId)
+) PRIMARY KEY (ProductId);
 
 CREATE TABLE Reviews (
   ReviewId STRING(36) NOT NULL,
   RatingValue INT64,
   ReviewText STRING(MAX),
-  CustomerId STRING(36),
-  ProductId STRING(36),
   IsHighRatingReview BOOL AS (RatingValue >= 4) STORED,
-  CONSTRAINT FK_Reviews_Customer FOREIGN KEY (CustomerId) REFERENCES Customers (CustomerId)
+  ReviewedByCustomerId STRING(36),
+  ReviewForProductId STRING(36),
+  CONSTRAINT FK_Reviews_Customer FOREIGN KEY (ReviewedByCustomerId) REFERENCES Customers (UserId)
 ) PRIMARY KEY (ReviewId);
 
-CREATE TABLE ProductRecommendations (
-  SourceProductId STRING(36) NOT NULL,
-  TargetProductId STRING(36) NOT NULL
-) PRIMARY KEY (SourceProductId, TargetProductId);
+-- ============================================================================
+-- Google Cloud Spanner Property Graph Schema
+-- ============================================================================
 
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH SCHEMA
--- GQL-Compliant Property Graph with Multi-Label Class Inheritance
--- =============================================================================
-
-CREATE PROPERTY GRAPH EcommerceGraph
+CREATE OR REPLACE PROPERTY GRAPH EcommerceGraph
   NODE TABLES (
     Customers
+      KEY (UserId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual customer who places orders and writes product reviews.",
-        synonyms = ["buyer", "shopper", "consumer", "client"]
+        description = "A customer user who places orders and writes product reviews.",
+        synonyms = ["buyer", "shopper", "client", "consumer"]
       ) NO PROPERTIES
-      LABEL Customer PROPERTIES (CustomerId AS UserId, UserName)
-      LABEL User PROPERTIES (CustomerId AS UserId, UserName),
+      LABEL Customer PROPERTIES (UserId, UserName, PlacedOrderId)
+      LABEL User PROPERTIES (UserId, UserName),
 
     Merchants
+      KEY (UserId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a merchant or vendor entity in the e-commerce system.",
-        synonyms = ["seller", "vendor", "retailer", "trader"]
+        description = "A merchant user on the e-commerce platform.",
+        synonyms = ["seller", "vendor", "retailer", "store"]
       ) NO PROPERTIES
-      LABEL Merchant PROPERTIES (MerchantId AS UserId, UserName)
-      LABEL User PROPERTIES (MerchantId AS UserId, UserName),
-
-    Categories
-      DEFAULT LABEL OPTIONS (
-        description = "Hierarchical taxonomy category for grouping and cataloging products.",
-        synonyms = ["catalog", "department", "classification", "group"]
-      ) NO PROPERTIES
-      LABEL Category PROPERTIES (CategoryId, CategoryName),
+      LABEL Merchant PROPERTIES (UserId, UserName)
+      LABEL User PROPERTIES (UserId, UserName),
 
     Books
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents published books available in the catalog.",
-        synonyms = ["publication", "novel", "volume", "literature"]
+        description = "A book product available for purchase.",
+        synonyms = ["book", "publication", "volume", "text"]
       ) NO PROPERTIES
-      LABEL Book PROPERTIES (BookId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (BookId AS ProductId, ProductPrice),
+      LABEL Book PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     ElectronicsItems
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents electronic gadgets, devices, and appliances.",
-        synonyms = ["device", "gadget", "appliance", "hardware"]
+        description = "An electronics product available for purchase.",
+        synonyms = ["device", "gadget", "hardware", "appliance"]
       ) NO PROPERTIES
-      LABEL Electronics PROPERTIES (ElectronicsId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (ElectronicsId AS ProductId, ProductPrice),
+      LABEL Electronics PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     ClothingItems
+      KEY (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents wearable apparel and garments.",
-        synonyms = ["apparel", "garment", "outfit", "attire"]
+        description = "A clothing or apparel product available for purchase.",
+        synonyms = ["apparel", "garment", "attire", "wear"]
       ) NO PROPERTIES
-      LABEL Clothing PROPERTIES (ClothingId AS ProductId, ProductPrice)
-      LABEL Product PROPERTIES (ClothingId AS ProductId, ProductPrice),
+      LABEL Clothing PROPERTIES (ProductId, ProductPrice, CategoryId)
+      LABEL Product PROPERTIES (ProductId, ProductPrice, CategoryId),
 
     Orders
+      KEY (OrderId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents purchase transactions placed by customers.",
-        synonyms = ["purchase", "transaction", "checkout", "sale"]
+        description = "An e-commerce order placed by a customer containing products.",
+        synonyms = ["purchase", "transaction", "checkout", "basket"]
       ) NO PROPERTIES
-      LABEL `ORDER` PROPERTIES (OrderId, OrderDate),
+      LABEL `Order` PROPERTIES (OrderId, OrderDate, OrderContainsProductId),
 
     Reviews
+      KEY (ReviewId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents customer evaluations and ratings submitted for products.",
-        synonyms = ["feedback", "rating", "assessment", "testimonial"]
+        description = "A customer review and rating for a product.",
+        synonyms = ["feedback", "rating", "critique", "comment"]
       ) NO PROPERTIES
-      LABEL Review PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview)
-      LABEL HighRatingReview PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview)
+      LABEL Review PROPERTIES (ReviewId, RatingValue, ReviewText, IsHighRatingReview),
+
+    Categories
+      KEY (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "A hierarchical product category.",
+        synonyms = ["department", "classification", "group", "section"]
+      ) NO PROPERTIES
+      LABEL Category PROPERTIES (CategoryId, CategoryName)
   )
   EDGE TABLES (
-    -- Order Placement: Customer -> Order
-    Orders AS CustomerPlacedOrders
-      SOURCE KEY (CustomerId) REFERENCES Customers (CustomerId)
-      DESTINATION KEY (OrderId) REFERENCES Orders (OrderId)
+    Customers AS CustomerPlacedOrder
+      KEY (UserId)
+      SOURCE KEY (UserId) REFERENCES Customers (UserId)
+      DESTINATION KEY (PlacedOrderId) REFERENCES Orders (OrderId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a customer to an order they placed.",
-        synonyms = ["places", "creates", "purchases", "submits"]
+        description = "Links a customer to an order they placed.",
+        synonyms = ["ordered", "purchased", "submitted", "bought"]
       ) NO PROPERTIES
       LABEL PLACED_ORDER NO PROPERTIES,
 
-    -- Order Contents (Polymorphic Edge Targets to Concrete Product Subclasses)
-    OrderProducts AS OrderContainsBook
+    Orders AS OrderContainsBook
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES Books (BookId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Indicates that an order contains a book item.",
-        synonyms = ["includes", "contains", "holds", "comprises"]
+        description = "Links an order to a book product it contains.",
+        synonyms = ["includes", "contains", "has", "holds"]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    OrderProducts AS OrderContainsElectronics
+    Orders AS OrderContainsElectronics
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES ElectronicsItems (ElectronicsId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Indicates that an order contains an electronics item.",
-        synonyms = ["includes", "contains", "holds", "comprises"]
+        description = "Links an order to an electronics product it contains.",
+        synonyms = ["includes", "contains", "has", "holds"]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    OrderProducts AS OrderContainsClothing
+    Orders AS OrderContainsClothing
+      KEY (OrderId)
       SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
-      DESTINATION KEY (ProductId) REFERENCES ClothingItems (ClothingId)
+      DESTINATION KEY (OrderContainsProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Indicates that an order contains a clothing item.",
-        synonyms = ["includes", "contains", "holds", "comprises"]
+        description = "Links an order to a clothing product it contains.",
+        synonyms = ["includes", "contains", "has", "holds"]
       ) NO PROPERTIES
-      LABEL ORDER_CONTAINS NO PROPERTIES
-      LABEL `CONTAINS` NO PROPERTIES,
+      LABEL ORDER_CONTAINS NO PROPERTIES,
 
-    -- Product Categorization
-    Books AS BookCategory
-      SOURCE KEY (BookId) REFERENCES Books (BookId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates a book with its catalog category.",
-        synonyms = ["classified", "categorized", "assigned", "grouped"]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    ElectronicsItems AS ElectronicsCategory
-      SOURCE KEY (ElectronicsId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates an electronics item with its catalog category.",
-        synonyms = ["classified", "categorized", "assigned", "grouped"]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    ClothingItems AS ClothingCategory
-      SOURCE KEY (ClothingId) REFERENCES ClothingItems (ClothingId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates a clothing item with its catalog category.",
-        synonyms = ["classified", "categorized", "assigned", "grouped"]
-      ) NO PROPERTIES
-      LABEL HAS_CATEGORY NO PROPERTIES,
-
-    -- Category Hierarchy (Transitive and Inverse Relationship)
-    Categories AS CategoryHierarchy
-      SOURCE KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DESTINATION KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = "Establishes a subcategory link to its parent category in the catalog hierarchy.",
-        synonyms = ["belongs", "under", "child", "subsumed"]
-      ) NO PROPERTIES
-      LABEL SUB_CATEGORY_OF NO PROPERTIES,
-
-    Categories AS ParentCategoryHierarchy
-      SOURCE KEY (ParentCategoryId) REFERENCES Categories (CategoryId)
-      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
-      DEFAULT LABEL OPTIONS (
-        description = "Establishes an inverse parent category link to a child subcategory.",
-        synonyms = ["encompasses", "includes", "parents", "expands"]
-      ) NO PROPERTIES
-      LABEL PARENT_CATEGORY_OF NO PROPERTIES,
-
-    -- Reviews Associations
-    Reviews AS ReviewAuthor
+    Reviews AS ReviewReviewedBy
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (CustomerId) REFERENCES Customers (CustomerId)
+      DESTINATION KEY (ReviewedByCustomerId) REFERENCES Customers (UserId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a product review to the authoring customer.",
-        synonyms = ["authored", "written", "penned", "submitted"]
+        description = "Links a review to the customer who authored it.",
+        synonyms = ["authored", "written", "submitted", "posted"]
       ) NO PROPERTIES
       LABEL REVIEWED_BY NO PROPERTIES,
 
-    Reviews AS ReviewTargetBook
+    Reviews AS ReviewForBook
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES Books (BookId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a review to the reviewed book.",
-        synonyms = ["evaluates", "critiques", "assesses", "rates"]
+        description = "Links a review to the book product being reviewed.",
+        synonyms = ["evaluates", "rates", "assesses", "covers"]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    Reviews AS ReviewTargetElectronics
+    Reviews AS ReviewForElectronics
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES ElectronicsItems (ElectronicsId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a review to the reviewed electronics item.",
-        synonyms = ["evaluates", "critiques", "assesses", "rates"]
+        description = "Links a review to the electronics product being reviewed.",
+        synonyms = ["evaluates", "rates", "assesses", "covers"]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    Reviews AS ReviewTargetClothing
+    Reviews AS ReviewForClothing
+      KEY (ReviewId)
       SOURCE KEY (ReviewId) REFERENCES Reviews (ReviewId)
-      DESTINATION KEY (ProductId) REFERENCES ClothingItems (ClothingId)
+      DESTINATION KEY (ReviewForProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a review to the reviewed clothing item.",
-        synonyms = ["evaluates", "critiques", "assesses", "rates"]
+        description = "Links a review to the clothing product being reviewed.",
+        synonyms = ["evaluates", "rates", "assesses", "covers"]
       ) NO PROPERTIES
       LABEL REVIEW_FOR NO PROPERTIES,
 
-    -- Symmetric Recommendation Graph (Frequently Bought Together across Product Subclasses)
-    ProductRecommendations AS BookFrequentlyBoughtWithBook
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES Books (BookId)
+    Books AS BookHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between pairs of books.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Assigns a book product to its category.",
+        synonyms = ["categorized", "classified", "grouped", "tagged"]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    ElectronicsItems AS ElectronicsHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Assigns an electronics product to its category.",
+        synonyms = ["categorized", "classified", "grouped", "tagged"]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    ClothingItems AS ClothingHasCategory
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Assigns a clothing product to its category.",
+        synonyms = ["categorized", "classified", "grouped", "tagged"]
+      ) NO PROPERTIES
+      LABEL HAS_CATEGORY NO PROPERTIES,
+
+    Categories AS CategorySubCategoryOf
+      KEY (CategoryId)
+      SOURCE KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DESTINATION KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a subcategory to its parent category.",
+        synonyms = ["child", "under", "belongs", "nested"]
+      ) NO PROPERTIES
+      LABEL SUB_CATEGORY_OF NO PROPERTIES,
+
+    Categories AS CategoryParentCategoryOf
+      KEY (CategoryId)
+      SOURCE KEY (SubCategoryOfCategoryId) REFERENCES Categories (CategoryId)
+      DESTINATION KEY (CategoryId) REFERENCES Categories (CategoryId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a parent category to its subcategory.",
+        synonyms = ["parent", "contains", "encompasses", "owns"]
+      ) NO PROPERTIES
+      LABEL PARENT_CATEGORY_OF NO PROPERTIES,
+
+    Books AS BookFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates a book frequently bought together with another book.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS BookFrequentlyBoughtWithElectronics
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES ElectronicsItems (ElectronicsId)
+    Books AS BookFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between books and electronics.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Indicates a book frequently bought together with an electronics item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS BookFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES Books (BookId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    Books AS BookFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES Books (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between books and clothing.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Indicates a book frequently bought together with a clothing item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ElectronicsFrequentlyBoughtWithElectronics
-      SOURCE KEY (SourceProductId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (TargetProductId) REFERENCES ElectronicsItems (ElectronicsId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between pairs of electronics.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Indicates an electronics item frequently bought together with a book.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ElectronicsFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES ElectronicsItems (ElectronicsId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between electronics and clothing.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Indicates an electronics item frequently bought together with another electronics item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
 
-    ProductRecommendations AS ClothingFrequentlyBoughtWithClothing
-      SOURCE KEY (SourceProductId) REFERENCES ClothingItems (ClothingId)
-      DESTINATION KEY (TargetProductId) REFERENCES ClothingItems (ClothingId)
+    ElectronicsItems AS ElectronicsFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ElectronicsItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents frequent co-purchasing patterns between pairs of clothing.",
-        synonyms = ["recommended", "paired", "associated", "bundled"]
+        description = "Indicates an electronics item frequently bought together with a clothing item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithBook
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES Books (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates a clothing item frequently bought together with a book.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithElectronics
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ElectronicsItems (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates a clothing item frequently bought together with an electronics item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
+      ) NO PROPERTIES
+      LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES,
+
+    ClothingItems AS ClothingFrequentlyBoughtWithClothing
+      KEY (ProductId)
+      SOURCE KEY (ProductId) REFERENCES ClothingItems (ProductId)
+      DESTINATION KEY (FrequentlyBoughtWithProductId) REFERENCES ClothingItems (ProductId)
+      DEFAULT LABEL OPTIONS (
+        description = "Indicates a clothing item frequently bought together with another clothing item.",
+        synonyms = ["recommended", "paired", "bundled", "related"]
       ) NO PROPERTIES
       LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES
   );

@@ -1,30 +1,6 @@
--- =============================================================================
--- PHYSICAL RELATIONAL SCHEMA (Google Cloud Spanner GoogleSQL DDL)
--- =============================================================================
-
-CREATE TABLE Procedures (
-  ProcedureId STRING(36) NOT NULL,
-  CptCode STRING(MAX)
-) PRIMARY KEY (ProcedureId);
-
-CREATE TABLE Medications (
-  MedicationId STRING(36) NOT NULL,
-  RxNormId STRING(MAX)
-) PRIMARY KEY (MedicationId);
-
-CREATE TABLE Diagnoses (
-  DiagnosisId STRING(36) NOT NULL,
-  Icd10Code STRING(MAX),
-  LeadsToDiagnosisId STRING(36),
-  CONSTRAINT FK_Diagnoses_LeadsTo FOREIGN KEY (LeadsToDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
-) PRIMARY KEY (DiagnosisId);
-
-CREATE TABLE Prescriptions (
-  PrescriptionId STRING(36) NOT NULL,
-  DosageInstruction STRING(MAX),
-  MedicationId STRING(36),
-  CONSTRAINT FK_Prescriptions_Medication FOREIGN KEY (MedicationId) REFERENCES Medications (MedicationId)
-) PRIMARY KEY (PrescriptionId);
+-- ============================================================================
+-- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL / Cloud Spanner)
+-- ============================================================================
 
 CREATE TABLE Practitioners (
   PractitionerId STRING(36) NOT NULL,
@@ -34,166 +10,188 @@ CREATE TABLE Practitioners (
   CONSTRAINT FK_Practitioners_ReferredTo FOREIGN KEY (ReferredToPractitionerId) REFERENCES Practitioners (PractitionerId)
 ) PRIMARY KEY (PractitionerId);
 
+CREATE TABLE Diagnoses (
+  DiagnosisId STRING(36) NOT NULL,
+  Icd10Code STRING(MAX),
+  LeadsToConditionDiagnosisId STRING(36),
+  CONSTRAINT FK_Diagnoses_LeadsToCondition FOREIGN KEY (LeadsToConditionDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
+) PRIMARY KEY (DiagnosisId);
+
+CREATE TABLE Medications (
+  MedicationId STRING(36) NOT NULL,
+  RxNormId STRING(MAX)
+) PRIMARY KEY (MedicationId);
+
+CREATE TABLE Procedures (
+  ProcedureId STRING(36) NOT NULL,
+  CptCode STRING(MAX)
+) PRIMARY KEY (ProcedureId);
+
+CREATE TABLE Prescriptions (
+  PrescriptionId STRING(36) NOT NULL,
+  DosageInstruction STRING(MAX),
+  HasMedicationId STRING(36),
+  CONSTRAINT FK_Prescriptions_HasMedication FOREIGN KEY (HasMedicationId) REFERENCES Medications (MedicationId)
+) PRIMARY KEY (PrescriptionId);
+
 CREATE TABLE Encounters (
   EncounterId STRING(36) NOT NULL,
   EncounterTimestamp TIMESTAMP,
   AttendedByPractitionerId STRING(36) NOT NULL,
-  DiagnosisId STRING(36),
-  ProcedureId STRING(36),
-  PrescriptionId STRING(36),
-  CONSTRAINT FK_Encounters_Practitioner FOREIGN KEY (AttendedByPractitionerId) REFERENCES Practitioners (PractitionerId),
-  CONSTRAINT FK_Encounters_Diagnosis FOREIGN KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId),
-  CONSTRAINT FK_Encounters_Procedure FOREIGN KEY (ProcedureId) REFERENCES Procedures (ProcedureId),
-  CONSTRAINT FK_Encounters_Prescription FOREIGN KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
+  EncounterDiagnosisId STRING(36),
+  OrderedPrescriptionId STRING(36),
+  PerformedProcedureId STRING(36),
+  CONSTRAINT FK_Encounters_AttendedBy FOREIGN KEY (AttendedByPractitionerId) REFERENCES Practitioners (PractitionerId),
+  CONSTRAINT FK_Encounters_Diagnosis FOREIGN KEY (EncounterDiagnosisId) REFERENCES Diagnoses (DiagnosisId),
+  CONSTRAINT FK_Encounters_OrderedPrescription FOREIGN KEY (OrderedPrescriptionId) REFERENCES Prescriptions (PrescriptionId),
+  CONSTRAINT FK_Encounters_PerformedProcedure FOREIGN KEY (PerformedProcedureId) REFERENCES Procedures (ProcedureId)
 ) PRIMARY KEY (EncounterId);
 
 CREATE TABLE Patients (
   PatientId STRING(36) NOT NULL,
   Mrn STRING(MAX) NOT NULL,
   ActiveConditionsCount INT64,
-  IsComplexCase BOOL AS (ActiveConditionsCount >= 5) STORED,
-  EncounterId STRING(36),
-  CONSTRAINT FK_Patients_Encounter FOREIGN KEY (EncounterId) REFERENCES Encounters (EncounterId)
+  IsComplexCasePatient BOOL AS (ActiveConditionsCount >= 5) STORED,
+  ParticipatedInEncounterId STRING(36),
+  CONSTRAINT FK_Patients_ParticipatedIn FOREIGN KEY (ParticipatedInEncounterId) REFERENCES Encounters (EncounterId)
 ) PRIMARY KEY (PatientId);
 
--- =============================================================================
--- PROPERTY GRAPH SCHEMA (Google Cloud Spanner GQL DDL)
--- =============================================================================
+-- ============================================================================
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GoogleSQL / Spanner Graph)
+-- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH HealthcareGraph
   NODE TABLES (
     Patients
-      KEY (PatientId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an individual receiving clinical healthcare services.",
-        synonyms = ["patient", "individual", "client", "case"]
+        description = "Represents a patient receiving clinical care, including complex case status derived from active conditions count.",
+        synonyms = ["patient", "client", "subject", "individual"]
       ) NO PROPERTIES
-      LABEL Patient PROPERTIES (PatientId, Mrn, ActiveConditionsCount, IsComplexCase)
+      LABEL Patient PROPERTIES (PatientId, Mrn, ActiveConditionsCount, IsComplexCasePatient, ParticipatedInEncounterId)
       LABEL Person NO PROPERTIES,
+
     Practitioners
-      KEY (PractitionerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a healthcare professional or clinician providing medical care.",
-        synonyms = ["clinician", "doctor", "physician", "provider"]
+        description = "Represents a healthcare practitioner who attends clinical encounters and participates in referral networks.",
+        synonyms = ["practitioner", "doctor", "clinician", "physician"]
       ) NO PROPERTIES
-      LABEL Practitioner PROPERTIES (PractitionerId, Npi, PractitionerSpecialty)
+      LABEL Practitioner PROPERTIES (PractitionerId, Npi, PractitionerSpecialty, ReferredToPractitionerId)
       LABEL Person NO PROPERTIES,
+
     Encounters
-      KEY (EncounterId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a clinical interaction between a patient and healthcare practitioner.",
-        synonyms = ["visit", "appointment", "consultation", "session"]
+        description = "Represents a clinical encounter or visit between a patient and a practitioner.",
+        synonyms = ["encounter", "visit", "appointment", "consultation"]
       ) NO PROPERTIES
-      LABEL Encounter PROPERTIES (EncounterId, EncounterTimestamp),
+      LABEL Encounter PROPERTIES (EncounterId, EncounterTimestamp, AttendedByPractitionerId, EncounterDiagnosisId, OrderedPrescriptionId, PerformedProcedureId),
+
     Diagnoses
-      KEY (DiagnosisId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a clinical condition, disease, or medical assessment.",
-        synonyms = ["condition", "disease", "illness", "disorder"]
+        description = "Represents a clinical diagnosis or medical condition identified during an encounter.",
+        synonyms = ["diagnosis", "condition", "disease", "finding"]
       ) NO PROPERTIES
-      LABEL Diagnosis PROPERTIES (DiagnosisId, Icd10Code),
-    Procedures
-      KEY (ProcedureId)
-      DEFAULT LABEL OPTIONS (
-        description = "Represents a medical or surgical action performed during healthcare delivery.",
-        synonyms = ["treatment", "operation", "intervention", "surgery"]
-      ) NO PROPERTIES
-      LABEL `Procedure` PROPERTIES (ProcedureId, CptCode),
+      LABEL Diagnosis PROPERTIES (DiagnosisId, Icd10Code, LeadsToConditionDiagnosisId),
+
     Medications
-      KEY (MedicationId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a pharmaceutical substance or drug product.",
-        synonyms = ["drug", "pharmaceutical", "medicine", "substance"]
+        description = "Represents a pharmaceutical medication identified by RxNorm.",
+        synonyms = ["medication", "drug", "medicine", "pharmaceutical"]
       ) NO PROPERTIES
       LABEL Medication PROPERTIES (MedicationId, RxNormId),
+
     Prescriptions
-      KEY (PrescriptionId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a healthcare directive ordering specific medication and dosage.",
-        synonyms = ["order", "script", "directive", "instruction"]
+        description = "Represents a medication prescription ordered during a clinical encounter.",
+        synonyms = ["prescription", "order", "rx", "regimen"]
       ) NO PROPERTIES
-      LABEL Prescription PROPERTIES (PrescriptionId, DosageInstruction)
+      LABEL Prescription PROPERTIES (PrescriptionId, DosageInstruction, HasMedicationId),
+
+    Procedures
+      DEFAULT LABEL OPTIONS (
+        description = "Represents a clinical procedure performed during an encounter.",
+        synonyms = ["procedure", "intervention", "operation", "treatment"]
+      ) NO PROPERTIES
+      LABEL Procedure PROPERTIES (ProcedureId, CptCode)
   )
   EDGE TABLES (
-    Patients AS PatientParticipatedInEncounter
-      KEY (PatientId)
+    Patients AS PatientParticipatedInEncounterEdge
       SOURCE KEY (PatientId) REFERENCES Patients (PatientId)
-      DESTINATION KEY (EncounterId) REFERENCES Encounters (EncounterId)
+      DESTINATION KEY (ParticipatedInEncounterId) REFERENCES Encounters (EncounterId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a patient to a clinical encounter they participated in.",
-        synonyms = ["attends", "visits", "participates"]
+        description = "Links a patient to a clinical encounter they participated in.",
+        synonyms = ["attended", "visited", "joined", "underwent"]
       ) NO PROPERTIES
       LABEL PARTICIPATED_IN NO PROPERTIES,
-    Encounters AS EncounterAttendedByPractitioner
-      KEY (EncounterId)
+
+    Encounters AS EncounterAttendedByPractitionerEdge
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
       DESTINATION KEY (AttendedByPractitionerId) REFERENCES Practitioners (PractitionerId)
       DEFAULT LABEL OPTIONS (
-        description = "Identifies the clinician or healthcare provider attending the encounter.",
-        synonyms = ["treated", "managed", "attended"]
+        description = "Links a clinical encounter to the attending practitioner.",
+        synonyms = ["treated", "seen", "managed", "conducted"]
       ) NO PROPERTIES
       LABEL ATTENDED_BY NO PROPERTIES,
-    Encounters AS EncounterHasDiagnosis
-      KEY (EncounterId)
+
+    Encounters AS EncounterDiagnosisEdge
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
-      DESTINATION KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId)
+      DESTINATION KEY (EncounterDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
       DEFAULT LABEL OPTIONS (
-        description = "Links an encounter to the diagnostic finding or condition established.",
-        synonyms = ["diagnosed", "identifies", "assesses"]
+        description = "Links a clinical encounter to a diagnosis recorded during the visit.",
+        synonyms = ["diagnosed", "identified", "recorded", "assessed"]
       ) NO PROPERTIES
       LABEL ENCOUNTER_DIAGNOSIS NO PROPERTIES,
-    Encounters AS EncounterPerformedProcedure
-      KEY (EncounterId)
+
+    Encounters AS EncounterOrderedPrescriptionEdge
       SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
-      DESTINATION KEY (ProcedureId) REFERENCES Procedures (ProcedureId)
+      DESTINATION KEY (OrderedPrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DEFAULT LABEL OPTIONS (
-        description = "Associates a clinical procedure performed during the encounter.",
-        synonyms = ["performed", "conducted", "executed"]
-      ) NO PROPERTIES
-      LABEL PERFORMED_PROCEDURE NO PROPERTIES,
-    Encounters AS EncounterOrderedPrescription
-      KEY (EncounterId)
-      SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
-      DESTINATION KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
-      DEFAULT LABEL OPTIONS (
-        description = "Associates a prescription issued during the encounter.",
-        synonyms = ["prescribes", "orders", "authorizes"]
+        description = "Links a clinical encounter to a prescription ordered during the visit.",
+        synonyms = ["ordered", "prescribed", "issued", "authorized"]
       ) NO PROPERTIES
       LABEL ORDERED_PRESCRIPTION NO PROPERTIES,
-    Prescriptions AS PrescriptionHasMedication
-      KEY (PrescriptionId)
-      SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
-      DESTINATION KEY (MedicationId) REFERENCES Medications (MedicationId)
+
+    Encounters AS EncounterPerformedProcedureEdge
+      SOURCE KEY (EncounterId) REFERENCES Encounters (EncounterId)
+      DESTINATION KEY (PerformedProcedureId) REFERENCES Procedures (ProcedureId)
       DEFAULT LABEL OPTIONS (
-        description = "Links a prescription to the specific medication entity prescribed.",
-        synonyms = ["contains", "dispenses", "specifies"]
+        description = "Links a clinical encounter to a procedure performed during the visit.",
+        synonyms = ["performed", "executed", "administered", "completed"]
+      ) NO PROPERTIES
+      LABEL PERFORMED_PROCEDURE NO PROPERTIES,
+
+    Prescriptions AS PrescriptionHasMedicationEdge
+      SOURCE KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
+      DESTINATION KEY (HasMedicationId) REFERENCES Medications (MedicationId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a prescription to the prescribed medication.",
+        synonyms = ["contains", "specifies", "includes", "prescribes"]
       ) NO PROPERTIES
       LABEL HAS_MEDICATION NO PROPERTIES,
-    Prescriptions AS MedicationPrescribedIn
-      KEY (PrescriptionId)
-      SOURCE KEY (MedicationId) REFERENCES Medications (MedicationId)
+
+    Prescriptions AS MedicationPrescribedInEdge
+      SOURCE KEY (HasMedicationId) REFERENCES Medications (MedicationId)
       DESTINATION KEY (PrescriptionId) REFERENCES Prescriptions (PrescriptionId)
       DEFAULT LABEL OPTIONS (
-        description = "Inverse relation linking a medication to its corresponding prescriptions.",
-        synonyms = ["itemized", "ordered", "associated"]
+        description = "Inverse relationship linking a medication to the prescriptions in which it is ordered.",
+        synonyms = ["ordered", "referenced", "listed", "dispensed"]
       ) NO PROPERTIES
       LABEL PRESCRIBED_IN NO PROPERTIES,
-    Practitioners AS PractitionerReferredToPractitioner
-      KEY (PractitionerId)
+
+    Practitioners AS PractitionerReferredToEdge
       SOURCE KEY (PractitionerId) REFERENCES Practitioners (PractitionerId)
       DESTINATION KEY (ReferredToPractitionerId) REFERENCES Practitioners (PractitionerId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a referral relationship connecting one practitioner to another.",
-        synonyms = ["refers", "consults", "recommends"]
+        description = "Symmetric referral relationship between healthcare practitioners.",
+        synonyms = ["referred", "consulted", "directed", "collaborated"]
       ) NO PROPERTIES
       LABEL REFERRED_TO NO PROPERTIES,
-    Diagnoses AS DiagnosisLeadsToCondition
-      KEY (DiagnosisId)
+
+    Diagnoses AS DiagnosisLeadsToConditionEdge
       SOURCE KEY (DiagnosisId) REFERENCES Diagnoses (DiagnosisId)
-      DESTINATION KEY (LeadsToDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
+      DESTINATION KEY (LeadsToConditionDiagnosisId) REFERENCES Diagnoses (DiagnosisId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a causal or progressive disease sequence between diagnoses.",
-        synonyms = ["causes", "progresses", "advances"]
+        description = "Transitive causal or comorbidity progression from one diagnosis to another.",
+        synonyms = ["causes", "triggers", "progresses", "precedes"]
       ) NO PROPERTIES
       LABEL LEADS_TO_CONDITION NO PROPERTIES
   );

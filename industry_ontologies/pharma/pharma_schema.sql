@@ -1,139 +1,109 @@
--- ============================================================================
--- Google Cloud Spanner Schema: Pharma Drug Discovery
--- Generated from OWL Ontology and SHACL Shapes
--- ============================================================================
-
--- ----------------------------------------------------------------------------
--- 1. Relational Tables (Table-Per-Concrete-Class Pattern)
--- ----------------------------------------------------------------------------
+-- =============================================================================
+-- Physical Relational Schema (Google Cloud Spanner GoogleSQL)
+-- =============================================================================
 
 CREATE TABLE Diseases (
-  DiseaseId STRING(36) NOT NULL,
-  DiseaseName STRING(MAX)
+  DiseaseId STRING(36) NOT NULL
 ) PRIMARY KEY (DiseaseId);
 
 CREATE TABLE Targets (
   TargetId STRING(36) NOT NULL,
-  TargetName STRING(MAX),
-  AssociatedDiseaseId STRING(36),
-  CONSTRAINT FK_Targets_AssociatedDisease FOREIGN KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  AssociatedWithDiseaseId STRING(36),
+  CONSTRAINT FK_Targets_AssociatedWith FOREIGN KEY (AssociatedWithDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (TargetId);
 
 CREATE TABLE Compounds (
   CompoundId STRING(36) NOT NULL,
   MolecularWeight FLOAT64,
-  ChemicalFormula STRING(MAX)
+  ChemicalFormula STRING(MAX),
+  BindsToTargetId STRING(36),
+  AffinityKi FLOAT64,
+  CONSTRAINT FK_Compounds_BindsTo FOREIGN KEY (BindsToTargetId) REFERENCES Targets (TargetId)
 ) PRIMARY KEY (CompoundId);
 
 CREATE TABLE Drugs (
   DrugId STRING(36) NOT NULL,
-  -- Inherited Datatype Properties from Compound (Flattened)
   MolecularWeight FLOAT64,
   ChemicalFormula STRING(MAX),
-  -- Drug-specific Properties
+  BindsToTargetId STRING(36),
+  AffinityKi FLOAT64,
   ApprovalYear INT64,
-  IndicatedDiseaseId STRING(36) NOT NULL,
-  CONSTRAINT FK_Drugs_IndicatedDisease FOREIGN KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+  IndicatedForDiseaseId STRING(36) NOT NULL,
+  CONSTRAINT FK_Drugs_BindsTo FOREIGN KEY (BindsToTargetId) REFERENCES Targets (TargetId),
+  CONSTRAINT FK_Drugs_IndicatedFor FOREIGN KEY (IndicatedForDiseaseId) REFERENCES Diseases (DiseaseId)
 ) PRIMARY KEY (DrugId);
 
--- Association table for bindsTo relationship with affinityKi datatype property
-CREATE TABLE CompoundTargetBindings (
-  CompoundId STRING(36) NOT NULL,
-  TargetId STRING(36) NOT NULL,
-  AffinityKi FLOAT64,
-  CONSTRAINT FK_CompoundTargetBindings_Compound FOREIGN KEY (CompoundId) REFERENCES Compounds (CompoundId),
-  CONSTRAINT FK_CompoundTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
-) PRIMARY KEY (CompoundId, TargetId);
-
-CREATE TABLE DrugTargetBindings (
-  DrugId STRING(36) NOT NULL,
-  TargetId STRING(36) NOT NULL,
-  AffinityKi FLOAT64,
-  CONSTRAINT FK_DrugTargetBindings_Drug FOREIGN KEY (DrugId) REFERENCES Drugs (DrugId),
-  CONSTRAINT FK_DrugTargetBindings_Target FOREIGN KEY (TargetId) REFERENCES Targets (TargetId)
-) PRIMARY KEY (DrugId, TargetId);
-
--- ----------------------------------------------------------------------------
--- 2. Property Graph Schema (GQL / Spanner Graph)
--- ----------------------------------------------------------------------------
+-- =============================================================================
+-- Logical Property Graph Schema (Spanner Graph)
+-- =============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH PharmaGraph
   NODE TABLES (
     Diseases
       KEY (DiseaseId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a pathological condition or disease entity.",
-        synonyms = ["disease", "condition", "disorder", "pathology", "illness"]
+        description = "Represents a disease or medical condition targeted by drugs or associated with biological targets.",
+        synonyms = ["illness", "condition", "disorder", "pathology"]
       ) NO PROPERTIES
-      LABEL Disease PROPERTIES (DiseaseId, DiseaseName),
-
+      LABEL Disease PROPERTIES (DiseaseId),
     Targets
       KEY (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a biological macromolecule or target involved in disease pathology.",
-        synonyms = ["target", "protein", "receptor", "enzyme", "biomarker"]
+        description = "Represents a biological target such as a protein or receptor that compounds bind to.",
+        synonyms = ["receptor", "protein", "biomarker", "enzyme"]
       ) NO PROPERTIES
-      LABEL Target PROPERTIES (TargetId, TargetName, AssociatedDiseaseId),
-
+      LABEL Target PROPERTIES (TargetId),
     Compounds
       KEY (CompoundId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents a chemical entity or compound under investigation.",
-        synonyms = ["compound", "molecule", "chemical", "ligand", "substance"]
+        description = "Represents a chemical compound with molecular properties and target binding affinity.",
+        synonyms = ["molecule", "substance", "chemical", "agent"]
       ) NO PROPERTIES
-      LABEL Compound PROPERTIES (CompoundId, MolecularWeight, ChemicalFormula),
-
+      LABEL Compound PROPERTIES (CompoundId AS Id, MolecularWeight, ChemicalFormula),
     Drugs
       KEY (DrugId)
       DEFAULT LABEL OPTIONS (
-        description = "Represents an approved or investigational medicinal drug entity.",
-        synonyms = ["drug", "medication", "medicine", "pharmaceutical", "therapeutic"]
+        description = "Represents an approved or investigational drug compound indicated for a specific disease.",
+        synonyms = ["medication", "pharmaceutical", "therapy", "medicine"]
       ) NO PROPERTIES
-      LABEL Drug PROPERTIES (DrugId, MolecularWeight, ChemicalFormula, ApprovalYear, IndicatedDiseaseId)
-      LABEL Compound PROPERTIES (DrugId AS CompoundId, MolecularWeight, ChemicalFormula)
+      LABEL Drug PROPERTIES (DrugId, MolecularWeight, ChemicalFormula, ApprovalYear)
+      LABEL Compound PROPERTIES (DrugId AS Id, MolecularWeight, ChemicalFormula)
   )
   EDGE TABLES (
-    -- Compound bindsTo Target
-    CompoundTargetBindings
-      KEY (CompoundId, TargetId)
+    Compounds AS CompoundBindsTo
+      KEY (CompoundId)
       SOURCE KEY (CompoundId) REFERENCES Compounds (CompoundId)
-      DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
+      DESTINATION KEY (BindsToTargetId) REFERENCES Targets (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = "Connects a chemical compound to its biological target with binding affinity.",
-        synonyms = ["binds", "interacts", "inhibits", "modulates", "targets"]
+        description = "Links a chemical compound to a biological target it binds to, with optional binding affinity Ki.",
+        synonyms = ["binds", "interacts", "targets", "attaches"]
       ) NO PROPERTIES
       LABEL BINDS_TO PROPERTIES (AffinityKi),
-
-    -- Drug bindsTo Target (inheriting bindsTo relationship)
-    DrugTargetBindings
-      KEY (DrugId, TargetId)
-      SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
-      DESTINATION KEY (TargetId) REFERENCES Targets (TargetId)
-      DEFAULT LABEL OPTIONS (
-        description = "Connects a drug entity to its biological target with binding affinity.",
-        synonyms = ["binds", "interacts", "inhibits", "modulates", "engages"]
-      ) NO PROPERTIES
-      LABEL BINDS_TO PROPERTIES (AffinityKi),
-
-    -- Drug indicatedFor Disease
-    Drugs AS DrugIndications
+    Drugs AS DrugBindsTo
       KEY (DrugId)
       SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
-      DESTINATION KEY (IndicatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DESTINATION KEY (BindsToTargetId) REFERENCES Targets (TargetId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a drug to the disease or medical condition for which it is indicated.",
-        synonyms = ["treats", "indicated", "cures", "alleviates", "prescribed"]
+        description = "Links a drug to a biological target it binds to, with optional binding affinity Ki.",
+        synonyms = ["binds", "interacts", "targets", "attaches"]
+      ) NO PROPERTIES
+      LABEL BINDS_TO PROPERTIES (AffinityKi),
+    Drugs AS DrugIndicatedFor
+      KEY (DrugId)
+      SOURCE KEY (DrugId) REFERENCES Drugs (DrugId)
+      DESTINATION KEY (IndicatedForDiseaseId) REFERENCES Diseases (DiseaseId)
+      DEFAULT LABEL OPTIONS (
+        description = "Links a drug to the disease it is indicated to treat.",
+        synonyms = ["treats", "cures", "prescribed", "indicated"]
       ) NO PROPERTIES
       LABEL INDICATED_FOR NO PROPERTIES,
-
-    -- Target associatedWith Disease
-    Targets AS TargetDiseaseAssociations
+    Targets AS TargetAssociatedWith
       KEY (TargetId)
       SOURCE KEY (TargetId) REFERENCES Targets (TargetId)
-      DESTINATION KEY (AssociatedDiseaseId) REFERENCES Diseases (DiseaseId)
+      DESTINATION KEY (AssociatedWithDiseaseId) REFERENCES Diseases (DiseaseId)
       DEFAULT LABEL OPTIONS (
-        description = "Relates a biological target to a disease condition it is involved in.",
-        synonyms = ["associated", "linked", "implicated", "involved", "related"]
+        description = "Links a biological target to a disease it is associated with.",
+        synonyms = ["linked", "implicated", "related", "connected"]
       ) NO PROPERTIES
       LABEL ASSOCIATED_WITH NO PROPERTIES
   );

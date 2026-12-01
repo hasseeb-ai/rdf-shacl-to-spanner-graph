@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Social Fraud Detection Domain</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SocialFraudGraph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -143,9 +143,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:SocialFraudOntology (social_fraud.ttl)</code></div>
-          <div>SHACL: <code>social_fraud_shapes.ttl</code></div>
-          <div>Target DDL: <code>SocialFraudGraph (Spanner SQL)</code></div>
+          <div>Ontology: <code>ex:SocialFraudOntology</code></div>
+          <div>SHACL: <code>AccountShape, DeviceShape, EntityShape, IPAddressShape, PhoneNumberShape</code></div>
+          <div>Target Graph: <code>SocialFraudGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -171,36 +171,262 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First) -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Accounts", "label": "Accounts\n:Account :Entity", "group": "polymorphic", "meta": {"table": "Accounts", "pks": ["AccountId"], "fks": [{"cols": ["UsedIPAddressId"], "ref_table": "IPAddresses", "ref_cols": ["IPAddressId"]}, {"cols": ["UsedPhoneNumberId"], "ref_table": "PhoneNumbers", "ref_cols": ["PhoneNumberId"]}], "columns": ["AccountId", "AccountStatus", "UsedIPAddressId", "UsedPhoneNumberId"], "labels": ["Account", "Entity"], "labelProps": {"Account": ["AccountId", "AccountStatus"], "Entity": []}, "description": "Represents a user or financial account participating in transactions and device/network interactions.", "synonyms": ["account", "profile", "user", "wallet"]}}, {"id": "Devices", "label": "Devices\n:Device :Entity", "group": "polymorphic", "meta": {"table": "Devices", "pks": ["DeviceId"], "fks": [], "columns": ["DeviceId", "DeviceType"], "labels": ["Device", "Entity"], "labelProps": {"Device": ["DeviceId", "DeviceType"], "Entity": []}, "description": "Represents a physical or virtual device used to access an account.", "synonyms": ["device", "hardware", "terminal", "endpoint"]}}, {"id": "IPAddresses", "label": "IPAddresses\n:IPAddress :Entity", "group": "polymorphic", "meta": {"table": "IPAddresses", "pks": ["IPAddressId"], "fks": [{"cols": ["LinkedToIPAddressId"], "ref_table": "IPAddresses", "ref_cols": ["IPAddressId"]}], "columns": ["IPAddressId", "IpValue", "LinkedToIPAddressId"], "labels": ["IPAddress", "Entity"], "labelProps": {"IPAddress": ["IPAddressId", "IpValue"], "Entity": []}, "description": "Represents an IP network address associated with account activity.", "synonyms": ["ip", "address", "host", "subnet"]}}, {"id": "PhoneNumbers", "label": "PhoneNumbers\n:PhoneNumber :Entity", "group": "polymorphic", "meta": {"table": "PhoneNumbers", "pks": ["PhoneNumberId"], "fks": [], "columns": ["PhoneNumberId", "PhoneValue"], "labels": ["PhoneNumber", "Entity"], "labelProps": {"PhoneNumber": ["PhoneNumberId", "PhoneValue"], "Entity": []}, "description": "Represents a telephone number associated with an account.", "synonyms": ["phone", "telephone", "mobile", "contact"]}}, {"id": "__abs_Entity", "label": "Entity\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Entity (Abstract)", "pks": [], "columns": [], "labels": ["Entity"], "labelProps": {"Entity": []}, "description": "Abstract OWL superclass label :Entity flattened into 4 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Accounts", "to": "Accounts", "label": "TRANSFERRED_TO", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AccountTransfers", "alias": "AccountTransfers", "source": "Accounts (FromAccountId)", "target": "Accounts (ToAccountId)", "labels": ["TRANSFERRED_TO"], "kind": "Bridge / Association Table", "description": "Represents a financial or value transfer from one account to another.", "synonyms": ["transfers", "sends", "pays", "remits"]}}, {"id": "e_1", "from": "Accounts", "to": "Devices", "label": "USED_DEVICE", "arrows": "to", "dashes": false, "edgeKind": "bridge", "color": {"color": "#2563eb", "highlight": "#be123c"}, "meta": {"edge_table": "AccountUsedDevices", "alias": "AccountUsedDevices", "source": "Accounts (AccountId)", "target": "Devices (DeviceId)", "labels": ["USED_DEVICE"], "kind": "Bridge / Association Table", "description": "Connects an account to a device used to access it, with usage timestamps.", "synonyms": ["uses", "accesses", "operates", "utilizes"]}}, {"id": "e_2", "from": "Accounts", "to": "IPAddresses", "label": "USED_IP", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Accounts", "alias": "AccountUsedIPs", "source": "Accounts (AccountId)", "target": "IPAddresses (UsedIPAddressId)", "labels": ["USED_IP"], "kind": "Embedded 1:N FK", "description": "Connects an account to an IP address used during access.", "synonyms": ["connects", "originates", "accesses", "uses"]}}, {"id": "e_3", "from": "Accounts", "to": "PhoneNumbers", "label": "USED_PHONE", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Accounts", "alias": "AccountUsedPhones", "source": "Accounts (AccountId)", "target": "PhoneNumbers (UsedPhoneNumberId)", "labels": ["USED_PHONE"], "kind": "Embedded 1:N FK", "description": "Connects an account to a phone number associated with it.", "synonyms": ["registers", "verifies", "uses", "links"]}}, {"id": "e_4", "from": "IPAddresses", "to": "IPAddresses", "label": "LINKED_TO_IP", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "IPAddresses", "alias": "IPLinkedToIPs", "source": "IPAddresses (IPAddressId)", "target": "IPAddresses (LinkedToIPAddressId)", "labels": ["LINKED_TO_IP"], "kind": "Embedded 1:N FK", "description": "Symmetric relationship linking two related IP addresses.", "synonyms": ["links", "associates", "relates", "connects"]}}, {"id": "inh_0", "from": "Accounts", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Accounts", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "Accounts inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "Devices", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Devices", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "Devices inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_2", "from": "IPAddresses", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "IPAddresses", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "IPAddresses inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_3", "from": "PhoneNumbers", "to": "__abs_Entity", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "PhoneNumbers", "target": "Entity (NO PROPERTIES)", "labels": ["subClassOf", "Entity"], "kind": "Property Inheritance (Flattened)", "description": "PhoneNumbers inherits :Entity properties (NO PROPERTIES).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Entity["<b>Entity</b><br><i>&laquo;Abstract OWL Class&raquo;</i><br><i>Base Superclass</i>"]:::abstract
-    Accounts["<b>Accounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AccountId: STRING(36) [PK]<br>+ AccountStatus: STRING(MAX)"]:::concrete
-    Devices["<b>Devices</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ DeviceId: STRING(36) [PK]<br>+ DeviceType: STRING(MAX)"]:::concrete
-    IPAddresses["<b>IPAddresses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ IPAddressId: STRING(36) [PK]<br>+ IPValue: STRING(MAX)"]:::concrete
-    PhoneNumbers["<b>PhoneNumbers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ PhoneNumberId: STRING(36) [PK]<br>+ PhoneValue: STRING(MAX)"]:::concrete
+    Entity[&quot;&lt;b&gt;ex:Entity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LABEL Entity (NO PROPERTIES)&quot;]:::abstract
+    Accounts[&quot;&lt;b&gt;Accounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(36) [PK]&lt;br&gt;+ AccountStatus: STRING(MAX)&lt;br&gt;+ UsedIPAddressId: STRING(36)&lt;br&gt;+ UsedPhoneNumberId: STRING(36)&quot;]:::concrete
+    Devices[&quot;&lt;b&gt;Devices&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DeviceId: STRING(36) [PK]&lt;br&gt;+ DeviceType: STRING(MAX)&quot;]:::concrete
+    IPAddresses[&quot;&lt;b&gt;IPAddresses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IPAddressId: STRING(36) [PK]&lt;br&gt;+ IpValue: STRING(MAX)&lt;br&gt;+ LinkedToIPAddressId: STRING(36)&quot;]:::concrete
+    PhoneNumbers[&quot;&lt;b&gt;PhoneNumbers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PhoneNumberId: STRING(36) [PK]&lt;br&gt;+ PhoneValue: STRING(MAX)&quot;]:::concrete
 
-    Entity -.->|Table-Per-Concrete| Accounts
-    Entity -.->|Table-Per-Concrete| Devices
-    Entity -.->|Table-Per-Concrete| IPAddresses
-    Entity -.->|Table-Per-Concrete| PhoneNumbers
+    Entity -.-&gt;|Table-Per-Concrete| Accounts
+    Entity -.-&gt;|Table-Per-Concrete| Devices
+    Entity -.-&gt;|Table-Per-Concrete| IPAddresses
+    Entity -.-&gt;|Table-Per-Concrete| PhoneNumbers
 
-    Accounts -->|TRANSFERRED_TO<br>Amount, Timestamp| Accounts
-    Accounts -->|USED_DEVICE<br>FirstUsed, LastUsed| Devices
-    Accounts -->|USED_IP| IPAddresses
-    Accounts -->|USED_PHONE| PhoneNumbers
-    IPAddresses -->|LINKED_TO_IP<br>&laquo;Symmetric&raquo;| IPAddresses
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Inheritance Multi-label)</div>
-    </div>
+    Accounts --&gt;|TRANSFERRED_TO| Accounts
+    Accounts --&gt;|USED_DEVICE| Devices
+    Accounts --&gt;|USED_IP| IPAddresses
+    Accounts --&gt;|USED_PHONE| PhoneNumbers
+    IPAddresses --&gt;|LINKED_TO_IP| IPAddresses
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -208,16 +434,20 @@ flowchart TD
           <th>OWL Class / Shape</th>
           <th>Physical Spanner Table</th>
           <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Physical Columns</th>
+          <th>Flattened &amp; Inherited Columns</th>
           <th>Mapping &amp; Optimization Strategy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Account</code><br>
-            <small style="color:var(--muted)"><code>ex:AccountShape</code></small>
-          </td>
+          <td><code>ex:Entity</code><br><small style="color:var(--muted)"><code>ex:EntityShape</code></small></td>
+          <td><em>Suppressed (Abstract)</em></td>
+          <td><span class="label-pill">:Entity</span></td>
+          <td><em>None</em></td>
+          <td>Abstract superclass suppressed from physical table creation; exposed as shared <code>LABEL Entity NO PROPERTIES</code> across all 4 concrete node tables.</td>
+        </tr>
+        <tr>
+          <td><code>ex:Account</code><br><small style="color:var(--muted)"><code>ex:AccountShape</code></small></td>
           <td><code>Accounts</code></td>
           <td>
             <span class="label-pill">:Account</span>
@@ -225,15 +455,14 @@ flowchart TD
           </td>
           <td>
             <code>AccountId STRING(36) [PK]</code><br>
-            <code>AccountStatus STRING(MAX)</code>
+            <code>AccountStatus STRING(MAX)</code><br>
+            <code>UsedIPAddressId STRING(36) NOT NULL</code><br>
+            <code>UsedPhoneNumberId STRING(36) NOT NULL</code>
           </td>
-          <td>Concrete leaf table. Inherits multi-label <code>:Entity</code> without physical parent table. Metadata description and synonyms cleanly mapped via <code>DEFAULT LABEL OPTIONS</code>.</td>
+          <td>Concrete leaf table. Enforces SHACL <code>sh:minCount 1</code> on <code>usedIP</code> and <code>usedPhone</code> via <code>NOT NULL</code> FK columns.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Device</code><br>
-            <small style="color:var(--muted)"><code>ex:DeviceShape</code></small>
-          </td>
+          <td><code>ex:Device</code><br><small style="color:var(--muted)"><code>ex:DeviceShape</code></small></td>
           <td><code>Devices</code></td>
           <td>
             <span class="label-pill">:Device</span>
@@ -243,13 +472,10 @@ flowchart TD
             <code>DeviceId STRING(36) [PK]</code><br>
             <code>DeviceType STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table with primary key <code>DeviceId</code>. Inherits abstract label <code>:Entity</code>.</td>
+          <td>Concrete leaf table with <code>DEFAULT LABEL OPTIONS</code> metadata and clean singular/plural naming.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:IPAddress</code><br>
-            <small style="color:var(--muted)"><code>ex:IPAddressShape</code></small>
-          </td>
+          <td><code>ex:IPAddress</code><br><small style="color:var(--muted)"><code>ex:IPAddressShape</code></small></td>
           <td><code>IPAddresses</code></td>
           <td>
             <span class="label-pill">:IPAddress</span>
@@ -257,15 +483,13 @@ flowchart TD
           </td>
           <td>
             <code>IPAddressId STRING(36) [PK]</code><br>
-            <code>IPValue STRING(MAX)</code>
+            <code>IpValue STRING(MAX)</code><br>
+            <code>LinkedToIPAddressId STRING(36)</code>
           </td>
-          <td>Concrete leaf table with surrogate key <code>IPAddressId</code>. Exposes <code>IPValue</code> under <code>:IPAddress</code> and abstract label <code>:Entity</code>.</td>
+          <td>Concrete leaf table. Includes nullable self-referential FK <code>LinkedToIPAddressId</code> for symmetric IP linking.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:PhoneNumber</code><br>
-            <small style="color:var(--muted)"><code>ex:PhoneNumberShape</code></small>
-          </td>
+          <td><code>ex:PhoneNumber</code><br><small style="color:var(--muted)"><code>ex:PhoneNumberShape</code></small></td>
           <td><code>PhoneNumbers</code></td>
           <td>
             <span class="label-pill">:PhoneNumber</span>
@@ -275,17 +499,7 @@ flowchart TD
             <code>PhoneNumberId STRING(36) [PK]</code><br>
             <code>PhoneValue STRING(MAX)</code>
           </td>
-          <td>Concrete leaf table with surrogate key <code>PhoneNumberId</code>. Exposes <code>PhoneValue</code> under <code>:PhoneNumber</code> and abstract label <code>:Entity</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:Entity</code><br>
-            <small style="color:var(--muted)"><code>ex:EntityShape</code></small>
-          </td>
-          <td><em>Suppressed (Abstract)</em></td>
-          <td><span class="label-pill">:Entity</span></td>
-          <td><em>None (Propagated as multi-label)</em></td>
-          <td>Abstract root superclass. Suppressed from physical relational storage under Table-Per-Concrete-Class pattern; exposed uniformly with <code>NO PROPERTIES</code> across all 4 leaf node tables.</td>
+          <td>Concrete leaf table with <code>DEFAULT LABEL OPTIONS</code> metadata and clean singular/plural naming.</td>
         </tr>
       </tbody>
     </table>
@@ -297,7 +511,7 @@ flowchart TD
         <tr>
           <th>Object Property &amp; Semantics</th>
           <th>Source &rarr; Target</th>
-          <th>Edge Relational Table</th>
+          <th>Edge Table / Alias</th>
           <th>Exposed GQL Edge Labels</th>
           <th>Implementation Strategy</th>
         </tr>
@@ -306,52 +520,62 @@ flowchart TD
         <tr>
           <td>
             <code>ex:transferredTo</code><br>
-            <small style="color:var(--muted)">Reified with Amount &amp; Timestamp</small>
+            <small style="color:var(--muted)">Edge attrs: <code>ex:amount</code>, <code>ex:timestamp</code></small>
           </td>
           <td><code>Accounts</code> &rarr; <code>Accounts</code></td>
           <td><code>AccountTransfers</code></td>
-          <td><span class="label-pill">:TRANSFERRED_TO</span></td>
-          <td>Dedicated edge table with surrogate key <code>TransferId STRING(36)</code> supporting multiple transactions between the same pair of accounts. Properties <code>Amount NUMERIC</code> and <code>Timestamp TIMESTAMP</code> exposed directly.</td>
+          <td>
+            <span class="label-pill">:TRANSFERRED_TO</span>
+          </td>
+          <td>Dedicated associative edge table with composite PK <code>(FromAccountId, ToAccountId)</code>, exposing <code>Amount NUMERIC</code> and <code>Timestamp TIMESTAMP</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedDevice</code><br>
-            <small style="color:var(--muted)">Reified with FirstUsed &amp; LastUsed</small>
+            <small style="color:var(--muted)">Edge attrs: <code>ex:firstUsed</code>, <code>ex:lastUsed</code></small>
           </td>
           <td><code>Accounts</code> &rarr; <code>Devices</code></td>
           <td><code>AccountUsedDevices</code></td>
-          <td><span class="label-pill">:USED_DEVICE</span></td>
-          <td>Associative edge table with composite PK <code>(AccountId, DeviceId)</code>. Temporal attributes <code>FirstUsed</code> and <code>LastUsed</code> exposed as edge properties.</td>
+          <td>
+            <span class="label-pill">:USED_DEVICE</span>
+          </td>
+          <td>Dedicated associative edge table with composite PK <code>(AccountId, DeviceId)</code>, exposing <code>FirstUsed TIMESTAMP</code> and <code>LastUsed TIMESTAMP</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedIP</code><br>
-            <small style="color:var(--muted)">Direct association</small>
+            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
           </td>
           <td><code>Accounts</code> &rarr; <code>IPAddresses</code></td>
-          <td><code>AccountUsedIPs</code></td>
-          <td><span class="label-pill">:USED_IP</span></td>
-          <td>Associative junction edge table with composite PK <code>(AccountId, IPAddressId)</code>. Defined with <code>NO PROPERTIES</code>.</td>
+          <td><code>Accounts AS AccountUsedIPs</code></td>
+          <td>
+            <span class="label-pill">:USED_IP</span>
+          </td>
+          <td>Zero-join FK edge mapped directly from <code>Accounts.UsedIPAddressId</code> with alias <code>AccountUsedIPs</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:usedPhone</code><br>
-            <small style="color:var(--muted)">Direct association</small>
+            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
           </td>
           <td><code>Accounts</code> &rarr; <code>PhoneNumbers</code></td>
-          <td><code>AccountUsedPhones</code></td>
-          <td><span class="label-pill">:USED_PHONE</span></td>
-          <td>Associative junction edge table with composite PK <code>(AccountId, PhoneNumberId)</code>. Defined with <code>NO PROPERTIES</code>.</td>
+          <td><code>Accounts AS AccountUsedPhones</code></td>
+          <td>
+            <span class="label-pill">:USED_PHONE</span>
+          </td>
+          <td>Zero-join FK edge mapped directly from <code>Accounts.UsedPhoneNumberId</code> with alias <code>AccountUsedPhones</code>.</td>
         </tr>
         <tr>
           <td>
             <code>ex:linkedToIP</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
+            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small>
           </td>
           <td><code>IPAddresses</code> &rarr; <code>IPAddresses</code></td>
-          <td><code>IPLinkedIPs</code></td>
-          <td><span class="label-pill">:LINKED_TO_IP</span></td>
-          <td>Recursive edge table with composite PK <code>(FromIPAddressId, ToIPAddressId)</code>. Enables bi-directional IP subnet and cluster traversal. Defined with <code>NO PROPERTIES</code>.</td>
+          <td><code>IPAddresses AS IPLinkedToIPs</code></td>
+          <td>
+            <span class="label-pill">:LINKED_TO_IP</span>
+          </td>
+          <td>Self-referential FK edge on <code>IPAddresses.LinkedToIPAddressId</code>; supports bidirectional GQL traversal.</td>
         </tr>
       </tbody>
     </table>
@@ -367,33 +591,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Query:</strong><br>Query across abstract <code>:Entity</code> label</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass label <code>Entity</code></td>
           <td>
-            <div class="query-box">
-GRAPH SocialFraudGraph
-MATCH (e:Entity)
-RETURN e.AccountId, e.DeviceId, e.IPAddressId, e.PhoneNumberId;</div>
+            <div class="query-box">GRAPH SocialFraudGraph
+MATCH (n:Entity)
+RETURN LABELS(n) AS entity_labels, COUNT(*) AS total;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Device &amp; IP Sharing Fraud Ring:</strong><br>Find accounts sharing both device and IP address</td>
+          <td><strong>Fraud Ring / Shared Device &amp; IP Traversal:</strong><br>Detect accounts sharing devices or IP addresses</td>
           <td>
-            <div class="query-box">
-GRAPH SocialFraudGraph
-MATCH (a1:Account)-[:USED_DEVICE]->(d:Device)<-[:USED_DEVICE]-(a2:Account),
-      (a1)-[:USED_IP]->(ip:IPAddress)<-[:USED_IP]-(a2)
-WHERE a1.AccountId &lt; a2.AccountId
-RETURN a1.AccountId AS Account1, a2.AccountId AS Account2, d.DeviceId, ip.IPValue;</div>
+            <div class="query-box">GRAPH SocialFraudGraph
+MATCH (a1:Account)-[t:TRANSFERRED_TO]->(a2:Account),
+      (a1)-[:USED_DEVICE]->(d:Device)&lt;-[:USED_DEVICE]-(a2)
+RETURN a1.AccountId, a2.AccountId, d.DeviceId, t.Amount, t.Timestamp;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transaction Flow Traversal:</strong><br>Trace high-value transfer hops</td>
+          <td><strong>Symmetric IP Subnet Traversal:</strong><br>Bidirectional traversal on <code>LINKED_TO_IP</code></td>
           <td>
-            <div class="query-box">
-GRAPH SocialFraudGraph
-MATCH (src:Account)-[t:TRANSFERRED_TO]->(mid:Account)-[t2:TRANSFERRED_TO]->(dst:Account)
-WHERE t.Amount &gt; 10000 NUMERIC
-RETURN src.AccountId, mid.AccountId, dst.AccountId, t.Amount, t2.Amount;</div>
+            <div class="query-box">GRAPH SocialFraudGraph
+MATCH (ip1:IPAddress)-[:LINKED_TO_IP]-(ip2:IPAddress)
+RETURN ip1.IpValue, ip2.IpValue;</div>
           </td>
         </tr>
       </tbody>
@@ -403,16 +622,16 @@ RETURN src.AccountId, mid.AccountId, dst.AccountId, t.Amount, t2.Amount;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Uniform Signature Rule:</strong> The abstract label <code>:Entity</code> is declared uniformly with <code>NO PROPERTIES</code> across all four node tables (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>), satisfying Spanner's strict signature consistency requirement.</li>
-        <li><strong>Duplicate Label Invariant:</strong> Relational tables use pluralized names (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>) while exposed labels remain singular (<code>Account</code>, <code>Device</code>, etc.) alongside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>, preventing table-label naming collisions.</li>
-        <li><strong>Precision Datatype Fidelity:</strong> Currency datatype property <code>ex:amount</code> mapped to Spanner fixed-point <code>NUMERIC</code> to avoid floating-point rounding errors in fraud audits.</li>
-        <li><strong>Referential Key Integrity:</strong> All edge tables feature strict foreign key constraints referencing the corresponding node table primary keys.</li>
+        <li><strong>Uniform Label Signature:</strong> <code>LABEL Entity NO PROPERTIES</code> is declared identically across all 4 node tables (<code>Accounts</code>, <code>Devices</code>, <code>IPAddresses</code>, <code>PhoneNumbers</code>).</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical table names and edge aliases (<code>Accounts</code>, <code>AccountUsedIPs</code>, etc.) are distinct from their explicit <code>LABEL</code> names (<code>Account</code>, <code>USED_IP</code>, etc.).</li>
+        <li><strong>Referential Integrity:</strong> Every object property has a matching <code>EDGE TABLE</code> with valid <code>SOURCE KEY</code> / <code>DESTINATION KEY</code> and backing <code>FOREIGN KEY</code> constraints.</li>
+        <li><strong>Metadata Hygiene:</strong> All <code>DEFAULT LABEL OPTIONS</code> use clean descriptions and single-word lowercase synonyms with <code>NO PROPERTIES</code>.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -601,41 +820,44 @@ ex:PhoneNumberShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Architecture: Table-Per-Concrete-Class with Flattened Inheritance
--- =============================================================================
-
-CREATE TABLE Accounts (
-  AccountId STRING(36) NOT NULL,
-  AccountStatus STRING(MAX),
-) PRIMARY KEY (AccountId);
-
-CREATE TABLE Devices (
-  DeviceId STRING(36) NOT NULL,
-  DeviceType STRING(MAX),
-) PRIMARY KEY (DeviceId);
+        <pre><code>-- ============================================================================
+-- Physical Relational Schema (GoogleSQL / Cloud Spanner)
+-- ============================================================================
 
 CREATE TABLE IPAddresses (
   IPAddressId STRING(36) NOT NULL,
-  IPValue STRING(MAX),
+  IpValue STRING(MAX),
+  LinkedToIPAddressId STRING(36),
+  CONSTRAINT FK_IPAddresses_LinkedToIP FOREIGN KEY (LinkedToIPAddressId) REFERENCES IPAddresses (IPAddressId)
 ) PRIMARY KEY (IPAddressId);
 
 CREATE TABLE PhoneNumbers (
   PhoneNumberId STRING(36) NOT NULL,
-  PhoneValue STRING(MAX),
+  PhoneValue STRING(MAX)
 ) PRIMARY KEY (PhoneNumberId);
 
--- Edge Relational Tables
+CREATE TABLE Devices (
+  DeviceId STRING(36) NOT NULL,
+  DeviceType STRING(MAX)
+) PRIMARY KEY (DeviceId);
+
+CREATE TABLE Accounts (
+  AccountId STRING(36) NOT NULL,
+  AccountStatus STRING(MAX),
+  UsedIPAddressId STRING(36) NOT NULL,
+  UsedPhoneNumberId STRING(36) NOT NULL,
+  CONSTRAINT FK_Accounts_UsedIP FOREIGN KEY (UsedIPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Accounts_UsedPhone FOREIGN KEY (UsedPhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+) PRIMARY KEY (AccountId);
+
 CREATE TABLE AccountTransfers (
-  TransferId STRING(36) NOT NULL,
   FromAccountId STRING(36) NOT NULL,
   ToAccountId STRING(36) NOT NULL,
   Amount NUMERIC,
   Timestamp TIMESTAMP,
-  CONSTRAINT FK_AccountTransfers_FromAccount FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountTransfers_ToAccount FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
-) PRIMARY KEY (TransferId);
+  CONSTRAINT FK_AccountTransfers_From FOREIGN KEY (FromAccountId) REFERENCES Accounts (AccountId),
+  CONSTRAINT FK_AccountTransfers_To FOREIGN KEY (ToAccountId) REFERENCES Accounts (AccountId)
+) PRIMARY KEY (FromAccountId, ToAccountId);
 
 CREATE TABLE AccountUsedDevices (
   AccountId STRING(36) NOT NULL,
@@ -646,110 +868,80 @@ CREATE TABLE AccountUsedDevices (
   CONSTRAINT FK_AccountUsedDevices_Device FOREIGN KEY (DeviceId) REFERENCES Devices (DeviceId)
 ) PRIMARY KEY (AccountId, DeviceId);
 
-CREATE TABLE AccountUsedIPs (
-  AccountId STRING(36) NOT NULL,
-  IPAddressId STRING(36) NOT NULL,
-  CONSTRAINT FK_AccountUsedIPs_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountUsedIPs_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
-) PRIMARY KEY (AccountId, IPAddressId);
-
-CREATE TABLE AccountUsedPhones (
-  AccountId STRING(36) NOT NULL,
-  PhoneNumberId STRING(36) NOT NULL,
-  CONSTRAINT FK_AccountUsedPhones_Account FOREIGN KEY (AccountId) REFERENCES Accounts (AccountId),
-  CONSTRAINT FK_AccountUsedPhones_Phone FOREIGN KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
-) PRIMARY KEY (AccountId, PhoneNumberId);
-
-CREATE TABLE IPLinkedIPs (
-  FromIPAddressId STRING(36) NOT NULL,
-  ToIPAddressId STRING(36) NOT NULL,
-  CONSTRAINT FK_IPLinkedIPs_FromIP FOREIGN KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_IPLinkedIPs_ToIP FOREIGN KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
-) PRIMARY KEY (FromIPAddressId, ToIPAddressId);
-
--- =============================================================================
--- Google Cloud Spanner Property Graph Schema
--- =============================================================================
+-- ============================================================================
+-- Logical Property Graph Schema (Cloud Spanner Graph)
+-- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SocialFraudGraph
   NODE TABLES (
     Accounts
-      KEY (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a user account participating in financial transactions and network activity.&quot;,
-        synonyms = [&quot;account&quot;, &quot;user&quot;, &quot;profile&quot;, &quot;member&quot;]
+        description = &quot;Represents a user or financial account participating in transactions and device/network interactions.&quot;,
+        synonyms = [&quot;account&quot;, &quot;profile&quot;, &quot;user&quot;, &quot;wallet&quot;]
       ) NO PROPERTIES
       LABEL Account PROPERTIES (AccountId, AccountStatus)
       LABEL Entity NO PROPERTIES,
     Devices
-      KEY (DeviceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a physical or virtual client device utilized by accounts.&quot;,
-        synonyms = [&quot;device&quot;, &quot;machine&quot;, &quot;terminal&quot;, &quot;hardware&quot;]
+        description = &quot;Represents a physical or virtual device used to access an account.&quot;,
+        synonyms = [&quot;device&quot;, &quot;hardware&quot;, &quot;terminal&quot;, &quot;endpoint&quot;]
       ) NO PROPERTIES
       LABEL Device PROPERTIES (DeviceId, DeviceType)
       LABEL Entity NO PROPERTIES,
     IPAddresses
-      KEY (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an IP network address associated with account connectivity.&quot;,
+        description = &quot;Represents an IP network address associated with account activity.&quot;,
         synonyms = [&quot;ip&quot;, &quot;address&quot;, &quot;host&quot;, &quot;subnet&quot;]
       ) NO PROPERTIES
-      LABEL IPAddress PROPERTIES (IPAddressId, IPValue)
+      LABEL IPAddress PROPERTIES (IPAddressId, IpValue)
       LABEL Entity NO PROPERTIES,
     PhoneNumbers
-      KEY (PhoneNumberId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a telephone number linked to account authentication and contact records.&quot;,
-        synonyms = [&quot;phone&quot;, &quot;mobile&quot;, &quot;number&quot;, &quot;telephone&quot;]
+        description = &quot;Represents a telephone number associated with an account.&quot;,
+        synonyms = [&quot;phone&quot;, &quot;telephone&quot;, &quot;mobile&quot;, &quot;contact&quot;]
       ) NO PROPERTIES
       LABEL PhoneNumber PROPERTIES (PhoneNumberId, PhoneValue)
       LABEL Entity NO PROPERTIES
   )
   EDGE TABLES (
     AccountTransfers
-      KEY (TransferId)
       SOURCE KEY (FromAccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (ToAccountId) REFERENCES Accounts (AccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a financial transfer between two accounts with associated amount and timestamp.&quot;,
-        synonyms = [&quot;transfers&quot;, &quot;sends&quot;, &quot;pays&quot;, &quot;wires&quot;]
+        description = &quot;Represents a financial or value transfer from one account to another.&quot;,
+        synonyms = [&quot;transfers&quot;, &quot;sends&quot;, &quot;pays&quot;, &quot;remits&quot;]
       ) NO PROPERTIES
       LABEL TRANSFERRED_TO PROPERTIES (Amount, Timestamp),
     AccountUsedDevices
-      KEY (AccountId, DeviceId)
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
       DESTINATION KEY (DeviceId) REFERENCES Devices (DeviceId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Tracks the usage of a hardware device by an account.&quot;,
-        synonyms = [&quot;uses&quot;, &quot;accesses&quot;, &quot;operates&quot;, &quot;authorizes&quot;]
+        description = &quot;Connects an account to a device used to access it, with usage timestamps.&quot;,
+        synonyms = [&quot;uses&quot;, &quot;accesses&quot;, &quot;operates&quot;, &quot;utilizes&quot;]
       ) NO PROPERTIES
       LABEL USED_DEVICE PROPERTIES (FirstUsed, LastUsed),
-    AccountUsedIPs
-      KEY (AccountId, IPAddressId)
+    Accounts AS AccountUsedIPs
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
-      DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DESTINATION KEY (UsedIPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an account session with an originating IP address.&quot;,
-        synonyms = [&quot;connects&quot;, &quot;accesses&quot;, &quot;originates&quot;, &quot;routes&quot;]
+        description = &quot;Connects an account to an IP address used during access.&quot;,
+        synonyms = [&quot;connects&quot;, &quot;originates&quot;, &quot;accesses&quot;, &quot;uses&quot;]
       ) NO PROPERTIES
       LABEL USED_IP NO PROPERTIES,
-    AccountUsedPhones
-      KEY (AccountId, PhoneNumberId)
+    Accounts AS AccountUsedPhones
       SOURCE KEY (AccountId) REFERENCES Accounts (AccountId)
-      DESTINATION KEY (PhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
+      DESTINATION KEY (UsedPhoneNumberId) REFERENCES PhoneNumbers (PhoneNumberId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects an account to its registered or verified phone number.&quot;,
-        synonyms = [&quot;registers&quot;, &quot;contacts&quot;, &quot;dials&quot;, &quot;verifies&quot;]
+        description = &quot;Connects an account to a phone number associated with it.&quot;,
+        synonyms = [&quot;registers&quot;, &quot;verifies&quot;, &quot;uses&quot;, &quot;links&quot;]
       ) NO PROPERTIES
       LABEL USED_PHONE NO PROPERTIES,
-    IPLinkedIPs
-      KEY (FromIPAddressId, ToIPAddressId)
-      SOURCE KEY (FromIPAddressId) REFERENCES IPAddresses (IPAddressId)
-      DESTINATION KEY (ToIPAddressId) REFERENCES IPAddresses (IPAddressId)
+    IPAddresses AS IPLinkedToIPs
+      SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
+      DESTINATION KEY (LinkedToIPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a network or subnet link between two IP addresses.&quot;,
-        synonyms = [&quot;links&quot;, &quot;peers&quot;, &quot;bridges&quot;, &quot;routes&quot;]
+        description = &quot;Symmetric relationship linking two related IP addresses.&quot;,
+        synonyms = [&quot;links&quot;, &quot;associates&quot;, &quot;relates&quot;, &quot;connects&quot;]
       ) NO PROPERTIES
       LABEL LINKED_TO_IP NO PROPERTIES
   );</code></pre>

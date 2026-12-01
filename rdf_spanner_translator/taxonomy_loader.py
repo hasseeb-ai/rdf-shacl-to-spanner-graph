@@ -168,7 +168,7 @@ def extract_scheme_code(scheme_iri: str) -> str:
     """Extracts a concise, deterministic SchemeCode from a SKOS ConceptScheme IRI.
 
     Examples:
-      https://kg.qatarairways.com/taxonomy/observation-polarity/scheme -> observation-polarity
+      https://kg.skybridge-aviation.example/taxonomy/observation-polarity/scheme -> observation-polarity
       https://example.org/vocab/StatusScheme                           -> StatusScheme
     """
     s = str(scheme_iri).strip()

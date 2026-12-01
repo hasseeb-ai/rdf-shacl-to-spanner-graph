@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Cybersecurity Threat Intelligence</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - CybersecurityOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,6 +89,7 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -109,6 +112,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -140,9 +144,9 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:CybersecurityOntology (.ttl)</code></div>
-          <div>SHACL: <code>cybersecurity-shapes.ttl</code></div>
-          <div>Target DDL: <code>CybersecurityGraph (.sql)</code></div>
+          <div>Ontology: <code>ex:CybersecurityOntology</code></div>
+          <div>SHACL: <code>12 NodeShapes</code></div>
+          <div>Target Graph: <code>CybersecurityGraph</code></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -155,12 +159,12 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">17</div>
+        <div class="num">19</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">8</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">100%</div>
+        <div class="label">Class Coverage</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,54 +172,278 @@
       </div>
     </div>
 
-    <!-- 2. Visual Graph Schema -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
-    <div class="mermaid">
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Gateways", "label": "Gateways\n:Gateway :NetworkNode", "group": "polymorphic", "meta": {"table": "Gateways", "pks": ["GatewayId"], "fks": [], "columns": ["GatewayId"], "labels": ["Gateway", "NetworkNode"], "labelProps": {"Gateway": ["GatewayId"], "NetworkNode": []}, "description": "Represents a network gateway node.", "synonyms": ["gateway", "router", "firewall", "node"]}}, {"id": "Servers", "label": "Servers\n:Server :Endpoint :NetworkNode", "group": "polymorphic", "meta": {"table": "Servers", "pks": ["ServerId"], "fks": [{"cols": ["IPAddressId"], "ref_table": "IPAddresses", "ref_cols": ["IPAddressId"]}, {"cols": ["VulnerabilityId"], "ref_table": "Vulnerabilities", "ref_cols": ["VulnerabilityId"]}, {"cols": ["ThreatActorId"], "ref_table": "ThreatActors", "ref_cols": ["ThreatActorId"]}, {"cols": ["SecurityAlertId"], "ref_table": "SecurityAlerts", "ref_cols": ["SecurityAlertId"]}], "columns": ["ServerId", "MacAddress", "IPAddressId", "VulnerabilityId", "ThreatActorId", "SecurityAlertId", "CommunicatedWithEndpointId"], "labels": ["Server", "Endpoint", "NetworkNode"], "labelProps": {"Server": ["ServerId", "MacAddress"], "Endpoint": ["MacAddress"], "NetworkNode": []}, "description": "Represents a server endpoint on the network.", "synonyms": ["server", "host", "machine", "endpoint"]}}, {"id": "Workstations", "label": "Workstations\n:Workstation :Endpoint :NetworkNode", "group": "polymorphic", "meta": {"table": "Workstations", "pks": ["WorkstationId"], "fks": [{"cols": ["IPAddressId"], "ref_table": "IPAddresses", "ref_cols": ["IPAddressId"]}, {"cols": ["VulnerabilityId"], "ref_table": "Vulnerabilities", "ref_cols": ["VulnerabilityId"]}, {"cols": ["ThreatActorId"], "ref_table": "ThreatActors", "ref_cols": ["ThreatActorId"]}, {"cols": ["SecurityAlertId"], "ref_table": "SecurityAlerts", "ref_cols": ["SecurityAlertId"]}], "columns": ["WorkstationId", "MacAddress", "IPAddressId", "VulnerabilityId", "ThreatActorId", "SecurityAlertId", "CommunicatedWithEndpointId"], "labels": ["Workstation", "Endpoint", "NetworkNode"], "labelProps": {"Workstation": ["WorkstationId", "MacAddress"], "Endpoint": ["MacAddress"], "NetworkNode": []}, "description": "Represents a user workstation endpoint on the network.", "synonyms": ["workstation", "desktop", "laptop", "client"]}}, {"id": "IPAddresses", "label": "IPAddresses\n:IPAddress", "group": "concrete", "meta": {"table": "IPAddresses", "pks": ["IPAddressId"], "fks": [], "columns": ["IPAddressId", "IpString"], "labels": ["IPAddress"], "labelProps": {"IPAddress": ["IPAddressId", "IpString"]}, "description": "Represents an IP address assigned to an endpoint.", "synonyms": ["ip", "address", "network"]}}, {"id": "Vulnerabilities", "label": "Vulnerabilities\n:Vulnerability", "group": "concrete", "meta": {"table": "Vulnerabilities", "pks": ["VulnerabilityId"], "fks": [], "columns": ["VulnerabilityId", "CveId", "CvssScore"], "labels": ["Vulnerability"], "labelProps": {"Vulnerability": ["VulnerabilityId", "CveId", "CvssScore"]}, "description": "Represents a software or system vulnerability.", "synonyms": ["vulnerability", "cve", "flaw", "weakness"]}}, {"id": "ThreatActors", "label": "ThreatActors\n:ThreatActor", "group": "concrete", "meta": {"table": "ThreatActors", "pks": ["ThreatActorId"], "fks": [{"cols": ["VulnerabilityId"], "ref_table": "Vulnerabilities", "ref_cols": ["VulnerabilityId"]}], "columns": ["ThreatActorId", "ActorName", "VulnerabilityId"], "labels": ["ThreatActor"], "labelProps": {"ThreatActor": ["ThreatActorId", "ActorName"]}, "description": "Represents a malicious threat actor or adversary.", "synonyms": ["attacker", "adversary", "hacker", "threat"]}}, {"id": "SecurityAlerts", "label": "SecurityAlerts\n:SecurityAlert", "group": "concrete", "meta": {"table": "SecurityAlerts", "pks": ["SecurityAlertId"], "fks": [], "columns": ["SecurityAlertId", "SeverityScore", "IsCriticalSeverityAlert"], "labels": ["SecurityAlert"], "labelProps": {"SecurityAlert": ["SecurityAlertId", "SeverityScore", "IsCriticalSeverityAlert"]}, "description": "Represents a security alert triggered by an endpoint.", "synonyms": ["alert", "incident", "warning", "alarm"]}}, {"id": "SystemProcesses", "label": "SystemProcesses\n:SystemProcess", "group": "concrete", "meta": {"table": "SystemProcesses", "pks": ["SystemProcessId"], "fks": [{"cols": ["ChildProcessId"], "ref_table": "SystemProcesses", "ref_cols": ["SystemProcessId"]}], "columns": ["SystemProcessId", "ProcessId", "ChildProcessId"], "labels": ["SystemProcess"], "labelProps": {"SystemProcess": ["SystemProcessId", "ProcessId"]}, "description": "Represents a running system process.", "synonyms": ["process", "task", "executable", "daemon"]}}, {"id": "UserAccounts", "label": "UserAccounts\n:UserAccount", "group": "concrete", "meta": {"table": "UserAccounts", "pks": ["UserAccountId"], "fks": [], "columns": ["UserAccountId", "Username", "LoggedInFromEndpointId"], "labels": ["UserAccount"], "labelProps": {"UserAccount": ["UserAccountId", "Username"]}, "description": "Represents a user account.", "synonyms": ["user", "account", "login", "principal"]}}, {"id": "__abs_NetworkNode", "label": "NetworkNode\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "NetworkNode (Abstract)", "pks": [], "columns": [], "labels": ["NetworkNode"], "labelProps": {"NetworkNode": []}, "description": "Abstract OWL superclass label :NetworkNode flattened into 3 concrete tables.", "synonyms": []}}, {"id": "__abs_Endpoint", "label": "Endpoint\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Endpoint (Abstract)", "pks": [], "columns": ["MacAddress"], "labels": ["Endpoint"], "labelProps": {"Endpoint": ["MacAddress"]}, "description": "Abstract OWL superclass label :Endpoint flattened into 2 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "Servers", "to": "IPAddresses", "label": "HAS_IP_ADDRESS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerHasIPAddressEdge", "source": "Servers (ServerId)", "target": "IPAddresses (IPAddressId)", "labels": ["HAS_IP_ADDRESS"], "kind": "Embedded 1:N FK", "description": "Links a server to its assigned IP address.", "synonyms": ["uses", "assigned", "binds"]}}, {"id": "e_1", "from": "IPAddresses", "to": "Servers", "label": "IP_BELONGS_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "IPBelongsToServerEdge", "source": "IPAddresses (IPAddressId)", "target": "Servers (ServerId)", "labels": ["IP_BELONGS_TO"], "kind": "Embedded 1:N FK", "description": "Links an IP address to the server it belongs to.", "synonyms": ["belongs", "assigned"]}}, {"id": "e_2", "from": "Workstations", "to": "IPAddresses", "label": "HAS_IP_ADDRESS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationHasIPAddressEdge", "source": "Workstations (WorkstationId)", "target": "IPAddresses (IPAddressId)", "labels": ["HAS_IP_ADDRESS"], "kind": "Embedded 1:N FK", "description": "Links a workstation to its assigned IP address.", "synonyms": ["uses", "assigned", "binds"]}}, {"id": "e_3", "from": "IPAddresses", "to": "Workstations", "label": "IP_BELONGS_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "IPBelongsToWorkstationEdge", "source": "IPAddresses (IPAddressId)", "target": "Workstations (WorkstationId)", "labels": ["IP_BELONGS_TO"], "kind": "Embedded 1:N FK", "description": "Links an IP address to the workstation it belongs to.", "synonyms": ["belongs", "assigned"]}}, {"id": "e_4", "from": "Servers", "to": "Vulnerabilities", "label": "HAS_VULNERABILITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerHasVulnerabilityEdge", "source": "Servers (ServerId)", "target": "Vulnerabilities (VulnerabilityId)", "labels": ["HAS_VULNERABILITY"], "kind": "Embedded 1:N FK", "description": "Links a server to a known vulnerability.", "synonyms": ["contains", "exposes", "affected"]}}, {"id": "e_5", "from": "Workstations", "to": "Vulnerabilities", "label": "HAS_VULNERABILITY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationHasVulnerabilityEdge", "source": "Workstations (WorkstationId)", "target": "Vulnerabilities (VulnerabilityId)", "labels": ["HAS_VULNERABILITY"], "kind": "Embedded 1:N FK", "description": "Links a workstation to a known vulnerability.", "synonyms": ["contains", "exposes", "affected"]}}, {"id": "e_6", "from": "ThreatActors", "to": "Vulnerabilities", "label": "EXPLOITS", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ThreatActors", "alias": "ThreatActorExploitsEdge", "source": "ThreatActors (ThreatActorId)", "target": "Vulnerabilities (VulnerabilityId)", "labels": ["EXPLOITS"], "kind": "Embedded 1:N FK", "description": "Links a threat actor to a vulnerability they exploit.", "synonyms": ["exploits", "abuses", "targets"]}}, {"id": "e_7", "from": "Servers", "to": "ThreatActors", "label": "COMPROMISED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerCompromisedByEdge", "source": "Servers (ServerId)", "target": "ThreatActors (ThreatActorId)", "labels": ["COMPROMISED_BY"], "kind": "Embedded 1:N FK", "description": "Links a server to the threat actor that compromised it.", "synonyms": ["compromised", "breached", "hacked"]}}, {"id": "e_8", "from": "Workstations", "to": "ThreatActors", "label": "COMPROMISED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationCompromisedByEdge", "source": "Workstations (WorkstationId)", "target": "ThreatActors (ThreatActorId)", "labels": ["COMPROMISED_BY"], "kind": "Embedded 1:N FK", "description": "Links a workstation to the threat actor that compromised it.", "synonyms": ["compromised", "breached", "hacked"]}}, {"id": "e_9", "from": "Servers", "to": "SecurityAlerts", "label": "TRIGGERED_ALERT", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerTriggeredAlertEdge", "source": "Servers (ServerId)", "target": "SecurityAlerts (SecurityAlertId)", "labels": ["TRIGGERED_ALERT"], "kind": "Embedded 1:N FK", "description": "Links a server to a security alert it triggered.", "synonyms": ["triggered", "raised", "generated"]}}, {"id": "e_10", "from": "Workstations", "to": "SecurityAlerts", "label": "TRIGGERED_ALERT", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationTriggeredAlertEdge", "source": "Workstations (WorkstationId)", "target": "SecurityAlerts (SecurityAlertId)", "labels": ["TRIGGERED_ALERT"], "kind": "Embedded 1:N FK", "description": "Links a workstation to a security alert it triggered.", "synonyms": ["triggered", "raised", "generated"]}}, {"id": "e_11", "from": "UserAccounts", "to": "Servers", "label": "LOGGED_IN_FROM", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "UserAccounts", "alias": "UserLoggedInFromServerEdge", "source": "UserAccounts (UserAccountId)", "target": "Servers (LoggedInFromEndpointId)", "labels": ["LOGGED_IN_FROM"], "kind": "Embedded 1:N FK", "description": "Links a user account to a server it logged in from.", "synonyms": ["logged", "authenticated", "accessed"]}}, {"id": "e_12", "from": "UserAccounts", "to": "Workstations", "label": "LOGGED_IN_FROM", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "UserAccounts", "alias": "UserLoggedInFromWorkstationEdge", "source": "UserAccounts (UserAccountId)", "target": "Workstations (LoggedInFromEndpointId)", "labels": ["LOGGED_IN_FROM"], "kind": "Embedded 1:N FK", "description": "Links a user account to a workstation it logged in from.", "synonyms": ["logged", "authenticated", "accessed"]}}, {"id": "e_13", "from": "Servers", "to": "Servers", "label": "COMMUNICATED_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerCommunicatedWithServerEdge", "source": "Servers (ServerId)", "target": "Servers (CommunicatedWithEndpointId)", "labels": ["COMMUNICATED_WITH"], "kind": "Embedded 1:N FK", "description": "Represents network communication between two servers.", "synonyms": ["communicated", "connected", "talked"]}}, {"id": "e_14", "from": "Servers", "to": "Workstations", "label": "COMMUNICATED_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Servers", "alias": "ServerCommunicatedWithWorkstationEdge", "source": "Servers (ServerId)", "target": "Workstations (CommunicatedWithEndpointId)", "labels": ["COMMUNICATED_WITH"], "kind": "Embedded 1:N FK", "description": "Represents network communication from a server to a workstation.", "synonyms": ["communicated", "connected", "talked"]}}, {"id": "e_15", "from": "Workstations", "to": "Servers", "label": "COMMUNICATED_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationCommunicatedWithServerEdge", "source": "Workstations (WorkstationId)", "target": "Servers (CommunicatedWithEndpointId)", "labels": ["COMMUNICATED_WITH"], "kind": "Embedded 1:N FK", "description": "Represents network communication from a workstation to a server.", "synonyms": ["communicated", "connected", "talked"]}}, {"id": "e_16", "from": "Workstations", "to": "Workstations", "label": "COMMUNICATED_WITH", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Workstations", "alias": "WorkstationCommunicatedWithWorkstationEdge", "source": "Workstations (WorkstationId)", "target": "Workstations (CommunicatedWithEndpointId)", "labels": ["COMMUNICATED_WITH"], "kind": "Embedded 1:N FK", "description": "Represents network communication between two workstations.", "synonyms": ["communicated", "connected", "talked"]}}, {"id": "e_17", "from": "SystemProcesses", "to": "SystemProcesses", "label": "PARENT_PROCESS_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SystemProcesses", "alias": "ParentProcessOfEdge", "source": "SystemProcesses (SystemProcessId)", "target": "SystemProcesses (ChildProcessId)", "labels": ["PARENT_PROCESS_OF"], "kind": "Embedded 1:N FK", "description": "Links a parent system process to its child process.", "synonyms": ["spawned", "forked", "parent"]}}, {"id": "e_18", "from": "SystemProcesses", "to": "SystemProcesses", "label": "CHILD_PROCESS_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SystemProcesses", "alias": "ChildProcessOfEdge", "source": "SystemProcesses (ChildProcessId)", "target": "SystemProcesses (SystemProcessId)", "labels": ["CHILD_PROCESS_OF"], "kind": "Embedded 1:N FK", "description": "Links a child system process to its parent process.", "synonyms": ["child", "spawned"]}}, {"id": "inh_0", "from": "Gateways", "to": "__abs_NetworkNode", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Gateways", "target": "NetworkNode (NO PROPERTIES)", "labels": ["subClassOf", "NetworkNode"], "kind": "Property Inheritance (Flattened)", "description": "Gateways inherits :NetworkNode properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_1", "from": "Servers", "to": "__abs_NetworkNode", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Servers", "target": "NetworkNode (NO PROPERTIES)", "labels": ["subClassOf", "NetworkNode"], "kind": "Property Inheritance (Flattened)", "description": "Servers inherits :NetworkNode properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_2", "from": "Workstations", "to": "__abs_NetworkNode", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Workstations", "target": "NetworkNode (NO PROPERTIES)", "labels": ["subClassOf", "NetworkNode"], "kind": "Property Inheritance (Flattened)", "description": "Workstations inherits :NetworkNode properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_3", "from": "Servers", "to": "__abs_Endpoint", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Servers", "target": "Endpoint (MacAddress)", "labels": ["subClassOf", "Endpoint"], "kind": "Property Inheritance (Flattened)", "description": "Servers inherits :Endpoint properties (MacAddress).", "synonyms": []}}, {"id": "inh_4", "from": "Workstations", "to": "__abs_Endpoint", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Workstations", "target": "Endpoint (MacAddress)", "labels": ["subClassOf", "Endpoint"], "kind": "Property Inheritance (Flattened)", "description": "Workstations inherits :Endpoint properties (MacAddress).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    NetworkNode["<b>NetworkNode</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Endpoint["<b>Endpoint</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ MacAddress: STRING(MAX)"]:::abstract
+    NetworkNode[&quot;&lt;b&gt;NetworkNode&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Endpoint[&quot;&lt;b&gt;Endpoint&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::abstract
 
-    Gateways["<b>Gateways</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ GatewayId: STRING(36) [PK]"]:::concrete
-    Servers["<b>Servers</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ServerId: STRING(36) [PK]<br>+ MacAddress: STRING(MAX)<br>+ IPAddressId: STRING(36) [FK]"]:::concrete
-    Workstations["<b>Workstations</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ WorkstationId: STRING(36) [PK]<br>+ MacAddress: STRING(MAX)"]:::concrete
+    Gateways[&quot;&lt;b&gt;Gateways&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GatewayId: STRING(36) [PK]&quot;]:::concrete
+    Servers[&quot;&lt;b&gt;Servers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServerId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&lt;br&gt;+ IPAddressId: STRING(36) [FK]&quot;]:::concrete
+    Workstations[&quot;&lt;b&gt;Workstations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WorkstationId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&lt;br&gt;+ IPAddressId: STRING(36) [FK]&quot;]:::concrete
 
-    IPAddresses["<b>IPAddresses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ IPAddressId: STRING(36) [PK]<br>+ IpString: STRING(MAX)"]:::concrete
-    Vulnerabilities["<b>Vulnerabilities</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ VulnerabilityId: STRING(36) [PK]<br>+ CveId: STRING(MAX)<br>+ CvssScore: NUMERIC"]:::concrete
-    ThreatActors["<b>ThreatActors</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ThreatActorId: STRING(36) [PK]<br>+ ActorName: STRING(MAX)"]:::concrete
-    SecurityAlerts["<b>SecurityAlerts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ AlertId: STRING(36) [PK]<br>+ SeverityScore: INT64<br>+ IsCriticalSeverity: BOOL [STORED]"]:::concrete
-    SystemProcesses["<b>SystemProcesses</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ ProcessId: STRING(36) [PK]<br>+ OsProcessId: INT64<br>+ ParentProcessId: STRING(36) [FK]"]:::concrete
-    UserAccounts["<b>UserAccounts</b><br><i>&laquo;Spanner Table &amp; Node&raquo;</i><br>+ UserAccountId: STRING(36) [PK]<br>+ Username: STRING(MAX)"]:::concrete
+    IPAddresses[&quot;&lt;b&gt;IPAddresses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IPAddressId: STRING(36) [PK]&lt;br&gt;+ IpString: STRING(MAX)&quot;]:::concrete
+    Vulnerabilities[&quot;&lt;b&gt;Vulnerabilities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VulnerabilityId: STRING(36) [PK]&lt;br&gt;+ CveId: STRING(MAX)&lt;br&gt;+ CvssScore: NUMERIC&quot;]:::concrete
+    ThreatActors[&quot;&lt;b&gt;ThreatActors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ThreatActorId: STRING(36) [PK]&lt;br&gt;+ ActorName: STRING(MAX)&quot;]:::concrete
+    SecurityAlerts[&quot;&lt;b&gt;SecurityAlerts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SecurityAlertId: STRING(36) [PK]&lt;br&gt;+ SeverityScore: INT64&lt;br&gt;+ IsCriticalSeverityAlert: BOOL&quot;]:::concrete
+    SystemProcesses[&quot;&lt;b&gt;SystemProcesses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SystemProcessId: STRING(36) [PK]&lt;br&gt;+ ProcessId: INT64&quot;]:::concrete
+    UserAccounts[&quot;&lt;b&gt;UserAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserAccountId: STRING(36) [PK]&lt;br&gt;+ Username: STRING(MAX)&quot;]:::concrete
 
-    NetworkNode -.->|Table-Per-Concrete| Gateways
-    NetworkNode -.->|Table-Per-Concrete| Endpoint
-    Endpoint -.->|Table-Per-Concrete| Servers
-    Endpoint -.->|Table-Per-Concrete| Workstations
+    NetworkNode -.-&gt;|Table-Per-Concrete| Gateways
+    NetworkNode --&gt;|rdfs:subClassOf| Endpoint
+    Endpoint -.-&gt;|Table-Per-Concrete| Servers
+    Endpoint -.-&gt;|Table-Per-Concrete| Workstations
 
-    Servers -->|HAS_IP_ADDRESS / IP_BELONGS_TO| IPAddresses
-    Workstations -->|HAS_IP_ADDRESS / IP_BELONGS_TO| IPAddresses
-    Servers -->|HAS_VULNERABILITY| Vulnerabilities
-    Workstations -->|HAS_VULNERABILITY| Vulnerabilities
-    ThreatActors -->|EXPLOITS| Vulnerabilities
-    Servers -->|COMPROMISED_BY| ThreatActors
-    Workstations -->|COMPROMISED_BY| ThreatActors
-    Servers -->|TRIGGERED_ALERT| SecurityAlerts
-    Workstations -->|TRIGGERED_ALERT| SecurityAlerts
-    UserAccounts -->|LOGGED_IN_FROM| Servers
-    UserAccounts -->|LOGGED_IN_FROM| Workstations
-    SystemProcesses -->|PARENT_PROCESS_OF / CHILD_PROCESS_OF| SystemProcesses
-    Servers -->|COMMUNICATED_WITH| Servers
-    Workstations -->|COMMUNICATED_WITH| Workstations
-    Workstations -->|COMMUNICATED_WITH| Servers
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Taxonomy Flattened)</div>
-    </div>
+    Servers --&gt;|HAS_IP_ADDRESS| IPAddresses
+    Workstations --&gt;|HAS_IP_ADDRESS| IPAddresses
+    Servers --&gt;|HAS_VULNERABILITY| Vulnerabilities
+    Workstations --&gt;|HAS_VULNERABILITY| Vulnerabilities
+    ThreatActors --&gt;|EXPLOITS| Vulnerabilities
+    Servers --&gt;|COMPROMISED_BY| ThreatActors
+    Workstations --&gt;|COMPROMISED_BY| ThreatActors
+    Servers --&gt;|TRIGGERED_ALERT| SecurityAlerts
+    Workstations --&gt;|TRIGGERED_ALERT| SecurityAlerts
+    UserAccounts --&gt;|LOGGED_IN_FROM| Servers
+    UserAccounts --&gt;|LOGGED_IN_FROM| Workstations
+    Servers --&gt;|COMMUNICATED_WITH| Workstations
+    SystemProcesses --&gt;|PARENT_PROCESS_OF| SystemProcesses
+    &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -229,25 +457,17 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Gateway</code><br>
-            <small style="color:var(--muted)">subClassOf <code>ex:NetworkNode</code></small>
-          </td>
+          <td><code>ex:Gateway</code></td>
           <td><code>Gateways</code></td>
           <td>
             <span class="label-pill">:Gateway</span>
             <span class="label-pill">:NetworkNode</span>
           </td>
-          <td>
-            <code>GatewayId STRING(36) [PK]</code>
-          </td>
-          <td>Direct concrete table realization. Inherits abstract <code>:NetworkNode</code> label with uniform un-propertied signature.</td>
+          <td><code>GatewayId STRING(36) [PK]</code></td>
+          <td>Concrete leaf of <code>ex:NetworkNode</code>; inherits <code>NetworkNode</code> label.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Server</code><br>
-            <small style="color:var(--muted)">subClassOf <code>ex:Endpoint</code> &rarr; <code>ex:NetworkNode</code></small>
-          </td>
+          <td><code>ex:Server</code></td>
           <td><code>Servers</code></td>
           <td>
             <span class="label-pill">:Server</span>
@@ -257,15 +477,12 @@ flowchart TD
           <td>
             <code>ServerId STRING(36) [PK]</code><br>
             <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>IPAddressId STRING(36) NOT NULL</code>
+            <code>IPAddressId STRING(36) NOT NULL [FK]</code>
           </td>
-          <td>Inherits <code>MacAddress</code> from <code>ex:Endpoint</code> (minCount 1 enforced via <code>NOT NULL</code>). Proves polymorphic aliasing <code>ServerId AS EndpointId</code> on shared <code>:Endpoint</code> label signature.</td>
+          <td>Top-down flattening of <code>ex:Endpoint</code>; <code>IPAddressId</code> enforced <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Workstation</code><br>
-            <small style="color:var(--muted)">subClassOf <code>ex:Endpoint</code> &rarr; <code>ex:NetworkNode</code></small>
-          </td>
+          <td><code>ex:Workstation</code></td>
           <td><code>Workstations</code></td>
           <td>
             <span class="label-pill">:Workstation</span>
@@ -275,88 +492,71 @@ flowchart TD
           <td>
             <code>WorkstationId STRING(36) [PK]</code><br>
             <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>IPAddressId STRING(36)</code>
+            <code>IPAddressId STRING(36) [FK]</code>
           </td>
-          <td>Inherits <code>MacAddress</code> from <code>ex:Endpoint</code>. Aliased <code>WorkstationId AS EndpointId</code> ensuring uniform <code>:Endpoint</code> property signature with <code>Servers</code>.</td>
+          <td>Top-down flattening of <code>ex:Endpoint</code>; <code>MacAddress</code> enforced <code>NOT NULL</code> per <code>EndpointShape</code>.</td>
         </tr>
         <tr>
           <td><code>ex:IPAddress</code></td>
           <td><code>IPAddresses</code></td>
-          <td>
-            <span class="label-pill">:IPAddress</span>
-          </td>
+          <td><span class="label-pill">:IPAddress</span></td>
           <td>
             <code>IPAddressId STRING(36) [PK]</code><br>
             <code>IpString STRING(MAX)</code>
           </td>
-          <td>Standalone node table. Maps <code>ex:ipString</code> to <code>IpString STRING(MAX)</code>.</td>
+          <td>Direct 1:1 concrete class mapping.</td>
         </tr>
         <tr>
           <td><code>ex:Vulnerability</code></td>
           <td><code>Vulnerabilities</code></td>
-          <td>
-            <span class="label-pill">:Vulnerability</span>
-          </td>
+          <td><span class="label-pill">:Vulnerability</span></td>
           <td>
             <code>VulnerabilityId STRING(36) [PK]</code><br>
             <code>CveId STRING(MAX)</code><br>
             <code>CvssScore NUMERIC</code>
           </td>
-          <td>Maps <code>ex:cvssScore</code> (<code>xsd:decimal</code>) to Spanner <code>NUMERIC</code> and <code>ex:cveId</code> to <code>STRING(MAX)</code>.</td>
+          <td><code>xsd:decimal</code> mapped to Spanner <code>NUMERIC</code>.</td>
         </tr>
         <tr>
           <td><code>ex:ThreatActor</code></td>
           <td><code>ThreatActors</code></td>
-          <td>
-            <span class="label-pill">:ThreatActor</span>
-          </td>
+          <td><span class="label-pill">:ThreatActor</span></td>
           <td>
             <code>ThreatActorId STRING(36) [PK]</code><br>
             <code>ActorName STRING(MAX)</code>
           </td>
-          <td>Standalone entity representing adversaries and threat groups.</td>
+          <td>Direct 1:1 concrete class mapping.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:SecurityAlert</code><br>
-            <code>ex:CriticalSeverityAlert</code>
-          </td>
+          <td><code>ex:SecurityAlert</code> &amp;<br><code>ex:CriticalSeverityAlert</code></td>
           <td><code>SecurityAlerts</code></td>
+          <td><span class="label-pill">:SecurityAlert</span></td>
           <td>
-            <span class="label-pill">:SecurityAlert</span>
-            <span class="label-pill">:CriticalSeverityAlert</span>
-          </td>
-          <td>
-            <code>AlertId STRING(36) [PK]</code><br>
+            <code>SecurityAlertId STRING(36) [PK]</code><br>
             <code>SeverityScore INT64</code><br>
-            <code>IsCriticalSeverity BOOL [STORED]</code>
+            <code>IsCriticalSeverityAlert BOOL AS (SeverityScore &gt;= 9) STORED</code>
           </td>
-          <td>Realizes <code>owl:equivalentClass</code> via GoogleSQL Stored Generated Column <code>AS (SeverityScore &gt;= 9) STORED</code> with dual label exposure.</td>
+          <td>Equivalent class <code>CriticalSeverityAlert</code> materialized as a stored generated boolean column.</td>
         </tr>
         <tr>
           <td><code>ex:SystemProcess</code></td>
           <td><code>SystemProcesses</code></td>
+          <td><span class="label-pill">:SystemProcess</span></td>
           <td>
-            <span class="label-pill">:SystemProcess</span>
+            <code>SystemProcessId STRING(36) [PK]</code><br>
+            <code>ProcessId INT64</code>
           </td>
-          <td>
-            <code>ProcessId STRING(36) [PK]</code><br>
-            <code>OsProcessId INT64</code><br>
-            <code>ParentProcessId STRING(36) [FK]</code>
-          </td>
-          <td>Encapsulates OS processes. Supports hierarchical self-referencing lineage tracking.</td>
+          <td>Direct 1:1 concrete class mapping with self-referential FK <code>ChildProcessId</code>.</td>
         </tr>
         <tr>
           <td><code>ex:UserAccount</code></td>
           <td><code>UserAccounts</code></td>
-          <td>
-            <span class="label-pill">:UserAccount</span>
-          </td>
+          <td><span class="label-pill">:UserAccount</span></td>
           <td>
             <code>UserAccountId STRING(36) [PK]</code><br>
             <code>Username STRING(MAX)</code>
           </td>
-          <td>Encapsulates user credentials and authentication profiles.</td>
+          <td>Direct 1:1 concrete class mapping.</td>
         </tr>
       </tbody>
     </table>
@@ -375,132 +575,66 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
+          <td><code>ex:hasIPAddress</code> &amp; <code>ex:ipBelongsTo</code><br><small style="color:var(--muted)">owl:inverseOf</small></td>
+          <td><code>Servers</code> / <code>Workstations</code> &harr; <code>IPAddresses</code></td>
+          <td><code>ServerHasIPAddressEdge</code>, <code>IPBelongsToServerEdge</code>, <code>WorkstationHasIPAddressEdge</code>, <code>IPBelongsToWorkstationEdge</code></td>
           <td>
-            <code>ex:hasIPAddress</code><br>
-            <code>ex:ipBelongsTo</code><br>
-            <small style="color:var(--muted)">owl:inverseOf pair</small>
-          </td>
-          <td>
-            <code>Servers</code> &harr; <code>IPAddresses</code><br>
-            <code>Workstations</code> &harr; <code>IPAddresses</code>
-          </td>
-          <td>
-            <code>ServerHasIPAddress</code><br>
-            <code>IPBelongsToServer</code><br>
-            <code>WorkstationHasIPAddress</code><br>
-            <code>IPBelongsToWorkstation</code>
-          </td>
-          <td>
-            <span class="label-pill">:HAS_IP_ADDRESS</span><br>
+            <span class="label-pill">:HAS_IP_ADDRESS</span>
             <span class="label-pill">:IP_BELONGS_TO</span>
           </td>
-          <td>Inverse pair shares physical relational foreign key column in <code>Servers</code> and <code>Workstations</code>. Inverted source/destination key definitions enable bidirectional GQL graph traversals.</td>
+          <td>Polymorphic domain (<code>Endpoint</code>) expanded to concrete tables; inverse pairs share physical FK storage.</td>
         </tr>
         <tr>
           <td><code>ex:hasVulnerability</code></td>
-          <td>
-            <code>Servers</code> &rarr; <code>Vulnerabilities</code><br>
-            <code>Workstations</code> &rarr; <code>Vulnerabilities</code>
-          </td>
-          <td>
-            <code>ServerHasVulnerability</code><br>
-            <code>WorkstationHasVulnerability</code>
-          </td>
-          <td>
-            <span class="label-pill">:HAS_VULNERABILITY</span>
-          </td>
-          <td>Polymorphic domain resolution from abstract <code>ex:Endpoint</code> to concrete leaf tables (<code>Servers</code>, <code>Workstations</code>).</td>
+          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>Vulnerabilities</code></td>
+          <td><code>ServerHasVulnerabilityEdge</code>, <code>WorkstationHasVulnerabilityEdge</code></td>
+          <td><span class="label-pill">:HAS_VULNERABILITY</span></td>
+          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
         </tr>
         <tr>
           <td><code>ex:exploits</code></td>
           <td><code>ThreatActors</code> &rarr; <code>Vulnerabilities</code></td>
-          <td><code>ThreatActorExploitsVulnerability</code></td>
-          <td>
-            <span class="label-pill">:EXPLOITS</span>
-          </td>
-          <td>Direct relationship modeling threat actor capabilities.</td>
+          <td><code>ThreatActorExploitsEdge</code></td>
+          <td><span class="label-pill">:EXPLOITS</span></td>
+          <td>Direct FK-backed edge table.</td>
         </tr>
         <tr>
           <td><code>ex:compromisedBy</code></td>
-          <td>
-            <code>Servers</code> &rarr; <code>ThreatActors</code><br>
-            <code>Workstations</code> &rarr; <code>ThreatActors</code>
-          </td>
-          <td>
-            <code>ServerCompromisedByThreatActor</code><br>
-            <code>WorkstationCompromisedByThreatActor</code>
-          </td>
-          <td>
-            <span class="label-pill">:COMPROMISED_BY</span>
-          </td>
-          <td>Polymorphic domain unfolding connecting compromised host endpoints to threat actors.</td>
+          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>ThreatActors</code></td>
+          <td><code>ServerCompromisedByEdge</code>, <code>WorkstationCompromisedByEdge</code></td>
+          <td><span class="label-pill">:COMPROMISED_BY</span></td>
+          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
         </tr>
         <tr>
           <td><code>ex:triggeredAlert</code></td>
-          <td>
-            <code>Servers</code> &rarr; <code>SecurityAlerts</code><br>
-            <code>Workstations</code> &rarr; <code>SecurityAlerts</code>
-          </td>
-          <td>
-            <code>ServerTriggeredAlert</code><br>
-            <code>WorkstationTriggeredAlert</code>
-          </td>
-          <td>
-            <span class="label-pill">:TRIGGERED_ALERT</span>
-          </td>
-          <td>Connects telemetry originating on host endpoints to security alert notifications.</td>
+          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>SecurityAlerts</code></td>
+          <td><code>ServerTriggeredAlertEdge</code>, <code>WorkstationTriggeredAlertEdge</code></td>
+          <td><span class="label-pill">:TRIGGERED_ALERT</span></td>
+          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
         </tr>
         <tr>
           <td><code>ex:loggedInFrom</code></td>
-          <td>
-            <code>UserAccounts</code> &rarr; <code>Servers</code><br>
-            <code>UserAccounts</code> &rarr; <code>Workstations</code>
-          </td>
-          <td>
-            <code>UserLoggedInFromServer</code><br>
-            <code>UserLoggedInFromWorkstation</code>
-          </td>
-          <td>
-            <span class="label-pill">:LOGGED_IN_FROM</span>
-          </td>
-          <td>Polymorphic range unfolding connecting user credentials to login destination endpoints.</td>
+          <td><code>UserAccounts</code> &rarr; <code>Servers</code> / <code>Workstations</code></td>
+          <td><code>UserLoggedInFromServerEdge</code>, <code>UserLoggedInFromWorkstationEdge</code></td>
+          <td><span class="label-pill">:LOGGED_IN_FROM</span></td>
+          <td>Polymorphic range (<code>Endpoint</code>) mapped via <code>LoggedInFromEndpointId</code> to both concrete endpoint tables.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:parentProcessOf</code><br>
-            <code>ex:childProcessOf</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty &amp; owl:inverseOf</small>
-          </td>
+          <td><code>ex:communicatedWith</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
+          <td><code>Endpoint</code> &harr; <code>Endpoint</code></td>
+          <td><code>ServerCommunicatedWithServerEdge</code>, <code>ServerCommunicatedWithWorkstationEdge</code>, <code>WorkstationCommunicatedWithServerEdge</code>, <code>WorkstationCommunicatedWithWorkstationEdge</code></td>
+          <td><span class="label-pill">:COMMUNICATED_WITH</span></td>
+          <td>4-way Cartesian expansion across concrete <code>Endpoint</code> subclasses; supports undirected GQL traversal.</td>
+        </tr>
+        <tr>
+          <td><code>ex:parentProcessOf</code> &amp; <code>ex:childProcessOf</code><br><small style="color:var(--muted)">owl:TransitiveProperty, owl:inverseOf</small></td>
           <td><code>SystemProcesses</code> &harr; <code>SystemProcesses</code></td>
+          <td><code>ParentProcessOfEdge</code>, <code>ChildProcessOfEdge</code></td>
           <td>
-            <code>SystemProcessParentOf</code><br>
-            <code>SystemProcessChildOf</code>
-          </td>
-          <td>
-            <span class="label-pill">:PARENT_PROCESS_OF</span><br>
+            <span class="label-pill">:PARENT_PROCESS_OF</span>
             <span class="label-pill">:CHILD_PROCESS_OF</span>
           </td>
-          <td>Self-referencing foreign key on <code>ParentProcessId</code> enabling GQL transitive path matching (<code>-[:PARENT_PROCESS_OF*]-&gt;</code>).</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:communicatedWith</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
-          </td>
-          <td>
-            <code>Servers</code> &harr; <code>Servers</code><br>
-            <code>Workstations</code> &harr; <code>Workstations</code><br>
-            <code>Workstations</code> &harr; <code>Servers</code>
-          </td>
-          <td>
-            <code>ServerCommunicatedWithServer</code><br>
-            <code>WorkstationCommunicatedWithWorkstation</code><br>
-            <code>WorkstationCommunicatedWithServer</code>
-          </td>
-          <td>
-            <span class="label-pill">:COMMUNICATED_WITH</span>
-          </td>
-          <td>Physical association table <code>EndpointCommunications</code> mapping peer-to-peer network interactions across concrete endpoint types.</td>
+          <td>Self-referential FK <code>ChildProcessId</code> reused for both forward and inverse edges; supports quantified path patterns.</td>
         </tr>
       </tbody>
     </table>
@@ -516,42 +650,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Endpoint Scan:</strong><br>Query across abstract <code>:Endpoint</code> label spanning both Servers and Workstations</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>Endpoint</code> label</td>
           <td>
-            <div class="query-box">
-GRAPH CybersecurityGraph
-MATCH (ep:Endpoint)
-RETURN ep.EndpointId, ep.MacAddress;</div>
+            <div class="query-box">GRAPH CybersecurityGraph
+MATCH (e:Endpoint)-[:TRIGGERED_ALERT]->(a:SecurityAlert)
+WHERE a.IsCriticalSeverityAlert = TRUE
+RETURN e.MacAddress, a.SeverityScore;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Threat Attribution &amp; Blast Radius:</strong><br>Trace threat actors compromising endpoints and exploiting critical vulnerabilities</td>
+          <td><strong>Transitive Process Tree:</strong><br>Variable-length path traversal</td>
           <td>
-            <div class="query-box">
-GRAPH CybersecurityGraph
-MATCH (actor:ThreatActor)-[:EXPLOITS]->(v:Vulnerability)<-[:HAS_VULNERABILITY]-(ep:Endpoint)
-MATCH (ep)-[:TRIGGERED_ALERT]->(alert:CriticalSeverityAlert)
-RETURN actor.ActorName, ep.EndpointId, v.CveId, alert.SeverityScore;</div>
+            <div class="query-box">GRAPH CybersecurityGraph
+MATCH (root:SystemProcess)-[:PARENT_PROCESS_OF]->{1,5}(child:SystemProcess)
+RETURN root.ProcessId AS parent_pid, child.ProcessId AS child_pid;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Process Tree Lineage (Transitive):</strong><br>Traverse nested execution hierarchy up to root process</td>
+          <td><strong>Symmetric Network Connection:</strong><br>Undirected edge traversal</td>
           <td>
-            <div class="query-box">
-GRAPH CybersecurityGraph
-MATCH (parent:SystemProcess)-[:PARENT_PROCESS_OF*1..5]->(child:SystemProcess)
-WHERE parent.OsProcessId = 1004
-RETURN child.ProcessId, child.OsProcessId;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Lateral Movement Traversal:</strong><br>Discover bidirectional network communication paths between compromised hosts</td>
-          <td>
-            <div class="query-box">
-GRAPH CybersecurityGraph
-MATCH (src:Endpoint)-[:COMMUNICATED_WITH]-(dst:Endpoint)
-WHERE src.EndpointId != dst.EndpointId
-RETURN src.EndpointId, dst.EndpointId;</div>
+            <div class="query-box">GRAPH CybersecurityGraph
+MATCH (a:Endpoint)-[:COMMUNICATED_WITH]-(b:Endpoint)
+RETURN a.MacAddress, b.MacAddress;</div>
           </td>
         </tr>
       </tbody>
@@ -561,17 +681,16 @@ RETURN src.EndpointId, dst.EndpointId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared label <code>:Endpoint</code> defines identical exposed property signatures (<code>EndpointId STRING(36)</code>, <code>MacAddress STRING(MAX)</code>) on both <code>Servers</code> and <code>Workstations</code> tables.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Relational tables use pluralized names (<code>Gateways</code>, <code>Servers</code>, <code>Workstations</code>, etc.) preventing collisions with singular graph labels (<code>Gateway</code>, <code>Server</code>, <code>Workstation</code>) under <code>DEFAULT LABEL OPTIONS (...)</code>.</li>
-        <li><strong>Clean Annotation Preservation:</strong> Node and Edge table definitions use <code>DEFAULT LABEL OPTIONS (description = "...", synonyms = [...]) NO PROPERTIES</code> with atomic single-word strings without ontology prefixes or pollution of graph properties.</li>
-        <li><strong>Stored Generated Columns:</strong> GoogleSQL compliant expression <code>IsCriticalSeverity BOOL AS (SeverityScore &gt;= 9) STORED</code> accurately realizes the <code>owl:equivalentClass</code> restriction.</li>
-        <li><strong>Referential Integrity:</strong> All edge source and destination keys strictly reference verified primary keys in target node tables.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Endpoint</code> exposes identical <code>PROPERTIES (MacAddress)</code> (<code>STRING(MAX)</code>) on both <code>Servers</code> and <code>Workstations</code>; <code>LABEL NetworkNode</code> uses <code>NO PROPERTIES</code> across all 3 concrete subclasses.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (<code>Servers</code>, <code>Gateways</code>, etc.) while explicit labels use singular names (<code>Server</code>, <code>Gateway</code>, etc.).</li>
+        <li><strong>Stored Generated Columns:</strong> <code>IsCriticalSeverityAlert BOOL AS (SeverityScore &gt;= 9) STORED</code> uses valid GoogleSQL syntax.</li>
+        <li><strong>Annotation Hygiene:</strong> All 9 node tables and 19 edge tables include <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> with clean single-word synonyms.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -859,385 +978,332 @@ ex:WorkstationShape a sh:NodeShape ;
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
         <pre><code>-- ============================================================================
--- Google Cloud Spanner Physical Relational Schema
--- Table-Per-Concrete-Class Pattern with Flattened Class Hierarchies
+-- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL / Cloud Spanner)
 -- ============================================================================
 
--- 1. IP Addresses Table
+CREATE TABLE Gateways (
+  GatewayId STRING(36) NOT NULL
+) PRIMARY KEY (GatewayId);
+
 CREATE TABLE IPAddresses (
   IPAddressId STRING(36) NOT NULL,
-  IpString STRING(MAX),
+  IpString STRING(MAX)
 ) PRIMARY KEY (IPAddressId);
 
--- 2. Vulnerabilities Table
 CREATE TABLE Vulnerabilities (
   VulnerabilityId STRING(36) NOT NULL,
   CveId STRING(MAX),
-  CvssScore NUMERIC,
+  CvssScore NUMERIC
 ) PRIMARY KEY (VulnerabilityId);
 
--- 3. Threat Actors Table
 CREATE TABLE ThreatActors (
   ThreatActorId STRING(36) NOT NULL,
   ActorName STRING(MAX),
   VulnerabilityId STRING(36),
-  CONSTRAINT FK_ThreatActors_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
+  CONSTRAINT FK_ThreatActor_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
 ) PRIMARY KEY (ThreatActorId);
 
--- 4. Security Alerts Table (includes Stored Generated Column for CriticalSeverityAlert)
 CREATE TABLE SecurityAlerts (
-  AlertId STRING(36) NOT NULL,
+  SecurityAlertId STRING(36) NOT NULL,
   SeverityScore INT64,
-  IsCriticalSeverity BOOL AS (SeverityScore &gt;= 9) STORED,
-) PRIMARY KEY (AlertId);
+  IsCriticalSeverityAlert BOOL AS (SeverityScore &gt;= 9) STORED
+) PRIMARY KEY (SecurityAlertId);
 
--- 5. Gateways Table (Concrete subclass of NetworkNode)
-CREATE TABLE Gateways (
-  GatewayId STRING(36) NOT NULL,
-) PRIMARY KEY (GatewayId);
+CREATE TABLE SystemProcesses (
+  SystemProcessId STRING(36) NOT NULL,
+  ProcessId INT64,
+  ChildProcessId STRING(36),
+  CONSTRAINT FK_SystemProcess_ChildProcess FOREIGN KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+) PRIMARY KEY (SystemProcessId);
 
--- 6. Servers Table (Concrete subclass of Endpoint -&gt; NetworkNode)
 CREATE TABLE Servers (
   ServerId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   IPAddressId STRING(36) NOT NULL,
   VulnerabilityId STRING(36),
   ThreatActorId STRING(36),
-  AlertId STRING(36),
-  CONSTRAINT FK_Servers_IPAddresses FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_Servers_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
-  CONSTRAINT FK_Servers_ThreatActors FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
-  CONSTRAINT FK_Servers_SecurityAlerts FOREIGN KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+  SecurityAlertId STRING(36),
+  CommunicatedWithEndpointId STRING(36),
+  CONSTRAINT FK_Server_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Server_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
+  CONSTRAINT FK_Server_ThreatActor FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
+  CONSTRAINT FK_Server_SecurityAlert FOREIGN KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
 ) PRIMARY KEY (ServerId);
 
--- 7. Workstations Table (Concrete subclass of Endpoint -&gt; NetworkNode)
 CREATE TABLE Workstations (
   WorkstationId STRING(36) NOT NULL,
   MacAddress STRING(MAX) NOT NULL,
   IPAddressId STRING(36),
   VulnerabilityId STRING(36),
   ThreatActorId STRING(36),
-  AlertId STRING(36),
-  CONSTRAINT FK_Workstations_IPAddresses FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
-  CONSTRAINT FK_Workstations_Vulnerabilities FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
-  CONSTRAINT FK_Workstations_ThreatActors FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
-  CONSTRAINT FK_Workstations_SecurityAlerts FOREIGN KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+  SecurityAlertId STRING(36),
+  CommunicatedWithEndpointId STRING(36),
+  CONSTRAINT FK_Workstation_IPAddress FOREIGN KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId),
+  CONSTRAINT FK_Workstation_Vulnerability FOREIGN KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId),
+  CONSTRAINT FK_Workstation_ThreatActor FOREIGN KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId),
+  CONSTRAINT FK_Workstation_SecurityAlert FOREIGN KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
 ) PRIMARY KEY (WorkstationId);
 
--- 8. User Accounts Table
 CREATE TABLE UserAccounts (
   UserAccountId STRING(36) NOT NULL,
   Username STRING(MAX),
-  ServerEndpointId STRING(36),
-  WorkstationEndpointId STRING(36),
-  CONSTRAINT FK_UserAccounts_Servers FOREIGN KEY (ServerEndpointId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_UserAccounts_Workstations FOREIGN KEY (WorkstationEndpointId) REFERENCES Workstations (WorkstationId)
+  LoggedInFromEndpointId STRING(36)
 ) PRIMARY KEY (UserAccountId);
 
--- 9. System Processes Table (Supports parent-child process tree hierarchies)
-CREATE TABLE SystemProcesses (
-  ProcessId STRING(36) NOT NULL,
-  OsProcessId INT64,
-  ParentProcessId STRING(36),
-  CONSTRAINT FK_SystemProcesses_Parent FOREIGN KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
-) PRIMARY KEY (ProcessId);
-
--- 10. Endpoint Communications Table (Symmetric Network Connections)
-CREATE TABLE EndpointCommunications (
-  ConnectionId STRING(36) NOT NULL,
-  SourceServerId STRING(36),
-  DestinationServerId STRING(36),
-  SourceWorkstationId STRING(36),
-  DestinationWorkstationId STRING(36),
-  CONSTRAINT FK_Comm_SrcServer FOREIGN KEY (SourceServerId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_Comm_DstServer FOREIGN KEY (DestinationServerId) REFERENCES Servers (ServerId),
-  CONSTRAINT FK_Comm_SrcWorkstation FOREIGN KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId),
-  CONSTRAINT FK_Comm_DstWorkstation FOREIGN KEY (DestinationWorkstationId) REFERENCES Workstations (WorkstationId)
-) PRIMARY KEY (ConnectionId);
-
 -- ============================================================================
--- Google Cloud Spanner Property Graph Schema
--- GQL-Compliant Property Graph with Multi-Label Inheritance &amp; Inverse Mappings
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (Spanner Graph DDL)
 -- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH CybersecurityGraph
   NODE TABLES (
-    -- Gateways Node Mapping
     Gateways
-      KEY (GatewayId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a network gateway routing traffic across boundaries.&quot;,
-        synonyms = [&quot;gateway&quot;, &quot;router&quot;, &quot;bridge&quot;]
+        description = &quot;Represents a network gateway node.&quot;,
+        synonyms = [&quot;gateway&quot;, &quot;router&quot;, &quot;firewall&quot;, &quot;node&quot;]
       ) NO PROPERTIES
       LABEL Gateway PROPERTIES (GatewayId)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- Servers Node Mapping
     Servers
-      KEY (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a physical or virtual server host endpoint in the network.&quot;,
-        synonyms = [&quot;server&quot;, &quot;host&quot;, &quot;machine&quot;]
+        description = &quot;Represents a server endpoint on the network.&quot;,
+        synonyms = [&quot;server&quot;, &quot;host&quot;, &quot;machine&quot;, &quot;endpoint&quot;]
       ) NO PROPERTIES
       LABEL Server PROPERTIES (ServerId, MacAddress)
-      LABEL Endpoint PROPERTIES (ServerId AS EndpointId, MacAddress)
+      LABEL Endpoint PROPERTIES (MacAddress)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- Workstations Node Mapping
     Workstations
-      KEY (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a client workstation or user terminal endpoint.&quot;,
+        description = &quot;Represents a user workstation endpoint on the network.&quot;,
         synonyms = [&quot;workstation&quot;, &quot;desktop&quot;, &quot;laptop&quot;, &quot;client&quot;]
       ) NO PROPERTIES
       LABEL Workstation PROPERTIES (WorkstationId, MacAddress)
-      LABEL Endpoint PROPERTIES (WorkstationId AS EndpointId, MacAddress)
+      LABEL Endpoint PROPERTIES (MacAddress)
       LABEL NetworkNode NO PROPERTIES,
 
-    -- IP Addresses Node Mapping
     IPAddresses
-      KEY (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an IPv4 or IPv6 network address.&quot;,
-        synonyms = [&quot;ip&quot;, &quot;address&quot;, &quot;subnet&quot;]
+        description = &quot;Represents an IP address assigned to an endpoint.&quot;,
+        synonyms = [&quot;ip&quot;, &quot;address&quot;, &quot;network&quot;]
       ) NO PROPERTIES
       LABEL IPAddress PROPERTIES (IPAddressId, IpString),
 
-    -- Vulnerabilities Node Mapping
     Vulnerabilities
-      KEY (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a known software vulnerability or security flaw.&quot;,
+        description = &quot;Represents a software or system vulnerability.&quot;,
         synonyms = [&quot;vulnerability&quot;, &quot;cve&quot;, &quot;flaw&quot;, &quot;weakness&quot;]
       ) NO PROPERTIES
       LABEL Vulnerability PROPERTIES (VulnerabilityId, CveId, CvssScore),
 
-    -- Threat Actors Node Mapping
     ThreatActors
-      KEY (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an adversary, hacker group, or malicious entity.&quot;,
-        synonyms = [&quot;actor&quot;, &quot;adversary&quot;, &quot;attacker&quot;, &quot;threat&quot;]
+        description = &quot;Represents a malicious threat actor or adversary.&quot;,
+        synonyms = [&quot;attacker&quot;, &quot;adversary&quot;, &quot;hacker&quot;, &quot;threat&quot;]
       ) NO PROPERTIES
       LABEL ThreatActor PROPERTIES (ThreatActorId, ActorName),
 
-    -- Security Alerts Node Mapping
     SecurityAlerts
-      KEY (AlertId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents a security notification or incident alert.&quot;,
-        synonyms = [&quot;alert&quot;, &quot;incident&quot;, &quot;alarm&quot;, &quot;warning&quot;]
+        description = &quot;Represents a security alert triggered by an endpoint.&quot;,
+        synonyms = [&quot;alert&quot;, &quot;incident&quot;, &quot;warning&quot;, &quot;alarm&quot;]
       ) NO PROPERTIES
-      LABEL SecurityAlert PROPERTIES (AlertId, SeverityScore, IsCriticalSeverity)
-      LABEL CriticalSeverityAlert PROPERTIES (AlertId, SeverityScore),
+      LABEL SecurityAlert PROPERTIES (SecurityAlertId, SeverityScore, IsCriticalSeverityAlert),
 
-    -- System Processes Node Mapping
     SystemProcesses
-      KEY (ProcessId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an operating system execution thread or process.&quot;,
-        synonyms = [&quot;process&quot;, &quot;task&quot;, &quot;daemon&quot;, &quot;service&quot;]
+        description = &quot;Represents a running system process.&quot;,
+        synonyms = [&quot;process&quot;, &quot;task&quot;, &quot;executable&quot;, &quot;daemon&quot;]
       ) NO PROPERTIES
-      LABEL SystemProcess PROPERTIES (ProcessId, OsProcessId),
+      LABEL SystemProcess PROPERTIES (SystemProcessId, ProcessId),
 
-    -- User Accounts Node Mapping
     UserAccounts
-      KEY (UserAccountId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Represents an authorized user credential or identity profile.&quot;,
-        synonyms = [&quot;account&quot;, &quot;user&quot;, &quot;identity&quot;, &quot;login&quot;]
+        description = &quot;Represents a user account.&quot;,
+        synonyms = [&quot;user&quot;, &quot;account&quot;, &quot;login&quot;, &quot;principal&quot;]
       ) NO PROPERTIES
       LABEL UserAccount PROPERTIES (UserAccountId, Username)
   )
   EDGE TABLES (
-    -- Forward &amp; Inverse Edge: Server &lt;-&gt; IPAddress (hasIPAddress / ipBelongsTo)
-    Servers AS ServerHasIPAddress
-      KEY (ServerId)
+    -- Server -&gt; IPAddress (and inverse)
+    Servers AS ServerHasIPAddressEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a server endpoint to its assigned IP address.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;routes&quot;, &quot;binds&quot;]
+        description = &quot;Links a server to its assigned IP address.&quot;,
+        synonyms = [&quot;uses&quot;, &quot;assigned&quot;, &quot;binds&quot;]
       ) NO PROPERTIES
       LABEL HAS_IP_ADDRESS NO PROPERTIES,
 
-    Servers AS IPBelongsToServer
-      KEY (ServerId)
+    Servers AS IPBelongsToServerEdge
       SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DESTINATION KEY (ServerId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links an IP address back to its hosting server endpoint.&quot;,
-        synonyms = [&quot;belongs&quot;, &quot;resolves&quot;, &quot;targets&quot;]
+        description = &quot;Links an IP address to the server it belongs to.&quot;,
+        synonyms = [&quot;belongs&quot;, &quot;assigned&quot;]
       ) NO PROPERTIES
       LABEL IP_BELONGS_TO NO PROPERTIES,
 
-    -- Forward &amp; Inverse Edge: Workstation &lt;-&gt; IPAddress (hasIPAddress / ipBelongsTo)
-    Workstations AS WorkstationHasIPAddress
-      KEY (WorkstationId)
+    -- Workstation -&gt; IPAddress (and inverse)
+    Workstations AS WorkstationHasIPAddressEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links a workstation endpoint to its assigned IP address.&quot;,
-        synonyms = [&quot;assigned&quot;, &quot;routes&quot;, &quot;binds&quot;]
+        description = &quot;Links a workstation to its assigned IP address.&quot;,
+        synonyms = [&quot;uses&quot;, &quot;assigned&quot;, &quot;binds&quot;]
       ) NO PROPERTIES
       LABEL HAS_IP_ADDRESS NO PROPERTIES,
 
-    Workstations AS IPBelongsToWorkstation
-      KEY (WorkstationId)
+    Workstations AS IPBelongsToWorkstationEdge
       SOURCE KEY (IPAddressId) REFERENCES IPAddresses (IPAddressId)
       DESTINATION KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Links an IP address back to its hosting workstation endpoint.&quot;,
-        synonyms = [&quot;belongs&quot;, &quot;resolves&quot;, &quot;targets&quot;]
+        description = &quot;Links an IP address to the workstation it belongs to.&quot;,
+        synonyms = [&quot;belongs&quot;, &quot;assigned&quot;]
       ) NO PROPERTIES
       LABEL IP_BELONGS_TO NO PROPERTIES,
 
-    -- Endpoint hasVulnerability Vulnerability
-    Servers AS ServerHasVulnerability
-      KEY (ServerId)
+    -- Endpoint -&gt; Vulnerability
+    Servers AS ServerHasVulnerabilityEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a server endpoint to an active vulnerability.&quot;,
-        synonyms = [&quot;affects&quot;, &quot;exposes&quot;, &quot;vulnerable&quot;]
+        description = &quot;Links a server to a known vulnerability.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;exposes&quot;, &quot;affected&quot;]
       ) NO PROPERTIES
       LABEL HAS_VULNERABILITY NO PROPERTIES,
 
-    Workstations AS WorkstationHasVulnerability
-      KEY (WorkstationId)
+    Workstations AS WorkstationHasVulnerabilityEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a workstation endpoint to an active vulnerability.&quot;,
-        synonyms = [&quot;affects&quot;, &quot;exposes&quot;, &quot;vulnerable&quot;]
+        description = &quot;Links a workstation to a known vulnerability.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;exposes&quot;, &quot;affected&quot;]
       ) NO PROPERTIES
       LABEL HAS_VULNERABILITY NO PROPERTIES,
 
-    -- ThreatActor exploits Vulnerability
-    ThreatActors AS ThreatActorExploitsVulnerability
-      KEY (ThreatActorId)
+    -- ThreatActor -&gt; Vulnerability
+    ThreatActors AS ThreatActorExploitsEdge
       SOURCE KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DESTINATION KEY (VulnerabilityId) REFERENCES Vulnerabilities (VulnerabilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates a threat actor exploiting a specific vulnerability.&quot;,
-        synonyms = [&quot;exploits&quot;, &quot;targets&quot;, &quot;abuses&quot;, &quot;weaponizes&quot;]
+        description = &quot;Links a threat actor to a vulnerability they exploit.&quot;,
+        synonyms = [&quot;exploits&quot;, &quot;abuses&quot;, &quot;targets&quot;]
       ) NO PROPERTIES
       LABEL EXPLOITS NO PROPERTIES,
 
-    -- Endpoint compromisedBy ThreatActor
-    Servers AS ServerCompromisedByThreatActor
-      KEY (ServerId)
+    -- Endpoint -&gt; ThreatActor
+    Servers AS ServerCompromisedByEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
       DESTINATION KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the threat actor that breached the server.&quot;,
-        synonyms = [&quot;breached&quot;, &quot;compromised&quot;, &quot;attacked&quot;, &quot;infiltrated&quot;]
+        description = &quot;Links a server to the threat actor that compromised it.&quot;,
+        synonyms = [&quot;compromised&quot;, &quot;breached&quot;, &quot;hacked&quot;]
       ) NO PROPERTIES
       LABEL COMPROMISED_BY NO PROPERTIES,
 
-    Workstations AS WorkstationCompromisedByThreatActor
-      KEY (WorkstationId)
+    Workstations AS WorkstationCompromisedByEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
       DESTINATION KEY (ThreatActorId) REFERENCES ThreatActors (ThreatActorId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the threat actor that breached the workstation.&quot;,
-        synonyms = [&quot;breached&quot;, &quot;compromised&quot;, &quot;attacked&quot;, &quot;infiltrated&quot;]
+        description = &quot;Links a workstation to the threat actor that compromised it.&quot;,
+        synonyms = [&quot;compromised&quot;, &quot;breached&quot;, &quot;hacked&quot;]
       ) NO PROPERTIES
       LABEL COMPROMISED_BY NO PROPERTIES,
 
-    -- Endpoint triggeredAlert SecurityAlert
-    Servers AS ServerTriggeredAlert
-      KEY (ServerId)
+    -- Endpoint -&gt; SecurityAlert
+    Servers AS ServerTriggeredAlertEdge
       SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
-      DESTINATION KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+      DESTINATION KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an endpoint activity with a triggered security alert.&quot;,
-        synonyms = [&quot;triggered&quot;, &quot;emitted&quot;, &quot;raised&quot;, &quot;flagged&quot;]
+        description = &quot;Links a server to a security alert it triggered.&quot;,
+        synonyms = [&quot;triggered&quot;, &quot;raised&quot;, &quot;generated&quot;]
       ) NO PROPERTIES
       LABEL TRIGGERED_ALERT NO PROPERTIES,
 
-    Workstations AS WorkstationTriggeredAlert
-      KEY (WorkstationId)
+    Workstations AS WorkstationTriggeredAlertEdge
       SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (AlertId) REFERENCES SecurityAlerts (AlertId)
+      DESTINATION KEY (SecurityAlertId) REFERENCES SecurityAlerts (SecurityAlertId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates an endpoint activity with a triggered security alert.&quot;,
-        synonyms = [&quot;triggered&quot;, &quot;emitted&quot;, &quot;raised&quot;, &quot;flagged&quot;]
+        description = &quot;Links a workstation to a security alert it triggered.&quot;,
+        synonyms = [&quot;triggered&quot;, &quot;raised&quot;, &quot;generated&quot;]
       ) NO PROPERTIES
       LABEL TRIGGERED_ALERT NO PROPERTIES,
 
-    -- UserAccount loggedInFrom Endpoint
-    UserAccounts AS UserLoggedInFromServer
-      KEY (UserAccountId)
+    -- UserAccount -&gt; Endpoint (Polymorphic)
+    UserAccounts AS UserLoggedInFromServerEdge
       SOURCE KEY (UserAccountId) REFERENCES UserAccounts (UserAccountId)
-      DESTINATION KEY (ServerEndpointId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (LoggedInFromEndpointId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Records a user session initiated on a server host.&quot;,
-        synonyms = [&quot;accessed&quot;, &quot;authenticated&quot;, &quot;entered&quot;]
+        description = &quot;Links a user account to a server it logged in from.&quot;,
+        synonyms = [&quot;logged&quot;, &quot;authenticated&quot;, &quot;accessed&quot;]
       ) NO PROPERTIES
       LABEL LOGGED_IN_FROM NO PROPERTIES,
 
-    UserAccounts AS UserLoggedInFromWorkstation
-      KEY (UserAccountId)
+    UserAccounts AS UserLoggedInFromWorkstationEdge
       SOURCE KEY (UserAccountId) REFERENCES UserAccounts (UserAccountId)
-      DESTINATION KEY (WorkstationEndpointId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (LoggedInFromEndpointId) REFERENCES Workstations (WorkstationId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Records a user session initiated on a workstation terminal.&quot;,
-        synonyms = [&quot;accessed&quot;, &quot;authenticated&quot;, &quot;entered&quot;]
+        description = &quot;Links a user account to a workstation it logged in from.&quot;,
+        synonyms = [&quot;logged&quot;, &quot;authenticated&quot;, &quot;accessed&quot;]
       ) NO PROPERTIES
       LABEL LOGGED_IN_FROM NO PROPERTIES,
 
-    -- Process Hierarchy: parentProcessOf &amp; childProcessOf
-    SystemProcesses AS SystemProcessParentOf
-      KEY (ProcessId)
-      SOURCE KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
-      DESTINATION KEY (ProcessId) REFERENCES SystemProcesses (ProcessId)
+    -- Endpoint -&gt; Endpoint (Symmetric, Polymorphic)
+    Servers AS ServerCommunicatedWithServerEdge
+      SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Servers (ServerId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Tracks parent-to-child operating system process lineage.&quot;,
-        synonyms = [&quot;spawns&quot;, &quot;forks&quot;, &quot;generates&quot;, &quot;executes&quot;]
+        description = &quot;Represents network communication between two servers.&quot;,
+        synonyms = [&quot;communicated&quot;, &quot;connected&quot;, &quot;talked&quot;]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Servers AS ServerCommunicatedWithWorkstationEdge
+      SOURCE KEY (ServerId) REFERENCES Servers (ServerId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Workstations (WorkstationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents network communication from a server to a workstation.&quot;,
+        synonyms = [&quot;communicated&quot;, &quot;connected&quot;, &quot;talked&quot;]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Workstations AS WorkstationCommunicatedWithServerEdge
+      SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Servers (ServerId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents network communication from a workstation to a server.&quot;,
+        synonyms = [&quot;communicated&quot;, &quot;connected&quot;, &quot;talked&quot;]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    Workstations AS WorkstationCommunicatedWithWorkstationEdge
+      SOURCE KEY (WorkstationId) REFERENCES Workstations (WorkstationId)
+      DESTINATION KEY (CommunicatedWithEndpointId) REFERENCES Workstations (WorkstationId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents network communication between two workstations.&quot;,
+        synonyms = [&quot;communicated&quot;, &quot;connected&quot;, &quot;talked&quot;]
+      ) NO PROPERTIES
+      LABEL COMMUNICATED_WITH NO PROPERTIES,
+
+    -- SystemProcess -&gt; SystemProcess (Transitive &amp; Inverse)
+    SystemProcesses AS ParentProcessOfEdge
+      SOURCE KEY (SystemProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DESTINATION KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a parent system process to its child process.&quot;,
+        synonyms = [&quot;spawned&quot;, &quot;forked&quot;, &quot;parent&quot;]
       ) NO PROPERTIES
       LABEL PARENT_PROCESS_OF NO PROPERTIES,
 
-    SystemProcesses AS SystemProcessChildOf
-      KEY (ProcessId)
-      SOURCE KEY (ProcessId) REFERENCES SystemProcesses (ProcessId)
-      DESTINATION KEY (ParentProcessId) REFERENCES SystemProcesses (ProcessId)
+    SystemProcesses AS ChildProcessOfEdge
+      SOURCE KEY (ChildProcessId) REFERENCES SystemProcesses (SystemProcessId)
+      DESTINATION KEY (SystemProcessId) REFERENCES SystemProcesses (SystemProcessId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Tracks child-to-parent operating system process lineage.&quot;,
-        synonyms = [&quot;originates&quot;, &quot;inherits&quot;]
+        description = &quot;Links a child system process to its parent process.&quot;,
+        synonyms = [&quot;child&quot;, &quot;spawned&quot;]
       ) NO PROPERTIES
-      LABEL CHILD_PROCESS_OF NO PROPERTIES,
-
-    -- Symmetric Network Connections: Endpoint communicatedWith Endpoint
-    EndpointCommunications AS ServerCommunicatedWithServer
-      KEY (ConnectionId)
-      SOURCE KEY (SourceServerId) REFERENCES Servers (ServerId)
-      DESTINATION KEY (DestinationServerId) REFERENCES Servers (ServerId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents bi-directional network communication between servers.&quot;,
-        synonyms = [&quot;connected&quot;, &quot;transmitted&quot;, &quot;contacted&quot;]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES,
-
-    EndpointCommunications AS WorkstationCommunicatedWithWorkstation
-      KEY (ConnectionId)
-      SOURCE KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (DestinationWorkstationId) REFERENCES Workstations (WorkstationId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents bi-directional network communication between workstations.&quot;,
-        synonyms = [&quot;connected&quot;, &quot;transmitted&quot;, &quot;contacted&quot;]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES,
-
-    EndpointCommunications AS WorkstationCommunicatedWithServer
-      KEY (ConnectionId)
-      SOURCE KEY (SourceWorkstationId) REFERENCES Workstations (WorkstationId)
-      DESTINATION KEY (DestinationServerId) REFERENCES Servers (ServerId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Represents bi-directional network communication between a workstation and a server.&quot;,
-        synonyms = [&quot;connected&quot;, &quot;transmitted&quot;, &quot;contacted&quot;]
-      ) NO PROPERTIES
-      LABEL COMMUNICATED_WITH NO PROPERTIES
+      LABEL CHILD_PROCESS_OF NO PROPERTIES
   );</code></pre>
       </div>
     </details>

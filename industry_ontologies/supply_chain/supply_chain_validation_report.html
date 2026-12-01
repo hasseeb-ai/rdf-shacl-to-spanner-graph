@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Supply Chain &amp; Logistics Inventory</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SupplyChainOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -59,10 +59,7 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +76,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +85,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -112,6 +107,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -144,8 +140,8 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:SupplyChainOntology</code></div>
+          <div>SHACL: <code>12 NodeShapes</code></div>
           <div>Target Graph: <code>SupplyChainGraph</code></div>
-          <div>Status: <strong>Fully Validated &amp; Dialect Compliant</strong></div>
         </div>
       </div>
       <div class="status-badge">🟢 100% VALIDATED</div>
@@ -158,12 +154,12 @@
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">17</div>
+        <div class="num">29</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">7</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">100%</div>
+        <div class="label">Class Coverage</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,63 +167,278 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
-    <h2>1. Visual Graph Schema Architecture</h2>
-    <div class="mermaid">
+    <!-- 2. Visual Topology (Diagram First!) -->
+    <h2>1. Visual Graph Schema</h2>
+    
+    <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--code-bg); border-bottom:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sg-search" type="text" placeholder="Search node, label, or synonym..." style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:230px; outline:none;" />
+          <button id="sg-fit" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Fit View</button>
+          <button id="sg-physics" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Freeze Layout</button>
+          <button id="sg-layout" type="button" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">Hierarchical View</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">
+          Drag nodes to rearrange &bull; Scroll to zoom &bull; Click node/edge to inspect
+        </div>
+      </div>
+      <div id="spanner-interactive-graph" style="width:100%; height:620px; background:#fafbfc;"></div>
+      <div id="sg-legend" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:8px 14px; background:#ffffff; border-top:1px solid var(--border); font-size:12px;">
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="concrete" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px;"></span>Concrete Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="node" data-value="polymorphic" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #fbcfe8; border-radius:999px; background:#fdf2f8; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:11px; height:11px; background:#fdf2f8; border:2px solid #9d174d; border-radius:2px;"></span>Polymorphic Multi-Label Node Table
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="embedded" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#f8fafc; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #64748b;"></span>Embedded 1:N FK Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="bridge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #bfdbfe; border-radius:999px; background:#eff6ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px solid #2563eb;"></span>Bridge / Association Edge
+        </button>
+        <button type="button" class="sg-filter-btn" data-kind="edge" data-value="inheritance" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid #ddd6fe; border-radius:999px; background:#f5f3ff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer;">
+          <span style="display:inline-block; width:16px; border-top:2px dashed #7c3aed;"></span>Inheritance (subClassOf)
+        </button>
+      </div>
+      <div id="sg-inspector" style="padding:12px 16px; background:#f8fafc; border-top:1px solid var(--border); font-size:12.5px; color:var(--text);">
+        <strong>Graph Inspector:</strong> Click any node table or relationship edge above to view its primary keys, columns, GQL labels, <code>description</code>, and <code>synonyms</code>. Click legend pills to toggle visibility.
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script>
+      (function() {
+        const rawNodes = [{"id": "Warehouses", "label": "Warehouses\n:Warehouse :Location :Asset", "group": "polymorphic", "meta": {"table": "Warehouses", "pks": ["WarehouseId"], "fks": [], "columns": ["WarehouseId", "LocationCode", "ConnectedToLocationId"], "labels": ["Warehouse", "Location", "Asset"], "labelProps": {"Warehouse": ["WarehouseId", "LocationCode"], "Location": ["LocationCode"], "Asset": []}, "description": "A storage warehouse facility in the supply chain network.", "synonyms": ["warehouse", "depot", "storage", "hub"]}}, {"id": "ManufacturingPlants", "label": "ManufacturingPlants\n:ManufacturingPlant :Location :Asset", "group": "polymorphic", "meta": {"table": "ManufacturingPlants", "pks": ["ManufacturingPlantId"], "fks": [], "columns": ["ManufacturingPlantId", "LocationCode", "ConnectedToLocationId"], "labels": ["ManufacturingPlant", "Location", "Asset"], "labelProps": {"ManufacturingPlant": ["ManufacturingPlantId", "LocationCode"], "Location": ["LocationCode"], "Asset": []}, "description": "A manufacturing plant where finished products are produced.", "synonyms": ["plant", "factory", "facility", "mill"]}}, {"id": "SupplierFacilities", "label": "SupplierFacilities\n:SupplierFacility :Location :Asset", "group": "polymorphic", "meta": {"table": "SupplierFacilities", "pks": ["SupplierFacilityId"], "fks": [], "columns": ["SupplierFacilityId", "LocationCode", "ConnectedToLocationId"], "labels": ["SupplierFacility", "Location", "Asset"], "labelProps": {"SupplierFacility": ["SupplierFacilityId", "LocationCode"], "Location": ["LocationCode"], "Asset": []}, "description": "A supplier facility that provides raw materials.", "synonyms": ["supplier", "vendor", "provider", "source"]}}, {"id": "RawMaterials", "label": "RawMaterials\n:RawMaterial :Item :Asset", "group": "polymorphic", "meta": {"table": "RawMaterials", "pks": ["RawMaterialId"], "fks": [{"cols": ["StoredInWarehouseId"], "ref_table": "Warehouses", "ref_cols": ["WarehouseId"]}, {"cols": ["SuppliedBySupplierFacilityId"], "ref_table": "SupplierFacilities", "ref_cols": ["SupplierFacilityId"]}], "columns": ["RawMaterialId", "UnitCost", "QuantityInStock", "IsHighValueItem", "StoredInWarehouseId", "PartOfItemId", "SuppliedBySupplierFacilityId"], "labels": ["RawMaterial", "Item", "Asset"], "labelProps": {"RawMaterial": ["RawMaterialId", "UnitCost", "QuantityInStock", "IsHighValueItem"], "Item": ["UnitCost", "QuantityInStock", "IsHighValueItem"], "Asset": []}, "description": "A raw material item used in manufacturing.", "synonyms": ["material", "commodity", "input", "resource"]}}, {"id": "SubAssemblies", "label": "SubAssemblies\n:SubAssembly :Item :Asset", "group": "polymorphic", "meta": {"table": "SubAssemblies", "pks": ["SubAssemblyId"], "fks": [{"cols": ["StoredInWarehouseId"], "ref_table": "Warehouses", "ref_cols": ["WarehouseId"]}], "columns": ["SubAssemblyId", "UnitCost", "QuantityInStock", "IsHighValueItem", "StoredInWarehouseId", "PartOfItemId"], "labels": ["SubAssembly", "Item", "Asset"], "labelProps": {"SubAssembly": ["SubAssemblyId", "UnitCost", "QuantityInStock", "IsHighValueItem"], "Item": ["UnitCost", "QuantityInStock", "IsHighValueItem"], "Asset": []}, "description": "An intermediate sub-assembly item composed of parts.", "synonyms": ["subassembly", "component", "module", "part"]}}, {"id": "FinishedProducts", "label": "FinishedProducts\n:FinishedProduct :Item :Asset", "group": "polymorphic", "meta": {"table": "FinishedProducts", "pks": ["FinishedProductId"], "fks": [{"cols": ["StoredInWarehouseId"], "ref_table": "Warehouses", "ref_cols": ["WarehouseId"]}, {"cols": ["ManufacturedAtPlantId"], "ref_table": "ManufacturingPlants", "ref_cols": ["ManufacturingPlantId"]}], "columns": ["FinishedProductId", "UnitCost", "QuantityInStock", "IsHighValueItem", "StoredInWarehouseId", "PartOfItemId", "ManufacturedAtPlantId"], "labels": ["FinishedProduct", "Item", "Asset"], "labelProps": {"FinishedProduct": ["FinishedProductId", "UnitCost", "QuantityInStock", "IsHighValueItem"], "Item": ["UnitCost", "QuantityInStock", "IsHighValueItem"], "Asset": []}, "description": "A finished product item ready for distribution.", "synonyms": ["product", "goods", "merchandise", "output"]}}, {"id": "Carriers", "label": "Carriers\n:Carrier", "group": "concrete", "meta": {"table": "Carriers", "pks": ["CarrierId"], "fks": [], "columns": ["CarrierId", "CarrierName"], "labels": ["Carrier"], "labelProps": {"Carrier": ["CarrierId", "CarrierName"]}, "description": "A logistics carrier responsible for transporting shipments.", "synonyms": ["carrier", "transporter", "shipper", "freight"]}}, {"id": "Shipments", "label": "Shipments\n:Shipment", "group": "concrete", "meta": {"table": "Shipments", "pks": ["ShipmentId"], "fks": [{"cols": ["ShippedViaCarrierId"], "ref_table": "Carriers", "ref_cols": ["CarrierId"]}], "columns": ["ShipmentId", "ShipmentTrackingNumber", "ShipmentDate", "ShippedViaCarrierId", "OriginLocationId", "DestinationLocationId"], "labels": ["Shipment"], "labelProps": {"Shipment": ["ShipmentId", "ShipmentTrackingNumber", "ShipmentDate"]}, "description": "A logistics shipment moving goods between locations via a carrier.", "synonyms": ["shipment", "delivery", "consignment", "cargo"]}}, {"id": "__abs_Location", "label": "Location\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Location (Abstract)", "pks": [], "columns": ["LocationCode"], "labels": ["Location"], "labelProps": {"Location": ["LocationCode"]}, "description": "Abstract OWL superclass label :Location flattened into 3 concrete tables.", "synonyms": []}}, {"id": "__abs_Asset", "label": "Asset\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Asset (Abstract)", "pks": [], "columns": [], "labels": ["Asset"], "labelProps": {"Asset": []}, "description": "Abstract OWL superclass label :Asset flattened into 6 concrete tables.", "synonyms": []}}, {"id": "__abs_Item", "label": "Item\n«Abstract Superclass»", "group": "abstract", "shapeProperties": {"borderDashes": [5, 5]}, "meta": {"table": "Item (Abstract)", "pks": [], "columns": ["UnitCost", "QuantityInStock", "IsHighValueItem"], "labels": ["Item"], "labelProps": {"Item": ["UnitCost", "QuantityInStock", "IsHighValueItem"]}, "description": "Abstract OWL superclass label :Item flattened into 3 concrete tables.", "synonyms": []}}];
+        const rawEdges = [{"id": "e_0", "from": "RawMaterials", "to": "Warehouses", "label": "STORED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "RawMaterialStoredInWarehouse", "source": "RawMaterials (RawMaterialId)", "target": "Warehouses (StoredInWarehouseId)", "labels": ["STORED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates the warehouse where a raw material is stored.", "synonyms": ["stored", "housed", "stocked", "kept"]}}, {"id": "e_1", "from": "SubAssemblies", "to": "Warehouses", "label": "STORED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubAssemblies", "alias": "SubAssemblyStoredInWarehouse", "source": "SubAssemblies (SubAssemblyId)", "target": "Warehouses (StoredInWarehouseId)", "labels": ["STORED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates the warehouse where a sub-assembly is stored.", "synonyms": ["stored", "housed", "stocked", "kept"]}}, {"id": "e_2", "from": "FinishedProducts", "to": "Warehouses", "label": "STORED_IN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "FinishedProducts", "alias": "FinishedProductStoredInWarehouse", "source": "FinishedProducts (FinishedProductId)", "target": "Warehouses (StoredInWarehouseId)", "labels": ["STORED_IN"], "kind": "Embedded 1:N FK", "description": "Indicates the warehouse where a finished product is stored.", "synonyms": ["stored", "housed", "stocked", "kept"]}}, {"id": "e_3", "from": "RawMaterials", "to": "SupplierFacilities", "label": "SUPPLIED_BY", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "RawMaterialSuppliedByFacility", "source": "RawMaterials (RawMaterialId)", "target": "SupplierFacilities (SuppliedBySupplierFacilityId)", "labels": ["SUPPLIED_BY"], "kind": "Embedded 1:N FK", "description": "Links a raw material to the supplier facility that provides it.", "synonyms": ["supplied", "sourced", "provided", "delivered"]}}, {"id": "e_4", "from": "FinishedProducts", "to": "ManufacturingPlants", "label": "MANUFACTURED_AT", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "FinishedProducts", "alias": "FinishedProductManufacturedAtPlant", "source": "FinishedProducts (FinishedProductId)", "target": "ManufacturingPlants (ManufacturedAtPlantId)", "labels": ["MANUFACTURED_AT"], "kind": "Embedded 1:N FK", "description": "Links a finished product to the manufacturing plant where it is produced.", "synonyms": ["manufactured", "produced", "built", "assembled"]}}, {"id": "e_5", "from": "Shipments", "to": "Carriers", "label": "SHIPPED_VIA", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentShippedViaCarrier", "source": "Shipments (ShipmentId)", "target": "Carriers (ShippedViaCarrierId)", "labels": ["SHIPPED_VIA"], "kind": "Embedded 1:N FK", "description": "Links a shipment to the carrier transporting it.", "synonyms": ["carried", "transported", "shipped", "moved"]}}, {"id": "e_6", "from": "Shipments", "to": "Warehouses", "label": "ORIGIN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentOriginWarehouse", "source": "Shipments (ShipmentId)", "target": "Warehouses (OriginLocationId)", "labels": ["ORIGIN"], "kind": "Embedded 1:N FK", "description": "Specifies a warehouse as the origin location of a shipment.", "synonyms": ["originates", "departs", "starts", "from"]}}, {"id": "e_7", "from": "Shipments", "to": "ManufacturingPlants", "label": "ORIGIN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentOriginPlant", "source": "Shipments (ShipmentId)", "target": "ManufacturingPlants (OriginLocationId)", "labels": ["ORIGIN"], "kind": "Embedded 1:N FK", "description": "Specifies a manufacturing plant as the origin location of a shipment.", "synonyms": ["originates", "departs", "starts", "from"]}}, {"id": "e_8", "from": "Shipments", "to": "SupplierFacilities", "label": "ORIGIN", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentOriginSupplier", "source": "Shipments (ShipmentId)", "target": "SupplierFacilities (OriginLocationId)", "labels": ["ORIGIN"], "kind": "Embedded 1:N FK", "description": "Specifies a supplier facility as the origin location of a shipment.", "synonyms": ["originates", "departs", "starts", "from"]}}, {"id": "e_9", "from": "Shipments", "to": "Warehouses", "label": "DESTINATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentDestinationWarehouse", "source": "Shipments (ShipmentId)", "target": "Warehouses (DestinationLocationId)", "labels": ["DESTINATION"], "kind": "Embedded 1:N FK", "description": "Specifies a warehouse as the destination location of a shipment.", "synonyms": ["arrives", "targets", "ends", "to"]}}, {"id": "e_10", "from": "Shipments", "to": "ManufacturingPlants", "label": "DESTINATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentDestinationPlant", "source": "Shipments (ShipmentId)", "target": "ManufacturingPlants (DestinationLocationId)", "labels": ["DESTINATION"], "kind": "Embedded 1:N FK", "description": "Specifies a manufacturing plant as the destination location of a shipment.", "synonyms": ["arrives", "targets", "ends", "to"]}}, {"id": "e_11", "from": "Shipments", "to": "SupplierFacilities", "label": "DESTINATION", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Shipments", "alias": "ShipmentDestinationSupplier", "source": "Shipments (ShipmentId)", "target": "SupplierFacilities (DestinationLocationId)", "labels": ["DESTINATION"], "kind": "Embedded 1:N FK", "description": "Specifies a supplier facility as the destination location of a shipment.", "synonyms": ["arrives", "targets", "ends", "to"]}}, {"id": "e_12", "from": "RawMaterials", "to": "SubAssemblies", "label": "PART_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "RawMaterialPartOfSubAssembly", "source": "RawMaterials (RawMaterialId)", "target": "SubAssemblies (PartOfItemId)", "labels": ["PART_OF"], "kind": "Embedded 1:N FK", "description": "Indicates that a raw material is a component part of a sub-assembly.", "synonyms": ["component", "belongs", "inside", "part"]}}, {"id": "e_13", "from": "SubAssemblies", "to": "RawMaterials", "label": "HAS_PART", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "SubAssemblyHasPartRawMaterial", "source": "SubAssemblies (PartOfItemId)", "target": "RawMaterials (RawMaterialId)", "labels": ["HAS_PART"], "kind": "Embedded 1:N FK", "description": "Indicates that a sub-assembly contains a raw material as a part.", "synonyms": ["contains", "includes", "comprises", "has"]}}, {"id": "e_14", "from": "RawMaterials", "to": "FinishedProducts", "label": "PART_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "RawMaterialPartOfFinishedProduct", "source": "RawMaterials (RawMaterialId)", "target": "FinishedProducts (PartOfItemId)", "labels": ["PART_OF"], "kind": "Embedded 1:N FK", "description": "Indicates that a raw material is a component part of a finished product.", "synonyms": ["component", "belongs", "inside", "part"]}}, {"id": "e_15", "from": "FinishedProducts", "to": "RawMaterials", "label": "HAS_PART", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "RawMaterials", "alias": "FinishedProductHasPartRawMaterial", "source": "FinishedProducts (PartOfItemId)", "target": "RawMaterials (RawMaterialId)", "labels": ["HAS_PART"], "kind": "Embedded 1:N FK", "description": "Indicates that a finished product contains a raw material as a part.", "synonyms": ["contains", "includes", "comprises", "has"]}}, {"id": "e_16", "from": "SubAssemblies", "to": "SubAssemblies", "label": "PART_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubAssemblies", "alias": "SubAssemblyPartOfSubAssembly", "source": "SubAssemblies (SubAssemblyId)", "target": "SubAssemblies (PartOfItemId)", "labels": ["PART_OF"], "kind": "Embedded 1:N FK", "description": "Indicates that a sub-assembly is a component part of another sub-assembly.", "synonyms": ["component", "belongs", "inside", "part"]}}, {"id": "e_17", "from": "SubAssemblies", "to": "SubAssemblies", "label": "HAS_PART", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubAssemblies", "alias": "SubAssemblyHasPartSubAssembly", "source": "SubAssemblies (PartOfItemId)", "target": "SubAssemblies (SubAssemblyId)", "labels": ["HAS_PART"], "kind": "Embedded 1:N FK", "description": "Indicates that a sub-assembly contains another sub-assembly as a part.", "synonyms": ["contains", "includes", "comprises", "has"]}}, {"id": "e_18", "from": "SubAssemblies", "to": "FinishedProducts", "label": "PART_OF", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubAssemblies", "alias": "SubAssemblyPartOfFinishedProduct", "source": "SubAssemblies (SubAssemblyId)", "target": "FinishedProducts (PartOfItemId)", "labels": ["PART_OF"], "kind": "Embedded 1:N FK", "description": "Indicates that a sub-assembly is a component part of a finished product.", "synonyms": ["component", "belongs", "inside", "part"]}}, {"id": "e_19", "from": "FinishedProducts", "to": "SubAssemblies", "label": "HAS_PART", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SubAssemblies", "alias": "FinishedProductHasPartSubAssembly", "source": "FinishedProducts (PartOfItemId)", "target": "SubAssemblies (SubAssemblyId)", "labels": ["HAS_PART"], "kind": "Embedded 1:N FK", "description": "Indicates that a finished product contains a sub-assembly as a part.", "synonyms": ["contains", "includes", "comprises", "has"]}}, {"id": "e_20", "from": "Warehouses", "to": "Warehouses", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Warehouses", "alias": "WarehouseConnectedToWarehouse", "source": "Warehouses (WarehouseId)", "target": "Warehouses (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection between two warehouses.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_21", "from": "Warehouses", "to": "ManufacturingPlants", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Warehouses", "alias": "WarehouseConnectedToPlant", "source": "Warehouses (WarehouseId)", "target": "ManufacturingPlants (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a warehouse to a manufacturing plant.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_22", "from": "Warehouses", "to": "SupplierFacilities", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "Warehouses", "alias": "WarehouseConnectedToSupplier", "source": "Warehouses (WarehouseId)", "target": "SupplierFacilities (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a warehouse to a supplier facility.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_23", "from": "ManufacturingPlants", "to": "Warehouses", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ManufacturingPlants", "alias": "PlantConnectedToWarehouse", "source": "ManufacturingPlants (ManufacturingPlantId)", "target": "Warehouses (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a manufacturing plant to a warehouse.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_24", "from": "ManufacturingPlants", "to": "ManufacturingPlants", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ManufacturingPlants", "alias": "PlantConnectedToPlant", "source": "ManufacturingPlants (ManufacturingPlantId)", "target": "ManufacturingPlants (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection between two manufacturing plants.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_25", "from": "ManufacturingPlants", "to": "SupplierFacilities", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "ManufacturingPlants", "alias": "PlantConnectedToSupplier", "source": "ManufacturingPlants (ManufacturingPlantId)", "target": "SupplierFacilities (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a manufacturing plant to a supplier facility.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_26", "from": "SupplierFacilities", "to": "Warehouses", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SupplierFacilities", "alias": "SupplierConnectedToWarehouse", "source": "SupplierFacilities (SupplierFacilityId)", "target": "Warehouses (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a supplier facility to a warehouse.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_27", "from": "SupplierFacilities", "to": "ManufacturingPlants", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SupplierFacilities", "alias": "SupplierConnectedToPlant", "source": "SupplierFacilities (SupplierFacilityId)", "target": "ManufacturingPlants (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection from a supplier facility to a manufacturing plant.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "e_28", "from": "SupplierFacilities", "to": "SupplierFacilities", "label": "CONNECTED_TO", "arrows": "to", "dashes": true, "edgeKind": "embedded", "color": {"color": "#64748b", "highlight": "#be123c"}, "meta": {"edge_table": "SupplierFacilities", "alias": "SupplierConnectedToSupplier", "source": "SupplierFacilities (SupplierFacilityId)", "target": "SupplierFacilities (ConnectedToLocationId)", "labels": ["CONNECTED_TO"], "kind": "Embedded 1:N FK", "description": "Represents a route connection between two supplier facilities.", "synonyms": ["connected", "linked", "routed", "adjacent"]}}, {"id": "inh_0", "from": "Warehouses", "to": "__abs_Location", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Warehouses", "target": "Location (LocationCode)", "labels": ["subClassOf", "Location"], "kind": "Property Inheritance (Flattened)", "description": "Warehouses inherits :Location properties (LocationCode).", "synonyms": []}}, {"id": "inh_1", "from": "ManufacturingPlants", "to": "__abs_Location", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ManufacturingPlants", "target": "Location (LocationCode)", "labels": ["subClassOf", "Location"], "kind": "Property Inheritance (Flattened)", "description": "ManufacturingPlants inherits :Location properties (LocationCode).", "synonyms": []}}, {"id": "inh_2", "from": "SupplierFacilities", "to": "__abs_Location", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SupplierFacilities", "target": "Location (LocationCode)", "labels": ["subClassOf", "Location"], "kind": "Property Inheritance (Flattened)", "description": "SupplierFacilities inherits :Location properties (LocationCode).", "synonyms": []}}, {"id": "inh_3", "from": "Warehouses", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "Warehouses", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "Warehouses inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_4", "from": "ManufacturingPlants", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "ManufacturingPlants", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "ManufacturingPlants inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_5", "from": "SupplierFacilities", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SupplierFacilities", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "SupplierFacilities inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_6", "from": "RawMaterials", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RawMaterials", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "RawMaterials inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_7", "from": "SubAssemblies", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SubAssemblies", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "SubAssemblies inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_8", "from": "FinishedProducts", "to": "__abs_Asset", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "FinishedProducts", "target": "Asset (NO PROPERTIES)", "labels": ["subClassOf", "Asset"], "kind": "Property Inheritance (Flattened)", "description": "FinishedProducts inherits :Asset properties (NO PROPERTIES).", "synonyms": []}}, {"id": "inh_9", "from": "RawMaterials", "to": "__abs_Item", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "RawMaterials", "target": "Item (UnitCost, QuantityInStock, IsHighValueItem)", "labels": ["subClassOf", "Item"], "kind": "Property Inheritance (Flattened)", "description": "RawMaterials inherits :Item properties (UnitCost, QuantityInStock, IsHighValueItem).", "synonyms": []}}, {"id": "inh_10", "from": "SubAssemblies", "to": "__abs_Item", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "SubAssemblies", "target": "Item (UnitCost, QuantityInStock, IsHighValueItem)", "labels": ["subClassOf", "Item"], "kind": "Property Inheritance (Flattened)", "description": "SubAssemblies inherits :Item properties (UnitCost, QuantityInStock, IsHighValueItem).", "synonyms": []}}, {"id": "inh_11", "from": "FinishedProducts", "to": "__abs_Item", "label": "subClassOf", "arrows": "to", "dashes": [4, 4], "edgeKind": "inheritance", "color": {"color": "#7c3aed", "highlight": "#be123c"}, "meta": {"edge_table": "OWL Inheritance", "alias": "rdfs:subClassOf", "source": "FinishedProducts", "target": "Item (UnitCost, QuantityInStock, IsHighValueItem)", "labels": ["subClassOf", "Item"], "kind": "Property Inheritance (Flattened)", "description": "FinishedProducts inherits :Item properties (UnitCost, QuantityInStock, IsHighValueItem).", "synonyms": []}}];
+        const container = document.getElementById("spanner-interactive-graph");
+        const inspector = document.getElementById("sg-inspector");
+        if (typeof vis === "undefined") {
+          container.innerHTML = "<div style='padding:24px;color:#b45309;'>Interactive graph library (vis-network) could not be loaded offline.</div>";
+          return;
+        }
+        const nodes = new vis.DataSet(rawNodes);
+        const edges = new vis.DataSet(rawEdges);
+        let physicsEnabled = true;
+        let hierarchical = false;
+
+        const baseOptions = {
+          nodes: {
+            shape: "box",
+            margin: 10,
+            borderWidth: 2,
+            font: { face: "ui-monospace, SFMono-Regular, Menlo, monospace", size: 12, color: "#0f172a" },
+            shadow: { enabled: true, size: 4, x: 1, y: 2, color: "rgba(15,23,42,0.08)" }
+          },
+          groups: {
+            concrete: { color: { background: "#e0f2fe", border: "#0284c7", highlight: { background: "#bae6fd", border: "#0369a1" } } },
+            polymorphic: { color: { background: "#fdf2f8", border: "#9d174d", highlight: { background: "#fce7f3", border: "#831843" } } },
+            abstract: { color: { background: "#f5f3ff", border: "#7c3aed", highlight: { background: "#ede9fe", border: "#6d28d9" } } },
+            taxonomy: { color: { background: "#ccfbf1", border: "#0d9488", highlight: { background: "#99f6e4", border: "#0f766e" } } }
+          },
+          edges: {
+            font: { size: 10, align: "middle", background: "rgba(255,255,255,0.85)", strokeWidth: 0 },
+            smooth: { type: "dynamic" },
+            width: 1.6
+          },
+          interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true,
+            hover: true,
+            navigationButtons: false
+          },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: { gravitationalConstant: -65, centralGravity: 0.008, springLength: 170, springConstant: 0.06, damping: 0.5 },
+            stabilization: { iterations: 180 }
+          }
+        };
+
+        const network = new vis.Network(container, { nodes, edges }, baseOptions);
+        network.once("stabilizationIterationsDone", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        function esc(s) {
+          return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        network.on("click", function(params) {
+          if (params.nodes.length > 0) {
+            const n = nodes.get(params.nodes[0]);
+            const m = n.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            const lp = m.labelProps || {};
+            const lpEntries = Object.keys(lp);
+            let inheritHtml = "";
+            if (lpEntries.length > 1) {
+              inheritHtml = "<div style='margin-top:6px;'><strong>Label &amp; Property Inheritance:</strong> " +
+                lpEntries.map((k, idx) =>
+                  "<div style='margin-left:10px;margin-top:2px;'>" +
+                  "<span class='label-pill'>:" + esc(k) + "</span> " +
+                  (idx > 0 ? "<em>(Inherited Superclass)</em> " : "<em>(Primary)</em> ") +
+                  "&rarr; <code>" + esc((lp[k] || []).join(", ") || "NO PROPERTIES") + "</code></div>"
+                ).join("") + "</div>";
+            }
+            const fkColSet = new Set();
+            (m.fks || []).forEach(fk => (fk.cols || []).forEach(c => fkColSet.add(c)));
+            const colsHtml = (m.columns || []).map(c =>
+              fkColSet.has(c)
+                ? "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;' title='Foreign Key'>" + esc(c) + "</code>"
+                : "<code>" + esc(c) + "</code>"
+            ).join(", ");
+            const fksHtml = (m.fks || []).length > 0
+              ? "<div style='margin-top:4px;'><strong>Foreign Keys (" + m.fks.length + "):</strong> " +
+                m.fks.map(fk =>
+                  "<code style='background:#fef3c7;color:#b45309;border:1px solid #fde68a;'>" + esc((fk.cols || []).join(", ")) + "</code> &rarr; <code>" + esc(fk.ref_table) + "(" + esc((fk.ref_cols || []).join(", ")) + ")</code>"
+                ).join(" &nbsp;|&nbsp; ") + "</div>"
+              : "";
+            inspector.innerHTML =
+              "<div><strong>Node Table:</strong> <code>" + esc(m.table) + "</code> &nbsp;|&nbsp; <strong>PK:</strong> <code>" + esc((m.pks || []).join(", ") || "N/A") + "</code> &nbsp;|&nbsp; <strong>Labels:</strong> " + lbls + "</div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>" +
+              "<div style='margin-top:4px;'><strong>Columns (" + (m.columns || []).length + "):</strong> " + colsHtml + "</div>" +
+              fksHtml +
+              inheritHtml;
+          } else if (params.edges.length > 0) {
+            const e = edges.get(params.edges[0]);
+            const m = e.meta;
+            const syns = (m.synonyms || []).map(s => "<code>" + esc(s) + "</code>").join(" ") || "<em>none</em>";
+            const lbls = (m.labels || []).map(l => "<span class='label-pill'>:" + esc(l) + "</span>").join(" ");
+            inspector.innerHTML =
+              "<div><strong>Edge:</strong> " + lbls + " &nbsp;|&nbsp; <strong>Physical Table:</strong> <code>" + esc(m.edge_table) + "</code> (" + esc(m.kind) + ")</div>" +
+              "<div style='margin-top:4px;'><strong>Traversal:</strong> <code>" + esc(m.source) + "</code> &rarr; <code>" + esc(m.target) + "</code></div>" +
+              (m.description ? "<div style='margin-top:4px;'><strong>Description:</strong> " + esc(m.description) + "</div>" : "") +
+              "<div style='margin-top:4px;'><strong>Synonyms:</strong> " + syns + "</div>";
+          }
+        });
+
+        document.getElementById("sg-fit").addEventListener("click", function() {
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        const physBtn = document.getElementById("sg-physics");
+        physBtn.addEventListener("click", function() {
+          physicsEnabled = !physicsEnabled;
+          network.setOptions({ physics: { enabled: physicsEnabled } });
+          physBtn.textContent = physicsEnabled ? "Freeze Layout" : "Unfreeze Physics";
+        });
+
+        const layoutBtn = document.getElementById("sg-layout");
+        layoutBtn.addEventListener("click", function() {
+          hierarchical = !hierarchical;
+          if (hierarchical) {
+            network.setOptions({
+              layout: { hierarchical: { enabled: true, direction: "UD", sortMethod: "directed", nodeSpacing: 190, levelSeparation: 160 } },
+              physics: { enabled: false }
+            });
+            physicsEnabled = false;
+            physBtn.textContent = "Unfreeze Physics";
+            layoutBtn.textContent = "Force Layout";
+          } else {
+            network.setOptions({
+              layout: { hierarchical: { enabled: false } },
+              physics: { enabled: true }
+            });
+            physicsEnabled = true;
+            physBtn.textContent = "Freeze Layout";
+            layoutBtn.textContent = "Hierarchical View";
+          }
+          network.fit({ animation: { duration: 300 } });
+        });
+
+        document.getElementById("sg-search").addEventListener("input", function(ev) {
+          const q = ev.target.value.trim().toLowerCase();
+          if (!q) {
+            nodes.update(rawNodes.map(n => ({ id: n.id, opacity: 1 })));
+            return;
+          }
+          const matches = [];
+          const updates = rawNodes.map(n => {
+            const hay = [n.id, ...(n.meta.labels || []), ...(n.meta.synonyms || [])].join(" ").toLowerCase();
+            const hit = hay.includes(q);
+            if (hit) matches.push(n.id);
+            return { id: n.id, opacity: hit ? 1 : 0.2 };
+          });
+          nodes.update(updates);
+          if (matches.length === 1) {
+            network.focus(matches[0], { scale: 1.1, animation: { duration: 250 } });
+          }
+        });
+
+        const activeFilters = { concrete: true, polymorphic: true, embedded: true, bridge: true, inheritance: true, taxonomy: true };
+        document.querySelectorAll(".sg-filter-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            const kind = btn.getAttribute("data-kind");
+            const val = btn.getAttribute("data-value");
+            activeFilters[val] = !activeFilters[val];
+            btn.style.opacity = activeFilters[val] ? "1" : "0.4";
+            btn.style.textDecoration = activeFilters[val] ? "none" : "line-through";
+            const nodeVisible = function(n) {
+              if (n.group === "abstract") return activeFilters.inheritance;
+              if (n.group === "taxonomy") return activeFilters.taxonomy;
+              return activeFilters[n.group];
+            };
+            if (kind === "node") {
+              nodes.update(rawNodes.map(n => ({ id: n.id, hidden: !nodeVisible(n) })));
+            } else {
+              edges.update(rawEdges.map(e => ({ id: e.id, hidden: !activeFilters[e.edgeKind] })));
+              if (val === "inheritance") {
+                nodes.update(rawNodes.filter(n => n.group === "abstract").map(n => ({ id: n.id, hidden: !activeFilters.inheritance })));
+              }
+              if (val === "taxonomy") {
+                nodes.update(rawNodes.filter(n => n.group === "taxonomy").map(n => ({ id: n.id, hidden: !activeFilters.taxonomy })));
+              }
+            }
+            const visNodes = rawNodes.filter(nodeVisible).length;
+            const visEdges = rawEdges.filter(e => activeFilters[e.edgeKind]).length;
+            inspector.innerHTML =
+              "<strong>Filter Applied:</strong> Showing <code>" + visNodes + "/" + rawNodes.length + "</code> nodes and <code>" + visEdges + "/" + rawEdges.length + "</code> edges.";
+          });
+        });
+      })();
+    </script>
+    <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Asset["<b>Asset</b><br><i>&laquo;Abstract Class&raquo;</i>"]:::abstract
-    Location["<b>Location</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ locationCode: STRING"]:::abstract
-    Item["<b>Item</b><br><i>&laquo;Abstract Class&raquo;</i><br>+ unitCost: NUMERIC<br>+ quantityInStock: INT64<br>+ isHighValueItem: BOOL"]:::abstract
+    Asset[&quot;&lt;b&gt;Asset&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Location[&quot;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LocationCode: STRING(MAX)&quot;]:::abstract
+    Item[&quot;&lt;b&gt;Item&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UnitCost: NUMERIC&lt;br&gt;+ QuantityInStock: INT64&lt;br&gt;+ IsHighValueItem: BOOL&quot;]:::abstract
 
-    Asset -.->|Flattened Superclass| Location
-    Asset -.->|Flattened Superclass| Item
+    Warehouses[&quot;&lt;b&gt;Warehouses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WarehouseId: STRING(36) [PK]&lt;br&gt;+ LocationCode: STRING(MAX) [NOT NULL]&quot;]:::concrete
+    ManufacturingPlants[&quot;&lt;b&gt;ManufacturingPlants&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ManufacturingPlantId: STRING(36) [PK]&quot;]:::concrete
+    SupplierFacilities[&quot;&lt;b&gt;SupplierFacilities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SupplierFacilityId: STRING(36) [PK]&quot;]:::concrete
 
-    Warehouses["<b>Warehouses</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ WarehouseId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
-    ManufacturingPlants["<b>ManufacturingPlants</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ PlantId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
-    SupplierFacilities["<b>SupplierFacilities</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ FacilityId: STRING(36) [PK]<br>+ LocationCode: STRING(MAX)"]:::concrete
+    RawMaterials[&quot;&lt;b&gt;RawMaterials&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ RawMaterialId: STRING(36) [PK]&quot;]:::concrete
+    SubAssemblies[&quot;&lt;b&gt;SubAssemblies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SubAssemblyId: STRING(36) [PK]&quot;]:::concrete
+    FinishedProducts[&quot;&lt;b&gt;FinishedProducts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FinishedProductId: STRING(36) [PK]&lt;br&gt;+ ManufacturedAtPlantId: STRING(36) [NOT NULL]&quot;]:::concrete
 
-    RawMaterials["<b>RawMaterials</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
-    SubAssemblies["<b>SubAssemblies</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
-    FinishedProducts["<b>FinishedProducts</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ItemId: STRING(36) [PK]<br>+ UnitCost: NUMERIC<br>+ QuantityInStock: INT64"]:::concrete
+    Carriers[&quot;&lt;b&gt;Carriers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CarrierId: STRING(36) [PK]&lt;br&gt;+ CarrierName: STRING(MAX)&quot;]:::concrete
+    Shipments[&quot;&lt;b&gt;Shipments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShipmentId: STRING(36) [PK]&lt;br&gt;+ ShipmentTrackingNumber: STRING(MAX)&lt;br&gt;+ ShipmentDate: TIMESTAMP&quot;]:::concrete
 
-    Carriers["<b>Carriers</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ CarrierId: STRING(36) [PK]<br>+ CarrierName: STRING(MAX)"]:::concrete
-    Shipments["<b>Shipments</b><br><i>&laquo;Node &amp; Table&raquo;</i><br>+ ShipmentId: STRING(36) [PK]<br>+ ShipmentTrackingNumber: STRING<br>+ ShipmentDate: TIMESTAMP"]:::concrete
+    Asset --&gt;|rdfs:subClassOf| Location
+    Asset --&gt;|rdfs:subClassOf| Item
+    Location -.-&gt;|Table-Per-Concrete| Warehouses
+    Location -.-&gt;|Table-Per-Concrete| ManufacturingPlants
+    Location -.-&gt;|Table-Per-Concrete| SupplierFacilities
+    Item -.-&gt;|Table-Per-Concrete| RawMaterials
+    Item -.-&gt;|Table-Per-Concrete| SubAssemblies
+    Item -.-&gt;|Table-Per-Concrete| FinishedProducts
 
-    Location -.->|Table-Per-Concrete| Warehouses
-    Location -.->|Table-Per-Concrete| ManufacturingPlants
-    Location -.->|Table-Per-Concrete| SupplierFacilities
+    RawMaterials --&gt;|SUPPLIED_BY| SupplierFacilities
+    FinishedProducts --&gt;|MANUFACTURED_AT| ManufacturingPlants
+    RawMaterials --&gt;|STORED_IN| Warehouses
+    SubAssemblies --&gt;|STORED_IN| Warehouses
+    FinishedProducts --&gt;|STORED_IN| Warehouses
+    Shipments --&gt;|SHIPPED_VIA| Carriers
+    Shipments --&gt;|ORIGIN| Location
+    Shipments --&gt;|DESTINATION| Location
+    &lt;/div&gt;</code></pre></div></details>
 
-    Item -.->|Table-Per-Concrete| RawMaterials
-    Item -.->|Table-Per-Concrete| SubAssemblies
-    Item -.->|Table-Per-Concrete| FinishedProducts
-
-    SupplierFacilities -->|CONNECTED_TO| ManufacturingPlants
-    ManufacturingPlants -->|CONNECTED_TO| Warehouses
-    Warehouses -->|CONNECTED_TO| Warehouses
-
-    RawMaterials -->|SUPPLIED_BY| SupplierFacilities
-    RawMaterials -->|PART_OF| SubAssemblies
-    SubAssemblies -->|PART_OF| FinishedProducts
-    FinishedProducts -->|MANUFACTURED_AT| ManufacturingPlants
-
-    RawMaterials -->|STORED_IN| Warehouses
-    SubAssemblies -->|STORED_IN| Warehouses
-    FinishedProducts -->|STORED_IN| Warehouses
-
-    Shipments -->|ORIGIN| ManufacturingPlants
-    Shipments -->|DESTINATION| Warehouses
-    Shipments -->|SHIPPED_VIA| Carriers
-    Shipments -->|CONTAINS| FinishedProducts
-    </div>
-    <div style="display:flex; gap:20px; justify-content:center; margin-top:-6px; margin-bottom:20px; font-size:12px; color:var(--muted);">
-      <div><span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:2px solid #0284c7; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Physical Spanner Table</strong> (Concrete Node)</div>
-      <div><span style="display:inline-block; width:12px; height:12px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:2px; vertical-align:middle; margin-right:5px;"></span><strong>Abstract OWL Class</strong> (Flattened / Multi-Label)</div>
-    </div>
-
-    <!-- 3. Node Table Mapping -->
+    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
     <h2>2. Node &amp; Class Mapping</h2>
     <table>
       <thead>
@@ -241,10 +452,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:Warehouse</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:Warehouse</code></td>
           <td><code>Warehouses</code></td>
           <td>
             <span class="label-pill">:Warehouse</span>
@@ -253,15 +461,13 @@ flowchart TD
           </td>
           <td>
             <code>WarehouseId STRING(36) [PK]</code><br>
-            <code>LocationCode STRING(MAX) NOT NULL</code>
+            <code>LocationCode STRING(MAX) NOT NULL</code><br>
+            <code>ConnectedToLocationId STRING(36)</code>
           </td>
-          <td>Table-Per-Concrete-Class pattern. Cardinality constraint from SHACL (<code>minCount 1</code>) mapped to <code>NOT NULL</code> on <code>LocationCode</code>. Abstract labels expose uniform aliased property signatures.</td>
+          <td>Table-per-concrete-class; enforces <code>NOT NULL</code> on <code>LocationCode</code> per SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:ManufacturingPlant</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:ManufacturingPlant</code></td>
           <td><code>ManufacturingPlants</code></td>
           <td>
             <span class="label-pill">:ManufacturingPlant</span>
@@ -269,16 +475,14 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>PlantId STRING(36) [PK]</code><br>
-            <code>LocationCode STRING(MAX)</code>
+            <code>ManufacturingPlantId STRING(36) [PK]</code><br>
+            <code>LocationCode STRING(MAX)</code><br>
+            <code>ConnectedToLocationId STRING(36)</code>
           </td>
-          <td>Inherits <code>locationCode</code> from <code>ex:Location</code>. Exposes <code>LocationId</code> and <code>AssetId</code> aliases ensuring exact label signature uniformity.</td>
+          <td>Inherits <code>LocationCode</code> and <code>ConnectedToLocationId</code> from abstract <code>ex:Location</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:SupplierFacility</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Location</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:SupplierFacility</code></td>
           <td><code>SupplierFacilities</code></td>
           <td>
             <span class="label-pill">:SupplierFacility</span>
@@ -286,16 +490,14 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>FacilityId STRING(36) [PK]</code><br>
-            <code>LocationCode STRING(MAX)</code>
+            <code>SupplierFacilityId STRING(36) [PK]</code><br>
+            <code>LocationCode STRING(MAX)</code><br>
+            <code>ConnectedToLocationId STRING(36)</code>
           </td>
-          <td>Concrete realization of supplier location. Inherits location taxonomy properties with proper GQL multi-label declarations.</td>
+          <td>Inherits <code>LocationCode</code> and <code>ConnectedToLocationId</code> from abstract <code>ex:Location</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:RawMaterial</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:RawMaterial</code></td>
           <td><code>RawMaterials</code></td>
           <td>
             <span class="label-pill">:RawMaterial</span>
@@ -303,18 +505,18 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>ItemId STRING(36) [PK]</code><br>
+            <code>RawMaterialId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL AS (...) STORED</code>
+            <code>IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED</code><br>
+            <code>StoredInWarehouseId STRING(36)</code><br>
+            <code>PartOfItemId STRING(36)</code><br>
+            <code>SuppliedBySupplierFacilityId STRING(36)</code>
           </td>
-          <td>Inherits all <code>ex:Item</code> properties. Equivalent class <code>ex:HighValueItem</code> materialized via GoogleSQL Stored Generated Column. Foreign keys embedded for direct single-hop relationship tables.</td>
+          <td>Stored generated column <code>IsHighValueItem</code> realizes <code>ex:HighValueItem</code> equivalent class.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:SubAssembly</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:SubAssembly</code></td>
           <td><code>SubAssemblies</code></td>
           <td>
             <span class="label-pill">:SubAssembly</span>
@@ -322,18 +524,17 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>ItemId STRING(36) [PK]</code><br>
+            <code>SubAssemblyId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL AS (...) STORED</code>
+            <code>IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED</code><br>
+            <code>StoredInWarehouseId STRING(36)</code><br>
+            <code>PartOfItemId STRING(36)</code>
           </td>
-          <td>Concrete middle-tier item in BOM hierarchy. Exposes uniform <code>:Item</code> signature identical to sibling tables.</td>
+          <td>Inherits all <code>ex:Item</code> properties and generated <code>IsHighValueItem</code> column.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:FinishedProduct</code><br>
-            <small style="color:var(--muted)">Subclass of <code>ex:Item</code>, <code>ex:Asset</code></small>
-          </td>
+          <td><code>ex:FinishedProduct</code></td>
           <td><code>FinishedProducts</code></td>
           <td>
             <span class="label-pill">:FinishedProduct</span>
@@ -341,19 +542,18 @@ flowchart TD
             <span class="label-pill">:Asset</span>
           </td>
           <td>
-            <code>ItemId STRING(36) [PK]</code><br>
+            <code>FinishedProductId STRING(36) [PK]</code><br>
             <code>UnitCost NUMERIC</code><br>
             <code>QuantityInStock INT64</code><br>
-            <code>IsHighValueItem BOOL AS (...) STORED</code><br>
+            <code>IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED</code><br>
+            <code>StoredInWarehouseId STRING(36)</code><br>
+            <code>PartOfItemId STRING(36)</code><br>
             <code>ManufacturedAtPlantId STRING(36) NOT NULL</code>
           </td>
-          <td>Enforces existential restriction on <code>manufacturedAt</code> with <code>NOT NULL</code> foreign key constraint referencing <code>ManufacturingPlants</code>.</td>
+          <td>Enforces <code>NOT NULL</code> on <code>ManufacturedAtPlantId</code> per SHACL <code>sh:minCount 1</code>.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Carrier</code><br>
-            <small style="color:var(--muted)">Logistics Service Provider</small>
-          </td>
+          <td><code>ex:Carrier</code></td>
           <td><code>Carriers</code></td>
           <td>
             <span class="label-pill">:Carrier</span>
@@ -362,13 +562,10 @@ flowchart TD
             <code>CarrierId STRING(36) [PK]</code><br>
             <code>CarrierName STRING(MAX)</code>
           </td>
-          <td>Standalone concrete entity mapping logistics carriers.</td>
+          <td>Standalone concrete logistics entity.</td>
         </tr>
         <tr>
-          <td>
-            <code>ex:Shipment</code><br>
-            <small style="color:var(--muted)">Consignment &amp; Transport Unit</small>
-          </td>
+          <td><code>ex:Shipment</code></td>
           <td><code>Shipments</code></td>
           <td>
             <span class="label-pill">:Shipment</span>
@@ -376,9 +573,12 @@ flowchart TD
           <td>
             <code>ShipmentId STRING(36) [PK]</code><br>
             <code>ShipmentTrackingNumber STRING(MAX)</code><br>
-            <code>ShipmentDate TIMESTAMP</code>
+            <code>ShipmentDate TIMESTAMP</code><br>
+            <code>ShippedViaCarrierId STRING(36)</code><br>
+            <code>OriginLocationId STRING(36)</code><br>
+            <code>DestinationLocationId STRING(36)</code>
           </td>
-          <td>Maps logistics consignment with temporal tracking. Relational foreign keys route to endpoints while exposing clean GQL edges.</td>
+          <td>Maps <code>xsd:dateTime</code> to <code>TIMESTAMP</code>; polymorphic location FKs for <code>origin</code>/<code>destination</code>.</td>
         </tr>
       </tbody>
     </table>
@@ -397,93 +597,53 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td>
-            <code>ex:connectedTo</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
-          </td>
-          <td><code>Locations</code> &rarr; <code>Locations</code></td>
-          <td>
-            <code>WarehouseToWarehouseConnections</code><br>
-            <code>PlantToWarehouseConnections</code><br>
-            <code>SupplierToPlantConnections</code>
-          </td>
-          <td><span class="label-pill">:CONNECTED_TO</span></td>
-          <td>Symmetric location routes partitioned across concrete polymorphic source/destination combinations with clean edge declarations.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:partOf</code> &amp; <code>ex:hasPart</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty, owl:inverseOf</small>
-          </td>
-          <td><code>RawMaterials</code> &harr; <code>SubAssemblies</code> &harr; <code>FinishedProducts</code></td>
-          <td>
-            <code>RawMaterialPartOfSubAssembly</code><br>
-            <code>SubAssemblyHasRawMaterialPart</code><br>
-            <code>SubAssemblyPartOfFinishedProduct</code><br>
-            <code>FinishedProductHasSubAssemblyPart</code>
-          </td>
-          <td>
-            <span class="label-pill">:PART_OF</span>
-            <span class="label-pill">:HAS_PART</span>
-          </td>
-          <td>Inverse property pair mapped efficiently over shared physical table <code>ItemParts</code> using inverted <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> bindings.</td>
+          <td><code>ex:storedIn</code></td>
+          <td><code>RawMaterials / SubAssemblies / FinishedProducts</code> &rarr; <code>Warehouses</code></td>
+          <td><code>RawMaterialStoredInWarehouse</code>, <code>SubAssemblyStoredInWarehouse</code>, <code>FinishedProductStoredInWarehouse</code></td>
+          <td><span class="label-pill">:STORED_IN</span></td>
+          <td>Polymorphic domain (<code>ex:Item</code>) expanded across all 3 concrete item tables.</td>
         </tr>
         <tr>
           <td><code>ex:suppliedBy</code></td>
           <td><code>RawMaterials</code> &rarr; <code>SupplierFacilities</code></td>
-          <td><code>RawMaterialSuppliedBySupplier</code></td>
+          <td><code>RawMaterialSuppliedByFacility</code></td>
           <td><span class="label-pill">:SUPPLIED_BY</span></td>
-          <td>Direct edge table mapped from foreign key column <code>SuppliedByFacilityId</code> on <code>RawMaterials</code> table without additional join hops.</td>
+          <td>Direct foreign key-backed edge table.</td>
         </tr>
         <tr>
           <td><code>ex:manufacturedAt</code></td>
           <td><code>FinishedProducts</code> &rarr; <code>ManufacturingPlants</code></td>
-          <td><code>ProductManufacturedAtPlant</code></td>
+          <td><code>FinishedProductManufacturedAtPlant</code></td>
           <td><span class="label-pill">:MANUFACTURED_AT</span></td>
-          <td>Direct foreign key edge realization from <code>FinishedProducts</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:storedIn</code></td>
-          <td><code>Items</code> &rarr; <code>Warehouses</code></td>
-          <td>
-            <code>RawMaterialStoredInWarehouse</code><br>
-            <code>SubAssemblyStoredInWarehouse</code><br>
-            <code>FinishedProductStoredInWarehouse</code>
-          </td>
-          <td><span class="label-pill">:STORED_IN</span></td>
-          <td>Polymorphic domain decomposition across all three concrete item tables referencing <code>Warehouses</code>.</td>
+          <td>Direct foreign key-backed edge table with <code>NOT NULL</code> constraint.</td>
         </tr>
         <tr>
           <td><code>ex:shippedVia</code></td>
           <td><code>Shipments</code> &rarr; <code>Carriers</code></td>
           <td><code>ShipmentShippedViaCarrier</code></td>
           <td><span class="label-pill">:SHIPPED_VIA</span></td>
-          <td>Foreign key edge mapping linking consignments to carriers.</td>
+          <td>Direct foreign key-backed edge table.</td>
         </tr>
         <tr>
           <td><code>ex:origin</code> &amp; <code>ex:destination</code></td>
-          <td><code>Shipments</code> &rarr; <code>Warehouses</code> / <code>Plants</code></td>
-          <td>
-            <code>ShipmentOriginWarehouse</code><br>
-            <code>ShipmentDestinationWarehouse</code><br>
-            <code>ShipmentOriginPlant</code><br>
-            <code>ShipmentDestinationPlant</code>
-          </td>
-          <td>
-            <span class="label-pill">:ORIGIN</span>
-            <span class="label-pill">:DESTINATION</span>
-          </td>
-          <td>Polymorphic location target routing resolving abstract <code>Location</code> range into concrete warehouse and plant edge tables.</td>
+          <td><code>Shipments</code> &rarr; <code>Warehouses / ManufacturingPlants / SupplierFacilities</code></td>
+          <td><code>ShipmentOrigin*</code> (3), <code>ShipmentDestination*</code> (3)</td>
+          <td><span class="label-pill">:ORIGIN</span> <span class="label-pill">:DESTINATION</span></td>
+          <td>Polymorphic range (<code>ex:Location</code>) expanded across all 3 concrete location tables.</td>
         </tr>
         <tr>
-          <td>
-            <code>Shipment Items Link</code><br>
-            <small style="color:var(--muted)">Reserved Keyword: CONTAINS</small>
-          </td>
-          <td><code>Shipments</code> &rarr; <code>FinishedProducts</code></td>
-          <td><code>ShipmentContainsItem</code></td>
-          <td><span class="label-pill">:`CONTAINS`</span></td>
-          <td>Many-to-many relationship with backtick-escaped GoogleSQL reserved identifier `` `CONTAINS` `` exposing the <code>Quantity</code> property.</td>
+          <td><code>ex:partOf</code> &amp; <code>ex:hasPart</code><br><small style="color:var(--muted)"><code>owl:inverseOf</code> pair</small></td>
+          <td><code>RawMaterials / SubAssemblies</code> &harr; <code>SubAssemblies / FinishedProducts</code></td>
+          <td><code>*PartOf*</code> (4), <code>*HasPart*</code> (4)</td>
+          <td><span class="label-pill">:PART_OF</span> <span class="label-pill">:HAS_PART</span></td>
+          <td>Inverse pair shares physical <code>PartOfItemId</code> storage with inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</td>
+        </tr>
+        <tr>
+          <td><code>ex:connectedTo</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small></td>
+          <td><code>Location</code> &harr; <code>Location</code></td>
+          <td><code>WarehouseConnectedTo*</code> (3), <code>PlantConnectedTo*</code> (3), <code>SupplierConnectedTo*</code> (3)</td>
+          <td><span class="label-pill">:CONNECTED_TO</span></td>
+          <td>3&times;3 concrete location matrix (9 edge definitions) supporting undirected GQL traversal.</td>
         </tr>
       </tbody>
     </table>
@@ -499,44 +659,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Superclass Query:</strong><br>Query all physical locations across warehouses, plants, and suppliers using the abstract <code>:Location</code> label.</td>
+          <td><strong>Polymorphic Class &amp; Equivalent Class Query:</strong><br>Query high-value items across all concrete item tables</td>
           <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (loc:Location)
-RETURN loc.LocationId, loc.LocationCode
-ORDER BY loc.LocationCode;</div>
+            <div class="query-box">GRAPH SupplyChainGraph
+MATCH (i:Item)
+WHERE i.IsHighValueItem = TRUE
+RETURN LABELS(i) AS ItemType, i.UnitCost, i.QuantityInStock;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Bill of Materials (BOM) Traversal:</strong><br>Traverse the multi-tier part hierarchy from finished product down to raw materials using GQL variable-length paths.</td>
+          <td><strong>Symmetric Route Traversal:</strong><br>Traverse <code>CONNECTED_TO</code> between any two concrete locations</td>
           <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (p:FinishedProduct {ItemId: 'PROD-9001'})-[:HAS_PART]->{1,5}(sub:Item)
-RETURN p.ItemId AS ProductId, sub.ItemId AS ComponentId, sub.UnitCost;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Equivalent Class &amp; Stored Filter Traversal:</strong><br>Query high-value inventory items stored in specific regional warehouses.</td>
-          <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (item:Item)-[:STORED_IN]->(w:Warehouse)
-WHERE item.IsHighValueItem = TRUE
-RETURN item.ItemId, item.UnitCost, w.LocationCode;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>End-to-End Logistics Lineage:</strong><br>Trace shipment routing from origin plant to destination warehouse with carrier details.</td>
-          <td>
-            <div class="query-box">
-GRAPH SupplyChainGraph
-MATCH (s:Shipment)-[:ORIGIN]->(origin:Location),
-      (s)-[:DESTINATION]->(dest:Location),
-      (s)-[:SHIPPED_VIA]->(c:Carrier),
-      (s)-[:`CONTAINS`]->(p:FinishedProduct)
-RETURN s.ShipmentTrackingNumber, origin.LocationCode, dest.LocationCode, c.CarrierName, p.ItemId;</div>
+            <div class="query-box">GRAPH SupplyChainGraph
+MATCH (a:Location)-[:CONNECTED_TO]-(b:Location)
+RETURN a.LocationCode, b.LocationCode;</div>
           </td>
         </tr>
       </tbody>
@@ -546,17 +682,15 @@ RETURN s.ShipmentTrackingNumber, origin.LocationCode, dest.LocationCode, c.Carri
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> The shared labels <code>:Asset</code>, <code>:Location</code>, and <code>:Item</code> declare strictly identical property signatures across all underlying concrete node tables.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL reserved keyword <code>CONTAINS</code> is correctly enclosed in backticks (<code>`CONTAINS`</code>).</li>
-        <li><strong>No Duplicate Label Collision:</strong> Element tables use plural naming conventions (e.g. <code>Warehouses</code>, <code>FinishedProducts</code>) avoiding collision with singular <code>DEFAULT LABEL</code> and explicit labels.</li>
-        <li><strong>Stored Generated Columns:</strong> Class equivalence for <code>HighValueItem</code> uses standard compliant <code>BOOL AS (UnitCost &gt; 5000.00) STORED</code> syntax.</li>
-        <li><strong>Referential &amp; Inverse Consistency:</strong> Bidirectional parts hierarchy shares identical physical storage (<code>ItemParts</code>) while providing inverse traversal symmetry.</li>
+        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Location</code> exposes <code>(LocationCode)</code> identically across all 3 location tables; <code>LABEL Item</code> exposes <code>(UnitCost, QuantityInStock, IsHighValueItem)</code> identically across all 3 item tables; <code>LABEL Asset</code> is <code>NO PROPERTIES</code> across all 6 asset tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural physical table names (e.g., <code>Warehouses</code>) paired with singular explicit labels (<code>LABEL Warehouse</code>) avoid <code>DEFAULT LABEL</code> collisions.</li>
+        <li><strong>Stored Generated Columns:</strong> <code>IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED</code> uses valid GoogleSQL syntax.</li>
       </ul>
     </div>
   
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, or generated Google Cloud Spanner DDL.</p>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>
 
     <details class="code-details">
       <summary>📄 View Raw Source OWL Ontology (.ttl)</summary>
@@ -834,374 +968,424 @@ ex:WarehouseShape a sh:NodeShape ;
     <details class="code-details">
       <summary>📄 View Generated Spanner Relational &amp; Graph DDL (.sql)</summary>
       <div class="code-container">
-        <pre><code>-- =============================================================================
--- GOOGLE CLOUD SPANNER RELATIONAL DDL SCHEMA
--- Table-Per-Concrete-Class Pattern with Flattened Inheritance
--- =============================================================================
+        <pre><code>-- ============================================================================
+-- 1. PHYSICAL RELATIONAL SCHEMA (GoogleSQL / Cloud Spanner)
+--    Pattern: Table-Per-Concrete-Class with Flattened Inheritance
+-- ============================================================================
 
--- -----------------------------------------------------------------------------
--- 1. Location Taxonomy Tables (Concrete subclasses of ex:Location / ex:Asset)
--- -----------------------------------------------------------------------------
-
+-- Concrete Location Subclasses
 CREATE TABLE Warehouses (
   WarehouseId STRING(36) NOT NULL,
   LocationCode STRING(MAX) NOT NULL,
+  ConnectedToLocationId STRING(36)
 ) PRIMARY KEY (WarehouseId);
 
 CREATE TABLE ManufacturingPlants (
-  PlantId STRING(36) NOT NULL,
+  ManufacturingPlantId STRING(36) NOT NULL,
   LocationCode STRING(MAX),
-) PRIMARY KEY (PlantId);
+  ConnectedToLocationId STRING(36)
+) PRIMARY KEY (ManufacturingPlantId);
 
 CREATE TABLE SupplierFacilities (
-  FacilityId STRING(36) NOT NULL,
+  SupplierFacilityId STRING(36) NOT NULL,
   LocationCode STRING(MAX),
-) PRIMARY KEY (FacilityId);
+  ConnectedToLocationId STRING(36)
+) PRIMARY KEY (SupplierFacilityId);
 
--- Many-to-many symmetric connections between locations (ex:connectedTo)
-CREATE TABLE LocationConnections (
-  LocationId STRING(36) NOT NULL,
-  ConnectedLocationId STRING(36) NOT NULL,
-) PRIMARY KEY (LocationId, ConnectedLocationId);
-
--- -----------------------------------------------------------------------------
--- 2. Item Taxonomy Tables (Concrete subclasses of ex:Item / ex:Asset)
--- -----------------------------------------------------------------------------
-
+-- Concrete Item Subclasses
 CREATE TABLE RawMaterials (
-  ItemId STRING(36) NOT NULL,
+  RawMaterialId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
-  SuppliedByFacilityId STRING(36),
+  PartOfItemId STRING(36),
+  SuppliedBySupplierFacilityId STRING(36),
   CONSTRAINT FK_RawMaterials_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
-) PRIMARY KEY (ItemId);
+  CONSTRAINT FK_RawMaterials_Supplier FOREIGN KEY (SuppliedBySupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+) PRIMARY KEY (RawMaterialId);
 
 CREATE TABLE SubAssemblies (
-  ItemId STRING(36) NOT NULL,
+  SubAssemblyId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
+  PartOfItemId STRING(36),
   CONSTRAINT FK_SubAssemblies_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
-) PRIMARY KEY (ItemId);
+) PRIMARY KEY (SubAssemblyId);
 
 CREATE TABLE FinishedProducts (
-  ItemId STRING(36) NOT NULL,
+  FinishedProductId STRING(36) NOT NULL,
   UnitCost NUMERIC,
   QuantityInStock INT64,
   IsHighValueItem BOOL AS (UnitCost &gt; 5000.00) STORED,
   StoredInWarehouseId STRING(36),
+  PartOfItemId STRING(36),
   ManufacturedAtPlantId STRING(36) NOT NULL,
   CONSTRAINT FK_FinishedProducts_Warehouse FOREIGN KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId),
-  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
-) PRIMARY KEY (ItemId);
+  CONSTRAINT FK_FinishedProducts_Plant FOREIGN KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+) PRIMARY KEY (FinishedProductId);
 
--- Transitive parts hierarchy mapping (ex:partOf / ex:hasPart)
-CREATE TABLE ItemParts (
-  ChildItemId STRING(36) NOT NULL,
-  ParentItemId STRING(36) NOT NULL,
-) PRIMARY KEY (ChildItemId, ParentItemId);
-
--- -----------------------------------------------------------------------------
--- 3. Logistics &amp; Carrier Tables
--- -----------------------------------------------------------------------------
-
+-- Logistics Entities
 CREATE TABLE Carriers (
   CarrierId STRING(36) NOT NULL,
-  CarrierName STRING(MAX),
+  CarrierName STRING(MAX)
 ) PRIMARY KEY (CarrierId);
 
 CREATE TABLE Shipments (
   ShipmentId STRING(36) NOT NULL,
   ShipmentTrackingNumber STRING(MAX),
   ShipmentDate TIMESTAMP,
-  CarrierId STRING(36),
+  ShippedViaCarrierId STRING(36),
   OriginLocationId STRING(36),
   DestinationLocationId STRING(36),
-  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (CarrierId) REFERENCES Carriers (CarrierId)
+  CONSTRAINT FK_Shipments_Carrier FOREIGN KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
 ) PRIMARY KEY (ShipmentId);
 
--- Shipment Items Link
-CREATE TABLE ShipmentItems (
-  ShipmentId STRING(36) NOT NULL,
-  ItemId STRING(36) NOT NULL,
-  Quantity INT64,
-  CONSTRAINT FK_ShipmentItems_Shipment FOREIGN KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-) PRIMARY KEY (ShipmentId, ItemId);
-
--- =============================================================================
--- GOOGLE CLOUD SPANNER PROPERTY GRAPH DDL SCHEMA
--- =============================================================================
+-- ============================================================================
+-- 2. LOGICAL PROPERTY GRAPH SCHEMA (GQL-Compliant)
+-- ============================================================================
 
 CREATE OR REPLACE PROPERTY GRAPH SupplyChainGraph
   NODE TABLES (
-    -- Location Taxonomy Nodes
     Warehouses
-      KEY (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A storage location used for warehousing and inventory staging.&quot;,
+        description = &quot;A storage warehouse facility in the supply chain network.&quot;,
         synonyms = [&quot;warehouse&quot;, &quot;depot&quot;, &quot;storage&quot;, &quot;hub&quot;]
       ) NO PROPERTIES
       LABEL Warehouse PROPERTIES (WarehouseId, LocationCode)
-      LABEL Location PROPERTIES (WarehouseId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (WarehouseId AS AssetId),
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
     ManufacturingPlants
-      KEY (PlantId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;An industrial site where finished products and assemblies are manufactured.&quot;,
-        synonyms = [&quot;plant&quot;, &quot;factory&quot;, &quot;mill&quot;, &quot;facility&quot;]
+        description = &quot;A manufacturing plant where finished products are produced.&quot;,
+        synonyms = [&quot;plant&quot;, &quot;factory&quot;, &quot;facility&quot;, &quot;mill&quot;]
       ) NO PROPERTIES
-      LABEL ManufacturingPlant PROPERTIES (PlantId, LocationCode)
-      LABEL Location PROPERTIES (PlantId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (PlantId AS AssetId),
+      LABEL ManufacturingPlant PROPERTIES (ManufacturingPlantId, LocationCode)
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
     SupplierFacilities
-      KEY (FacilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;A facility operated by an external supplier providing raw materials.&quot;,
-        synonyms = [&quot;supplier&quot;, &quot;vendor&quot;, &quot;facility&quot;, &quot;provider&quot;]
+        description = &quot;A supplier facility that provides raw materials.&quot;,
+        synonyms = [&quot;supplier&quot;, &quot;vendor&quot;, &quot;provider&quot;, &quot;source&quot;]
       ) NO PROPERTIES
-      LABEL SupplierFacility PROPERTIES (FacilityId, LocationCode)
-      LABEL Location PROPERTIES (FacilityId AS LocationId, LocationCode)
-      LABEL Asset PROPERTIES (FacilityId AS AssetId),
+      LABEL SupplierFacility PROPERTIES (SupplierFacilityId, LocationCode)
+      LABEL Location PROPERTIES (LocationCode)
+      LABEL Asset NO PROPERTIES,
 
-    -- Item Taxonomy Nodes
     RawMaterials
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Unprocessed materials sourced from external suppliers for production.&quot;,
-        synonyms = [&quot;material&quot;, &quot;input&quot;, &quot;resource&quot;, &quot;stock&quot;]
+        description = &quot;A raw material item used in manufacturing.&quot;,
+        synonyms = [&quot;material&quot;, &quot;commodity&quot;, &quot;input&quot;, &quot;resource&quot;]
       ) NO PROPERTIES
-      LABEL RawMaterial PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL RawMaterial PROPERTIES (RawMaterialId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
     SubAssemblies
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Intermediate assembled components that form part of a finished product.&quot;,
-        synonyms = [&quot;subassembly&quot;, &quot;component&quot;, &quot;assembly&quot;, &quot;module&quot;]
+        description = &quot;An intermediate sub-assembly item composed of parts.&quot;,
+        synonyms = [&quot;subassembly&quot;, &quot;component&quot;, &quot;module&quot;, &quot;part&quot;]
       ) NO PROPERTIES
-      LABEL SubAssembly PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL SubAssembly PROPERTIES (SubAssemblyId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
     FinishedProducts
-      KEY (ItemId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Completed manufactured goods ready for shipment and sale.&quot;,
-        synonyms = [&quot;product&quot;, &quot;good&quot;, &quot;merchandise&quot;, &quot;output&quot;]
+        description = &quot;A finished product item ready for distribution.&quot;,
+        synonyms = [&quot;product&quot;, &quot;goods&quot;, &quot;merchandise&quot;, &quot;output&quot;]
       ) NO PROPERTIES
-      LABEL FinishedProduct PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Item PROPERTIES (ItemId, UnitCost, QuantityInStock, IsHighValueItem)
-      LABEL Asset PROPERTIES (ItemId AS AssetId),
+      LABEL FinishedProduct PROPERTIES (FinishedProductId, UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Item PROPERTIES (UnitCost, QuantityInStock, IsHighValueItem)
+      LABEL Asset NO PROPERTIES,
 
-    -- Logistics Nodes
     Carriers
-      KEY (CarrierId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Logistics service provider responsible for transporting shipments.&quot;,
-        synonyms = [&quot;carrier&quot;, &quot;transporter&quot;, &quot;shipper&quot;, &quot;courier&quot;]
+        description = &quot;A logistics carrier responsible for transporting shipments.&quot;,
+        synonyms = [&quot;carrier&quot;, &quot;transporter&quot;, &quot;shipper&quot;, &quot;freight&quot;]
       ) NO PROPERTIES
       LABEL Carrier PROPERTIES (CarrierId, CarrierName),
 
     Shipments
-      KEY (ShipmentId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Consignment of items transported between locations by a carrier.&quot;,
-        synonyms = [&quot;shipment&quot;, &quot;consignment&quot;, &quot;delivery&quot;, &quot;freight&quot;]
+        description = &quot;A logistics shipment moving goods between locations via a carrier.&quot;,
+        synonyms = [&quot;shipment&quot;, &quot;delivery&quot;, &quot;consignment&quot;, &quot;cargo&quot;]
       ) NO PROPERTIES
       LABEL Shipment PROPERTIES (ShipmentId, ShipmentTrackingNumber, ShipmentDate)
   )
   EDGE TABLES (
-    -- Location Interconnections (ex:connectedTo)
-    LocationConnections AS WarehouseToWarehouseConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES Warehouses (WarehouseId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Direct logistics transport connection between two warehouses.&quot;,
-        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    LocationConnections AS PlantToWarehouseConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES ManufacturingPlants (PlantId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES Warehouses (WarehouseId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Direct transport link between a manufacturing plant and a warehouse.&quot;,
-        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    LocationConnections AS SupplierToPlantConnections
-      KEY (LocationId, ConnectedLocationId)
-      SOURCE KEY (LocationId) REFERENCES SupplierFacilities (FacilityId)
-      DESTINATION KEY (ConnectedLocationId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Supply route from a supplier facility to a manufacturing plant.&quot;,
-        synonyms = [&quot;connects&quot;, &quot;links&quot;, &quot;routes&quot;]
-      ) NO PROPERTIES
-      LABEL CONNECTED_TO NO PROPERTIES,
-
-    -- Item Part Hierarchy (ex:partOf and inverse ex:hasPart)
-    ItemParts AS RawMaterialPartOfSubAssembly
-      KEY (ChildItemId, ParentItemId)
-      SOURCE KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
-      DESTINATION KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates a raw material component is part of a sub-assembly.&quot;,
-        synonyms = [&quot;composes&quot;, &quot;constitutes&quot;, &quot;forms&quot;]
-      ) NO PROPERTIES
-      LABEL PART_OF NO PROPERTIES,
-
-    ItemParts AS SubAssemblyHasRawMaterialPart
-      KEY (ParentItemId, ChildItemId)
-      SOURCE KEY (ParentItemId) REFERENCES SubAssemblies (ItemId)
-      DESTINATION KEY (ChildItemId) REFERENCES RawMaterials (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates a sub-assembly consists of a specific raw material.&quot;,
-        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;incorporates&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_PART NO PROPERTIES,
-
-    ItemParts AS SubAssemblyPartOfFinishedProduct
-      KEY (ChildItemId, ParentItemId)
-      SOURCE KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
-      DESTINATION KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates a sub-assembly is built into a finished product.&quot;,
-        synonyms = [&quot;composes&quot;, &quot;constitutes&quot;, &quot;forms&quot;]
-      ) NO PROPERTIES
-      LABEL PART_OF NO PROPERTIES,
-
-    ItemParts AS FinishedProductHasSubAssemblyPart
-      KEY (ParentItemId, ChildItemId)
-      SOURCE KEY (ParentItemId) REFERENCES FinishedProducts (ItemId)
-      DESTINATION KEY (ChildItemId) REFERENCES SubAssemblies (ItemId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Indicates a finished product contains a sub-assembly.&quot;,
-        synonyms = [&quot;includes&quot;, &quot;contains&quot;, &quot;incorporates&quot;]
-      ) NO PROPERTIES
-      LABEL HAS_PART NO PROPERTIES,
-
-    -- Sourcing and Manufacturing Relationships
-    RawMaterials AS RawMaterialSuppliedBySupplier
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
-      DESTINATION KEY (SuppliedByFacilityId) REFERENCES SupplierFacilities (FacilityId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a raw material with the supplying facility.&quot;,
-        synonyms = [&quot;sources&quot;, &quot;procures&quot;, &quot;provides&quot;]
-      ) NO PROPERTIES
-      LABEL SUPPLIED_BY NO PROPERTIES,
-
-    FinishedProducts AS ProductManufacturedAtPlant
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
-      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a finished product with the manufacturing plant where it was produced.&quot;,
-        synonyms = [&quot;manufactures&quot;, &quot;produces&quot;, &quot;fabricates&quot;]
-      ) NO PROPERTIES
-      LABEL MANUFACTURED_AT NO PROPERTIES,
-
-    -- Storage Relationships (ex:storedIn)
+    -- ex:storedIn (Item -&gt; Warehouse)
     RawMaterials AS RawMaterialStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES RawMaterials (ItemId)
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a raw material with the warehouse where it is stored.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates the warehouse where a raw material is stored.&quot;,
+        synonyms = [&quot;stored&quot;, &quot;housed&quot;, &quot;stocked&quot;, &quot;kept&quot;]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
     SubAssemblies AS SubAssemblyStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES SubAssemblies (ItemId)
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a sub-assembly with the warehouse where it is stored.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates the warehouse where a sub-assembly is stored.&quot;,
+        synonyms = [&quot;stored&quot;, &quot;housed&quot;, &quot;stocked&quot;, &quot;kept&quot;]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
     FinishedProducts AS FinishedProductStoredInWarehouse
-      KEY (ItemId)
-      SOURCE KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
       DESTINATION KEY (StoredInWarehouseId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Associates a finished product with the warehouse where it is stored.&quot;,
-        synonyms = [&quot;stores&quot;, &quot;houses&quot;, &quot;stocks&quot;]
+        description = &quot;Indicates the warehouse where a finished product is stored.&quot;,
+        synonyms = [&quot;stored&quot;, &quot;housed&quot;, &quot;stocked&quot;, &quot;kept&quot;]
       ) NO PROPERTIES
       LABEL STORED_IN NO PROPERTIES,
 
-    -- Logistics &amp; Transport Relationships
-    Shipments AS ShipmentShippedViaCarrier
-      KEY (ShipmentId)
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (CarrierId) REFERENCES Carriers (CarrierId)
+    -- ex:suppliedBy (RawMaterial -&gt; SupplierFacility)
+    RawMaterials AS RawMaterialSuppliedByFacility
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (SuppliedBySupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the freight carrier transporting the shipment.&quot;,
-        synonyms = [&quot;conveys&quot;, &quot;transports&quot;, &quot;carries&quot;]
+        description = &quot;Links a raw material to the supplier facility that provides it.&quot;,
+        synonyms = [&quot;supplied&quot;, &quot;sourced&quot;, &quot;provided&quot;, &quot;delivered&quot;]
+      ) NO PROPERTIES
+      LABEL SUPPLIED_BY NO PROPERTIES,
+
+    -- ex:manufacturedAt (FinishedProduct -&gt; ManufacturingPlant)
+    FinishedProducts AS FinishedProductManufacturedAtPlant
+      SOURCE KEY (FinishedProductId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (ManufacturedAtPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a finished product to the manufacturing plant where it is produced.&quot;,
+        synonyms = [&quot;manufactured&quot;, &quot;produced&quot;, &quot;built&quot;, &quot;assembled&quot;]
+      ) NO PROPERTIES
+      LABEL MANUFACTURED_AT NO PROPERTIES,
+
+    -- ex:shippedVia (Shipment -&gt; Carrier)
+    Shipments AS ShipmentShippedViaCarrier
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (ShippedViaCarrierId) REFERENCES Carriers (CarrierId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Links a shipment to the carrier transporting it.&quot;,
+        synonyms = [&quot;carried&quot;, &quot;transported&quot;, &quot;shipped&quot;, &quot;moved&quot;]
       ) NO PROPERTIES
       LABEL SHIPPED_VIA NO PROPERTIES,
 
+    -- ex:origin (Shipment -&gt; Location)
     Shipments AS ShipmentOriginWarehouse
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (OriginLocationId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the origin warehouse for a shipment dispatch.&quot;,
-        synonyms = [&quot;departs&quot;, &quot;originates&quot;, &quot;leaves&quot;]
+        description = &quot;Specifies a warehouse as the origin location of a shipment.&quot;,
+        synonyms = [&quot;originates&quot;, &quot;departs&quot;, &quot;starts&quot;, &quot;from&quot;]
       ) NO PROPERTIES
       LABEL ORIGIN NO PROPERTIES,
 
+    Shipments AS ShipmentOriginPlant
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies a manufacturing plant as the origin location of a shipment.&quot;,
+        synonyms = [&quot;originates&quot;, &quot;departs&quot;, &quot;starts&quot;, &quot;from&quot;]
+      ) NO PROPERTIES
+      LABEL ORIGIN NO PROPERTIES,
+
+    Shipments AS ShipmentOriginSupplier
+      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
+      DESTINATION KEY (OriginLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Specifies a supplier facility as the origin location of a shipment.&quot;,
+        synonyms = [&quot;originates&quot;, &quot;departs&quot;, &quot;starts&quot;, &quot;from&quot;]
+      ) NO PROPERTIES
+      LABEL ORIGIN NO PROPERTIES,
+
+    -- ex:destination (Shipment -&gt; Location)
     Shipments AS ShipmentDestinationWarehouse
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
       DESTINATION KEY (DestinationLocationId) REFERENCES Warehouses (WarehouseId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the destination warehouse receiving the shipment.&quot;,
-        synonyms = [&quot;terminates&quot;, &quot;arrives&quot;, &quot;lands&quot;]
+        description = &quot;Specifies a warehouse as the destination location of a shipment.&quot;,
+        synonyms = [&quot;arrives&quot;, &quot;targets&quot;, &quot;ends&quot;, &quot;to&quot;]
       ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
-
-    Shipments AS ShipmentOriginPlant
-      KEY (ShipmentId)
-      SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (OriginLocationId) REFERENCES ManufacturingPlants (PlantId)
-      DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the origin manufacturing plant dispatching a shipment.&quot;,
-        synonyms = [&quot;departs&quot;, &quot;originates&quot;, &quot;leaves&quot;]
-      ) NO PROPERTIES
-      LABEL ORIGIN NO PROPERTIES,
 
     Shipments AS ShipmentDestinationPlant
-      KEY (ShipmentId)
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (PlantId)
+      DESTINATION KEY (DestinationLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Identifies the destination manufacturing plant receiving incoming goods.&quot;,
-        synonyms = [&quot;terminates&quot;, &quot;arrives&quot;, &quot;lands&quot;]
+        description = &quot;Specifies a manufacturing plant as the destination location of a shipment.&quot;,
+        synonyms = [&quot;arrives&quot;, &quot;targets&quot;, &quot;ends&quot;, &quot;to&quot;]
       ) NO PROPERTIES
       LABEL DESTINATION NO PROPERTIES,
 
-    ShipmentItems AS ShipmentContainsItem
-      KEY (ShipmentId, ItemId)
+    Shipments AS ShipmentDestinationSupplier
       SOURCE KEY (ShipmentId) REFERENCES Shipments (ShipmentId)
-      DESTINATION KEY (ItemId) REFERENCES FinishedProducts (ItemId)
+      DESTINATION KEY (DestinationLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
       DEFAULT LABEL OPTIONS (
-        description = &quot;Connects a shipment to the finished products it contains.&quot;,
-        synonyms = [&quot;carries&quot;, &quot;holds&quot;, &quot;contains&quot;]
+        description = &quot;Specifies a supplier facility as the destination location of a shipment.&quot;,
+        synonyms = [&quot;arrives&quot;, &quot;targets&quot;, &quot;ends&quot;, &quot;to&quot;]
       ) NO PROPERTIES
-      LABEL `CONTAINS` PROPERTIES (Quantity)
+      LABEL DESTINATION NO PROPERTIES,
+
+    -- ex:partOf (Item -&gt; Item) &amp; Inverse ex:hasPart (Item -&gt; Item)
+    RawMaterials AS RawMaterialPartOfSubAssembly
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a raw material is a component part of a sub-assembly.&quot;,
+        synonyms = [&quot;component&quot;, &quot;belongs&quot;, &quot;inside&quot;, &quot;part&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    RawMaterials AS SubAssemblyHasPartRawMaterial
+      SOURCE KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a sub-assembly contains a raw material as a part.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;includes&quot;, &quot;comprises&quot;, &quot;has&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    RawMaterials AS RawMaterialPartOfFinishedProduct
+      SOURCE KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DESTINATION KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a raw material is a component part of a finished product.&quot;,
+        synonyms = [&quot;component&quot;, &quot;belongs&quot;, &quot;inside&quot;, &quot;part&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    RawMaterials AS FinishedProductHasPartRawMaterial
+      SOURCE KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (RawMaterialId) REFERENCES RawMaterials (RawMaterialId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a finished product contains a raw material as a part.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;includes&quot;, &quot;comprises&quot;, &quot;has&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyPartOfSubAssembly
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a sub-assembly is a component part of another sub-assembly.&quot;,
+        synonyms = [&quot;component&quot;, &quot;belongs&quot;, &quot;inside&quot;, &quot;part&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyHasPartSubAssembly
+      SOURCE KEY (PartOfItemId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a sub-assembly contains another sub-assembly as a part.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;includes&quot;, &quot;comprises&quot;, &quot;has&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    SubAssemblies AS SubAssemblyPartOfFinishedProduct
+      SOURCE KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DESTINATION KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a sub-assembly is a component part of a finished product.&quot;,
+        synonyms = [&quot;component&quot;, &quot;belongs&quot;, &quot;inside&quot;, &quot;part&quot;]
+      ) NO PROPERTIES
+      LABEL PART_OF NO PROPERTIES,
+
+    SubAssemblies AS FinishedProductHasPartSubAssembly
+      SOURCE KEY (PartOfItemId) REFERENCES FinishedProducts (FinishedProductId)
+      DESTINATION KEY (SubAssemblyId) REFERENCES SubAssemblies (SubAssemblyId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Indicates that a finished product contains a sub-assembly as a part.&quot;,
+        synonyms = [&quot;contains&quot;, &quot;includes&quot;, &quot;comprises&quot;, &quot;has&quot;]
+      ) NO PROPERTIES
+      LABEL HAS_PART NO PROPERTIES,
+
+    -- ex:connectedTo (Symmetric: Location -&gt; Location)
+    Warehouses AS WarehouseConnectedToWarehouse
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection between two warehouses.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    Warehouses AS WarehouseConnectedToPlant
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a warehouse to a manufacturing plant.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    Warehouses AS WarehouseConnectedToSupplier
+      SOURCE KEY (WarehouseId) REFERENCES Warehouses (WarehouseId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a warehouse to a supplier facility.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToWarehouse
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a manufacturing plant to a warehouse.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToPlant
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection between two manufacturing plants.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    ManufacturingPlants AS PlantConnectedToSupplier
+      SOURCE KEY (ManufacturingPlantId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a manufacturing plant to a supplier facility.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToWarehouse
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES Warehouses (WarehouseId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a supplier facility to a warehouse.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToPlant
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES ManufacturingPlants (ManufacturingPlantId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection from a supplier facility to a manufacturing plant.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES,
+
+    SupplierFacilities AS SupplierConnectedToSupplier
+      SOURCE KEY (SupplierFacilityId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DESTINATION KEY (ConnectedToLocationId) REFERENCES SupplierFacilities (SupplierFacilityId)
+      DEFAULT LABEL OPTIONS (
+        description = &quot;Represents a route connection between two supplier facilities.&quot;,
+        synonyms = [&quot;connected&quot;, &quot;linked&quot;, &quot;routed&quot;, &quot;adjacent&quot;]
+      ) NO PROPERTIES
+      LABEL CONNECTED_TO NO PROPERTIES
   );</code></pre>
       </div>
     </details>
