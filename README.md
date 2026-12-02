@@ -142,6 +142,26 @@ rdf-spanner-translator validate \
   --queries-only
 ```
 
+### Step 4: Generate & Load Synthetic Graph Data at Scale (`generate-data`)
+Given **any** Cloud Spanner Graph DDL file (no OWL/SHACL required), `generate-data` synthesizes a reusable **Domain Generation Blueprint JSON** in 1 Gemini call (or zero LLM calls with `--no-llm` / `--blueprint`), self-heals on Wave #1 against Spanner constraints, and streams zero-orphan connected subgraphs via single-RPC atomic `singleUseTransaction` mutations (`--workers N`, `--target-rows`, `--continuous`, `--output-sql`, and `--export-script` for standalone zero-Gemini customer handoff):
+```bash
+# 1-shot LLM Blueprint -> parallel zero-orphan Cloud Spanner load + verify + standalone script export
+rdf-spanner-translator generate-data \
+  --ddl industry_ontologies/aviation_enterprise/aviation_enterprise_schema.sql \
+  --database $SPANNER_DATABASE \
+  --waves 10 --waves-per-tx 2 --workers 4 \
+  --save-blueprint output/aviation_blueprint.json \
+  --export-script output/aviation_standalone_loader.py \
+  --verify
+
+# Zero-LLM scale-up reusing the cached Blueprint JSON (or run the exported standalone .py directly)
+rdf-spanner-translator generate-data \
+  --ddl industry_ontologies/aviation_enterprise/aviation_enterprise_schema.sql \
+  --blueprint output/aviation_blueprint.json \
+  --database $SPANNER_DATABASE \
+  --target-rows 100000 --waves-per-tx 5 --workers 8
+```
+
 ---
 
 ## 4. Reference
@@ -154,6 +174,7 @@ rdf-spanner-translator validate \
 | `validate` | Syntax & SKOS invariant check (`--syntax-only`), HTML semantic report (`--semantic-only`), GQL verification (`--queries-only`), or `--mode all`. |
 | `load-triples` | Maps RDF triples (+ optional `--taxonomy` seed) to sorted GoogleSQL DML (`--output-dml`) and/or loads into Spanner (`local` or `spark` engine). |
 | `load-sql` | Streams and compacts pre-generated `.sql` DML files (including `*_taxonomy_seed.sql`) into Cloud Spanner or Emulator in $O(1)$ memory. |
+| `generate-data` | Synthesizes a 1-shot LLM (or `--no-llm`) Domain Blueprint from any Spanner DDL and streams zero-orphan atomic synthetic graph waves (`--workers`, `--continuous`, `--output-sql`, `--export-script`, `--verify`). |
 | `pipeline` | Automated end-to-end workflow (`translate` $\rightarrow$ self-correcting `validate` $\rightarrow$ `load-triples` $\rightarrow$ GQL queries) with optional `--taxonomy`. Pass `--no-cleanup` to keep temporary `rdf2lpg_*` DBs. |
 | `cleanup-databases` | Deletes temporary `rdf2lpg_*` test databases from `$SPANNER_INSTANCE` or `--emulator`. |
 

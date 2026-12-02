@@ -59,6 +59,8 @@ class ColumnDef:
     is_generated: bool = False
     default_expr: str | None = None
     allowed_values: list[str] = dataclasses.field(default_factory=list)
+    stored_scheme_pin: str | None = None
+    stored_const_pin: object = None
 
 
 @dataclasses.dataclass
@@ -76,6 +78,8 @@ class TableDef:
     interleaved_parent: str | None = None
     foreign_keys: list[ForeignKeyDef] = dataclasses.field(default_factory=list)
     no_self_loop_pairs: list[tuple[str, str]] = dataclasses.field(default_factory=list)
+    check_expressions: list[str] = dataclasses.field(default_factory=list)
+    ordering_pairs: list[tuple[str, str]] = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
@@ -199,6 +203,8 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
         cols: dict[str, ColumnDef] = {}
         fks: list[ForeignKeyDef] = []
         no_self_loops: list[tuple[str, str]] = []
+        check_exprs: list[str] = []
+        ordering_pairs: list[tuple[str, str]] = []
         enum_constraints: dict[str, list[str]] = {}
 
         for item in _split_top_level_commas(body):
@@ -221,6 +227,7 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
 
             # Check for CHECK constraint
             if re.match(r"^(?:CONSTRAINT\s+`?\w+`?\s+)?CHECK\b", item_s, re.IGNORECASE):
+                check_exprs.append(item_s)
                 # Check for enum: col IN ('A', 'B', ...)
                 in_m = re.search(r"(\w+)\s+IN\s*\(([^)]+)\)", item_s, re.IGNORECASE)
                 if in_m:
@@ -234,6 +241,12 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
                     c1, c2 = neq_m.group(1), neq_m.group(2)
                     if c1.upper() != "NULL" and c2.upper() != "NULL":
                         no_self_loops.append((c1, c2))
+                # Check for strict/non-strict ordering: col1 < col2 or col1 <= col2 (symmetric / date ordering)
+                ord_m = re.search(r"\b([A-Za-z_]\w*)\s*(<=|<)\s*([A-Za-z_]\w*)\b", item_s)
+                if ord_m:
+                    c1, c2 = ord_m.group(1), ord_m.group(3)
+                    if c1.upper() not in ("NULL", "TRUE", "FALSE") and c2.upper() not in ("NULL", "TRUE", "FALSE"):
+                        ordering_pairs.append((c1, c2))
                 continue
 
             if item_s.upper().startswith("CONSTRAINT "):
@@ -267,6 +280,31 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
 
             not_null = bool(re.search(r"\bNOT\s+NULL\b", rest, re.IGNORECASE))
             is_generated = bool(re.search(r"\bAS\s*\(.*\)\s*STORED\b", rest, re.IGNORECASE | re.DOTALL))
+            stored_scheme_pin: str | None = None
+            stored_const_pin: object = None
+            if is_generated:
+                pin_m = re.search(
+                    r"\bAS\s*\(\s*(?:IF\s*\([^,]+,\s*('([^']+)'|TRUE|FALSE|-?\d+)\s*,\s*NULL\s*\)|('([^']+)'|TRUE|FALSE|-?\d+))\s*\)\s*STORED\b",
+                    rest,
+                    re.IGNORECASE | re.DOTALL,
+                )
+                if pin_m:
+                    str_val = pin_m.group(2) if pin_m.group(2) is not None else pin_m.group(4)
+                    raw_tok = pin_m.group(1) if pin_m.group(1) is not None else pin_m.group(3)
+                    if str_val is not None:
+                        stored_scheme_pin = str_val
+                        stored_const_pin = str_val
+                    elif raw_tok:
+                        ru = raw_tok.strip().upper()
+                        if ru == "TRUE":
+                            stored_const_pin = True
+                        elif ru == "FALSE":
+                            stored_const_pin = False
+                        else:
+                            try:
+                                stored_const_pin = int(ru)
+                            except ValueError:
+                                stored_const_pin = raw_tok
 
             default_expr: str | None = None
             def_m = re.search(r"\bDEFAULT\s*\(([^)]+)\)", rest, re.IGNORECASE)
@@ -281,6 +319,8 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
                 not_null=not_null,
                 is_generated=is_generated,
                 default_expr=default_expr,
+                stored_scheme_pin=stored_scheme_pin,
+                stored_const_pin=stored_const_pin,
             )
 
         for c_name, allowed in enum_constraints.items():
@@ -295,6 +335,8 @@ def parse_spanner_ddl(ddl_content: str) -> ParsedSpannerDDL:
             interleaved_parent=interleave_parent,
             foreign_keys=fks,
             no_self_loop_pairs=no_self_loops,
+            check_expressions=check_exprs,
+            ordering_pairs=ordering_pairs,
         )
 
     # 3. Parse CREATE PROPERTY GRAPH
@@ -1526,7 +1568,7 @@ def translate_triples_to_dml(
     return dml_statements, table_row_counts
 
 
-def _topological_sort_tables(parsed_ddl: ParsedSpannerDDL) -> list[str]:
+def _topological_sort_tables(parsed_ddl: ParsedSpannerDDL, include_graph_edges: bool = True) -> list[str]:
     """Topologically orders tables so parent/referenced tables precede child/referencing tables."""
     deps: dict[str, set[str]] = {t: set() for t in parsed_ddl.tables}
     for t_name, t_def in parsed_ddl.tables.items():
@@ -1535,6 +1577,12 @@ def _topological_sort_tables(parsed_ddl: ParsedSpannerDDL) -> list[str]:
         for fk in t_def.foreign_keys:
             if fk.ref_table in deps and fk.ref_table != t_name:
                 deps[t_name].add(fk.ref_table)
+    if include_graph_edges:
+        for edge in parsed_ddl.edge_defs:
+            if edge.physical_table in deps:
+                for ref_t in (edge.source_ref_table, edge.dest_ref_table):
+                    if ref_t in deps and ref_t != edge.physical_table:
+                        deps[edge.physical_table].add(ref_t)
 
     ordered: list[str] = []
     visited: set[str] = set()

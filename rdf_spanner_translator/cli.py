@@ -17,6 +17,7 @@ import subprocess
 from datetime import datetime, timezone
 import click
 from rich.console import Console
+from rich.markup import escape as rich_escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.syntax import Syntax
@@ -44,6 +45,7 @@ from rdf_spanner_translator.validator import (
 )
 from rdf_spanner_translator.query_verifier import run_query_verification
 from rdf_spanner_translator.triple_loader import run_triple_loader, run_sql_stream_loader
+from rdf_spanner_translator.data_generator import run_data_generator
 from rdf_spanner_translator.taxonomy_loader import (
     parse_skos_taxonomies,
     summarize_skos_taxonomy,
@@ -867,7 +869,7 @@ def cleanup_spanner_databases(
             if success:
                 console.print(f"  [green]✓ {db} deleted successfully.[/green]")
             else:
-                console.print(f"  [red]✗ Failed to delete {db}: {msg}[/red]")
+                console.print(f"  [red]✗ Failed to delete {db}: {rich_escape(str(msg))}[/red]")
         console.print("[bold green]✓ Database cleanup routine finished![/bold green]")
     else:
         console.print("\n[bold yellow]CLEANUP INSTRUCTIONS (Database Deletion Skipped):[/bold yellow]")
@@ -1638,6 +1640,164 @@ def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, l
                 emulator_host=emulator_host
             )
         raise click.Abort()
+
+
+@main.command("generate-data")
+@click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to Cloud Spanner DDL file (.sql).")
+@click.option("--seed-sql", "--taxonomy-seed", "seed_sql", type=click.Path(exists=True), default=None, help="Optional external seed SQL file for pre-seeded lookup/taxonomy tables (auto-discovered if sibling *_seed.sql exists).")
+@click.option("--force-reseed", "--force-reseed-taxonomy", "force_reseed", is_flag=True, default=False, help="Re-apply external seed SQL even if pre-seeded tables already contain rows.")
+@click.option("--preseeded-tables", default=None, help="Optional comma-separated list of externally pre-seeded table names already populated in Spanner.")
+@click.option("--blueprint", "-b", type=click.Path(exists=True), default=None, help="Path to cached Domain Generation Blueprint JSON (skips LLM call).")
+@click.option("--save-blueprint", type=click.Path(), default=None, help="Save the verified Domain Generation Blueprint JSON for zero-LLM reuse.")
+@click.option("--no-llm", is_flag=True, default=False, help="Use deterministic pure-DDL heuristic Blueprint with zero LLM calls.")
+@click.option("--model", "-m", default=DEFAULT_GEMINI_MODEL, envvar="GEMINI_MODEL", help=f"Gemini model for 1-shot Blueprint synthesis (default: {DEFAULT_GEMINI_MODEL}).")
+@click.option("--database", "--db", envvar="SPANNER_DATABASE", default=None, help="Full Cloud Spanner database path: projects/<P>/instances/<I>/databases/<D>.")
+@click.option("--instance", envvar="SPANNER_INSTANCE", default=None, help="Cloud Spanner instance path (projects/<P>/instances/<I>) to create an ephemeral test DB.")
+@click.option("--create-db", is_flag=True, default=False, help="Create the target database with --ddl if it does not already exist.")
+@click.option("--apply-ddl", is_flag=True, default=False, help="Apply --ddl to an existing empty database before loading.")
+@click.option("--emulator/--no-emulator", default=False, envvar="USE_SPANNER_EMULATOR", help="Target local Cloud Spanner Emulator.")
+@click.option("--emulator-host", default=DEFAULT_EMULATOR_HOST, envvar="SPANNER_EMULATOR_HOST", help=f"Host/URL of local Cloud Spanner Emulator (default: {DEFAULT_EMULATOR_HOST}).")
+@click.option("--waves", type=int, default=10, help="Number of connected subgraph waves to generate (default: 10).")
+@click.option("--target-rows", type=int, default=None, help="Generate waves until approximately this many total rows are written.")
+@click.option("--continuous", is_flag=True, default=False, help="Stream continuously until Ctrl-C (finishes active ACID commit cleanly -> 0 orphans).")
+@click.option("--waves-per-tx", type=int, default=2, help="Waves packed per atomic ACID commit (default: 2).")
+@click.option("--workers", type=int, default=1, help="Parallel worker threads for high-throughput ACID loading (default: 1).")
+@click.option("--interval", type=float, default=0.0, help="Seconds to pause between commits (default: 0.0).")
+@click.option("--seed", type=int, default=None, help="Deterministic PRNG seed for reproducible generation.")
+@click.option("--output-sql", "-o", type=click.Path(), default=None, help="Export offline compacted GoogleSQL INSERT OR UPDATE file instead of committing to Spanner.")
+@click.option("--export-script", type=click.Path(), default=None, help="Export a self-contained zero-Gemini standalone Python loader (+ requirements.txt).")
+@click.option("--dry-run", is_flag=True, default=False, help="Generate in-memory and report counts without touching Spanner.")
+@click.option("--verify", is_flag=True, default=False, help="Run zero-orphan SQL checks, table COUNT(*), and live GQL queries after ingestion.")
+@click.option("--cleanup/--no-cleanup", default=True, help="Auto-delete ephemeral test DB created via --instance (default: enabled).")
+@click.option("--max-heal", type=int, default=5, help="Max 1-table self-healing retries on Wave #1 constraint errors (default: 5).")
+def generate_data(
+    ddl,
+    seed_sql,
+    force_reseed,
+    preseeded_tables,
+    blueprint,
+    save_blueprint,
+    no_llm,
+    model,
+    database,
+    instance,
+    create_db,
+    apply_ddl,
+    emulator,
+    emulator_host,
+    waves,
+    target_rows,
+    continuous,
+    waves_per_tx,
+    workers,
+    interval,
+    seed,
+    output_sql,
+    export_script,
+    dry_run,
+    verify,
+    cleanup,
+    max_heal,
+):
+    """Generate and load scalable, zero-orphan synthetic graph data from any Cloud Spanner DDL."""
+    is_emu = emulator or os.getenv("SPANNER_EMULATOR_HOST") is not None
+    temp_db_id = None
+    temp_db_created = False
+    target_db = database
+    effective_create_db = create_db
+    explicit_preseeded = (
+        [t.strip() for t in preseeded_tables.split(",") if t.strip()]
+        if preseeded_tables
+        else None
+    )
+
+    # Resolve ephemeral test DB when --instance is passed without --database (and not offline-only)
+    offline_only = dry_run or bool(output_sql)
+    if not offline_only and not target_db:
+        if instance:
+            inst_clean = instance.strip("/")
+            temp_db_id = f"rdf2lpg_dg_{uuid.uuid4().hex[:8]}"
+            target_db = f"{inst_clean}/databases/{temp_db_id}"
+            effective_create_db = True
+            temp_db_created = True
+        elif is_emu:
+            temp_db_id = f"rdf2lpg_dg_{uuid.uuid4().hex[:8]}"
+            target_db = f"projects/{DEFAULT_EMULATOR_PROJECT}/instances/{DEFAULT_EMULATOR_INSTANCE}/databases/{temp_db_id}"
+            effective_create_db = True
+            temp_db_created = True
+
+    mode_desc = (
+        f"Offline SQL ({output_sql})"
+        if output_sql
+        else ("Dry-Run (In-Memory)" if (dry_run or not target_db) else (f"Emulator ({emulator_host})" if is_emu else "Cloud Spanner REST v1 (Atomic ACID)"))
+    )
+    bp_desc = (
+        f"Cached JSON ({blueprint})"
+        if blueprint
+        else ("Deterministic Heuristic (--no-llm)" if no_llm else f"1-Shot Gemini ({model})")
+    )
+    scale_desc = (
+        "Continuous streaming (Ctrl-C safe)"
+        if continuous
+        else (f"Target ~{target_rows:,} rows" if target_rows else f"{waves:,} waves")
+    )
+
+    console.print(
+        Panel.fit(
+            f"[bold cyan]Scalable Zero-Orphan Spanner Graph Data Generator[/bold cyan]\n"
+            f"DDL File: {ddl}\n"
+            f"Blueprint Mode: [bold]{bp_desc}[/bold]\n"
+            f"Target Mode: [bold green]{mode_desc}[/bold green]\n"
+            f"Database: {target_db or 'N/A'}\n"
+            f"Scale: {scale_desc} | waves/tx={waves_per_tx} | workers={workers}",
+            title="Spanner Data Generator",
+        )
+    )
+
+    try:
+        res = run_data_generator(
+            ddl_path=ddl,
+            database=target_db,
+            seed_sql=seed_sql,
+            force_reseed=force_reseed,
+            preseeded_tables=explicit_preseeded,
+            blueprint_path=blueprint,
+            save_blueprint=save_blueprint,
+            no_llm=no_llm,
+            model_name=model,
+            create_db=effective_create_db,
+            apply_ddl=apply_ddl,
+            use_emulator=is_emu,
+            emulator_host=emulator_host,
+            waves=waves,
+            target_rows=target_rows,
+            continuous=continuous,
+            waves_per_tx=waves_per_tx,
+            workers=workers,
+            interval=interval,
+            seed=seed,
+            output_sql=output_sql,
+            export_script=export_script,
+            dry_run=dry_run,
+            verify=verify,
+            max_heal_attempts=max_heal,
+        )
+        if not res.get("ok"):
+            raise click.Abort()
+    except click.Abort:
+        raise
+    except Exception as exc:
+        console.print(f"[bold red]Error during data generation:[/bold red] {rich_escape(str(exc))}")
+        raise click.Abort()
+    finally:
+        if temp_db_created and temp_db_id and (instance or is_emu):
+            cleanup_spanner_databases(
+                [temp_db_id],
+                instance,
+                auto_delete=cleanup,
+                use_emulator=is_emu,
+                emulator_host=emulator_host,
+            )
 
 
 if __name__ == "__main__":

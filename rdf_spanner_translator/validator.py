@@ -1024,3 +1024,327 @@ def list_spanner_databases(
             pass
     return [], (res.stderr or "Failed to list databases").strip()
 
+
+def encode_spanner_rest_value(val):
+    """Encodes a Python value into Cloud Spanner REST API v1 JSON ListValue representation."""
+    import base64
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    if val is None:
+        return None
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, int):
+        # Cloud Spanner REST v1 requires INT64 encoded as a decimal string
+        return str(val)
+    if isinstance(val, Decimal):
+        return format(val, "f")
+    if isinstance(val, float):
+        return val
+    if isinstance(val, (bytes, bytearray)):
+        return base64.b64encode(bytes(val)).decode("ascii")
+    if isinstance(val, dict):
+        return json.dumps(val, sort_keys=True)
+    if isinstance(val, datetime):
+        utc_dt = val.astimezone(timezone.utc) if val.tzinfo else val.replace(tzinfo=timezone.utc)
+        return utc_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(val, date):
+        return val.strftime("%Y-%m-%d")
+    if isinstance(val, (list, tuple)):
+        return [encode_spanner_rest_value(x) for x in val]
+    return str(val)
+
+
+class SpannerMutationClient:
+    """Thread-safe Cloud Spanner / Emulator REST v1 client for atomic ACID mutations and queries.
+
+    Maintains per-thread HTTP clients and Spanner sessions so a single instance can safely drive
+    parallel worker pools (`--workers N`) with automatic ADC token refresh and ABORTED retry.
+    """
+
+    def __init__(
+        self,
+        database_path: str,
+        use_emulator: bool = False,
+        emulator_host: str | None = None,
+        timeout: float = 120.0,
+    ) -> None:
+        import threading
+
+        self.use_emulator = bool(use_emulator or os.getenv("SPANNER_EMULATOR_HOST"))
+        self.timeout = timeout
+        self._lock = threading.Lock()
+        self._local = threading.local()
+        self._all_sessions: list[tuple[httpx.Client, str]] = []
+
+        if self.use_emulator:
+            self.base_url = _normalize_emulator_url(emulator_host)
+            proj, inst, db_id, full_db = _resolve_emulator_db_resource(database_path)
+            self.project_id = proj
+            self.instance_id = inst
+            self.database_id = db_id
+            self.instance_path = f"projects/{proj}/instances/{inst}"
+            self.database_path = full_db
+        else:
+            cleaned = database_path.strip("/")
+            parts = cleaned.split("/")
+            if len(parts) != 6 or parts[0] != "projects" or parts[2] != "instances" or parts[4] != "databases":
+                raise ValueError(
+                    f"Invalid Cloud Spanner database path: {database_path!r}. "
+                    "Expected projects/<PROJECT>/instances/<INSTANCE>/databases/<DATABASE>."
+                )
+            self.base_url = "https://spanner.googleapis.com"
+            self.project_id = parts[1]
+            self.instance_id = parts[3]
+            self.database_id = parts[5]
+            self.instance_path = f"projects/{self.project_id}/instances/{self.instance_id}"
+            self.database_path = cleaned
+
+    def _get_http(self) -> httpx.Client:
+        client = getattr(self._local, "http", None)
+        if client is None:
+            client = httpx.Client(
+                timeout=httpx.Timeout(connect=15.0, read=self.timeout, write=60.0, pool=15.0)
+            )
+            self._local.http = client
+        return client
+
+    def _reset_http(self) -> httpx.Client:
+        old = getattr(self._local, "http", None)
+        if old is not None:
+            try:
+                old.close()
+            except Exception:
+                pass
+        self._local.http = None
+        return self._get_http()
+
+    def _headers(self, force_refresh: bool = False) -> dict[str, str]:
+        if self.use_emulator:
+            return {"Content-Type": "application/json"}
+        with self._lock:
+            token = get_google_access_token(force_refresh=force_refresh)
+        if not token:
+            raise RuntimeError(
+                "Unable to retrieve Google Cloud access token. "
+                "Run 'gcloud auth application-default login' or pass --emulator."
+            )
+        return {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+
+    def _request(self, method: str, path: str, json_body: dict | None = None) -> dict:
+        import random
+
+        url = f"{self.base_url}/v1/{path.lstrip('/')}"
+        refreshed = False
+        max_attempts = 8
+        last_exc: Exception | None = None
+        for attempt in range(max_attempts):
+            http = self._get_http()
+            headers = self._headers(force_refresh=refreshed)
+            try:
+                resp = http.request(method, url, headers=headers, json=json_body)
+            except (httpx.TransportError, httpx.TimeoutException, OSError) as exc:
+                last_exc = exc
+                self._reset_http()
+                if attempt < max_attempts - 1:
+                    time.sleep(min(20.0, 0.4 * (2 ** attempt)) * random.uniform(0.8, 1.2))
+                    continue
+                raise RuntimeError(f"Spanner REST {method} {path} transport failed after {max_attempts} attempts: {exc}") from exc
+
+            if resp.status_code in (200, 201):
+                return resp.json() if resp.text else {}
+            if resp.status_code == 401 and not self.use_emulator and not refreshed:
+                refreshed = True
+                continue
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_attempts - 1:
+                time.sleep(min(20.0, 0.4 * (2 ** attempt)) * random.uniform(0.8, 1.2))
+                continue
+            try:
+                msg = resp.json().get("error", {}).get("message") or resp.text
+            except Exception:
+                msg = resp.text
+            raise RuntimeError(f"Spanner REST {method} {path} failed ({resp.status_code}): {msg}")
+        raise RuntimeError(f"Spanner REST {method} {path} exhausted retries: {last_exc}")
+
+    def close(self) -> None:
+        with self._lock:
+            items = list(self._all_sessions)
+            self._all_sessions.clear()
+        seen_clients: set[int] = set()
+        for http, sess in items:
+            try:
+                http.delete(f"{self.base_url}/v1/{sess}", headers=self._headers())
+            except Exception:
+                pass
+            if id(http) not in seen_clients:
+                seen_clients.add(id(http))
+                try:
+                    http.close()
+                except Exception:
+                    pass
+
+    def ensure_session(self) -> str:
+        sess = getattr(self._local, "session", None)
+        if not sess:
+            res = self._request("POST", f"{self.database_path}/sessions", {})
+            sess = res["name"]
+            self._local.session = sess
+            with self._lock:
+                self._all_sessions.append((self._get_http(), sess))
+        return sess
+
+    def _reset_session(self) -> str:
+        self._local.session = None
+        return self.ensure_session()
+
+    def database_exists(self) -> bool:
+        if self.use_emulator:
+            # Ensure emulator instance exists before checking DB
+            inst_url = f"{self.base_url}/v1/{self.instance_path}"
+            http = self._get_http()
+            if http.get(inst_url, headers=self._headers()).status_code != 200:
+                http.post(
+                    f"{self.base_url}/v1/projects/{self.project_id}/instances",
+                    headers=self._headers(),
+                    json={
+                        "instanceId": self.instance_id,
+                        "instance": {
+                            "config": f"projects/{self.project_id}/instanceConfigs/emulator-config",
+                            "displayName": self.instance_id,
+                            "nodeCount": 1,
+                        },
+                    },
+                )
+        resp = self._get_http().get(f"{self.base_url}/v1/{self.database_path}", headers=self._headers())
+        return resp.status_code == 200
+
+    def _wait_lro(self, op_name: str, label: str = "DDL operation") -> None:
+        while True:
+            op = self._request("GET", op_name)
+            if op.get("done"):
+                if "error" in op:
+                    raise RuntimeError(f"{label} failed: {op['error'].get('message', op['error'])}")
+                return
+            time.sleep(1.5)
+
+    def create_database(self, ddl_statements: list[str]) -> None:
+        body = {
+            "createStatement": f"CREATE DATABASE `{self.database_id}`",
+            "extraStatements": ddl_statements,
+        }
+        op = self._request("POST", f"{self.instance_path}/databases", body)
+        if op.get("name"):
+            self._wait_lro(op["name"], label=f"Create database {self.database_id}")
+
+    def update_ddl(self, ddl_statements: list[str]) -> None:
+        op = self._request("PATCH", f"{self.database_path}/ddl", {"statements": ddl_statements})
+        if op.get("name"):
+            self._wait_lro(op["name"], label=f"Update DDL on {self.database_id}")
+
+    def query(self, sql: str) -> list[dict]:
+        sess = self.ensure_session()
+        for attempt in range(3):
+            try:
+                res = self._request(
+                    "POST",
+                    f"{sess}:executeSql",
+                    {"transaction": {"singleUse": {"readOnly": {"strong": True}}}, "sql": sql},
+                )
+                fields = [f["name"] for f in res.get("metadata", {}).get("rowType", {}).get("fields", [])]
+                return [dict(zip(fields, row)) for row in res.get("rows", [])]
+            except Exception as exc:
+                if "SESSION NOT FOUND" in str(exc).upper() and attempt < 2:
+                    sess = self._reset_session()
+                    continue
+                raise
+        return []
+
+    def execute_batch_dml(self, statements: list[str], chunk_size: int = 10) -> int:
+        if not statements:
+            return 0
+        sess = self.ensure_session()
+        total = 0
+        for start in range(0, len(statements), chunk_size):
+            chunk = statements[start : start + chunk_size]
+            for attempt in range(5):
+                tx = self._request("POST", f"{sess}:beginTransaction", {"options": {"readWrite": {}}})
+                tx_id = tx["id"]
+                try:
+                    batch_resp = self._request(
+                        "POST",
+                        f"{sess}:executeBatchDml",
+                        {
+                            "transaction": {"id": tx_id},
+                            "statements": [{"sql": s} for s in chunk],
+                            "seqno": 1,
+                        },
+                    )
+                    status = batch_resp.get("status", {})
+                    if status.get("code", 0) != 0:
+                        raise RuntimeError(f"BatchDML error: {status.get('message', status)}")
+                    self._request("POST", f"{sess}:commit", {"transactionId": tx_id})
+                    total += len(chunk)
+                    break
+                except Exception as exc:
+                    try:
+                        self._request("POST", f"{sess}:rollback", {"transactionId": tx_id})
+                    except Exception:
+                        pass
+                    err_u = str(exc).upper()
+                    if ("ABORTED" in err_u or "SESSION NOT FOUND" in err_u) and attempt < 4:
+                        if "SESSION NOT FOUND" in err_u:
+                            sess = self._reset_session()
+                        time.sleep(0.3 * (2 ** attempt))
+                        continue
+                    raise
+        return total
+
+    def commit_mutations_atomic(self, table_batches: list[tuple[str, list[str], list[list]]]) -> int:
+        """Commits ALL table mutations in ONE atomic singleUseTransaction readWrite RPC (zero orphans)."""
+        mutations: list[dict] = []
+        total_rows = 0
+        for table_name, columns, rows in table_batches:
+            if not rows:
+                continue
+            encoded_rows = [[encode_spanner_rest_value(v) for v in row] for row in rows]
+            mutations.append(
+                {
+                    "insertOrUpdate": {
+                        "table": table_name,
+                        "columns": columns,
+                        "values": encoded_rows,
+                    }
+                }
+            )
+            total_rows += len(rows)
+
+        if not mutations:
+            return 0
+
+        import random
+
+        sess = self.ensure_session()
+        payload = {
+            "singleUseTransaction": {"readWrite": {}},
+            "mutations": mutations,
+        }
+        max_attempts = 8
+        for attempt in range(max_attempts):
+            try:
+                self._request("POST", f"{sess}:commit", payload)
+                return total_rows
+            except Exception as exc:
+                msg = str(exc).upper()
+                if ("ABORTED" in msg or "SESSION NOT FOUND" in msg) and attempt < max_attempts - 1:
+                    if "SESSION NOT FOUND" in msg:
+                        sess = self._reset_session()
+                    time.sleep(min(15.0, 0.25 * (2 ** attempt)) * random.uniform(0.75, 1.25))
+                    continue
+                raise
+        raise RuntimeError("Atomic commit exhausted retries")
+
+
