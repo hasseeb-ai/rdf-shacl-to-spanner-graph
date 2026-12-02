@@ -1,0 +1,439 @@
+{
+  "version": "1.0",
+  "graph_name": "TmForumOdaGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "IndividualParties": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PartyId": {
+          "kind": "template",
+          "pattern": "IND-{run_tag}-{global_seq:06d}"
+        },
+        "PartyName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Mercer",
+            "Carlos Mendez",
+            "Priya Nair",
+            "Liam OConnor",
+            "Sofia Lindqvist",
+            "Kenji Takahashi"
+          ]
+        },
+        "NationalId": {
+          "kind": "regex",
+          "pattern": "^NID-[0-9]{8}$",
+          "unique": true
+        }
+      }
+    },
+    "OrganizationParties": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "PartyId": {
+          "kind": "template",
+          "pattern": "ORG-{run_tag}-{global_seq:06d}"
+        },
+        "PartyName": {
+          "kind": "string_pool",
+          "values": [
+            "NorthStar Telecom",
+            "Vanguard Fiber Corp",
+            "Pacific Roaming Partners",
+            "MetroNet Enterprise",
+            "Alpine Carrier Group"
+          ]
+        },
+        "TaxRegistrationNumber": {
+          "kind": "regex",
+          "pattern": "^TAX-[A-Z]{2}[0-9]{7}$",
+          "unique": true
+        }
+      }
+    },
+    "CustomerAccounts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "AccountId": {
+          "kind": "template",
+          "pattern": "ACC-{run_tag}-{global_seq:06d}"
+        },
+        "AccountStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTIVE",
+            "PENDING",
+            "SUSPENDED",
+            "CLOSED"
+          ],
+          "weights": [
+            0.7,
+            0.15,
+            0.1,
+            0.05
+          ]
+        },
+        "CreditLimit": {
+          "kind": "decimal_range",
+          "min": 500.0,
+          "max": 25000.0,
+          "scale": 2
+        }
+      }
+    },
+    "ProductOfferings": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OfferingId": "OFF-5G-UNL",
+          "OfferingName": "5G Unlimited Mobile Plan",
+          "MonthlyPrice": 79.99,
+          "IsBundle": false
+        },
+        {
+          "OfferingId": "OFF-FIBER-1G",
+          "OfferingName": "Fiber Gigabit Home Internet",
+          "MonthlyPrice": 89.99,
+          "IsBundle": false
+        },
+        {
+          "OfferingId": "OFF-TV-BASIC",
+          "OfferingName": "Cloud TV Essential",
+          "MonthlyPrice": 29.99,
+          "IsBundle": false
+        },
+        {
+          "OfferingId": "OFF-QUAD-BUNDLE",
+          "OfferingName": "All-In-One Connected Home Bundle",
+          "MonthlyPrice": 149.99,
+          "IsBundle": true
+        }
+      ],
+      "columns": {
+        "OfferingId": {
+          "kind": "template",
+          "pattern": "OFF-{global_seq:04d}"
+        },
+        "OfferingName": {
+          "kind": "string_pool",
+          "values": [
+            "5G Unlimited Mobile Plan",
+            "Fiber Gigabit Home Internet",
+            "Cloud TV Essential",
+            "All-In-One Connected Home Bundle"
+          ]
+        },
+        "MonthlyPrice": {
+          "kind": "decimal_range",
+          "min": 19.99,
+          "max": 199.99,
+          "scale": 2
+        },
+        "IsBundle": {
+          "kind": "bool",
+          "probability": 0.25
+        }
+      }
+    },
+    "ProductSpecifications": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ProductSpecId": "PSPEC-5G-MOB"
+        },
+        {
+          "ProductSpecId": "PSPEC-FIBER-BB"
+        },
+        {
+          "ProductSpecId": "PSPEC-IPTV"
+        },
+        {
+          "ProductSpecId": "PSPEC-BUNDLE-CORE"
+        }
+      ],
+      "columns": {
+        "ProductSpecId": {
+          "kind": "template",
+          "pattern": "PSPEC-{global_seq:04d}"
+        }
+      }
+    },
+    "ServiceSpecifications": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ServiceSpecId": "SSPEC-5G-RAN",
+          "TargetSlaAvailability": 99.99
+        },
+        {
+          "ServiceSpecId": "SSPEC-FTTH-ACCESS",
+          "TargetSlaAvailability": 99.95
+        },
+        {
+          "ServiceSpecId": "SSPEC-IMS-VOICE",
+          "TargetSlaAvailability": 99.999
+        },
+        {
+          "ServiceSpecId": "SSPEC-CDN-STREAM",
+          "TargetSlaAvailability": 99.9
+        }
+      ],
+      "columns": {
+        "ServiceSpecId": {
+          "kind": "template",
+          "pattern": "SSPEC-{global_seq:04d}"
+        },
+        "TargetSlaAvailability": {
+          "kind": "float_range",
+          "min": 99.0,
+          "max": 99.999,
+          "scale": 3
+        }
+      }
+    },
+    "ResourceSpecifications": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ResourceSpecId": "RSPEC-ESIM",
+          "ResourceType": "LOGICAL_SIM"
+        },
+        {
+          "ResourceSpecId": "RSPEC-ONT-GW",
+          "ResourceType": "CPE_HARDWARE"
+        },
+        {
+          "ResourceSpecId": "RSPEC-5G-SLICE",
+          "ResourceType": "NETWORK_SLICE"
+        },
+        {
+          "ResourceSpecId": "RSPEC-EDGE-CACHE",
+          "ResourceType": "VIRTUAL_COMPUTE"
+        }
+      ],
+      "columns": {
+        "ResourceSpecId": {
+          "kind": "template",
+          "pattern": "RSPEC-{global_seq:04d}"
+        },
+        "ResourceType": {
+          "kind": "enum",
+          "values": [
+            "LOGICAL_SIM",
+            "CPE_HARDWARE",
+            "NETWORK_SLICE",
+            "VIRTUAL_COMPUTE"
+          ]
+        }
+      }
+    },
+    "ProductOrders": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "OrderId": {
+          "kind": "template",
+          "pattern": "ORD-{run_tag}-{global_seq:06d}"
+        },
+        "OrderDate": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 8,
+          "hour_max": 20
+        }
+      }
+    },
+    "IndividualPartyAccounts": {
+      "tier": "join",
+      "parent_table": "IndividualParties",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 2,
+        "probability": 1.0
+      },
+      "columns": {
+        "PartyId": {
+          "kind": "parent_col",
+          "col": "PartyId"
+        },
+        "AccountId": {
+          "kind": "fk_ref",
+          "table": "CustomerAccounts",
+          "col": "AccountId"
+        }
+      }
+    },
+    "OrganizationPartyAccounts": {
+      "tier": "join",
+      "parent_table": "OrganizationParties",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 2,
+        "probability": 1.0
+      },
+      "columns": {
+        "PartyId": {
+          "kind": "parent_col",
+          "col": "PartyId"
+        },
+        "AccountId": {
+          "kind": "fk_ref",
+          "table": "CustomerAccounts",
+          "col": "AccountId"
+        }
+      }
+    },
+    "ProductSpecOfferings": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ProductSpecId": {
+          "kind": "fk_ref",
+          "table": "ProductSpecifications",
+          "col": "ProductSpecId"
+        },
+        "OfferingId": {
+          "kind": "fk_ref",
+          "table": "ProductOfferings",
+          "col": "OfferingId"
+        }
+      }
+    },
+    "ProductSpecServiceSpecs": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ProductSpecId": {
+          "kind": "fk_ref",
+          "table": "ProductSpecifications",
+          "col": "ProductSpecId"
+        },
+        "ServiceSpecId": {
+          "kind": "fk_ref",
+          "table": "ServiceSpecifications",
+          "col": "ServiceSpecId"
+        }
+      }
+    },
+    "ServiceSpecResourceSpecs": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ServiceSpecId": {
+          "kind": "fk_ref",
+          "table": "ServiceSpecifications",
+          "col": "ServiceSpecId"
+        },
+        "ResourceSpecId": {
+          "kind": "fk_ref",
+          "table": "ResourceSpecifications",
+          "col": "ResourceSpecId"
+        }
+      }
+    },
+    "ProductOfferingBundles": {
+      "tier": "join",
+      "parent_table": "ProductOfferings",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 2,
+        "probability": 0.5
+      },
+      "columns": {
+        "OfferingId": {
+          "kind": "parent_col",
+          "col": "OfferingId"
+        },
+        "BundledOfferingId": {
+          "kind": "fk_ref",
+          "table": "ProductOfferings",
+          "col": "OfferingId",
+          "not_equal_col": "OfferingId"
+        }
+      }
+    },
+    "OrganizationPeeringPartners": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "PartyId",
+          "col_b": "PartnerPartyId",
+          "source_table": "OrganizationParties",
+          "source_col": "PartyId",
+          "ordered": true
+        }
+      ],
+      "columns": {
+        "PartyId": {
+          "kind": "fk_ref",
+          "table": "OrganizationParties",
+          "col": "PartyId"
+        },
+        "PartnerPartyId": {
+          "kind": "fk_ref",
+          "table": "OrganizationParties",
+          "col": "PartyId"
+        }
+      }
+    },
+    "ProductOrderOfferings": {
+      "tier": "join",
+      "parent_table": "ProductOrders",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 2,
+        "probability": 1.0
+      },
+      "columns": {
+        "OrderId": {
+          "kind": "parent_col",
+          "col": "OrderId"
+        },
+        "OfferingId": {
+          "kind": "fk_ref",
+          "table": "ProductOfferings",
+          "col": "OfferingId"
+        }
+      }
+    },
+    "ProductOrderAccounts": {
+      "tier": "join",
+      "parent_table": "ProductOrders",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 1,
+        "probability": 1.0
+      },
+      "columns": {
+        "OrderId": {
+          "kind": "parent_col",
+          "col": "OrderId"
+        },
+        "AccountId": {
+          "kind": "fk_ref",
+          "table": "CustomerAccounts",
+          "col": "AccountId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "PartyOrdersAndOfferings",
+      "gql": "GRAPH TmForumOdaGraph MATCH (p:Party)-[:HOLDS_ACCOUNT]->(a:CustomerAccount)<-[:PLACED_FOR_ACCOUNT]-(o:ProductOrder)-[:ORDERS_OFFERING]->(off:ProductOffering) RETURN p.PartyName, a.AccountStatus, o.OrderId, off.OfferingName LIMIT 5"
+    },
+    {
+      "name": "OfferingToResourceLineage",
+      "gql": "GRAPH TmForumOdaGraph MATCH (off:ProductOffering)<-[:SPECIFIES_OFFERING]-(ps:ProductSpecification)-[:REALIZED_BY_SERVICE_SPEC]->(ss:ServiceSpecification)-[:REQUIRES_RESOURCE_SPEC]->(rs:ResourceSpecification) RETURN off.OfferingName, ss.ServiceSpecId, rs.ResourceType LIMIT 5"
+    }
+  ]
+}

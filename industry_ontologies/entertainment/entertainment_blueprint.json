@@ -1,0 +1,150 @@
+{
+  "version": "1.0",
+  "graph_name": "EntertainmentGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Movies": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "MovieId": {
+          "kind": "uuid"
+        },
+        "Title": {
+          "kind": "template",
+          "pattern": "Feature Film {global_seq:05d}"
+        },
+        "ReleaseDate": {
+          "kind": "date_range",
+          "min": "1990-01-01",
+          "max": "2026-03-31"
+        }
+      }
+    },
+    "TVSeriesShows": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "TVSeriesId": {
+          "kind": "uuid"
+        },
+        "Title": {
+          "kind": "template",
+          "pattern": "TV Series {global_seq:05d}"
+        },
+        "ReleaseDate": {
+          "kind": "date_range",
+          "min": "1995-01-01",
+          "max": "2026-03-31"
+        }
+      }
+    },
+    "Actors": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ActorId": {
+          "kind": "uuid"
+        },
+        "Name": {
+          "kind": "template",
+          "pattern": "Actor {global_seq:05d}"
+        }
+      }
+    },
+    "Directors": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "DirectorId": {
+          "kind": "uuid"
+        },
+        "Name": {
+          "kind": "template",
+          "pattern": "Director {global_seq:05d}"
+        }
+      },
+      "profiles": [
+        {
+          "name": "directed_movie",
+          "weight": 0.6,
+          "overrides": {
+            "DirectedCreativeWorkId": {
+              "kind": "fk_ref",
+              "table": "Movies",
+              "col": "MovieId"
+            }
+          }
+        },
+        {
+          "name": "directed_tv_series",
+          "weight": 0.4,
+          "overrides": {
+            "DirectedCreativeWorkId": {
+              "kind": "fk_ref",
+              "table": "TVSeriesShows",
+              "col": "TVSeriesId"
+            }
+          }
+        }
+      ]
+    },
+    "ActorActedIn": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ActorId": {
+          "kind": "fk_ref",
+          "table": "Actors",
+          "col": "ActorId"
+        },
+        "CharacterName": {
+          "kind": "template",
+          "pattern": "Character {global_seq:05d}"
+        },
+        "BillingOrder": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 10
+        }
+      },
+      "profiles": [
+        {
+          "name": "acted_in_movie",
+          "weight": 0.6,
+          "overrides": {
+            "CreativeWorkId": {
+              "kind": "fk_ref",
+              "table": "Movies",
+              "col": "MovieId"
+            }
+          }
+        },
+        {
+          "name": "acted_in_tv_series",
+          "weight": 0.4,
+          "overrides": {
+            "CreativeWorkId": {
+              "kind": "fk_ref",
+              "table": "TVSeriesShows",
+              "col": "TVSeriesId"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ActorsInCreativeWorks",
+      "gql": "GRAPH EntertainmentGraph MATCH (a:Actor)-[e:ACTED_IN]->(w:CreativeWork) RETURN a.Name AS ActorName, e.CharacterName AS CharacterName, w.Title AS WorkTitle LIMIT 5"
+    },
+    {
+      "name": "DirectorsOfCreativeWorks",
+      "gql": "GRAPH EntertainmentGraph MATCH (d:Director)-[:DIRECTED]->(w:CreativeWork) RETURN d.Name AS DirectorName, w.Title AS WorkTitle LIMIT 5"
+    }
+  ]
+}

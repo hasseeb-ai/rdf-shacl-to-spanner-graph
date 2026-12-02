@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/industry_ontologies/fibo_financial/fibo_financial_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_d3282641</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:54:23Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">469</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">6 / 6</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">15</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">1 / 1</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>15 / 15</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Enabled</td><td>1 / 1</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td>Blueprint</td><td><code>Loans</code></td><td>distinct_pair (LenderId != BorrowerId)</td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (15 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>Loans</code></td><td>fk</td><td><code>ContractualParties</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Loans</code></td><td>fk</td><td><code>ContractualParties</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Loans</code></td><td>source</td><td><code>Loans</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Loans</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shares</code></td><td>source</td><td><code>Shares</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shares</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>DebtInstruments</code></td><td>source</td><td><code>DebtInstruments</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>DebtInstruments</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shares</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Corporations</code></td><td>source</td><td><code>Corporations</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Corporations</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Partnerships</code></td><td>source</td><td><code>Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Partnerships</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Corporations</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Partnerships</code></td><td>dest</td><td><code>Corporations | Partnerships</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>LoansWithLenderAndGuarantor <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH FiboFinancialGraph MATCH (l:Loan)-[:HAS_LENDER]-&gt;(p:ContractualParty), (l)-[:GUARANTEED_BY]-&gt;(g:LegalEntity) RETURN l.LoanId, l.LoanAmount, p.ContractualPartyId, g.LegalName LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;LoanId&quot;: &quot;0129df87-8700-4c9e-8301-45a715cc4d3a&quot;,
+    &quot;LoanAmount&quot;: &quot;15468043.11&quot;,
+    &quot;ContractualPartyId&quot;: &quot;cp-0001-global-bank&quot;,
+    &quot;LegalName&quot;: &quot;Meridian Holdings Corp&quot;
+  },
+  {
+    &quot;LoanId&quot;: &quot;01d3f984-02cc-4f9a-93fd-e75b3e4a1c69&quot;,
+    &quot;LoanAmount&quot;: &quot;16873265.03&quot;,
+    &quot;ContractualPartyId&quot;: &quot;cp-0004-summit-partners&quot;,
+    &quot;LegalName&quot;: &quot;Meridian Holdings Corp&quot;
+  },
+  {
+    &quot;LoanId&quot;: &quot;020b8988-4ad9-4ed0-8e2c-421227caec75&quot;,
+    &quot;LoanAmount&quot;: &quot;14700521.61&quot;,
+    &quot;ContractualPartyId&quot;: &quot;cp-0002-apex-capital&quot;,
+    &quot;LegalName&quot;: &quot;Meridian Holdings Corp&quot;
+  }
+]</pre></div><div class='card'><h4>SharesIssuedAndOwned <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH FiboFinancialGraph MATCH (s:Share)-[:ISSUED_BY]-&gt;(issuer:LegalEntity), (s)-[:OWNED_BY]-&gt;(owner:LegalEntity) RETURN s.IsinCode, issuer.LegalName AS Issuer, owner.LegalName AS Owner LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;IsinCode&quot;: &quot;US3514920289&quot;,
+    &quot;Issuer&quot;: &quot;Vanguard Industrial Inc&quot;,
+    &quot;Owner&quot;: &quot;Meridian Holdings Corp&quot;
+  },
+  {
+    &quot;IsinCode&quot;: &quot;US3233264967&quot;,
+    &quot;Issuer&quot;: &quot;Vanguard Industrial Inc&quot;,
+    &quot;Owner&quot;: &quot;Meridian Holdings Corp&quot;
+  },
+  {
+    &quot;IsinCode&quot;: &quot;US6950531066&quot;,
+    &quot;Issuer&quot;: &quot;Vanguard Industrial Inc&quot;,
+    &quot;Owner&quot;: &quot;Meridian Holdings Corp&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (6 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>DebtInstruments</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Loans</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Shares</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ContractualParties</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Corporations</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Partnerships</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

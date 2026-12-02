@@ -1,0 +1,242 @@
+{
+  "version": "1.0",
+  "graph_name": "SupplyChainGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "SupplierFacilities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "SupplierFacilityId": "SUP-001",
+          "LocationCode": "US-PIT-SUP1",
+          "ConnectedToLocationId": "PLT-001"
+        },
+        {
+          "SupplierFacilityId": "SUP-002",
+          "LocationCode": "CN-SZX-SUP2",
+          "ConnectedToLocationId": "WH-004"
+        },
+        {
+          "SupplierFacilityId": "SUP-003",
+          "LocationCode": "DE-DUS-SUP3",
+          "ConnectedToLocationId": "PLT-003"
+        }
+      ],
+      "columns": {}
+    },
+    "ManufacturingPlants": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ManufacturingPlantId": "PLT-001",
+          "LocationCode": "US-DET-PLT1",
+          "ConnectedToLocationId": "WH-001"
+        },
+        {
+          "ManufacturingPlantId": "PLT-002",
+          "LocationCode": "MX-MTY-PLT2",
+          "ConnectedToLocationId": "WH-002"
+        },
+        {
+          "ManufacturingPlantId": "PLT-003",
+          "LocationCode": "DE-STR-PLT3",
+          "ConnectedToLocationId": "WH-003"
+        }
+      ],
+      "columns": {}
+    },
+    "Warehouses": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "WarehouseId": "WH-001",
+          "LocationCode": "US-ORD-WH1",
+          "ConnectedToLocationId": null
+        },
+        {
+          "WarehouseId": "WH-002",
+          "LocationCode": "US-LAX-WH2",
+          "ConnectedToLocationId": "WH-001"
+        },
+        {
+          "WarehouseId": "WH-003",
+          "LocationCode": "DE-FRA-WH3",
+          "ConnectedToLocationId": "WH-001"
+        },
+        {
+          "WarehouseId": "WH-004",
+          "LocationCode": "JP-NRT-WH4",
+          "ConnectedToLocationId": "WH-002"
+        }
+      ],
+      "columns": {}
+    },
+    "FinishedProducts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "FinishedProductId": {
+          "kind": "template",
+          "pattern": "FP-{run_tag}-{global_seq:06d}"
+        },
+        "UnitCost": {
+          "kind": "decimal_range",
+          "min": 100.0,
+          "max": 8000.0,
+          "scale": 2
+        },
+        "QuantityInStock": {
+          "kind": "int_range",
+          "min": 5,
+          "max": 500
+        },
+        "StoredInWarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "PartOfItemId": {
+          "kind": "null"
+        },
+        "ManufacturedAtPlantId": {
+          "kind": "fk_ref",
+          "table": "ManufacturingPlants",
+          "col": "ManufacturingPlantId"
+        }
+      }
+    },
+    "SubAssemblies": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "SubAssemblyId": {
+          "kind": "template",
+          "pattern": "SA-{run_tag}-{global_seq:06d}"
+        },
+        "UnitCost": {
+          "kind": "decimal_range",
+          "min": 25.0,
+          "max": 6000.0,
+          "scale": 2
+        },
+        "QuantityInStock": {
+          "kind": "int_range",
+          "min": 10,
+          "max": 1000
+        },
+        "StoredInWarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "PartOfItemId": {
+          "kind": "fk_ref",
+          "table": "FinishedProducts",
+          "col": "FinishedProductId"
+        }
+      }
+    },
+    "RawMaterials": {
+      "tier": "transactional",
+      "rows_per_wave": 5,
+      "columns": {
+        "RawMaterialId": {
+          "kind": "template",
+          "pattern": "RM-{run_tag}-{global_seq:06d}"
+        },
+        "UnitCost": {
+          "kind": "decimal_range",
+          "min": 5.0,
+          "max": 5500.0,
+          "scale": 2
+        },
+        "QuantityInStock": {
+          "kind": "int_range",
+          "min": 50,
+          "max": 5000
+        },
+        "StoredInWarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "PartOfItemId": {
+          "kind": "fk_ref",
+          "table": "SubAssemblies",
+          "col": "SubAssemblyId"
+        },
+        "SuppliedBySupplierFacilityId": {
+          "kind": "fk_ref",
+          "table": "SupplierFacilities",
+          "col": "SupplierFacilityId"
+        }
+      }
+    },
+    "Carriers": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CarrierId": "CAR-001",
+          "CarrierName": "Global Freight Express"
+        },
+        {
+          "CarrierId": "CAR-002",
+          "CarrierName": "Pacific Maritime Logistics"
+        },
+        {
+          "CarrierId": "CAR-003",
+          "CarrierName": "EuroRail Cargo"
+        }
+      ],
+      "columns": {}
+    },
+    "Shipments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ShipmentId": {
+          "kind": "template",
+          "pattern": "SHP-{run_tag}-{global_seq:06d}"
+        },
+        "ShipmentTrackingNumber": {
+          "kind": "template",
+          "pattern": "TRK-{run_tag}-{global_seq:06d}"
+        },
+        "ShipmentDate": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 6,
+          "hour_max": 20
+        },
+        "ShippedViaCarrierId": {
+          "kind": "fk_ref",
+          "table": "Carriers",
+          "col": "CarrierId"
+        },
+        "OriginLocationId": {
+          "kind": "fk_ref",
+          "table": "ManufacturingPlants",
+          "col": "ManufacturingPlantId"
+        },
+        "DestinationLocationId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "FinishedProductsByPlant",
+      "gql": "GRAPH SupplyChainGraph MATCH (p:FinishedProduct)-[:MANUFACTURED_AT]->(m:ManufacturingPlant) RETURN p.FinishedProductId, p.UnitCost, m.LocationCode LIMIT 5"
+    },
+    {
+      "name": "ShipmentsByCarrier",
+      "gql": "GRAPH SupplyChainGraph MATCH (s:Shipment)-[:SHIPPED_VIA]->(c:Carrier) RETURN s.ShipmentTrackingNumber, c.CarrierName LIMIT 5"
+    }
+  ]
+}

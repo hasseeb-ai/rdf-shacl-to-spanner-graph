@@ -1,0 +1,690 @@
+{
+  "version": "1.0",
+  "graph_name": "FiveGNRMGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "SubNetworks": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "SubNetworkId": "sn-root-01",
+          "ParentSubNetworkId": null,
+          "SubNetworkIdValue": "Root-National",
+          "Dn": "SubNetwork=Root-National",
+          "AdministrativeState": "UNLOCKED",
+          "OperationalState": "ENABLED"
+        },
+        {
+          "SubNetworkId": "sn-ran-east-01",
+          "ParentSubNetworkId": "sn-root-01",
+          "SubNetworkIdValue": "RAN-East",
+          "Dn": "SubNetwork=Root-National,SubNetwork=RAN-East",
+          "AdministrativeState": "UNLOCKED",
+          "OperationalState": "ENABLED"
+        },
+        {
+          "SubNetworkId": "sn-core-east-01",
+          "ParentSubNetworkId": "sn-root-01",
+          "SubNetworkIdValue": "Core-East",
+          "Dn": "SubNetwork=Root-National,SubNetwork=Core-East",
+          "AdministrativeState": "UNLOCKED",
+          "OperationalState": "ENABLED"
+        }
+      ],
+      "columns": {
+        "SubNetworkId": {
+          "kind": "uuid"
+        },
+        "ParentSubNetworkId": {
+          "kind": "null"
+        },
+        "SubNetworkIdValue": {
+          "kind": "template",
+          "pattern": "SN-{global_seq:04d}"
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "SubNetwork=SN-{global_seq:04d}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.85,
+            0.1,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.9,
+            0.1
+          ]
+        }
+      }
+    },
+    "ManagedElements": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ManagedElementId": {
+          "kind": "uuid"
+        },
+        "SubNetworkId": {
+          "kind": "fk_ref",
+          "table": "SubNetworks",
+          "col": "SubNetworkId"
+        },
+        "ElementName": {
+          "kind": "template",
+          "pattern": "ME-{run_tag}-{global_seq:05d}"
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "SubNetwork=Root-National,ManagedElement=ME-{run_tag}-{global_seq:05d}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.85,
+            0.1,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.9,
+            0.1
+          ]
+        }
+      }
+    },
+    "GNBCUCPFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUCPFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "GNBId": {
+          "kind": "unique_int",
+          "start": 100000
+        },
+        "Mcc": {
+          "kind": "enum",
+          "values": [
+            "310",
+            "311",
+            "262"
+          ]
+        },
+        "Mnc": {
+          "kind": "enum",
+          "values": [
+            "410",
+            "260",
+            "01"
+          ]
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},GNBCUCPFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.85,
+            0.1,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.9,
+            0.1
+          ]
+        }
+      }
+    },
+    "GNBCUUPFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUUPFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "MaxThroughputGbps": {
+          "kind": "float_range",
+          "min": 10.0,
+          "max": 100.0,
+          "scale": 2
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},GNBCUUPFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.85,
+            0.1,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.9,
+            0.1
+          ]
+        }
+      }
+    },
+    "GNBDUFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "GNBDUFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "CellCount": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 12
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},GNBDUFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.85,
+            0.1,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.9,
+            0.1
+          ]
+        }
+      }
+    },
+    "AMFFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "AMFFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},AMFFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.9,
+            0.05,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.95,
+            0.05
+          ]
+        }
+      }
+    },
+    "SMFFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "SMFFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},SMFFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.9,
+            0.05,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.95,
+            0.05
+          ]
+        }
+      }
+    },
+    "UPFFunctions": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "UPFFunctionId": {
+          "kind": "uuid"
+        },
+        "ManagedElementId": {
+          "kind": "fk_ref",
+          "table": "ManagedElements",
+          "col": "ManagedElementId"
+        },
+        "Dn": {
+          "kind": "template",
+          "pattern": "ManagedElement={ManagedElementId},UPFFunction={global_seq}"
+        },
+        "AdministrativeState": {
+          "kind": "weighted_enum",
+          "values": [
+            "UNLOCKED",
+            "LOCKED",
+            "SHUTTING_DOWN"
+          ],
+          "weights": [
+            0.9,
+            0.05,
+            0.05
+          ]
+        },
+        "OperationalState": {
+          "kind": "weighted_enum",
+          "values": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "weights": [
+            0.95,
+            0.05
+          ]
+        }
+      }
+    },
+    "NetworkSlices": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "NetworkSliceId": "slice-embb-01",
+          "SliceId": "1-000001",
+          "Sst": 1,
+          "Sd": "000001",
+          "GuaranteedLatencyMs": 20.0
+        },
+        {
+          "NetworkSliceId": "slice-urllc-01",
+          "SliceId": "2-000002",
+          "Sst": 2,
+          "Sd": "000002",
+          "GuaranteedLatencyMs": 5.0
+        },
+        {
+          "NetworkSliceId": "slice-miot-01",
+          "SliceId": "3-000003",
+          "Sst": 3,
+          "Sd": "000003",
+          "GuaranteedLatencyMs": 100.0
+        }
+      ],
+      "columns": {
+        "NetworkSliceId": {
+          "kind": "uuid"
+        },
+        "SliceId": {
+          "kind": "template",
+          "pattern": "1-{global_seq:06d}"
+        },
+        "Sst": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 4
+        },
+        "Sd": {
+          "kind": "template",
+          "pattern": "{global_seq:06d}"
+        },
+        "GuaranteedLatencyMs": {
+          "kind": "float_range",
+          "min": 1.0,
+          "max": 100.0,
+          "scale": 1
+        }
+      }
+    },
+    "NetworkSliceSubnets": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "NetworkSliceSubnetId": "nssi-ran-01"
+        },
+        {
+          "NetworkSliceSubnetId": "nssi-core-01"
+        },
+        {
+          "NetworkSliceSubnetId": "nssi-transport-01"
+        }
+      ],
+      "columns": {
+        "NetworkSliceSubnetId": {
+          "kind": "uuid"
+        }
+      }
+    },
+    "GNBCUCPControlsDUs": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId"
+        },
+        "GNBDUFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBDUFunctions",
+          "col": "GNBDUFunctionId"
+        }
+      }
+    },
+    "GNBCUCPControlsCUUPs": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId"
+        },
+        "GNBCUUPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUUPFunctions",
+          "col": "GNBCUUPFunctionId"
+        }
+      }
+    },
+    "GNBCUCPXnInterfaces": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "SourceGNBCUCPFunctionId",
+          "col_b": "TargetGNBCUCPFunctionId",
+          "source_table": "GNBCUCPFunctions",
+          "source_col": "GNBCUCPFunctionId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "SourceGNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId"
+        },
+        "TargetGNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId",
+          "not_equal_col": "SourceGNBCUCPFunctionId"
+        }
+      }
+    },
+    "GNBCUCPConnectsToAMFs": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "GNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId"
+        },
+        "AMFFunctionId": {
+          "kind": "fk_ref",
+          "table": "AMFFunctions",
+          "col": "AMFFunctionId"
+        }
+      }
+    },
+    "GNBCUUPConnectsToUPFs": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "GNBCUUPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUUPFunctions",
+          "col": "GNBCUUPFunctionId"
+        },
+        "UPFFunctionId": {
+          "kind": "fk_ref",
+          "table": "UPFFunctions",
+          "col": "UPFFunctionId"
+        }
+      }
+    },
+    "NetworkSliceAllocatesSubnets": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        },
+        "NetworkSliceSubnetId": {
+          "kind": "fk_ref",
+          "table": "NetworkSliceSubnets",
+          "col": "NetworkSliceSubnetId"
+        }
+      }
+    },
+    "GNBCUCPServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUCPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUCPFunctions",
+          "col": "GNBCUCPFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    },
+    "GNBCUUPServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBCUUPFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBCUUPFunctions",
+          "col": "GNBCUUPFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    },
+    "GNBDUServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "GNBDUFunctionId": {
+          "kind": "fk_ref",
+          "table": "GNBDUFunctions",
+          "col": "GNBDUFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    },
+    "AMFServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "AMFFunctionId": {
+          "kind": "fk_ref",
+          "table": "AMFFunctions",
+          "col": "AMFFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    },
+    "SMFServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "SMFFunctionId": {
+          "kind": "fk_ref",
+          "table": "SMFFunctions",
+          "col": "SMFFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    },
+    "UPFServesSlices": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "UPFFunctionId": {
+          "kind": "fk_ref",
+          "table": "UPFFunctions",
+          "col": "UPFFunctionId"
+        },
+        "NetworkSliceId": {
+          "kind": "fk_ref",
+          "table": "NetworkSlices",
+          "col": "NetworkSliceId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "CUCP_to_DU_Slice_Topology",
+      "gql": "GRAPH FiveGNRMGraph MATCH (cucp:GNBCUCPFunction)-[:CONTROLS_DU]->(du:GNBDUFunction)-[:SERVES_SLICE]->(s:NetworkSlice) RETURN cucp.GNBId, du.CellCount, s.SliceId LIMIT 5"
+    },
+    {
+      "name": "CUCP_to_AMF_Connections",
+      "gql": "GRAPH FiveGNRMGraph MATCH (cucp:GNBCUCPFunction)-[:CONNECTS_TO_AMF]->(amf:AMFFunction) RETURN cucp.GNBId, amf.Dn LIMIT 5"
+    }
+  ]
+}

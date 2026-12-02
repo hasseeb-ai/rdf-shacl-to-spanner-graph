@@ -1,0 +1,1758 @@
+{
+  "version": "1.0",
+  "graph_name": "SkybridgeAviationGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "ConceptSchemes": {
+      "tier": "preseeded"
+    },
+    "Concepts": {
+      "tier": "preseeded"
+    },
+    "ConceptBroaderEdges": {
+      "tier": "preseeded"
+    },
+    "ConceptRelatedEdges": {
+      "tier": "preseeded"
+    },
+    "Countries": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IsoCountryCode": "GB",
+          "IsoAlpha3CountryCode": "GBR",
+          "CountryName": "United Kingdom"
+        },
+        {
+          "IsoCountryCode": "US",
+          "IsoAlpha3CountryCode": "USA",
+          "CountryName": "United States"
+        },
+        {
+          "IsoCountryCode": "DE",
+          "IsoAlpha3CountryCode": "DEU",
+          "CountryName": "Germany"
+        },
+        {
+          "IsoCountryCode": "SG",
+          "IsoAlpha3CountryCode": "SGP",
+          "CountryName": "Singapore"
+        },
+        {
+          "IsoCountryCode": "JP",
+          "IsoAlpha3CountryCode": "JPN",
+          "CountryName": "Japan"
+        }
+      ],
+      "columns": {}
+    },
+    "Cities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IataCityCode": "LON",
+          "CityName": "London",
+          "CountryCode": "GB"
+        },
+        {
+          "IataCityCode": "NYC",
+          "CityName": "New York",
+          "CountryCode": "US"
+        },
+        {
+          "IataCityCode": "FRA",
+          "CityName": "Frankfurt",
+          "CountryCode": "DE"
+        },
+        {
+          "IataCityCode": "SIN",
+          "CityName": "Singapore",
+          "CountryCode": "SG"
+        },
+        {
+          "IataCityCode": "TYO",
+          "CityName": "Tokyo",
+          "CountryCode": "JP"
+        }
+      ],
+      "columns": {}
+    },
+    "Airports": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IataAirportCode": "LHR",
+          "IcaoAirportCode": "EGLL",
+          "AirportName": "London Heathrow",
+          "TimeZoneId": "Europe/London",
+          "CityCode": "LON",
+          "CountryCode": "GB"
+        },
+        {
+          "IataAirportCode": "JFK",
+          "IcaoAirportCode": "KJFK",
+          "AirportName": "John F. Kennedy International",
+          "TimeZoneId": "America/New_York",
+          "CityCode": "NYC",
+          "CountryCode": "US"
+        },
+        {
+          "IataAirportCode": "FRA",
+          "IcaoAirportCode": "EDDF",
+          "AirportName": "Frankfurt Airport",
+          "TimeZoneId": "Europe/Berlin",
+          "CityCode": "FRA",
+          "CountryCode": "DE"
+        },
+        {
+          "IataAirportCode": "SIN",
+          "IcaoAirportCode": "WSSS",
+          "AirportName": "Singapore Changi",
+          "TimeZoneId": "Asia/Singapore",
+          "CityCode": "SIN",
+          "CountryCode": "SG"
+        },
+        {
+          "IataAirportCode": "HND",
+          "IcaoAirportCode": "RJTT",
+          "AirportName": "Tokyo Haneda",
+          "TimeZoneId": "Asia/Tokyo",
+          "CityCode": "TYO",
+          "CountryCode": "JP"
+        }
+      ],
+      "columns": {}
+    },
+    "Routes": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "RouteKey": "LHR-JFK",
+          "GreatCircleDistanceKm": 5540,
+          "OriginAirportCode": "LHR",
+          "DestinationAirportCode": "JFK"
+        },
+        {
+          "RouteKey": "JFK-LHR",
+          "GreatCircleDistanceKm": 5540,
+          "OriginAirportCode": "JFK",
+          "DestinationAirportCode": "LHR"
+        },
+        {
+          "RouteKey": "LHR-FRA",
+          "GreatCircleDistanceKm": 654,
+          "OriginAirportCode": "LHR",
+          "DestinationAirportCode": "FRA"
+        },
+        {
+          "RouteKey": "FRA-SIN",
+          "GreatCircleDistanceKm": 10280,
+          "OriginAirportCode": "FRA",
+          "DestinationAirportCode": "SIN"
+        },
+        {
+          "RouteKey": "SIN-HND",
+          "GreatCircleDistanceKm": 5290,
+          "OriginAirportCode": "SIN",
+          "DestinationAirportCode": "HND"
+        }
+      ],
+      "columns": {}
+    },
+    "AircraftTypes": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IataAircraftTypeCode": "359",
+          "ManufacturerName": "Airbus",
+          "ModelName": "A350-900",
+          "BodyType": "WIDEBODY"
+        },
+        {
+          "IataAircraftTypeCode": "789",
+          "ManufacturerName": "Boeing",
+          "ModelName": "787-9",
+          "BodyType": "WIDEBODY"
+        },
+        {
+          "IataAircraftTypeCode": "32N",
+          "ManufacturerName": "Airbus",
+          "ModelName": "A320neo",
+          "BodyType": "NARROWBODY"
+        },
+        {
+          "IataAircraftTypeCode": "E90",
+          "ManufacturerName": "Embraer",
+          "ModelName": "E190",
+          "BodyType": "REGIONAL"
+        }
+      ],
+      "columns": {}
+    },
+    "Organisations": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OrganisationId": "ORG-SKYBRIDGE-GRP",
+          "OrganisationName": "Skybridge Aviation Group",
+          "OrganisationType": "HOLDING_GROUP",
+          "SubsidiaryOfOrganisationId": null
+        },
+        {
+          "OrganisationId": "ORG-SKYBRIDGE-AIR",
+          "OrganisationName": "Skybridge Airways",
+          "OrganisationType": "AIRLINE",
+          "SubsidiaryOfOrganisationId": "ORG-SKYBRIDGE-GRP"
+        },
+        {
+          "OrganisationId": "ORG-STAR-ALLIANCE",
+          "OrganisationName": "StarSky Alliance",
+          "OrganisationType": "ALLIANCE",
+          "SubsidiaryOfOrganisationId": null
+        },
+        {
+          "OrganisationId": "ORG-AERO-LESSOR",
+          "OrganisationName": "AeroLease Global",
+          "OrganisationType": "LESSOR",
+          "SubsidiaryOfOrganisationId": null
+        }
+      ],
+      "columns": {}
+    },
+    "Alliances": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OrganisationId": "ORG-STAR-ALLIANCE",
+          "OrganisationName": "StarSky Alliance",
+          "OrganisationType": "ALLIANCE",
+          "SubsidiaryOfOrganisationId": null,
+          "AllianceCode": "STARSKY"
+        },
+        {
+          "OrganisationId": "ORG-ONE-WORLD",
+          "OrganisationName": "OneSky Alliance",
+          "OrganisationType": "ALLIANCE",
+          "SubsidiaryOfOrganisationId": null,
+          "AllianceCode": "ONESKY"
+        },
+        {
+          "OrganisationId": "ORG-SKY-TEAM",
+          "OrganisationName": "SkyLink Alliance",
+          "OrganisationType": "ALLIANCE",
+          "SubsidiaryOfOrganisationId": null,
+          "AllianceCode": "SKYLINK"
+        }
+      ],
+      "columns": {}
+    },
+    "Airlines": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OrganisationId": "ORG-SKYBRIDGE-AIR",
+          "OrganisationName": "Skybridge Airways",
+          "OrganisationType": "AIRLINE",
+          "SubsidiaryOfOrganisationId": "ORG-SKYBRIDGE-GRP",
+          "IataAirlineCode": "SB",
+          "IcaoAirlineCode": "SBA",
+          "MemberOfAllianceId": "ORG-STAR-ALLIANCE"
+        },
+        {
+          "OrganisationId": "ORG-ATLANTIC-AIR",
+          "OrganisationName": "Atlantic Jet",
+          "OrganisationType": "AIRLINE",
+          "SubsidiaryOfOrganisationId": null,
+          "IataAirlineCode": "AJ",
+          "IcaoAirlineCode": "ATJ",
+          "MemberOfAllianceId": "ORG-ONE-WORLD"
+        },
+        {
+          "OrganisationId": "ORG-PACIFIC-AIR",
+          "OrganisationName": "Pacific Wings",
+          "OrganisationType": "AIRLINE",
+          "SubsidiaryOfOrganisationId": null,
+          "IataAirlineCode": "PW",
+          "IcaoAirlineCode": "PWG",
+          "MemberOfAllianceId": "ORG-SKY-TEAM"
+        }
+      ],
+      "columns": {}
+    },
+    "Aircrafts": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "RegistrationNumber": "G-SKYA",
+          "AircraftStatus": "ACTIVE",
+          "AircraftTypeCode": "359",
+          "OwnedOrLeasedByOrganisationId": "ORG-SKYBRIDGE-AIR"
+        },
+        {
+          "RegistrationNumber": "G-SKYB",
+          "AircraftStatus": "ACTIVE",
+          "AircraftTypeCode": "789",
+          "OwnedOrLeasedByOrganisationId": "ORG-AERO-LESSOR"
+        },
+        {
+          "RegistrationNumber": "G-SKYC",
+          "AircraftStatus": "ACTIVE",
+          "AircraftTypeCode": "32N",
+          "OwnedOrLeasedByOrganisationId": "ORG-SKYBRIDGE-AIR"
+        },
+        {
+          "RegistrationNumber": "N123AJ",
+          "AircraftStatus": "MAINTENANCE",
+          "AircraftTypeCode": "E90",
+          "OwnedOrLeasedByOrganisationId": "ORG-AERO-LESSOR"
+        }
+      ],
+      "columns": {}
+    },
+    "People": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "PersonId": {
+          "kind": "template",
+          "pattern": "PER-{run_tag}-{global_seq:06d}"
+        },
+        "FullName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Vance",
+            "Bob Sterling",
+            "Claire Dubois",
+            "David Chen",
+            "Elena Rostova",
+            "Frank Miller",
+            "Grace Kim",
+            "Henry Patel"
+          ]
+        }
+      }
+    },
+    "Flights": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "OperatedByAirlineId": {
+          "kind": "fk_ref",
+          "table": "Airlines",
+          "col": "OrganisationId"
+        },
+        "CarrierCode": {
+          "kind": "fk_attr",
+          "fk_col": "OperatedByAirlineId",
+          "attr": "IataAirlineCode"
+        },
+        "FlightNumber": {
+          "kind": "int_range",
+          "min": 100,
+          "max": 9999
+        },
+        "ScheduledDepartureDateLocal": {
+          "kind": "wave_date"
+        },
+        "FlightKey": {
+          "kind": "template",
+          "pattern": "{CarrierCode}{FlightNumber}-{ScheduledDepartureDateLocal:%Y%m%d}-{global_seq:04d}"
+        },
+        "ScheduledDepartureTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "ScheduledDepartureDateLocal",
+          "hour_min": 6,
+          "hour_max": 20
+        },
+        "ScheduledArrivalTimeUtc": {
+          "kind": "timestamp_offset",
+          "base_col": "ScheduledDepartureTimeUtc",
+          "min_minutes": 90,
+          "max_minutes": 600
+        },
+        "ActualDepartureTimeUtc": {
+          "kind": "timestamp_offset",
+          "base_col": "ScheduledDepartureTimeUtc",
+          "min_minutes": 0,
+          "max_minutes": 45
+        },
+        "ActualArrivalTimeUtc": {
+          "kind": "timestamp_offset",
+          "base_col": "ScheduledArrivalTimeUtc",
+          "min_minutes": 0,
+          "max_minutes": 60
+        },
+        "DepartureUtcOffsetMinutes": {
+          "kind": "int_range",
+          "min": -300,
+          "max": 540
+        },
+        "ScheduledArrivalUtcOffsetMinutes": {
+          "kind": "int_range",
+          "min": -300,
+          "max": 540
+        },
+        "ActualArrivalUtcOffsetMinutes": {
+          "kind": "int_range",
+          "min": -300,
+          "max": 540
+        },
+        "FlightStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "ARRIVED",
+            "SCHEDULED",
+            "DEPARTED",
+            "IN_FLIGHT",
+            "DIVERTED",
+            "CANCELLED"
+          ],
+          "weights": [
+            0.5,
+            0.2,
+            0.1,
+            0.1,
+            0.05,
+            0.05
+          ]
+        },
+        "OperatedByAircraftReg": {
+          "kind": "fk_ref",
+          "table": "Aircrafts",
+          "col": "RegistrationNumber"
+        },
+        "FliesRouteKey": {
+          "kind": "fk_ref",
+          "table": "Routes",
+          "col": "RouteKey"
+        },
+        "DepartsFromAirportCode": {
+          "kind": "fk_attr",
+          "fk_col": "FliesRouteKey",
+          "attr": "OriginAirportCode"
+        },
+        "ArrivesAtAirportCode": {
+          "kind": "fk_attr",
+          "fk_col": "FliesRouteKey",
+          "attr": "DestinationAirportCode"
+        }
+      }
+    },
+    "Delays": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "DelayId": {
+          "kind": "template",
+          "pattern": "DLY-{run_tag}-{global_seq:06d}"
+        },
+        "DelayMinutes": {
+          "kind": "int_range",
+          "min": 15,
+          "max": 180
+        },
+        "DelayPhase": {
+          "kind": "enum",
+          "values": [
+            "DEPARTURE",
+            "ARRIVAL",
+            "ENROUTE"
+          ]
+        },
+        "DelayCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "delay-code",
+            "IsAssignable": true
+          }
+        }
+      }
+    },
+    "FlightDelays": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "FlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        },
+        "DelayId": {
+          "kind": "fk_ref",
+          "table": "Delays",
+          "col": "DelayId"
+        }
+      }
+    },
+    "LoyaltyProgrammes": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ProgrammeCode": "SKYCLUB",
+          "ProgrammeName": "Skybridge Executive Club",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-AIR"
+        },
+        {
+          "ProgrammeCode": "ATLMILES",
+          "ProgrammeName": "Atlantic Miles",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-AIR"
+        },
+        {
+          "ProgrammeCode": "PACREWARDS",
+          "ProgrammeName": "Pacific Rewards",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-GRP"
+        }
+      ],
+      "columns": {}
+    },
+    "LoyaltyPartners": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OrganisationId": "PARTNER-HOTEL-1",
+          "OrganisationName": "Grand Horizon Hotels",
+          "OrganisationType": "LOYALTY_PARTNER",
+          "SubsidiaryOfOrganisationId": null,
+          "PartnerCode": "GHH",
+          "PartnerCategory": "HOTEL"
+        },
+        {
+          "OrganisationId": "PARTNER-BANK-1",
+          "OrganisationName": "Global Aero Bank",
+          "OrganisationType": "LOYALTY_PARTNER",
+          "SubsidiaryOfOrganisationId": null,
+          "PartnerCode": "GAB",
+          "PartnerCategory": "BANK"
+        },
+        {
+          "OrganisationId": "PARTNER-RETAIL-1",
+          "OrganisationName": "SkyDutyFree",
+          "OrganisationType": "RETAILER",
+          "SubsidiaryOfOrganisationId": null,
+          "PartnerCode": "SDF",
+          "PartnerCategory": "RETAIL"
+        }
+      ],
+      "columns": {}
+    },
+    "LoyaltyAccounts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "MemberProfileId": {
+          "kind": "template",
+          "pattern": "MEM-{run_tag}-{global_seq:06d}"
+        },
+        "MembershipNumber": {
+          "kind": "template",
+          "pattern": "99{global_seq:08d}"
+        },
+        "RewardMilesBalance": {
+          "kind": "int_range",
+          "min": 1000,
+          "max": 250000
+        },
+        "StatusPointsBalance": {
+          "kind": "int_range",
+          "min": 100,
+          "max": 5000
+        },
+        "EnrolledInProgrammeCode": {
+          "kind": "fk_ref",
+          "table": "LoyaltyProgrammes",
+          "col": "ProgrammeCode"
+        },
+        "TierCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "loyalty-tier"
+          }
+        }
+      }
+    },
+    "PersonLoyaltyAccounts": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "PersonId": {
+          "kind": "fk_ref",
+          "table": "People",
+          "col": "PersonId"
+        },
+        "MemberProfileId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyAccounts",
+          "col": "MemberProfileId"
+        }
+      }
+    },
+    "TierStatuses": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "TierStatusId": {
+          "kind": "template",
+          "pattern": "TS-{run_tag}-{global_seq:06d}"
+        },
+        "EffectiveFrom": {
+          "kind": "wave_date"
+        },
+        "EffectiveTo": {
+          "kind": "date_offset",
+          "base_col": "EffectiveFrom",
+          "min_days": 30,
+          "max_days": 365
+        },
+        "TierCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "loyalty-tier"
+          }
+        }
+      }
+    },
+    "LoyaltyAccountTierStatuses": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "MemberProfileId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyAccounts",
+          "col": "MemberProfileId"
+        },
+        "TierStatusId": {
+          "kind": "fk_ref",
+          "table": "TierStatuses",
+          "col": "TierStatusId"
+        }
+      }
+    },
+    "Accruals": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "AccrualId": {
+          "kind": "template",
+          "pattern": "ACC-{run_tag}-{global_seq:06d}"
+        },
+        "RewardMilesEarned": {
+          "kind": "int_range",
+          "min": 250,
+          "max": 12000
+        },
+        "PostedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "AccruedToAccountId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyAccounts",
+          "col": "MemberProfileId"
+        },
+        "AccruedWithPartnerId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyPartners",
+          "col": "OrganisationId"
+        },
+        "AccrualSourceTypeCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "accrual-source-type"
+          }
+        }
+      }
+    },
+    "Redemptions": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "RedemptionId": {
+          "kind": "template",
+          "pattern": "RED-{run_tag}-{global_seq:06d}"
+        },
+        "RewardMilesBurned": {
+          "kind": "int_range",
+          "min": 500,
+          "max": 50000
+        },
+        "RedeemedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "RedeemedFromAccountId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyAccounts",
+          "col": "MemberProfileId"
+        },
+        "RedemptionTypeCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "redemption-type"
+          }
+        }
+      }
+    },
+    "PointsOfSale": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "PosCode": "WEB-GB",
+          "ChannelType": "WEB",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-AIR",
+          "PosCountryCode": "GB"
+        },
+        {
+          "PosCode": "MOB-US",
+          "ChannelType": "MOBILE",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-AIR",
+          "PosCountryCode": "US"
+        },
+        {
+          "PosCode": "GDS-DE",
+          "ChannelType": "GDS",
+          "OwnedByOrganisationId": null,
+          "PosCountryCode": "DE"
+        },
+        {
+          "PosCode": "NDC-SG",
+          "ChannelType": "NDC",
+          "OwnedByOrganisationId": "ORG-SKYBRIDGE-AIR",
+          "PosCountryCode": "SG"
+        }
+      ],
+      "columns": {}
+    },
+    "Bookings": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "BookingKey": {
+          "kind": "template",
+          "pattern": "BKG-{run_tag}-{global_seq:06d}"
+        },
+        "RecordLocator": {
+          "kind": "regex",
+          "pattern": "^[A-Z0-9]{6}$",
+          "unique": true
+        },
+        "BookingStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "TICKETED",
+            "CONFIRMED",
+            "CANCELLED",
+            "WAITLISTED"
+          ],
+          "weights": [
+            0.7,
+            0.2,
+            0.05,
+            0.05
+          ]
+        },
+        "BookedThroughPosCode": {
+          "kind": "fk_ref",
+          "table": "PointsOfSale",
+          "col": "PosCode"
+        }
+      }
+    },
+    "Passengers": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "PassengerKey": {
+          "kind": "template",
+          "pattern": "PAX-{run_tag}-{global_seq:06d}"
+        },
+        "PassengerTypeCode": {
+          "kind": "weighted_enum",
+          "values": [
+            "ADT",
+            "CHD",
+            "INF",
+            "YTH"
+          ],
+          "weights": [
+            0.8,
+            0.1,
+            0.05,
+            0.05
+          ]
+        },
+        "PlayedByPersonId": {
+          "kind": "fk_ref",
+          "table": "People",
+          "col": "PersonId"
+        },
+        "CreditedToAccountId": {
+          "kind": "fk_ref",
+          "table": "LoyaltyAccounts",
+          "col": "MemberProfileId"
+        }
+      }
+    },
+    "BookingPassengers": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "BookingKey": {
+          "kind": "fk_ref",
+          "table": "Bookings",
+          "col": "BookingKey"
+        },
+        "PassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        }
+      }
+    },
+    "Journeys": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "JourneyKey": {
+          "kind": "template",
+          "pattern": "JRN-{run_tag}-{global_seq:06d}"
+        }
+      }
+    },
+    "BookingJourneys": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "BookingKey": {
+          "kind": "fk_ref",
+          "table": "Bookings",
+          "col": "BookingKey"
+        },
+        "JourneyKey": {
+          "kind": "fk_ref",
+          "table": "Journeys",
+          "col": "JourneyKey"
+        }
+      }
+    },
+    "FlightSegments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "FlightSegmentKey": {
+          "kind": "template",
+          "pattern": "FSEG-{run_tag}-{global_seq:06d}"
+        }
+      }
+    },
+    "FlightSegmentFlights": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "FlightSegmentKey": {
+          "kind": "fk_ref",
+          "table": "FlightSegments",
+          "col": "FlightSegmentKey"
+        },
+        "FlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "BookedSegments": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "BookedSegmentKey": {
+          "kind": "template",
+          "pattern": "BSEG-{run_tag}-{global_seq:06d}"
+        },
+        "CabinCode": {
+          "kind": "enum",
+          "values": [
+            "F",
+            "J",
+            "W",
+            "Y"
+          ]
+        },
+        "PartOfJourneyKey": {
+          "kind": "fk_ref",
+          "table": "Journeys",
+          "col": "JourneyKey"
+        },
+        "OperatedAsFlightSegmentKey": {
+          "kind": "fk_ref",
+          "table": "FlightSegments",
+          "col": "FlightSegmentKey"
+        },
+        "TransportModeCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "transport-mode"
+          }
+        },
+        "BookingClassCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "booking-class"
+          }
+        }
+      }
+    },
+    "BookingSegments": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "BookingKey": {
+          "kind": "fk_ref",
+          "table": "Bookings",
+          "col": "BookingKey"
+        },
+        "BookedSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        }
+      }
+    },
+    "Connections": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "InboundSegmentKey",
+          "col_b": "OutboundSegmentKey",
+          "source_table": "BookedSegments",
+          "source_col": "BookedSegmentKey",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "ConnectionKey": {
+          "kind": "template",
+          "pattern": "CONN-{run_tag}-{global_seq:06d}"
+        },
+        "MinimumConnectMinutes": {
+          "kind": "int_range",
+          "min": 45,
+          "max": 90
+        },
+        "ActualConnectMinutes": {
+          "kind": "int_range",
+          "min": 30,
+          "max": 240
+        },
+        "InboundSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        },
+        "OutboundSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        },
+        "ConnectsAtAirportCode": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "IataAirportCode"
+        }
+      }
+    },
+    "SpecialServiceRequests": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "SsrKey": {
+          "kind": "template",
+          "pattern": "SSR-{run_tag}-{global_seq:06d}"
+        },
+        "SsrCode": {
+          "kind": "enum",
+          "values": [
+            "WCHR",
+            "VGML",
+            "KSML",
+            "AVML",
+            "PETC",
+            "BSCT"
+          ]
+        },
+        "SsrFreeText": {
+          "kind": "string_pool",
+          "values": [
+            "Wheelchair assistance requested",
+            "Vegetarian meal",
+            "Kosher meal",
+            "Bassinet requested"
+          ]
+        },
+        "SsrForPassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        },
+        "SsrForSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        },
+        "SsrTypeCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "ssr-type",
+            "IsAssignable": true
+          }
+        }
+      }
+    },
+    "SeatAssignments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "SeatAssignmentKey": {
+          "kind": "template",
+          "pattern": "SEAT-{run_tag}-{global_seq:06d}"
+        },
+        "SeatNumber": {
+          "kind": "regex",
+          "pattern": "^[1-9][0-9]?[A-K]$"
+        },
+        "SeatForPassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        },
+        "SeatOnSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        }
+      }
+    },
+    "BaggageAllowances": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "AllowanceId": {
+          "kind": "template",
+          "pattern": "BAGALW-{run_tag}-{global_seq:06d}"
+        },
+        "MaxPieces": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 3
+        },
+        "MaxWeightKg": {
+          "kind": "enum",
+          "values": [
+            23,
+            32
+          ]
+        },
+        "AllowanceForSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        }
+      }
+    },
+    "Tickets": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DocumentNumber": {
+          "kind": "regex",
+          "pattern": "^[0-9]{13}$",
+          "unique": true
+        },
+        "IssuedDate": {
+          "kind": "wave_date"
+        },
+        "TotalAmountUsd": {
+          "kind": "decimal_range",
+          "min": 150.0,
+          "max": 4500.0,
+          "scale": 2
+        },
+        "TicketForBookingKey": {
+          "kind": "fk_ref",
+          "table": "Bookings",
+          "col": "BookingKey"
+        },
+        "TicketForPassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        }
+      }
+    },
+    "Emds": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "DocumentNumber": {
+          "kind": "regex",
+          "pattern": "^[0-9]{13}$",
+          "unique": true
+        },
+        "IssuedDate": {
+          "kind": "wave_date"
+        },
+        "TotalAmountUsd": {
+          "kind": "decimal_range",
+          "min": 25.0,
+          "max": 350.0,
+          "scale": 2
+        },
+        "EmdForBookingKey": {
+          "kind": "fk_ref",
+          "table": "Bookings",
+          "col": "BookingKey"
+        }
+      }
+    },
+    "Coupons": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CouponKey": {
+          "kind": "template",
+          "pattern": "CPN-{run_tag}-{global_seq:06d}"
+        },
+        "CouponStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "OPEN",
+            "CHECKED_IN",
+            "BOARDED",
+            "FLOWN",
+            "EXCHANGED",
+            "REFUNDED",
+            "VOID"
+          ],
+          "weights": [
+            0.3,
+            0.2,
+            0.1,
+            0.25,
+            0.05,
+            0.05,
+            0.05
+          ]
+        },
+        "CouponForSegmentKey": {
+          "kind": "fk_ref",
+          "table": "BookedSegments",
+          "col": "BookedSegmentKey"
+        }
+      }
+    },
+    "TicketCoupons": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "DocumentNumber": {
+          "kind": "fk_ref",
+          "table": "Tickets",
+          "col": "DocumentNumber"
+        },
+        "CouponKey": {
+          "kind": "fk_ref",
+          "table": "Coupons",
+          "col": "CouponKey"
+        }
+      }
+    },
+    "TravelDocuments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TravelDocumentKey": {
+          "kind": "template",
+          "pattern": "TDOC-{run_tag}-{global_seq:06d}"
+        },
+        "DocumentType": {
+          "kind": "weighted_enum",
+          "values": [
+            "PASSPORT",
+            "NATIONAL_ID",
+            "VISA",
+            "RESIDENCE_PERMIT"
+          ],
+          "weights": [
+            0.7,
+            0.15,
+            0.1,
+            0.05
+          ]
+        },
+        "ExpiryDate": {
+          "kind": "date_range",
+          "min": "2027-01-01",
+          "max": "2035-12-31"
+        },
+        "IssuedByCountryCode": {
+          "kind": "fk_ref",
+          "table": "Countries",
+          "col": "IsoCountryCode"
+        }
+      }
+    },
+    "PersonTravelDocuments": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "PersonId": {
+          "kind": "fk_ref",
+          "table": "People",
+          "col": "PersonId"
+        },
+        "TravelDocumentKey": {
+          "kind": "fk_ref",
+          "table": "TravelDocuments",
+          "col": "TravelDocumentKey"
+        }
+      }
+    },
+    "CheckIns": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CheckInId": {
+          "kind": "template",
+          "pattern": "CHK-{run_tag}-{global_seq:06d}"
+        },
+        "CheckInTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 4,
+          "hour_max": 22
+        },
+        "CheckInForPassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        },
+        "CheckInForFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "Boardings": {
+      "tier": "transactional",
+      "parent_table": "CheckIns",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 1,
+        "probability": 0.9
+      },
+      "columns": {
+        "BoardingId": {
+          "kind": "template",
+          "pattern": "BRD-{run_tag}-{global_seq:06d}"
+        },
+        "BoardingTimeUtc": {
+          "kind": "timestamp_offset",
+          "base_col": "parent.CheckInTimeUtc",
+          "min_minutes": 30,
+          "max_minutes": 180
+        },
+        "BoardingForPassengerKey": {
+          "kind": "parent_col",
+          "col": "CheckInForPassengerKey"
+        },
+        "BoardingForFlightKey": {
+          "kind": "parent_col",
+          "col": "CheckInForFlightKey"
+        }
+      }
+    },
+    "Bags": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "BagTagNumber": {
+          "kind": "regex",
+          "pattern": "^[0-9]{10}$",
+          "unique": true
+        },
+        "BagWeightKg": {
+          "kind": "float_range",
+          "min": 8.0,
+          "max": 30.0,
+          "scale": 1
+        },
+        "CheckedByPassengerKey": {
+          "kind": "fk_ref",
+          "table": "Passengers",
+          "col": "PassengerKey"
+        }
+      }
+    },
+    "BagEvents": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "BagEventId": {
+          "kind": "template",
+          "pattern": "BEV-{run_tag}-{global_seq:06d}"
+        },
+        "EventTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 4,
+          "hour_max": 22
+        },
+        "EventForBagTagNumber": {
+          "kind": "fk_ref",
+          "table": "Bags",
+          "col": "BagTagNumber"
+        },
+        "EventAtAirportCode": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "IataAirportCode"
+        },
+        "EventForFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        },
+        "BagEventTypeCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "bag-event-type"
+          }
+        }
+      }
+    },
+    "MishandledBagCases": {
+      "tier": "transactional",
+      "rows_per_wave": 1,
+      "columns": {
+        "CaseFileReference": {
+          "kind": "template",
+          "pattern": "LHRSB{global_seq:05d}"
+        },
+        "CaseStatus": {
+          "kind": "enum",
+          "values": [
+            "OPEN",
+            "TRACING",
+            "LOCATED",
+            "DELIVERED",
+            "CLOSED"
+          ]
+        }
+      }
+    },
+    "MishandledBagCaseBags": {
+      "tier": "join",
+      "rows_per_wave": 1,
+      "columns": {
+        "CaseFileReference": {
+          "kind": "fk_ref",
+          "table": "MishandledBagCases",
+          "col": "CaseFileReference"
+        },
+        "BagTagNumber": {
+          "kind": "fk_ref",
+          "table": "Bags",
+          "col": "BagTagNumber"
+        }
+      }
+    },
+    "MishandledBagCaseReflights": {
+      "tier": "join",
+      "rows_per_wave": 1,
+      "columns": {
+        "CaseFileReference": {
+          "kind": "fk_ref",
+          "table": "MishandledBagCases",
+          "col": "CaseFileReference"
+        },
+        "FlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "CrewMembers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CrewMemberId": {
+          "kind": "template",
+          "pattern": "CRW-{run_tag}-{global_seq:06d}"
+        },
+        "CrewRank": {
+          "kind": "enum",
+          "values": [
+            "CAPTAIN",
+            "FIRST_OFFICER",
+            "PURSER",
+            "CABIN_SENIOR",
+            "CABIN_CREW"
+          ]
+        },
+        "BasedAtAirportCode": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "IataAirportCode"
+        }
+      }
+    },
+    "CrewAssignments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "AssignmentId": {
+          "kind": "template",
+          "pattern": "CAS-{run_tag}-{global_seq:06d}"
+        },
+        "DutyRole": {
+          "kind": "enum",
+          "values": [
+            "PIC",
+            "FO",
+            "SCCM",
+            "CABIN_LEAD",
+            "CABIN_ATTENDANT"
+          ]
+        },
+        "AssignedCrewMemberId": {
+          "kind": "fk_ref",
+          "table": "CrewMembers",
+          "col": "CrewMemberId"
+        },
+        "AssignedToFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "VoyageReports": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "VoyageReportId": {
+          "kind": "template",
+          "pattern": "VR-{run_tag}-{global_seq:06d}"
+        },
+        "SubmittedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 6,
+          "hour_max": 23
+        },
+        "ReportForFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        },
+        "SubmittedByCrewMemberId": {
+          "kind": "fk_ref",
+          "table": "CrewMembers",
+          "col": "CrewMemberId"
+        }
+      }
+    },
+    "Observations": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "ObservationId": {
+          "kind": "template",
+          "pattern": "OBS-{run_tag}-{global_seq:06d}"
+        },
+        "Summary": {
+          "kind": "string_pool",
+          "values": [
+            "Catering uplift delayed by 15 minutes at gate.",
+            "Cabin temperature control performed nominally.",
+            "Wheelchair assistance arrived promptly on arrival."
+          ]
+        },
+        "Confidence": {
+          "kind": "float_range",
+          "min": 0.75,
+          "max": 0.99,
+          "scale": 2
+        },
+        "OriginalExcerptRef": {
+          "kind": "template",
+          "pattern": "vr-sec-{global_seq:04d}"
+        },
+        "ExtractorVersion": {
+          "kind": "const",
+          "value": "v2.1.0"
+        },
+        "PromptVersion": {
+          "kind": "const",
+          "value": "p1.4"
+        },
+        "TaxonomyVersion": {
+          "kind": "const",
+          "value": "2026.04"
+        },
+        "ModelId": {
+          "kind": "const",
+          "value": "gemini-2.5-pro"
+        },
+        "ExtractedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 6,
+          "hour_max": 23
+        },
+        "PrimaryCategoryCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "observation-category"
+          }
+        },
+        "PolarityCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "observation-polarity"
+          }
+        },
+        "ReviewStatusCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "observation-review-status"
+          }
+        },
+        "AttributedToOrganisationId": {
+          "kind": "fk_ref",
+          "table": "Organisations",
+          "col": "OrganisationId"
+        },
+        "ObservedAtStationAirportCode": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "IataAirportCode"
+        },
+        "SupersededByObservationId": {
+          "kind": "null"
+        }
+      }
+    },
+    "VoyageReportObservations": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "VoyageReportId": {
+          "kind": "fk_ref",
+          "table": "VoyageReports",
+          "col": "VoyageReportId"
+        },
+        "ObservationId": {
+          "kind": "fk_ref",
+          "table": "Observations",
+          "col": "ObservationId"
+        }
+      }
+    },
+    "BriefingPacks": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "BriefingPackId": {
+          "kind": "template",
+          "pattern": "BPK-{run_tag}-{global_seq:06d}"
+        },
+        "GeneratedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 2,
+          "hour_max": 18
+        },
+        "BriefingForFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "RetailOutlets": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OutletCode": "LHR-T5-DF",
+          "OutletName": "Heathrow T5 Duty Free",
+          "TerminalArea": "Terminal 5 Airside",
+          "OutletAtAirportCode": "LHR"
+        },
+        {
+          "OutletCode": "JFK-T4-DF",
+          "OutletName": "JFK T4 Luxury Boutique",
+          "TerminalArea": "Terminal 4 Concourse B",
+          "OutletAtAirportCode": "JFK"
+        },
+        {
+          "OutletCode": "SIN-T3-DF",
+          "OutletName": "Changi T3 Wines & Spirits",
+          "TerminalArea": "Terminal 3 Central",
+          "OutletAtAirportCode": "SIN"
+        }
+      ],
+      "columns": {}
+    },
+    "RetailProducts": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "SkuCode": {
+          "kind": "template",
+          "pattern": "SKU-{global_seq:06d}"
+        },
+        "ProductName": {
+          "kind": "string_pool",
+          "values": [
+            "Single Malt Whisky 1L",
+            "Luxury Eau de Parfum",
+            "Swiss Travel Watch",
+            "Noise Cancelling Headphones",
+            "Artisan Chocolate Box"
+          ]
+        },
+        "CategoryCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "retail-product-category"
+          }
+        }
+      }
+    },
+    "RetailSales": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "SaleId": {
+          "kind": "template",
+          "pattern": "SALE-{run_tag}-{global_seq:06d}"
+        },
+        "SaleTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 6,
+          "hour_max": 22
+        },
+        "AtOutletCode": {
+          "kind": "fk_ref",
+          "table": "RetailOutlets",
+          "col": "OutletCode"
+        },
+        "EarnsAccrualId": {
+          "kind": "fk_ref",
+          "table": "Accruals",
+          "col": "AccrualId"
+        },
+        "PaidWithRedemptionId": {
+          "kind": "fk_ref",
+          "table": "Redemptions",
+          "col": "RedemptionId"
+        },
+        "BoardingPassFlightKey": {
+          "kind": "fk_ref",
+          "table": "Flights",
+          "col": "FlightKey"
+        }
+      }
+    },
+    "RetailSaleLines": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "SaleLineId": {
+          "kind": "template",
+          "pattern": "SLN-{run_tag}-{global_seq:06d}"
+        },
+        "Quantity": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 4
+        },
+        "PaidAmountUsd": {
+          "kind": "decimal_range",
+          "min": 15.0,
+          "max": 450.0,
+          "scale": 2
+        },
+        "ForProductSkuCode": {
+          "kind": "fk_ref",
+          "table": "RetailProducts",
+          "col": "SkuCode"
+        }
+      }
+    },
+    "RetailSaleHasLines": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "SaleId": {
+          "kind": "fk_ref",
+          "table": "RetailSales",
+          "col": "SaleId"
+        },
+        "SaleLineId": {
+          "kind": "fk_ref",
+          "table": "RetailSaleLines",
+          "col": "SaleLineId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "FlightsWithDelays",
+      "gql": "GRAPH SkybridgeAviationGraph MATCH (f:Flight)-[:HAS_DELAY]->(d:Delay) RETURN f.FlightKey, f.FlightStatus, d.DelayMinutes, d.DelayPhase LIMIT 5"
+    },
+    {
+      "name": "BookingsByPosChannel",
+      "gql": "GRAPH SkybridgeAviationGraph MATCH (b:Booking)-[:BOOKED_THROUGH]->(p:PointOfSale) RETURN p.ChannelType, COUNT(b) AS booking_count GROUP BY p.ChannelType LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "version": "1.0",
+  "graph_name": "SmartCityGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "SmartBuildings": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "SmartBuildingId": "bldg-hq-01",
+          "SpatialName": "Civic Operations Tower",
+          "ContainedInSpatialEntityId": "zone-metro-01",
+          "SharesMicrogridWithBuildingId": null
+        },
+        {
+          "SmartBuildingId": "bldg-lab-02",
+          "SpatialName": "Grid Research Center",
+          "ContainedInSpatialEntityId": "zone-tech-04",
+          "SharesMicrogridWithBuildingId": "bldg-hq-01"
+        },
+        {
+          "SmartBuildingId": "bldg-port-03",
+          "SpatialName": "Harbor Logistics Hub",
+          "ContainedInSpatialEntityId": "zone-south-03",
+          "SharesMicrogridWithBuildingId": "bldg-hq-01"
+        },
+        {
+          "SmartBuildingId": "bldg-med-04",
+          "SpatialName": "Northside Medical Plaza",
+          "ContainedInSpatialEntityId": "zone-north-02",
+          "SharesMicrogridWithBuildingId": "bldg-lab-02"
+        }
+      ],
+      "columns": {}
+    },
+    "CityZones": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CityZoneId": "zone-metro-01",
+          "SpatialName": "Metro Central District",
+          "ContainedInSpatialEntityId": null
+        },
+        {
+          "CityZoneId": "zone-north-02",
+          "SpatialName": "North Innovation Sector",
+          "ContainedInSpatialEntityId": "zone-metro-01"
+        },
+        {
+          "CityZoneId": "zone-south-03",
+          "SpatialName": "South Harbor District",
+          "ContainedInSpatialEntityId": "zone-metro-01"
+        },
+        {
+          "CityZoneId": "zone-tech-04",
+          "SpatialName": "Tech Park Subzone",
+          "ContainedInSpatialEntityId": "zone-north-02"
+        }
+      ],
+      "columns": {}
+    },
+    "MaintenanceJobs": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "MaintenanceJobId": {
+          "kind": "uuid"
+        },
+        "JobId": {
+          "kind": "template",
+          "pattern": "MJ-{run_tag}-{global_seq:06d}"
+        },
+        "JobStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "SCHEDULED",
+            "IN_PROGRESS",
+            "COMPLETED"
+          ],
+          "weights": [
+            0.4,
+            0.3,
+            0.3
+          ]
+        }
+      }
+    },
+    "TelemetryObservations": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "TelemetryObservationId": {
+          "kind": "uuid"
+        },
+        "ReadingValue": {
+          "kind": "decimal_range",
+          "min": 15.0,
+          "max": 125.0,
+          "scale": 2
+        },
+        "ReadingTimestamp": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        }
+      }
+    },
+    "GatewayNodes": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "GatewayNodeId": {
+          "kind": "uuid"
+        },
+        "MacAddress": {
+          "kind": "regex",
+          "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$",
+          "unique": true
+        },
+        "InstalledInBuildingId": {
+          "kind": "fk_ref",
+          "table": "SmartBuildings",
+          "col": "SmartBuildingId"
+        },
+        "HasMaintenanceJobId": {
+          "kind": "fk_ref",
+          "table": "MaintenanceJobs",
+          "col": "MaintenanceJobId"
+        }
+      }
+    },
+    "TemperatureSensors": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TemperatureSensorId": {
+          "kind": "uuid"
+        },
+        "MacAddress": {
+          "kind": "regex",
+          "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$",
+          "unique": true
+        },
+        "RegisteredToGatewayId": {
+          "kind": "fk_ref",
+          "table": "GatewayNodes",
+          "col": "GatewayNodeId"
+        },
+        "InstalledInBuildingId": {
+          "kind": "fk_attr",
+          "fk_col": "RegisteredToGatewayId",
+          "attr": "InstalledInBuildingId"
+        },
+        "HasMaintenanceJobId": {
+          "kind": "fk_ref",
+          "table": "MaintenanceJobs",
+          "col": "MaintenanceJobId"
+        },
+        "RecordedObservationId": {
+          "kind": "fk_ref",
+          "table": "TelemetryObservations",
+          "col": "TelemetryObservationId"
+        }
+      }
+    },
+    "EnergySensors": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "EnergySensorId": {
+          "kind": "uuid"
+        },
+        "MacAddress": {
+          "kind": "regex",
+          "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$",
+          "unique": true
+        },
+        "RegisteredToGatewayId": {
+          "kind": "fk_ref",
+          "table": "GatewayNodes",
+          "col": "GatewayNodeId"
+        },
+        "InstalledInBuildingId": {
+          "kind": "fk_attr",
+          "fk_col": "RegisteredToGatewayId",
+          "attr": "InstalledInBuildingId"
+        },
+        "HasMaintenanceJobId": {
+          "kind": "fk_ref",
+          "table": "MaintenanceJobs",
+          "col": "MaintenanceJobId"
+        },
+        "RecordedObservationId": {
+          "kind": "fk_ref",
+          "table": "TelemetryObservations",
+          "col": "TelemetryObservationId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "SensorsByGatewayAndBuilding",
+      "gql": "GRAPH SmartCityGraph MATCH (s:TemperatureSensor)-[:REGISTERED_TO_GATEWAY]->(g:GatewayNode)-[:INSTALLED_IN_BUILDING]->(b:SmartBuilding) RETURN s.MacAddress AS sensor_mac, g.MacAddress AS gateway_mac, b.SpatialName AS building LIMIT 5"
+    },
+    {
+      "name": "AnomalousObservationsPerBuilding",
+      "gql": "GRAPH SmartCityGraph MATCH (b:SmartBuilding)<-[:INSTALLED_IN_BUILDING]-(s:EnergySensor)-[:RECORDED_OBSERVATION]->(o:TelemetryObservation) WHERE o.IsAnomalousReading = TRUE RETURN b.SpatialName AS building, COUNT(o.TelemetryObservationId) AS anomaly_count GROUP BY building LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "version": "1.0",
+  "graph_name": "SocialFraudGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "IPAddresses": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IPAddressId": "ip-0001",
+          "IpValue": "192.0.2.10",
+          "LinkedToIPAddressId": null
+        },
+        {
+          "IPAddressId": "ip-0002",
+          "IpValue": "192.0.2.11",
+          "LinkedToIPAddressId": "ip-0001"
+        },
+        {
+          "IPAddressId": "ip-0003",
+          "IpValue": "198.51.100.25",
+          "LinkedToIPAddressId": "ip-0001"
+        },
+        {
+          "IPAddressId": "ip-0004",
+          "IpValue": "203.0.113.42",
+          "LinkedToIPAddressId": null
+        }
+      ],
+      "columns": {}
+    },
+    "PhoneNumbers": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "PhoneNumberId": "ph-0001",
+          "PhoneValue": "+1-555-0101"
+        },
+        {
+          "PhoneNumberId": "ph-0002",
+          "PhoneValue": "+1-555-0102"
+        },
+        {
+          "PhoneNumberId": "ph-0003",
+          "PhoneValue": "+1-555-0103"
+        },
+        {
+          "PhoneNumberId": "ph-0004",
+          "PhoneValue": "+1-555-0104"
+        }
+      ],
+      "columns": {}
+    },
+    "Devices": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "DeviceId": "dev-0001",
+          "DeviceType": "Mobile-iOS"
+        },
+        {
+          "DeviceId": "dev-0002",
+          "DeviceType": "Mobile-Android"
+        },
+        {
+          "DeviceId": "dev-0003",
+          "DeviceType": "Desktop-Web"
+        },
+        {
+          "DeviceId": "dev-0004",
+          "DeviceType": "Tablet-iPadOS"
+        }
+      ],
+      "columns": {}
+    },
+    "Accounts": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "AccountId": {
+          "kind": "uuid"
+        },
+        "AccountStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTIVE",
+            "FLAGGED",
+            "SUSPENDED"
+          ],
+          "weights": [
+            0.75,
+            0.15,
+            0.1
+          ]
+        },
+        "UsedIPAddressId": {
+          "kind": "fk_ref",
+          "table": "IPAddresses",
+          "col": "IPAddressId"
+        },
+        "UsedPhoneNumberId": {
+          "kind": "fk_ref",
+          "table": "PhoneNumbers",
+          "col": "PhoneNumberId"
+        }
+      }
+    },
+    "AccountTransfers": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "FromAccountId",
+          "col_b": "ToAccountId",
+          "source_table": "Accounts",
+          "source_col": "AccountId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "FromAccountId": {
+          "kind": "fk_ref",
+          "table": "Accounts",
+          "col": "AccountId"
+        },
+        "ToAccountId": {
+          "kind": "fk_ref",
+          "table": "Accounts",
+          "col": "AccountId",
+          "not_equal_col": "FromAccountId"
+        },
+        "Amount": {
+          "kind": "decimal_range",
+          "min": 10.0,
+          "max": 5000.0,
+          "scale": 2
+        },
+        "Timestamp": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        }
+      }
+    },
+    "AccountUsedDevices": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "AccountId": {
+          "kind": "fk_ref",
+          "table": "Accounts",
+          "col": "AccountId"
+        },
+        "DeviceId": {
+          "kind": "fk_ref",
+          "table": "Devices",
+          "col": "DeviceId"
+        },
+        "FirstUsed": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 18
+        },
+        "LastUsed": {
+          "kind": "timestamp_offset",
+          "base_col": "FirstUsed",
+          "min_minutes": 5,
+          "max_minutes": 1440
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "AccountTransfersAndIPs",
+      "gql": "GRAPH SocialFraudGraph MATCH (a:Account)-[t:TRANSFERRED_TO]->(b:Account), (a)-[:USED_IP]->(ip:IPAddress) RETURN a.AccountId, b.AccountId, t.Amount, ip.IpValue LIMIT 5"
+    },
+    {
+      "name": "AccountDevicesCount",
+      "gql": "GRAPH SocialFraudGraph MATCH (a:Account)-[:USED_DEVICE]->(d:Device) RETURN a.AccountId, COUNT(d) AS device_count GROUP BY a.AccountId LIMIT 5"
+    }
+  ]
+}

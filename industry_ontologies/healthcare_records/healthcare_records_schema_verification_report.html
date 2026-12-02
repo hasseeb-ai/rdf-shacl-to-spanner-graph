@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/industry_ontologies/healthcare_records/healthcare_records_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_1cf41ad9</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:54:29Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">475</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">7 / 7</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">13</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>13 / 13</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (13 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>Practitioners</code></td><td>fk</td><td><code>Practitioners</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Diagnoses</code></td><td>fk</td><td><code>Diagnoses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Prescriptions</code></td><td>fk</td><td><code>Medications</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Encounters</code></td><td>fk</td><td><code>Practitioners</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Encounters</code></td><td>fk</td><td><code>Diagnoses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Encounters</code></td><td>fk</td><td><code>Prescriptions</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Encounters</code></td><td>fk</td><td><code>Procedures</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Patients</code></td><td>fk</td><td><code>Encounters</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Patients</code></td><td>source</td><td><code>Patients</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Encounters</code></td><td>source</td><td><code>Encounters</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Prescriptions</code></td><td>source</td><td><code>Prescriptions</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Practitioners</code></td><td>source</td><td><code>Practitioners</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Diagnoses</code></td><td>source</td><td><code>Diagnoses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>PatientEncounterDiagnosis <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH HealthcareGraph MATCH (p:Patient)-[:PARTICIPATED_IN]-&gt;(e:Encounter)-[:ENCOUNTER_DIAGNOSIS]-&gt;(d:Diagnosis) RETURN p.PatientId, p.IsComplexCasePatient, e.EncounterId, d.Icd10Code LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;PatientId&quot;: &quot;eef1d7ca-913d-4bde-8cab-f8dea11b7e0c&quot;,
+    &quot;IsComplexCasePatient&quot;: true,
+    &quot;EncounterId&quot;: &quot;02efea38-f5c9-4405-b9f6-be0764b8e722&quot;,
+    &quot;Icd10Code&quot;: &quot;E11.9&quot;
+  },
+  {
+    &quot;PatientId&quot;: &quot;966009bc-d01f-4a54-a14e-c5af3f007915&quot;,
+    &quot;IsComplexCasePatient&quot;: false,
+    &quot;EncounterId&quot;: &quot;038fe629-785e-4fd3-819d-3a758f746131&quot;,
+    &quot;Icd10Code&quot;: &quot;E11.9&quot;
+  },
+  {
+    &quot;PatientId&quot;: &quot;89e8f92e-0a49-43af-a9e3-212d164b0555&quot;,
+    &quot;IsComplexCasePatient&quot;: false,
+    &quot;EncounterId&quot;: &quot;0bee973f-25b6-47be-ac89-d8942ed58c15&quot;,
+    &quot;Icd10Code&quot;: &quot;E11.9&quot;
+  }
+]</pre></div><div class='card'><h4>EncounterPrescriptionMedication <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH HealthcareGraph MATCH (e:Encounter)-[:ATTENDED_BY]-&gt;(pr:Practitioner), (e)-[:ORDERED_PRESCRIPTION]-&gt;(rx:Prescription)-[:HAS_MEDICATION]-&gt;(m:Medication) RETURN e.EncounterId, pr.PractitionerSpecialty, rx.DosageInstruction, m.RxNormId LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;EncounterId&quot;: &quot;18e9dd2a-e379-4084-be11-86a40d44dee3&quot;,
+    &quot;PractitionerSpecialty&quot;: &quot;Endocrinology&quot;,
+    &quot;DosageInstruction&quot;: &quot;Take 1 capsule by mouth at bedtime&quot;,
+    &quot;RxNormId&quot;: &quot;860975&quot;
+  },
+  {
+    &quot;EncounterId&quot;: &quot;fc3bd02b-8e54-4673-a9b1-6434f95f48a9&quot;,
+    &quot;PractitionerSpecialty&quot;: &quot;Endocrinology&quot;,
+    &quot;DosageInstruction&quot;: &quot;Take 1 capsule by mouth at bedtime&quot;,
+    &quot;RxNormId&quot;: &quot;860975&quot;
+  },
+  {
+    &quot;EncounterId&quot;: &quot;f96bcde1-ce7c-4d0a-b480-fff42ea82884&quot;,
+    &quot;PractitionerSpecialty&quot;: &quot;Internal Medicine&quot;,
+    &quot;DosageInstruction&quot;: &quot;Inhale 2 puffs every 4 to 6 hours as needed&quot;,
+    &quot;RxNormId&quot;: &quot;860975&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (7 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>Encounters</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Patients</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Prescriptions</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Diagnoses</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Medications</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Practitioners</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Procedures</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

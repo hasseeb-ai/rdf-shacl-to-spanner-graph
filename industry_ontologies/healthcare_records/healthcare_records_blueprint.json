@@ -1,0 +1,201 @@
+{
+  "version": "1.0",
+  "graph_name": "HealthcareGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Practitioners": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "PractitionerId": "PRAC-0001",
+          "Npi": "1003000101",
+          "PractitionerSpecialty": "Internal Medicine",
+          "ReferredToPractitionerId": null
+        },
+        {
+          "PractitionerId": "PRAC-0002",
+          "Npi": "1003000102",
+          "PractitionerSpecialty": "Cardiology",
+          "ReferredToPractitionerId": "PRAC-0001"
+        },
+        {
+          "PractitionerId": "PRAC-0003",
+          "Npi": "1003000103",
+          "PractitionerSpecialty": "Endocrinology",
+          "ReferredToPractitionerId": "PRAC-0002"
+        },
+        {
+          "PractitionerId": "PRAC-0004",
+          "Npi": "1003000104",
+          "PractitionerSpecialty": "Pulmonology",
+          "ReferredToPractitionerId": "PRAC-0001"
+        }
+      ],
+      "columns": {}
+    },
+    "Diagnoses": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "DiagnosisId": "DIAG-0001",
+          "Icd10Code": "E11.9",
+          "LeadsToConditionDiagnosisId": null
+        },
+        {
+          "DiagnosisId": "DIAG-0002",
+          "Icd10Code": "I10",
+          "LeadsToConditionDiagnosisId": "DIAG-0001"
+        },
+        {
+          "DiagnosisId": "DIAG-0003",
+          "Icd10Code": "I25.10",
+          "LeadsToConditionDiagnosisId": "DIAG-0002"
+        },
+        {
+          "DiagnosisId": "DIAG-0004",
+          "Icd10Code": "J45.909",
+          "LeadsToConditionDiagnosisId": null
+        }
+      ],
+      "columns": {}
+    },
+    "Medications": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "MedicationId": "MED-0001",
+          "RxNormId": "860975"
+        },
+        {
+          "MedicationId": "MED-0002",
+          "RxNormId": "314076"
+        },
+        {
+          "MedicationId": "MED-0003",
+          "RxNormId": "617314"
+        },
+        {
+          "MedicationId": "MED-0004",
+          "RxNormId": "896188"
+        }
+      ],
+      "columns": {}
+    },
+    "Procedures": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ProcedureId": "PROC-0001",
+          "CptCode": "99213"
+        },
+        {
+          "ProcedureId": "PROC-0002",
+          "CptCode": "93000"
+        },
+        {
+          "ProcedureId": "PROC-0003",
+          "CptCode": "80053"
+        },
+        {
+          "ProcedureId": "PROC-0004",
+          "CptCode": "94010"
+        }
+      ],
+      "columns": {}
+    },
+    "Prescriptions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PrescriptionId": {
+          "kind": "uuid"
+        },
+        "DosageInstruction": {
+          "kind": "string_pool",
+          "values": [
+            "Take 1 tablet by mouth once daily",
+            "Take 1 tablet by mouth twice daily with meals",
+            "Inhale 2 puffs every 4 to 6 hours as needed",
+            "Take 1 capsule by mouth at bedtime"
+          ]
+        },
+        "HasMedicationId": {
+          "kind": "fk_ref",
+          "table": "Medications",
+          "col": "MedicationId"
+        }
+      }
+    },
+    "Encounters": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "EncounterId": {
+          "kind": "uuid"
+        },
+        "EncounterTimestamp": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 8,
+          "hour_max": 18
+        },
+        "AttendedByPractitionerId": {
+          "kind": "fk_ref",
+          "table": "Practitioners",
+          "col": "PractitionerId"
+        },
+        "EncounterDiagnosisId": {
+          "kind": "fk_ref",
+          "table": "Diagnoses",
+          "col": "DiagnosisId"
+        },
+        "OrderedPrescriptionId": {
+          "kind": "fk_ref",
+          "table": "Prescriptions",
+          "col": "PrescriptionId"
+        },
+        "PerformedProcedureId": {
+          "kind": "fk_ref",
+          "table": "Procedures",
+          "col": "ProcedureId"
+        }
+      }
+    },
+    "Patients": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PatientId": {
+          "kind": "uuid"
+        },
+        "Mrn": {
+          "kind": "template",
+          "pattern": "MRN-{global_seq:08d}"
+        },
+        "ActiveConditionsCount": {
+          "kind": "int_range",
+          "min": 0,
+          "max": 8
+        },
+        "ParticipatedInEncounterId": {
+          "kind": "fk_ref",
+          "table": "Encounters",
+          "col": "EncounterId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "PatientEncounterDiagnosis",
+      "gql": "GRAPH HealthcareGraph MATCH (p:Patient)-[:PARTICIPATED_IN]->(e:Encounter)-[:ENCOUNTER_DIAGNOSIS]->(d:Diagnosis) RETURN p.PatientId, p.IsComplexCasePatient, e.EncounterId, d.Icd10Code LIMIT 5"
+    },
+    {
+      "name": "EncounterPrescriptionMedication",
+      "gql": "GRAPH HealthcareGraph MATCH (e:Encounter)-[:ATTENDED_BY]->(pr:Practitioner), (e)-[:ORDERED_PRESCRIPTION]->(rx:Prescription)-[:HAS_MEDICATION]->(m:Medication) RETURN e.EncounterId, pr.PractitionerSpecialty, rx.DosageInstruction, m.RxNormId LIMIT 5"
+    }
+  ]
+}

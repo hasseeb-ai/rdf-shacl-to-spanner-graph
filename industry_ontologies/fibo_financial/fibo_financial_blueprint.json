@@ -1,0 +1,319 @@
+{
+  "version": "1.0",
+  "graph_name": "FiboFinancialGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "ContractualParties": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ContractualPartyId": "cp-0001-global-bank"
+        },
+        {
+          "ContractualPartyId": "cp-0002-apex-capital"
+        },
+        {
+          "ContractualPartyId": "cp-0003-meridian-corp"
+        },
+        {
+          "ContractualPartyId": "cp-0004-summit-partners"
+        }
+      ],
+      "columns": {
+        "ContractualPartyId": {
+          "kind": "uuid"
+        }
+      }
+    },
+    "Partnerships": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "PartnershipId": "part-0001-summit",
+          "LeiCode": "549300SUMMITLP000001",
+          "LegalName": "Summit Equity Partners LP",
+          "SharesGuarantorRiskWithId": null,
+          "ControlledById": null
+        },
+        {
+          "PartnershipId": "part-0002-beacon",
+          "LeiCode": "549300BEACONLP000002",
+          "LegalName": "Beacon Credit Partners LP",
+          "SharesGuarantorRiskWithId": "part-0001-summit",
+          "ControlledById": "part-0001-summit"
+        },
+        {
+          "PartnershipId": "part-0003-horizon",
+          "LeiCode": "549300HORIZONLP00003",
+          "LegalName": "Horizon Venture Partners LP",
+          "SharesGuarantorRiskWithId": "corp-0001-meridian",
+          "ControlledById": "corp-0001-meridian"
+        }
+      ],
+      "columns": {
+        "PartnershipId": {
+          "kind": "uuid"
+        },
+        "LeiCode": {
+          "kind": "regex",
+          "pattern": "^549300[A-Z0-9]{14}$",
+          "unique": true
+        },
+        "LegalName": {
+          "kind": "string_pool",
+          "values": [
+            "Summit Equity Partners LP",
+            "Beacon Credit Partners LP",
+            "Horizon Venture Partners LP"
+          ]
+        },
+        "SharesGuarantorRiskWithId": {
+          "kind": "null"
+        },
+        "ControlledById": {
+          "kind": "null"
+        }
+      }
+    },
+    "Corporations": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CorporationId": "corp-0001-meridian",
+          "LeiCode": "549300MERIDIAN000001",
+          "LegalName": "Meridian Holdings Corp",
+          "SharesGuarantorRiskWithId": null,
+          "ControlledById": null
+        },
+        {
+          "CorporationId": "corp-0002-vanguard",
+          "LeiCode": "549300VANGUARD000002",
+          "LegalName": "Vanguard Industrial Inc",
+          "SharesGuarantorRiskWithId": "corp-0001-meridian",
+          "ControlledById": "corp-0001-meridian"
+        },
+        {
+          "CorporationId": "corp-0003-solaris",
+          "LeiCode": "549300SOLARIS0000003",
+          "LegalName": "Solaris Energy Ltd",
+          "SharesGuarantorRiskWithId": "corp-0002-vanguard",
+          "ControlledById": "corp-0001-meridian"
+        }
+      ],
+      "columns": {
+        "CorporationId": {
+          "kind": "uuid"
+        },
+        "LeiCode": {
+          "kind": "regex",
+          "pattern": "^549300[A-Z0-9]{14}$",
+          "unique": true
+        },
+        "LegalName": {
+          "kind": "string_pool",
+          "values": [
+            "Meridian Holdings Corp",
+            "Vanguard Industrial Inc",
+            "Solaris Energy Ltd"
+          ]
+        },
+        "SharesGuarantorRiskWithId": {
+          "kind": "null"
+        },
+        "ControlledById": {
+          "kind": "null"
+        }
+      }
+    },
+    "Shares": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ShareId": {
+          "kind": "uuid"
+        },
+        "IsinCode": {
+          "kind": "regex",
+          "pattern": "^US[0-9]{9}[0-9]$",
+          "unique": true
+        },
+        "SharesOutstanding": {
+          "kind": "int_range",
+          "min": 100000,
+          "max": 50000000
+        },
+        "IssuedById": {
+          "kind": "fk_ref",
+          "table": "Corporations",
+          "col": "CorporationId"
+        },
+        "OwnedById": {
+          "kind": "fk_ref",
+          "table": "Partnerships",
+          "col": "PartnershipId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "corp_issued_part_owned",
+          "weight": 0.6,
+          "overrides": {
+            "IssuedById": {
+              "kind": "fk_ref",
+              "table": "Corporations",
+              "col": "CorporationId"
+            },
+            "OwnedById": {
+              "kind": "fk_ref",
+              "table": "Partnerships",
+              "col": "PartnershipId"
+            }
+          }
+        },
+        {
+          "name": "corp_issued_corp_owned",
+          "weight": 0.4,
+          "overrides": {
+            "IssuedById": {
+              "kind": "fk_ref",
+              "table": "Corporations",
+              "col": "CorporationId"
+            },
+            "OwnedById": {
+              "kind": "fk_ref",
+              "table": "Corporations",
+              "col": "CorporationId",
+              "not_equal_col": "IssuedById"
+            }
+          }
+        }
+      ]
+    },
+    "DebtInstruments": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DebtInstrumentId": {
+          "kind": "uuid"
+        },
+        "IsinCode": {
+          "kind": "regex",
+          "pattern": "^XS[0-9]{10}$",
+          "unique": true
+        },
+        "IssuedById": {
+          "kind": "fk_ref",
+          "table": "Corporations",
+          "col": "CorporationId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "issued_by_corporation",
+          "weight": 0.7,
+          "overrides": {
+            "IssuedById": {
+              "kind": "fk_ref",
+              "table": "Corporations",
+              "col": "CorporationId"
+            }
+          }
+        },
+        {
+          "name": "issued_by_partnership",
+          "weight": 0.3,
+          "overrides": {
+            "IssuedById": {
+              "kind": "fk_ref",
+              "table": "Partnerships",
+              "col": "PartnershipId"
+            }
+          }
+        }
+      ]
+    },
+    "Loans": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "LenderId",
+          "col_b": "BorrowerId",
+          "source_table": "ContractualParties",
+          "source_col": "ContractualPartyId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "LoanId": {
+          "kind": "uuid"
+        },
+        "LoanAmount": {
+          "kind": "decimal_range",
+          "min": 500000.0,
+          "max": 25000000.0,
+          "scale": 2
+        },
+        "InterestRate": {
+          "kind": "decimal_range",
+          "min": 2.5,
+          "max": 12.0,
+          "scale": 2
+        },
+        "LenderId": {
+          "kind": "fk_ref",
+          "table": "ContractualParties",
+          "col": "ContractualPartyId"
+        },
+        "BorrowerId": {
+          "kind": "fk_ref",
+          "table": "ContractualParties",
+          "col": "ContractualPartyId"
+        },
+        "GuaranteedById": {
+          "kind": "fk_ref",
+          "table": "Corporations",
+          "col": "CorporationId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "guaranteed_by_corporation",
+          "weight": 0.7,
+          "overrides": {
+            "GuaranteedById": {
+              "kind": "fk_ref",
+              "table": "Corporations",
+              "col": "CorporationId"
+            }
+          }
+        },
+        {
+          "name": "guaranteed_by_partnership",
+          "weight": 0.3,
+          "overrides": {
+            "GuaranteedById": {
+              "kind": "fk_ref",
+              "table": "Partnerships",
+              "col": "PartnershipId"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "LoansWithLenderAndGuarantor",
+      "gql": "GRAPH FiboFinancialGraph MATCH (l:Loan)-[:HAS_LENDER]->(p:ContractualParty), (l)-[:GUARANTEED_BY]->(g:LegalEntity) RETURN l.LoanId, l.LoanAmount, p.ContractualPartyId, g.LegalName LIMIT 5"
+    },
+    {
+      "name": "SharesIssuedAndOwned",
+      "gql": "GRAPH FiboFinancialGraph MATCH (s:Share)-[:ISSUED_BY]->(issuer:LegalEntity), (s)-[:OWNED_BY]->(owner:LegalEntity) RETURN s.IsinCode, issuer.LegalName AS Issuer, owner.LegalName AS Owner LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/industry_ontologies/dcsa_shipping/dcsa_shipping_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_ab3b8271</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:52:18Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">1,131</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">9 / 9</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">16</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>16 / 16</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (16 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>Bookings</code></td><td>fk</td><td><code>BillsOfLading</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Bookings</code></td><td>fk</td><td><code>Containers</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Vessels</code></td><td>fk</td><td><code>Vessels</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportCalls</code></td><td>fk</td><td><code>Facilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportCalls</code></td><td>fk</td><td><code>Vessels</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportCalls</code></td><td>fk</td><td><code>TransportCalls</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>EquipmentEvents</code></td><td>fk</td><td><code>Facilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>EquipmentEvents</code></td><td>fk</td><td><code>Containers</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportEvents</code></td><td>fk</td><td><code>Facilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ShipmentEvents</code></td><td>fk</td><td><code>Facilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Bookings</code></td><td>source</td><td><code>Bookings</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>EquipmentEvents</code></td><td>source</td><td><code>EquipmentEvents</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportEvents</code></td><td>source</td><td><code>TransportEvents</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ShipmentEvents</code></td><td>source</td><td><code>ShipmentEvents</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>TransportCalls</code></td><td>source</td><td><code>TransportCalls</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Vessels</code></td><td>source</td><td><code>Vessels</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>BookingsWithBillOfLading <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH DcsaShippingGraph MATCH (b:Booking)-[:ASSOCIATED_WITH_BL]-&gt;(bl:BillOfLading) RETURN b.BookingReference, bl.BolNumber LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;BookingReference&quot;: &quot;BKREF-0000024&quot;,
+    &quot;BolNumber&quot;: &quot;BOL00000003&quot;
+  },
+  {
+    &quot;BookingReference&quot;: &quot;BKREF-0000021&quot;,
+    &quot;BolNumber&quot;: &quot;BOL00000009&quot;
+  },
+  {
+    &quot;BookingReference&quot;: &quot;BKREF-0000027&quot;,
+    &quot;BolNumber&quot;: &quot;BOL00000009&quot;
+  }
+]</pre></div><div class='card'><h4>ContainerEquipmentEvents <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH DcsaShippingGraph MATCH (e:EquipmentEvent)-[:CONTAINER_IN_EVENT]-&gt;(c:Container) RETURN c.ContainerNumber, e.EventClassifier, e.EventDateTime LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;ContainerNumber&quot;: &quot;UXMQ2352109&quot;,
+    &quot;EventClassifier&quot;: &quot;PLANNED&quot;,
+    &quot;EventDateTime&quot;: &quot;2026-04-01T13:58:03Z&quot;
+  },
+  {
+    &quot;ContainerNumber&quot;: &quot;UXMQ2352109&quot;,
+    &quot;EventClassifier&quot;: &quot;ACTUAL&quot;,
+    &quot;EventDateTime&quot;: &quot;2026-04-01T13:12:33Z&quot;
+  },
+  {
+    &quot;ContainerNumber&quot;: &quot;OROV0645714&quot;,
+    &quot;EventClassifier&quot;: &quot;ACTUAL&quot;,
+    &quot;EventDateTime&quot;: &quot;2026-04-01T17:23:41Z&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (9 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>EquipmentEvents</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>BillsOfLading</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Bookings</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Containers</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ShipmentEvents</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>TransportCalls</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>TransportEvents</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Facilities</code></td><td class='num'>5</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Vessels</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

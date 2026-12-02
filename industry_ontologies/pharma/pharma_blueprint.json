@@ -1,0 +1,151 @@
+{
+  "version": "1.0",
+  "graph_name": "PharmaGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Diseases": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "DiseaseId": "DIS-ALZHEIMERS"
+        },
+        {
+          "DiseaseId": "DIS-DIABETES-T2"
+        },
+        {
+          "DiseaseId": "DIS-HYPERTENSION"
+        },
+        {
+          "DiseaseId": "DIS-MELANOMA"
+        },
+        {
+          "DiseaseId": "DIS-ARTHRITIS-RA"
+        }
+      ],
+      "columns": {}
+    },
+    "Targets": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "TargetId": "TGT-BACE1",
+          "AssociatedWithDiseaseId": "DIS-ALZHEIMERS"
+        },
+        {
+          "TargetId": "TGT-DPP4",
+          "AssociatedWithDiseaseId": "DIS-DIABETES-T2"
+        },
+        {
+          "TargetId": "TGT-ACE",
+          "AssociatedWithDiseaseId": "DIS-HYPERTENSION"
+        },
+        {
+          "TargetId": "TGT-BRAF",
+          "AssociatedWithDiseaseId": "DIS-MELANOMA"
+        },
+        {
+          "TargetId": "TGT-TNF",
+          "AssociatedWithDiseaseId": "DIS-ARTHRITIS-RA"
+        }
+      ],
+      "columns": {}
+    },
+    "Compounds": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "CompoundId": {
+          "kind": "template",
+          "pattern": "CMP-{run_tag}-{global_seq:06d}"
+        },
+        "MolecularWeight": {
+          "kind": "float_range",
+          "min": 150.0,
+          "max": 650.0,
+          "scale": 2
+        },
+        "ChemicalFormula": {
+          "kind": "string_pool",
+          "values": [
+            "C18H22N2O3",
+            "C21H25ClN2O4",
+            "C16H19N3O2S",
+            "C24H28FN3O3",
+            "C19H21NO4"
+          ]
+        },
+        "BindsToTargetId": {
+          "kind": "fk_ref",
+          "table": "Targets",
+          "col": "TargetId"
+        },
+        "AffinityKi": {
+          "kind": "float_range",
+          "min": 0.05,
+          "max": 500.0,
+          "scale": 3
+        }
+      }
+    },
+    "Drugs": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DrugId": {
+          "kind": "template",
+          "pattern": "DRG-{run_tag}-{global_seq:06d}"
+        },
+        "MolecularWeight": {
+          "kind": "float_range",
+          "min": 180.0,
+          "max": 600.0,
+          "scale": 2
+        },
+        "ChemicalFormula": {
+          "kind": "string_pool",
+          "values": [
+            "C20H24N2O2",
+            "C22H26FN3O4",
+            "C17H20N4O3S",
+            "C25H30N2O5",
+            "C18H23ClN2O2"
+          ]
+        },
+        "BindsToTargetId": {
+          "kind": "fk_ref",
+          "table": "Targets",
+          "col": "TargetId"
+        },
+        "AffinityKi": {
+          "kind": "float_range",
+          "min": 0.01,
+          "max": 250.0,
+          "scale": 3
+        },
+        "ApprovalYear": {
+          "kind": "int_range",
+          "min": 1995,
+          "max": 2026
+        },
+        "IndicatedForDiseaseId": {
+          "kind": "fk_ref",
+          "table": "Diseases",
+          "col": "DiseaseId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "DrugTargetDiseasePath",
+      "gql": "GRAPH PharmaGraph MATCH (d:Drug)-[:BINDS_TO]->(t:Target)-[:ASSOCIATED_WITH]->(dis:Disease) RETURN d.DrugId, t.TargetId, dis.DiseaseId LIMIT 5"
+    },
+    {
+      "name": "CompoundBindingsCount",
+      "gql": "GRAPH PharmaGraph MATCH (c:Compound)-[b:BINDS_TO]->(t:Target) RETURN t.TargetId, COUNT(c) AS compound_count GROUP BY t.TargetId LIMIT 5"
+    }
+  ]
+}

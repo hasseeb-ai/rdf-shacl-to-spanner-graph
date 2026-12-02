@@ -1,0 +1,302 @@
+{
+  "version": "1.0",
+  "graph_name": "EcommerceGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Categories": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CategoryId": "cat-root-books",
+          "CategoryName": "Books",
+          "SubCategoryOfCategoryId": null
+        },
+        {
+          "CategoryId": "cat-root-elec",
+          "CategoryName": "Electronics",
+          "SubCategoryOfCategoryId": null
+        },
+        {
+          "CategoryId": "cat-root-cloth",
+          "CategoryName": "Clothing",
+          "SubCategoryOfCategoryId": null
+        },
+        {
+          "CategoryId": "cat-sub-fiction",
+          "CategoryName": "Fiction",
+          "SubCategoryOfCategoryId": "cat-root-books"
+        },
+        {
+          "CategoryId": "cat-sub-laptops",
+          "CategoryName": "Laptops",
+          "SubCategoryOfCategoryId": "cat-root-elec"
+        },
+        {
+          "CategoryId": "cat-sub-outerwear",
+          "CategoryName": "Outerwear",
+          "SubCategoryOfCategoryId": "cat-root-cloth"
+        }
+      ],
+      "columns": {}
+    },
+    "ElectronicsItems": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "ProductId": {
+          "kind": "template",
+          "pattern": "elec-{run_tag}-{global_seq:06d}"
+        },
+        "ProductPrice": {
+          "kind": "decimal_range",
+          "min": 49.99,
+          "max": 1999.99,
+          "scale": 2
+        },
+        "CategoryId": {
+          "kind": "fk_ref",
+          "table": "Categories",
+          "col": "CategoryId"
+        },
+        "FrequentlyBoughtWithProductId": {
+          "kind": "fk_ref",
+          "table": "Books",
+          "col": "ProductId"
+        }
+      }
+    },
+    "ClothingItems": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "ProductId": {
+          "kind": "template",
+          "pattern": "cloth-{run_tag}-{global_seq:06d}"
+        },
+        "ProductPrice": {
+          "kind": "decimal_range",
+          "min": 14.99,
+          "max": 249.99,
+          "scale": 2
+        },
+        "CategoryId": {
+          "kind": "fk_ref",
+          "table": "Categories",
+          "col": "CategoryId"
+        },
+        "FrequentlyBoughtWithProductId": {
+          "kind": "fk_ref",
+          "table": "ElectronicsItems",
+          "col": "ProductId"
+        }
+      }
+    },
+    "Books": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "ProductId": {
+          "kind": "template",
+          "pattern": "book-{run_tag}-{global_seq:06d}"
+        },
+        "ProductPrice": {
+          "kind": "decimal_range",
+          "min": 9.99,
+          "max": 89.99,
+          "scale": 2
+        },
+        "CategoryId": {
+          "kind": "fk_ref",
+          "table": "Categories",
+          "col": "CategoryId"
+        },
+        "FrequentlyBoughtWithProductId": {
+          "kind": "null"
+        }
+      }
+    },
+    "Orders": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "OrderId": {
+          "kind": "template",
+          "pattern": "ord-{run_tag}-{global_seq:06d}"
+        },
+        "OrderDate": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "OrderContainsProductId": {
+          "kind": "fk_ref",
+          "table": "Books",
+          "col": "ProductId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "order_book",
+          "weight": 0.34,
+          "overrides": {
+            "OrderContainsProductId": {
+              "kind": "fk_ref",
+              "table": "Books",
+              "col": "ProductId"
+            }
+          }
+        },
+        {
+          "name": "order_electronics",
+          "weight": 0.33,
+          "overrides": {
+            "OrderContainsProductId": {
+              "kind": "fk_ref",
+              "table": "ElectronicsItems",
+              "col": "ProductId"
+            }
+          }
+        },
+        {
+          "name": "order_clothing",
+          "weight": 0.33,
+          "overrides": {
+            "OrderContainsProductId": {
+              "kind": "fk_ref",
+              "table": "ClothingItems",
+              "col": "ProductId"
+            }
+          }
+        }
+      ]
+    },
+    "Customers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "UserId": {
+          "kind": "template",
+          "pattern": "cust-{run_tag}-{global_seq:06d}"
+        },
+        "UserName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Johnson",
+            "Bob Smith",
+            "Carol Williams",
+            "David Brown",
+            "Eva Martinez",
+            "Frank Davis"
+          ]
+        },
+        "PlacedOrderId": {
+          "kind": "fk_ref",
+          "table": "Orders",
+          "col": "OrderId"
+        }
+      }
+    },
+    "Merchants": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "UserId": {
+          "kind": "template",
+          "pattern": "merch-{run_tag}-{global_seq:06d}"
+        },
+        "UserName": {
+          "kind": "string_pool",
+          "values": [
+            "Apex Retail",
+            "Northstar Goods",
+            "Summit Books & Tech",
+            "Harbor Apparel"
+          ]
+        }
+      }
+    },
+    "Reviews": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ReviewId": {
+          "kind": "template",
+          "pattern": "rev-{run_tag}-{global_seq:06d}"
+        },
+        "RatingValue": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 5
+        },
+        "ReviewText": {
+          "kind": "string_pool",
+          "values": [
+            "Great quality and fast shipping.",
+            "Met expectations for the price.",
+            "Works as described, very satisfied.",
+            "Could be better packaged, item is fine."
+          ]
+        },
+        "ReviewedByCustomerId": {
+          "kind": "fk_ref",
+          "table": "Customers",
+          "col": "UserId"
+        },
+        "ReviewForProductId": {
+          "kind": "fk_ref",
+          "table": "Books",
+          "col": "ProductId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "review_book",
+          "weight": 0.34,
+          "overrides": {
+            "ReviewForProductId": {
+              "kind": "fk_ref",
+              "table": "Books",
+              "col": "ProductId"
+            }
+          }
+        },
+        {
+          "name": "review_electronics",
+          "weight": 0.33,
+          "overrides": {
+            "ReviewForProductId": {
+              "kind": "fk_ref",
+              "table": "ElectronicsItems",
+              "col": "ProductId"
+            }
+          }
+        },
+        {
+          "name": "review_clothing",
+          "weight": 0.33,
+          "overrides": {
+            "ReviewForProductId": {
+              "kind": "fk_ref",
+              "table": "ClothingItems",
+              "col": "ProductId"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "CustomerReviews",
+      "gql": "GRAPH EcommerceGraph MATCH (r:Review)-[:REVIEWED_BY]->(c:Customer) RETURN c.UserName, r.RatingValue, r.IsHighRatingReview LIMIT 5"
+    },
+    {
+      "name": "ProductCategories",
+      "gql": "GRAPH EcommerceGraph MATCH (p:Product)-[:HAS_CATEGORY]->(cat:Category) RETURN cat.CategoryName, COUNT(p) AS ProductCount GROUP BY cat.CategoryName LIMIT 5"
+    }
+  ]
+}

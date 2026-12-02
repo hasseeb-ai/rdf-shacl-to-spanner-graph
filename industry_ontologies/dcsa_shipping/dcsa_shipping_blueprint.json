@@ -1,0 +1,259 @@
+{
+  "version": "1.0",
+  "graph_name": "DcsaShippingGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "BillsOfLading": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "BillOfLadingId": {
+          "kind": "template",
+          "pattern": "BL-{run_tag}-{global_seq:06d}"
+        },
+        "BolNumber": {
+          "kind": "template",
+          "pattern": "BOL{global_seq:08d}"
+        }
+      }
+    },
+    "Containers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ContainerId": {
+          "kind": "template",
+          "pattern": "CNT-{run_tag}-{global_seq:06d}"
+        },
+        "ContainerNumber": {
+          "kind": "regex",
+          "pattern": "^[A-Z]{4}[0-9]{7}$",
+          "unique": true
+        }
+      }
+    },
+    "Bookings": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "BookingId": {
+          "kind": "template",
+          "pattern": "BKG-{run_tag}-{global_seq:06d}"
+        },
+        "BookingReference": {
+          "kind": "template",
+          "pattern": "BKREF-{global_seq:07d}"
+        },
+        "BillOfLadingId": {
+          "kind": "fk_ref",
+          "table": "BillsOfLading",
+          "col": "BillOfLadingId"
+        },
+        "ContainerId": {
+          "kind": "fk_ref",
+          "table": "Containers",
+          "col": "ContainerId"
+        }
+      }
+    },
+    "Vessels": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "VesselId": "VSL-001",
+          "VesselImo": 9321483,
+          "VesselName": "Emma Maersk",
+          "AllianceVesselId": null
+        },
+        {
+          "VesselId": "VSL-002",
+          "VesselImo": 9454436,
+          "VesselName": "MSC Oscar",
+          "AllianceVesselId": "VSL-001"
+        },
+        {
+          "VesselId": "VSL-003",
+          "VesselImo": 9708679,
+          "VesselName": "CMA CGM Marco Polo",
+          "AllianceVesselId": "VSL-001"
+        },
+        {
+          "VesselId": "VSL-004",
+          "VesselImo": 9778791,
+          "VesselName": "OOCL Hong Kong",
+          "AllianceVesselId": "VSL-002"
+        }
+      ],
+      "columns": {}
+    },
+    "Facilities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "FacilityId": "FAC-USLAX-01",
+          "UnLocode": "USLAX"
+        },
+        {
+          "FacilityId": "FAC-NLRTM-01",
+          "UnLocode": "NLRTM"
+        },
+        {
+          "FacilityId": "FAC-SGSIN-01",
+          "UnLocode": "SGSIN"
+        },
+        {
+          "FacilityId": "FAC-CNSHA-01",
+          "UnLocode": "CNSHA"
+        },
+        {
+          "FacilityId": "FAC-DEHAM-01",
+          "UnLocode": "DEHAM"
+        }
+      ],
+      "columns": {}
+    },
+    "TransportCalls": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TransportCallId": {
+          "kind": "template",
+          "pattern": "TC-{run_tag}-{global_seq:06d}"
+        },
+        "LocationId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        },
+        "VesselId": {
+          "kind": "fk_ref",
+          "table": "Vessels",
+          "col": "VesselId"
+        },
+        "NextTransportCallId": {
+          "kind": "null"
+        }
+      }
+    },
+    "EquipmentEvents": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "EquipmentEventId": {
+          "kind": "template",
+          "pattern": "EQE-{run_tag}-{global_seq:06d}"
+        },
+        "EventClassifier": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTUAL",
+            "PLANNED",
+            "ESTIMATED"
+          ],
+          "weights": [
+            0.6,
+            0.25,
+            0.15
+          ]
+        },
+        "EventDateTime": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "LocationId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        },
+        "ContainerId": {
+          "kind": "fk_ref",
+          "table": "Containers",
+          "col": "ContainerId"
+        }
+      }
+    },
+    "TransportEvents": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TransportEventId": {
+          "kind": "template",
+          "pattern": "TRE-{run_tag}-{global_seq:06d}"
+        },
+        "EventClassifier": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTUAL",
+            "PLANNED",
+            "ESTIMATED"
+          ],
+          "weights": [
+            0.6,
+            0.25,
+            0.15
+          ]
+        },
+        "EventDateTime": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "LocationId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        }
+      }
+    },
+    "ShipmentEvents": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ShipmentEventId": {
+          "kind": "template",
+          "pattern": "SHE-{run_tag}-{global_seq:06d}"
+        },
+        "EventClassifier": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTUAL",
+            "PLANNED",
+            "ESTIMATED"
+          ],
+          "weights": [
+            0.6,
+            0.25,
+            0.15
+          ]
+        },
+        "EventDateTime": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "LocationId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "BookingsWithBillOfLading",
+      "gql": "GRAPH DcsaShippingGraph MATCH (b:Booking)-[:ASSOCIATED_WITH_BL]->(bl:BillOfLading) RETURN b.BookingReference, bl.BolNumber LIMIT 5"
+    },
+    {
+      "name": "ContainerEquipmentEvents",
+      "gql": "GRAPH DcsaShippingGraph MATCH (e:EquipmentEvent)-[:CONTAINER_IN_EVENT]->(c:Container) RETURN c.ContainerNumber, e.EventClassifier, e.EventDateTime LIMIT 5"
+    }
+  ]
+}

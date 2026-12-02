@@ -1,0 +1,225 @@
+{
+  "version": "1.0",
+  "graph_name": "CybersecurityGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Gateways": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "GatewayId": "gw-core-01"
+        },
+        {
+          "GatewayId": "gw-dmz-01"
+        },
+        {
+          "GatewayId": "gw-edge-01"
+        }
+      ],
+      "columns": {}
+    },
+    "IPAddresses": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "IPAddressId": {
+          "kind": "uuid"
+        },
+        "IpString": {
+          "kind": "template",
+          "pattern": "10.20.{wave_seq}.{global_seq}"
+        }
+      }
+    },
+    "Vulnerabilities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "VulnerabilityId": "vuln-001",
+          "CveId": "CVE-2024-3094",
+          "CvssScore": 10.0
+        },
+        {
+          "VulnerabilityId": "vuln-002",
+          "CveId": "CVE-2023-44487",
+          "CvssScore": 7.5
+        },
+        {
+          "VulnerabilityId": "vuln-003",
+          "CveId": "CVE-2024-21626",
+          "CvssScore": 8.6
+        },
+        {
+          "VulnerabilityId": "vuln-004",
+          "CveId": "CVE-2023-38545",
+          "CvssScore": 9.8
+        }
+      ],
+      "columns": {}
+    },
+    "ThreatActors": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ThreatActorId": "ta-001",
+          "ActorName": "APT29",
+          "VulnerabilityId": "vuln-001"
+        },
+        {
+          "ThreatActorId": "ta-002",
+          "ActorName": "Lazarus Group",
+          "VulnerabilityId": "vuln-002"
+        },
+        {
+          "ThreatActorId": "ta-003",
+          "ActorName": "FIN7",
+          "VulnerabilityId": "vuln-003"
+        },
+        {
+          "ThreatActorId": "ta-004",
+          "ActorName": "LockBit",
+          "VulnerabilityId": "vuln-004"
+        }
+      ],
+      "columns": {}
+    },
+    "SecurityAlerts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "SecurityAlertId": {
+          "kind": "uuid"
+        },
+        "SeverityScore": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 10
+        }
+      }
+    },
+    "SystemProcesses": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "SystemProcessId": {
+          "kind": "uuid"
+        },
+        "ProcessId": {
+          "kind": "int_range",
+          "min": 100,
+          "max": 65535
+        },
+        "ChildProcessId": {
+          "kind": "null"
+        }
+      }
+    },
+    "Workstations": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "WorkstationId": {
+          "kind": "uuid"
+        },
+        "MacAddress": {
+          "kind": "regex",
+          "pattern": "^00:50:56:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}$",
+          "unique": true
+        },
+        "IPAddressId": {
+          "kind": "fk_ref",
+          "table": "IPAddresses",
+          "col": "IPAddressId"
+        },
+        "VulnerabilityId": {
+          "kind": "fk_ref",
+          "table": "Vulnerabilities",
+          "col": "VulnerabilityId"
+        },
+        "ThreatActorId": {
+          "kind": "fk_ref",
+          "table": "ThreatActors",
+          "col": "ThreatActorId"
+        },
+        "SecurityAlertId": {
+          "kind": "fk_ref",
+          "table": "SecurityAlerts",
+          "col": "SecurityAlertId"
+        },
+        "CommunicatedWithEndpointId": {
+          "kind": "fk_ref",
+          "table": "Servers",
+          "col": "ServerId"
+        }
+      }
+    },
+    "Servers": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "ServerId": {
+          "kind": "uuid"
+        },
+        "MacAddress": {
+          "kind": "regex",
+          "pattern": "^00:1A:2B:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}$",
+          "unique": true
+        },
+        "IPAddressId": {
+          "kind": "fk_ref",
+          "table": "IPAddresses",
+          "col": "IPAddressId"
+        },
+        "VulnerabilityId": {
+          "kind": "fk_ref",
+          "table": "Vulnerabilities",
+          "col": "VulnerabilityId"
+        },
+        "ThreatActorId": {
+          "kind": "fk_ref",
+          "table": "ThreatActors",
+          "col": "ThreatActorId"
+        },
+        "SecurityAlertId": {
+          "kind": "fk_ref",
+          "table": "SecurityAlerts",
+          "col": "SecurityAlertId"
+        },
+        "CommunicatedWithEndpointId": {
+          "kind": "null"
+        }
+      }
+    },
+    "UserAccounts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "UserAccountId": {
+          "kind": "uuid"
+        },
+        "Username": {
+          "kind": "template",
+          "pattern": "user_{global_seq:04d}"
+        },
+        "LoggedInFromEndpointId": {
+          "kind": "fk_ref",
+          "table": "Workstations",
+          "col": "WorkstationId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "CompromisedEndpointsAndAlerts",
+      "gql": "GRAPH CybersecurityGraph MATCH (e:Endpoint)-[:COMPROMISED_BY]->(ta:ThreatActor), (e)-[:TRIGGERED_ALERT]->(sa:SecurityAlert) RETURN e.MacAddress, ta.ActorName, sa.SeverityScore, sa.IsCriticalSeverityAlert LIMIT 5"
+    },
+    {
+      "name": "UserLoginToServerComm",
+      "gql": "GRAPH CybersecurityGraph MATCH (u:UserAccount)-[:LOGGED_IN_FROM]->(w:Workstation)-[:COMMUNICATED_WITH]->(s:Server) RETURN u.Username, w.WorkstationId, s.ServerId LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/industry_ontologies/supply_chain/supply_chain_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_c641de77</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:56:17Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">778</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">8 / 8</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">20</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>20 / 20</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (20 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>RawMaterials</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RawMaterials</code></td><td>fk</td><td><code>SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SubAssemblies</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>FinishedProducts</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>FinishedProducts</code></td><td>fk</td><td><code>ManufacturingPlants</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shipments</code></td><td>fk</td><td><code>Carriers</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RawMaterials</code></td><td>source</td><td><code>RawMaterials</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SubAssemblies</code></td><td>source</td><td><code>SubAssemblies</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>FinishedProducts</code></td><td>source</td><td><code>FinishedProducts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shipments</code></td><td>source</td><td><code>Shipments</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shipments</code></td><td>dest</td><td><code>Warehouses | ManufacturingPlants | SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Shipments</code></td><td>dest</td><td><code>Warehouses | ManufacturingPlants | SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RawMaterials</code></td><td>dest</td><td><code>SubAssemblies | FinishedProducts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SubAssemblies</code></td><td>dest</td><td><code>SubAssemblies | FinishedProducts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Warehouses</code></td><td>source</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Warehouses</code></td><td>dest</td><td><code>Warehouses | ManufacturingPlants | SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ManufacturingPlants</code></td><td>source</td><td><code>ManufacturingPlants</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ManufacturingPlants</code></td><td>dest</td><td><code>Warehouses | ManufacturingPlants | SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SupplierFacilities</code></td><td>source</td><td><code>SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SupplierFacilities</code></td><td>dest</td><td><code>Warehouses | ManufacturingPlants | SupplierFacilities</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>FinishedProductsByPlant <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH SupplyChainGraph MATCH (p:FinishedProduct)-[:MANUFACTURED_AT]-&gt;(m:ManufacturingPlant) RETURN p.FinishedProductId, p.UnitCost, m.LocationCode LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;FinishedProductId&quot;: &quot;FP-R7945-000006&quot;,
+    &quot;UnitCost&quot;: &quot;5674.89&quot;,
+    &quot;LocationCode&quot;: &quot;US-DET-PLT1&quot;
+  },
+  {
+    &quot;FinishedProductId&quot;: &quot;FP-R7945W0-000010&quot;,
+    &quot;UnitCost&quot;: &quot;1008.24&quot;,
+    &quot;LocationCode&quot;: &quot;US-DET-PLT1&quot;
+  },
+  {
+    &quot;FinishedProductId&quot;: &quot;FP-R7945W0-000142&quot;,
+    &quot;UnitCost&quot;: &quot;4291.49&quot;,
+    &quot;LocationCode&quot;: &quot;US-DET-PLT1&quot;
+  }
+]</pre></div><div class='card'><h4>ShipmentsByCarrier <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH SupplyChainGraph MATCH (s:Shipment)-[:SHIPPED_VIA]-&gt;(c:Carrier) RETURN s.ShipmentTrackingNumber, c.CarrierName LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;ShipmentTrackingNumber&quot;: &quot;TRK-R7945W0-000040&quot;,
+    &quot;CarrierName&quot;: &quot;Global Freight Express&quot;
+  },
+  {
+    &quot;ShipmentTrackingNumber&quot;: &quot;TRK-R7945W0-000178&quot;,
+    &quot;CarrierName&quot;: &quot;Global Freight Express&quot;
+  },
+  {
+    &quot;ShipmentTrackingNumber&quot;: &quot;TRK-R7945W0-000220&quot;,
+    &quot;CarrierName&quot;: &quot;Global Freight Express&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (8 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>RawMaterials</code></td><td class='num'>255</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>SubAssemblies</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>FinishedProducts</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Shipments</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Warehouses</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Carriers</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ManufacturingPlants</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>SupplierFacilities</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

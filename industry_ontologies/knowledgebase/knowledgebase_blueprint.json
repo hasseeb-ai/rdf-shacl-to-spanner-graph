@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "graph_name": "KnowledgebaseGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Authors": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "AuthorId": "auth-001",
+          "Username": "alice_chen"
+        },
+        {
+          "AuthorId": "auth-002",
+          "Username": "marcus_vance"
+        },
+        {
+          "AuthorId": "auth-003",
+          "Username": "elena_rostova"
+        },
+        {
+          "AuthorId": "auth-004",
+          "Username": "david_kim"
+        }
+      ],
+      "columns": {}
+    },
+    "Categories": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CategoryId": "cat-root-eng",
+          "CategoryName": "Engineering",
+          "ParentCategoryId": null
+        },
+        {
+          "CategoryId": "cat-db",
+          "CategoryName": "Databases",
+          "ParentCategoryId": "cat-root-eng"
+        },
+        {
+          "CategoryId": "cat-spanner",
+          "CategoryName": "Cloud Spanner",
+          "ParentCategoryId": "cat-db"
+        },
+        {
+          "CategoryId": "cat-graph",
+          "CategoryName": "Property Graphs",
+          "ParentCategoryId": "cat-db"
+        }
+      ],
+      "columns": {}
+    },
+    "Articles": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ArticleId": {
+          "kind": "template",
+          "pattern": "art-{run_tag}-{global_seq:06d}"
+        },
+        "Title": {
+          "kind": "string_pool",
+          "values": [
+            "Distributed Transactions at Scale",
+            "Designing Property Graph Schemas",
+            "GQL Query Optimization Guide",
+            "Interleaved Tables Best Practices",
+            "Zero-Downtime Schema Migrations",
+            "High-Throughput Data Ingestion"
+          ]
+        },
+        "WordCount": {
+          "kind": "int_range",
+          "min": 350,
+          "max": 4500
+        },
+        "AuthorId": {
+          "kind": "fk_ref",
+          "table": "Authors",
+          "col": "AuthorId"
+        },
+        "CategoryId": {
+          "kind": "fk_ref",
+          "table": "Categories",
+          "col": "CategoryId"
+        },
+        "ReferencedArticleId": {
+          "kind": "null"
+        },
+        "LinkedArticleId": {
+          "kind": "null"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ArticleAuthorsAndCategories",
+      "gql": "GRAPH KnowledgebaseGraph MATCH (a:Article)-[:HAS_AUTHOR]->(au:Author), (a)-[:CATEGORIZED_UNDER]->(c:Category) RETURN a.Title, au.Username, c.CategoryName LIMIT 5"
+    },
+    {
+      "name": "CategoryHierarchy",
+      "gql": "GRAPH KnowledgebaseGraph MATCH (c:Category)-[:SUB_CATEGORY_OF]->(p:Category) RETURN c.CategoryName, p.CategoryName LIMIT 5"
+    }
+  ]
+}
