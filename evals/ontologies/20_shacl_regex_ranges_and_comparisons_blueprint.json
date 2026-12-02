@@ -1,0 +1,149 @@
+{
+  "version": "1.0",
+  "graph_name": "LogisticsGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Warehouses": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "WarehouseId": "wh-us-east-01",
+          "WarehouseCode": "WH-USE01",
+          "IsoCountryCode": "US"
+        },
+        {
+          "WarehouseId": "wh-de-fra-02",
+          "WarehouseCode": "WH-DEF02",
+          "IsoCountryCode": "DE"
+        },
+        {
+          "WarehouseId": "wh-jp-tyo-03",
+          "WarehouseCode": "WH-JPT03",
+          "IsoCountryCode": "JP"
+        },
+        {
+          "WarehouseId": "wh-gb-lon-04",
+          "WarehouseCode": "WH-GBL04",
+          "IsoCountryCode": "GB"
+        }
+      ],
+      "columns": {}
+    },
+    "Carriers": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CarrierId": "car-fdex-01",
+          "CarrierCode": "FDEX",
+          "CarrierName": "FedEx Freight Logistics"
+        },
+        {
+          "CarrierId": "car-dhl-02",
+          "CarrierCode": "DHL",
+          "CarrierName": "DHL Global Forwarding"
+        },
+        {
+          "CarrierId": "car-ups-03",
+          "CarrierCode": "UPS",
+          "CarrierName": "UPS Supply Chain Solutions"
+        },
+        {
+          "CarrierId": "car-maer-04",
+          "CarrierCode": "MAER",
+          "CarrierName": "Maersk Air Cargo"
+        }
+      ],
+      "columns": {}
+    },
+    "Shipments": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ShipmentId": {
+          "kind": "uuid"
+        },
+        "TrackingCode": {
+          "kind": "regex",
+          "pattern": "^[A-Z]{2}-[0-9]{6}$",
+          "unique": true
+        },
+        "CustomsTariffCode": {
+          "kind": "regex",
+          "pattern": "^[0-9]{6,10}$"
+        },
+        "WeightKg": {
+          "kind": "float_range",
+          "min": 0.5,
+          "max": 25000.0,
+          "scale": 2
+        },
+        "PriorityTier": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 5
+        },
+        "DispatchedDate": {
+          "kind": "wave_date"
+        },
+        "PromisedDeliveryDate": {
+          "kind": "date_offset",
+          "base_col": "DispatchedDate",
+          "min_days": 1,
+          "max_days": 14
+        },
+        "QuotedPriceUsd": {
+          "kind": "decimal_range",
+          "min": 25.0,
+          "max": 500.0,
+          "scale": 2
+        },
+        "MaxBudgetUsd": {
+          "kind": "decimal_range",
+          "min": 500.0,
+          "max": 5000.0,
+          "scale": 2
+        },
+        "DispatchedFromWarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "HandledByCarrierId": {
+          "kind": "fk_ref",
+          "table": "Carriers",
+          "col": "CarrierId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "domestic_unquoted",
+          "weight": 0.15,
+          "overrides": {
+            "CustomsTariffCode": {
+              "kind": "null"
+            },
+            "QuotedPriceUsd": {
+              "kind": "null"
+            },
+            "MaxBudgetUsd": {
+              "kind": "null"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ShipmentsByWarehouseAndCarrier",
+      "gql": "GRAPH LogisticsGraph MATCH (s:Shipment)-[:DISPATCHED_FROM]->(w:Warehouse), (s)-[:HANDLED_BY]->(c:Carrier) RETURN s.TrackingCode, w.WarehouseCode, c.CarrierCode, s.WeightKg LIMIT 5"
+    },
+    {
+      "name": "CarrierShipmentCounts",
+      "gql": "GRAPH LogisticsGraph MATCH (s:Shipment)-[:HANDLED_BY]->(c:Carrier) RETURN c.CarrierCode, COUNT(s) AS ShipmentCount GROUP BY c.CarrierCode LIMIT 5"
+    }
+  ]
+}

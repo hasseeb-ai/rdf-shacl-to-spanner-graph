@@ -1,0 +1,345 @@
+{
+  "version": "1.0",
+  "graph_name": "ComprehensiveTestGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Managers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "EntityIdentifier": {
+          "kind": "uuid"
+        },
+        "LegalName": {
+          "kind": "string_pool",
+          "values": [
+            "Elena Vance",
+            "Marcus Thorne",
+            "Priya Nair",
+            "David Chen",
+            "Sofia Alvarez",
+            "Liam O'Connor"
+          ]
+        },
+        "BadgeNumber": {
+          "kind": "template",
+          "pattern": "M-{global_seq:06d}"
+        },
+        "SpecialtyDomain": {
+          "kind": "enum",
+          "values": [
+            "Engineering",
+            "Finance",
+            "Operations",
+            "Security",
+            "Analytics"
+          ]
+        },
+        "ManagementLevel": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 5
+        }
+      }
+    },
+    "RegularStaffs": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "EntityIdentifier": {
+          "kind": "uuid"
+        },
+        "LegalName": {
+          "kind": "string_pool",
+          "values": [
+            "Noah Patel",
+            "Maya Lin",
+            "Lucas Meyer",
+            "Chloe Dubois",
+            "Ethan Brooks",
+            "Aria Rossi"
+          ]
+        },
+        "BadgeNumber": {
+          "kind": "template",
+          "pattern": "S-{global_seq:06d}"
+        }
+      }
+    },
+    "Corporations": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "EntityIdentifier": "corp-0001",
+          "LegalName": "Acme Global Holdings Inc."
+        },
+        {
+          "EntityIdentifier": "corp-0002",
+          "LegalName": "Vertex Dynamics Corp."
+        },
+        {
+          "EntityIdentifier": "corp-0003",
+          "LegalName": "Meridian Systems Ltd."
+        },
+        {
+          "EntityIdentifier": "corp-0004",
+          "LegalName": "Cobalt Enterprises LLC"
+        }
+      ],
+      "columns": {}
+    },
+    "NonGovernmentalOrgs": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "EntityIdentifier": "ngo-0001",
+          "LegalName": "Global Relief Initiative"
+        },
+        {
+          "EntityIdentifier": "ngo-0002",
+          "LegalName": "Open Education Foundation"
+        },
+        {
+          "EntityIdentifier": "ngo-0003",
+          "LegalName": "Clean Water Alliance"
+        },
+        {
+          "EntityIdentifier": "ngo-0004",
+          "LegalName": "Civic Tech Collective"
+        }
+      ],
+      "columns": {}
+    },
+    "DigitalAssets": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DigitalAssetId": {
+          "kind": "uuid"
+        },
+        "AppraisalValue": {
+          "kind": "decimal_range",
+          "min": 1000.0,
+          "max": 250000.0,
+          "scale": 2
+        }
+      }
+    },
+    "Departments": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "DepartmentId": "dept-0001",
+          "DepartmentName": "Executive Office"
+        },
+        {
+          "DepartmentId": "dept-0002",
+          "DepartmentName": "Engineering"
+        },
+        {
+          "DepartmentId": "dept-0003",
+          "DepartmentName": "Platform Infrastructure"
+        },
+        {
+          "DepartmentId": "dept-0004",
+          "DepartmentName": "Finance"
+        },
+        {
+          "DepartmentId": "dept-0005",
+          "DepartmentName": "Human Resources"
+        }
+      ],
+      "columns": {}
+    },
+    "CorporationManagers": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "OrganizationId": {
+          "kind": "fk_ref",
+          "table": "Corporations",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "CorporationRegularStaffs": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "OrganizationId": {
+          "kind": "fk_ref",
+          "table": "Corporations",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "NgoManagers": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "OrganizationId": {
+          "kind": "fk_ref",
+          "table": "NonGovernmentalOrgs",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "NgoRegularStaffs": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "OrganizationId": {
+          "kind": "fk_ref",
+          "table": "NonGovernmentalOrgs",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "ManagerCollaborations": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "EmployeeAId",
+          "col_b": "EmployeeBId",
+          "source_table": "Managers",
+          "source_col": "EntityIdentifier",
+          "ordered": true
+        }
+      ],
+      "columns": {
+        "EmployeeAId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeBId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier",
+          "not_equal_col": "EmployeeAId"
+        }
+      }
+    },
+    "RegularStaffCollaborations": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "EmployeeAId",
+          "col_b": "EmployeeBId",
+          "source_table": "RegularStaffs",
+          "source_col": "EntityIdentifier",
+          "ordered": true
+        }
+      ],
+      "columns": {
+        "EmployeeAId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier"
+        },
+        "EmployeeBId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier",
+          "not_equal_col": "EmployeeAId"
+        }
+      }
+    },
+    "ManagerRegularStaffCollaborations": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "ManagerId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier"
+        },
+        "RegularStaffId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "ManagerSupervisesStaff": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ManagerId": {
+          "kind": "fk_ref",
+          "table": "Managers",
+          "col": "EntityIdentifier"
+        },
+        "RegularStaffId": {
+          "kind": "fk_ref",
+          "table": "RegularStaffs",
+          "col": "EntityIdentifier"
+        }
+      }
+    },
+    "DepartmentHierarchies": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "ParentDepartmentId",
+          "col_b": "ChildDepartmentId",
+          "source_table": "Departments",
+          "source_col": "DepartmentId",
+          "ordered": true
+        }
+      ],
+      "columns": {
+        "ParentDepartmentId": {
+          "kind": "fk_ref",
+          "table": "Departments",
+          "col": "DepartmentId"
+        },
+        "ChildDepartmentId": {
+          "kind": "fk_ref",
+          "table": "Departments",
+          "col": "DepartmentId",
+          "not_equal_col": "ParentDepartmentId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "CorpManagerSupervisesStaff",
+      "gql": "GRAPH ComprehensiveTestGraph MATCH (c:Corporation)-[:EMPLOYS_WORKER]->(m:Manager)-[:SUPERVISES_STAFF]->(s:RegularStaff) RETURN c.LegalName AS CorpName, m.LegalName AS ManagerName, s.LegalName AS StaffName LIMIT 5"
+    },
+    {
+      "name": "DepartmentHierarchy",
+      "gql": "GRAPH ComprehensiveTestGraph MATCH (d1:Department)-[:PARENT_DEPARTMENT_OF]->(d2:Department) RETURN d1.DepartmentName AS ParentDept, d2.DepartmentName AS ChildDept LIMIT 5"
+    }
+  ]
+}

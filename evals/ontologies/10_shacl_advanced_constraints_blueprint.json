@@ -1,0 +1,122 @@
+{
+  "version": "1.0",
+  "graph_name": "ShaclAdvancedConstraintsGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "IndividualParties": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "IndividualPartyId": {
+          "kind": "uuid"
+        }
+      }
+    },
+    "CorporateParties": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "CorporatePartyId": {
+          "kind": "uuid"
+        }
+      }
+    },
+    "PaymentAccounts": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PaymentAccountId": {
+          "kind": "uuid"
+        },
+        "AccountNumber": {
+          "kind": "template",
+          "pattern": "ACCT-{global_seq:08d}"
+        },
+        "AccountStatus": {
+          "kind": "weighted_enum",
+          "values": [
+            "ACTIVE",
+            "SUSPENDED",
+            "CLOSED"
+          ],
+          "weights": [
+            0.8,
+            0.1,
+            0.1
+          ]
+        },
+        "TierLevel": {
+          "kind": "const",
+          "value": "STANDARD"
+        },
+        "BillingAddress_StreetLine": {
+          "kind": "string_pool",
+          "values": [
+            "123 Main St",
+            "456 Oak Ave",
+            "789 Pine Rd"
+          ]
+        },
+        "BillingAddress_CityName": {
+          "kind": "string_pool",
+          "values": [
+            "New York",
+            "London",
+            "Tokyo"
+          ]
+        },
+        "BillingAddress_PostalCode": {
+          "kind": "int_str_range",
+          "min": 10000,
+          "max": 99999
+        },
+        "BillingAddress_CountryIso": {
+          "kind": "enum",
+          "values": [
+            "US",
+            "GB",
+            "JP"
+          ]
+        },
+        "OwnerPartyId": {
+          "kind": "fk_ref",
+          "table": "IndividualParties",
+          "col": "IndividualPartyId"
+        }
+      },
+      "profiles": [
+        {
+          "name": "individual_owner",
+          "weight": 0.6,
+          "overrides": {
+            "OwnerPartyId": {
+              "kind": "fk_ref",
+              "table": "IndividualParties",
+              "col": "IndividualPartyId"
+            }
+          }
+        },
+        {
+          "name": "corporate_owner",
+          "weight": 0.4,
+          "overrides": {
+            "OwnerPartyId": {
+              "kind": "fk_ref",
+              "table": "CorporateParties",
+              "col": "CorporatePartyId"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "PaymentAccountOwners",
+      "gql": "GRAPH ShaclAdvancedConstraintsGraph MATCH (a:PaymentAccount)-[:HAS_OWNER_PARTY]->(p:Party) RETURN a.PaymentAccountId, a.AccountStatus, a.TierLevel LIMIT 5"
+    }
+  ]
+}

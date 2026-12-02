@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/evals/ontologies/08_disjoint_and_equivalent_classes_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_fefe664d</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:46:39Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">357</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">2 / 2</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (0 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No foreign key or graph edge checks found.</td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>AllCustomers <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH DisjointAndEquivalentClassesGraph MATCH (c:Customer) RETURN c.CustomerId, c.AccountBalance, c.CustomerSince LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;CustomerId&quot;: &quot;013d1467-4609-4b7b-b8cd-f0ee13382e4d&quot;,
+    &quot;AccountBalance&quot;: &quot;347194.9&quot;,
+    &quot;CustomerSince&quot;: &quot;2023-05-18&quot;
+  },
+  {
+    &quot;CustomerId&quot;: &quot;021c8475-67b9-4152-b4a3-1066ac1e277f&quot;,
+    &quot;AccountBalance&quot;: &quot;4918036.21&quot;,
+    &quot;CustomerSince&quot;: &quot;2020-06-29&quot;
+  },
+  {
+    &quot;CustomerId&quot;: &quot;04a4aad6-ac16-4e3c-a1bd-4f30d646dc32&quot;,
+    &quot;AccountBalance&quot;: &quot;2637220.53&quot;,
+    &quot;CustomerSince&quot;: &quot;2019-05-03&quot;
+  }
+]</pre></div><div class='card'><h4>HighValueIndividuals <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH DisjointAndEquivalentClassesGraph MATCH (i:IndividualCustomer) WHERE i.IsHighValueAccount = TRUE RETURN i.IndividualCustomerId, i.AccountBalance LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;IndividualCustomerId&quot;: &quot;0124d143-1a84-4ae9-a8a7-c8774d0ba7b8&quot;,
+    &quot;AccountBalance&quot;: &quot;978797.69&quot;
+  },
+  {
+    &quot;IndividualCustomerId&quot;: &quot;017c8f88-d279-4f47-be4d-e37a6ea4b88a&quot;,
+    &quot;AccountBalance&quot;: &quot;605846.63&quot;
+  },
+  {
+    &quot;IndividualCustomerId&quot;: &quot;047e7942-5b0c-4fdf-82c8-80bbd316fdad&quot;,
+    &quot;AccountBalance&quot;: &quot;560047.24&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (2 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>IndividualCustomers</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>CorporateCustomers</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

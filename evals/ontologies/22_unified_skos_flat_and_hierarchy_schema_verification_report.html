@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/evals/ontologies/22_unified_skos_flat_and_hierarchy_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_11d53d09</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:50:54Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">490</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">8 / 8</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">16</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">2 / 2</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>16 / 16</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Enabled</td><td>2 / 2</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td>Taxonomy</td><td><code>Incidents</code></td><td>Leaf-only IsAssignable (Incidents.Category)</td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td><code>RemediationActions</code></td><td>Leaf-only IsAssignable (RemediationActions.ActionType)</td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (16 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>Concepts</code></td><td>fk</td><td><code>ConceptSchemes</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ConceptBroaderEdges</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ConceptBroaderEdges</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ConceptRelatedEdges</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>ConceptRelatedEdges</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Incidents</code></td><td>fk</td><td><code>Services</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Incidents</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Incidents</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RemediationActions</code></td><td>fk</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>IncidentRemediationActions</code></td><td>fk</td><td><code>Incidents</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>IncidentRemediationActions</code></td><td>fk</td><td><code>RemediationActions</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Concepts</code></td><td>source</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Incidents</code></td><td>source</td><td><code>Incidents</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>Incidents</code></td><td>dest</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RemediationActions</code></td><td>source</td><td><code>RemediationActions</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RemediationActions</code></td><td>dest</td><td><code>Concepts</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>IncidentsByService <span class='badge pass'>PASS</span> <span class='muted'>(4 rows)</span></h4><pre>GRAPH IncidentTaxonomyGraph MATCH (i:Incident)-[:AFFECTS_SERVICE]-&gt;(s:Service) RETURN s.ServiceName, COUNT(i) AS IncidentCount GROUP BY s.ServiceName LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;ServiceName&quot;: &quot;Billing Engine&quot;,
+    &quot;IncidentCount&quot;: &quot;42&quot;
+  },
+  {
+    &quot;ServiceName&quot;: &quot;Order Processor&quot;,
+    &quot;IncidentCount&quot;: &quot;41&quot;
+  },
+  {
+    &quot;ServiceName&quot;: &quot;Authentication Core&quot;,
+    &quot;IncidentCount&quot;: &quot;32&quot;
+  }
+]</pre></div><div class='card'><h4>IncidentRemediations <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH IncidentTaxonomyGraph MATCH (i:Incident)-[:RESOLVED_BY_ACTION]-&gt;(a:RemediationAction) RETURN i.IncidentId, a.ActionType LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;IncidentId&quot;: &quot;0326c355-3e0e-4186-89e7-44df6393ac23&quot;,
+    &quot;ActionType&quot;: &quot;FAILOVER&quot;
+  },
+  {
+    &quot;IncidentId&quot;: &quot;905e515e-ebc1-4c1d-b2be-1d78c347008d&quot;,
+    &quot;ActionType&quot;: &quot;FAILOVER&quot;
+  },
+  {
+    &quot;IncidentId&quot;: &quot;36e0e3b9-b5d7-4ec4-8aea-41af1f5a842c&quot;,
+    &quot;ActionType&quot;: &quot;FAILOVER&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (8 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>IncidentRemediationActions</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Incidents</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>RemediationActions</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Concepts</code></td><td class='num'>16</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ConceptBroaderEdges</code></td><td class='num'>7</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Services</code></td><td class='num'>4</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ConceptSchemes</code></td><td class='num'>3</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>ConceptRelatedEdges</code></td><td class='num'>1</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

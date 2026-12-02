@@ -1,0 +1,165 @@
+{
+  "version": "1.0",
+  "graph_name": "PropertyChainGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Persons": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "PersonId": {
+          "kind": "uuid"
+        }
+      }
+    },
+    "Facilities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "FacilityId": "FAC-001"
+        },
+        {
+          "FacilityId": "FAC-002"
+        },
+        {
+          "FacilityId": "FAC-003"
+        },
+        {
+          "FacilityId": "FAC-004"
+        }
+      ],
+      "columns": {}
+    },
+    "Organizations": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "OrgId": "ORG-ALPHA"
+        },
+        {
+          "OrgId": "ORG-BETA"
+        },
+        {
+          "OrgId": "ORG-GAMMA"
+        },
+        {
+          "OrgId": "ORG-DELTA"
+        }
+      ],
+      "columns": {}
+    },
+    "Cities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CityId": "NYC"
+        },
+        {
+          "CityId": "LON"
+        },
+        {
+          "CityId": "BER"
+        },
+        {
+          "CityId": "TYO"
+        }
+      ],
+      "columns": {}
+    },
+    "Countries": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CountryId": "US"
+        },
+        {
+          "CountryId": "GB"
+        },
+        {
+          "CountryId": "DE"
+        },
+        {
+          "CountryId": "JP"
+        }
+      ],
+      "columns": {}
+    },
+    "PersonWorksAtFacilities": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "PersonId": {
+          "kind": "fk_ref",
+          "table": "Persons",
+          "col": "PersonId"
+        },
+        "FacilityId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        }
+      }
+    },
+    "FacilityOfOrganizations": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "FacilityId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        },
+        "OrgId": {
+          "kind": "fk_ref",
+          "table": "Organizations",
+          "col": "OrgId"
+        }
+      }
+    },
+    "FacilityLocatedInCities": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "FacilityId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        },
+        "CityId": {
+          "kind": "fk_ref",
+          "table": "Cities",
+          "col": "CityId"
+        }
+      }
+    },
+    "CityInCountries": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "CityId": {
+          "kind": "fk_ref",
+          "table": "Cities",
+          "col": "CityId"
+        },
+        "CountryId": {
+          "kind": "fk_ref",
+          "table": "Countries",
+          "col": "CountryId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "EmployedByOrgChain",
+      "gql": "GRAPH PropertyChainGraph MATCH (p:Person)-[:WORKS_AT]->(f:Facility)-[:FACILITY_OF]->(o:Organization) RETURN p.PersonId, f.FacilityId, o.OrgId LIMIT 5"
+    },
+    {
+      "name": "FacilityInCountryChain",
+      "gql": "GRAPH PropertyChainGraph MATCH (f:Facility)-[:LOCATED_IN_CITY]->(c:City)-[:IN_COUNTRY]->(co:Country) RETURN f.FacilityId, c.CityId, co.CountryId LIMIT 5"
+    }
+  ]
+}

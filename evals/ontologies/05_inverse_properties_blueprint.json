@@ -1,0 +1,117 @@
+{
+  "version": "1.0",
+  "graph_name": "InversePropertiesGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Enterprises": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "EnterpriseId": {
+          "kind": "uuid"
+        },
+        "EnterpriseName": {
+          "kind": "string_pool",
+          "values": [
+            "Acme Corp",
+            "Globex Corporation",
+            "Initech",
+            "Umbrella Corp",
+            "Stark Industries",
+            "Wayne Enterprises"
+          ]
+        }
+      }
+    },
+    "Contractors": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ContractorId": {
+          "kind": "uuid"
+        },
+        "ContractorName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Smith",
+            "Bob Johnson",
+            "Carol Williams",
+            "David Brown",
+            "Eve Davis",
+            "Frank Miller"
+          ]
+        },
+        "HourlyRate": {
+          "kind": "decimal_range",
+          "min": 50.0,
+          "max": 250.0,
+          "scale": 2
+        }
+      }
+    },
+    "Projects": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ProjectId": {
+          "kind": "uuid"
+        },
+        "ProjectName": {
+          "kind": "string_pool",
+          "values": [
+            "Cloud Migration",
+            "Data Warehouse Modernization",
+            "AI Platform",
+            "Security Audit",
+            "ERP Upgrade"
+          ]
+        }
+      }
+    },
+    "EnterpriseContractors": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "EnterpriseId": {
+          "kind": "fk_ref",
+          "table": "Enterprises",
+          "col": "EnterpriseId"
+        },
+        "ContractorId": {
+          "kind": "fk_ref",
+          "table": "Contractors",
+          "col": "ContractorId"
+        }
+      }
+    },
+    "ContractorProjects": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "ContractorId": {
+          "kind": "fk_ref",
+          "table": "Contractors",
+          "col": "ContractorId"
+        },
+        "ProjectId": {
+          "kind": "fk_ref",
+          "table": "Projects",
+          "col": "ProjectId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "EnterpriseContractorsToProjects",
+      "gql": "GRAPH InversePropertiesGraph MATCH (e:Enterprise)-[:CONTRACTS_WITH]->(c:Contractor)-[:ASSIGNED_TO_PROJECT]->(p:Project) RETURN e.EnterpriseName, c.ContractorName, p.ProjectName LIMIT 5"
+    },
+    {
+      "name": "ProjectContractorCounts",
+      "gql": "GRAPH InversePropertiesGraph MATCH (p:Project)-[:HAS_ASSIGNED_CONTRACTOR]->(c:Contractor) RETURN p.ProjectName, COUNT(c) AS ContractorCount GROUP BY p.ProjectName LIMIT 5"
+    }
+  ]
+}

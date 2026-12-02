@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "graph_name": "RecursiveGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Employees": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "EmployeeId": "emp-0001",
+          "EmployeeName": "Alice Vance",
+          "JobTitle": "Chief Executive Officer",
+          "ManagerId": null
+        },
+        {
+          "EmployeeId": "emp-0002",
+          "EmployeeName": "Bob Chen",
+          "JobTitle": "VP of Engineering",
+          "ManagerId": "emp-0001"
+        },
+        {
+          "EmployeeId": "emp-0003",
+          "EmployeeName": "Carol Diaz",
+          "JobTitle": "Staff Software Engineer",
+          "ManagerId": "emp-0002"
+        },
+        {
+          "EmployeeId": "emp-0004",
+          "EmployeeName": "David Kim",
+          "JobTitle": "Senior Software Engineer",
+          "ManagerId": "emp-0002"
+        },
+        {
+          "EmployeeId": "emp-0005",
+          "EmployeeName": "Elena Rostova",
+          "JobTitle": "Software Engineer",
+          "ManagerId": "emp-0003"
+        }
+      ],
+      "columns": {}
+    },
+    "Components": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ComponentId": {
+          "kind": "uuid"
+        },
+        "ComponentName": {
+          "kind": "template",
+          "pattern": "svc-module-{global_seq:04d}"
+        },
+        "SemanticVersion": {
+          "kind": "enum",
+          "values": [
+            "1.0.0",
+            "1.2.4",
+            "2.0.1",
+            "2.3.0",
+            "3.1.2"
+          ]
+        }
+      }
+    },
+    "ComponentDependencies": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "ComponentId",
+          "col_b": "DependsOnComponentId",
+          "source_table": "Components",
+          "source_col": "ComponentId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "ComponentId": {
+          "kind": "fk_ref",
+          "table": "Components",
+          "col": "ComponentId"
+        },
+        "DependsOnComponentId": {
+          "kind": "fk_ref",
+          "table": "Components",
+          "col": "ComponentId",
+          "not_equal_col": "ComponentId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "EmployeeReportingHierarchy",
+      "gql": "GRAPH RecursiveGraph MATCH (e:Employee)-[:REPORTS_TO]->(m:Employee) RETURN e.EmployeeName, m.EmployeeName LIMIT 5"
+    },
+    {
+      "name": "ComponentDependencyGraph",
+      "gql": "GRAPH RecursiveGraph MATCH (c:Component)-[:DEPENDS_ON]->(d:Component) RETURN c.ComponentName, d.ComponentName LIMIT 5"
+    }
+  ]
+}

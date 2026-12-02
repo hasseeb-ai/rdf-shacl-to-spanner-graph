@@ -1,0 +1,156 @@
+{
+  "version": "1.0",
+  "graph_name": "SpatialGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Buildings": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "SpatialEntityId": {
+          "kind": "template",
+          "pattern": "BLD-{run_tag}-{global_seq:06d}"
+        },
+        "DisplayName": {
+          "kind": "string_pool",
+          "values": [
+            "Apex Tower",
+            "Harborview Plaza",
+            "Cedar Court",
+            "Metro Commons",
+            "Summit Residences"
+          ]
+        },
+        "BuildingCode": {
+          "kind": "template",
+          "pattern": "BLDG-{global_seq:04d}"
+        }
+      }
+    },
+    "Apartments": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "SpatialEntityId": {
+          "kind": "template",
+          "pattern": "APT-{run_tag}-{global_seq:06d}"
+        },
+        "UnitNumber": {
+          "kind": "int_str_range",
+          "min": 101,
+          "max": 999
+        },
+        "DisplayName": {
+          "kind": "template",
+          "pattern": "Unit {UnitNumber}"
+        },
+        "FloorNumber": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 25
+        }
+      }
+    },
+    "States": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "SpatialEntityId": "STATE-CA",
+          "DisplayName": "California",
+          "StateCode": "CA"
+        },
+        {
+          "SpatialEntityId": "STATE-NY",
+          "DisplayName": "New York",
+          "StateCode": "NY"
+        },
+        {
+          "SpatialEntityId": "STATE-TX",
+          "DisplayName": "Texas",
+          "StateCode": "TX"
+        },
+        {
+          "SpatialEntityId": "STATE-WA",
+          "DisplayName": "Washington",
+          "StateCode": "WA"
+        }
+      ],
+      "columns": {}
+    },
+    "Cities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "SpatialEntityId": "CITY-SF",
+          "DisplayName": "San Francisco",
+          "PostalCode": "94105",
+          "PopulationCount": 873965
+        },
+        {
+          "SpatialEntityId": "CITY-NYC",
+          "DisplayName": "New York City",
+          "PostalCode": "10001",
+          "PopulationCount": 8804190
+        },
+        {
+          "SpatialEntityId": "CITY-AUS",
+          "DisplayName": "Austin",
+          "PostalCode": "78701",
+          "PopulationCount": 961855
+        },
+        {
+          "SpatialEntityId": "CITY-SEA",
+          "DisplayName": "Seattle",
+          "PostalCode": "98101",
+          "PopulationCount": 737015
+        }
+      ],
+      "columns": {}
+    },
+    "BuildingApartments": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "BuildingId": {
+          "kind": "fk_ref",
+          "table": "Buildings",
+          "col": "SpatialEntityId"
+        },
+        "ApartmentId": {
+          "kind": "fk_ref",
+          "table": "Apartments",
+          "col": "SpatialEntityId"
+        }
+      }
+    },
+    "StateCities": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "StateId": {
+          "kind": "fk_ref",
+          "table": "States",
+          "col": "SpatialEntityId"
+        },
+        "CityId": {
+          "kind": "fk_ref",
+          "table": "Cities",
+          "col": "SpatialEntityId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "BuildingsWithApartments",
+      "gql": "GRAPH SpatialGraph MATCH (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment) RETURN b.DisplayName AS Building, a.UnitNumber AS Unit LIMIT 5"
+    },
+    {
+      "name": "StatesWithCities",
+      "gql": "GRAPH SpatialGraph MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City) RETURN s.StateCode AS State, c.DisplayName AS City LIMIT 5"
+    }
+  ]
+}

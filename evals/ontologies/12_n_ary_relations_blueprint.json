@@ -1,0 +1,134 @@
+{
+  "version": "1.0",
+  "graph_name": "NaryGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Persons": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "PersonId": {
+          "kind": "template",
+          "pattern": "PER-{run_tag}-{global_seq:06d}"
+        },
+        "FullName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Johnson",
+            "Bob Smith",
+            "Carol Williams",
+            "David Brown",
+            "Eva Martinez",
+            "Frank Davis",
+            "Grace Miller",
+            "Henry Wilson"
+          ]
+        }
+      }
+    },
+    "Companies": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CompanyId": "COMP-001",
+          "CompanyName": "Acme Cloud Systems"
+        },
+        {
+          "CompanyId": "COMP-002",
+          "CompanyName": "Vertex Data Labs"
+        },
+        {
+          "CompanyId": "COMP-003",
+          "CompanyName": "Nimbus Analytics Inc"
+        },
+        {
+          "CompanyId": "COMP-004",
+          "CompanyName": "Horizon Robotics Corp"
+        }
+      ],
+      "columns": {}
+    },
+    "Employments": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "EmploymentId": {
+          "kind": "template",
+          "pattern": "EMP-{run_tag}-{global_seq:06d}"
+        },
+        "EmployeeId": {
+          "kind": "fk_ref",
+          "table": "Persons",
+          "col": "PersonId"
+        },
+        "EmployerId": {
+          "kind": "fk_ref",
+          "table": "Companies",
+          "col": "CompanyId"
+        },
+        "JobTitle": {
+          "kind": "string_pool",
+          "values": [
+            "Software Engineer",
+            "Data Architect",
+            "Product Manager",
+            "Site Reliability Engineer",
+            "Machine Learning Engineer",
+            "Solutions Consultant"
+          ]
+        },
+        "SalaryAmount": {
+          "kind": "decimal_range",
+          "min": 65000.0,
+          "max": 220000.0,
+          "scale": 2
+        },
+        "StartDate": {
+          "kind": "date_range",
+          "min": "2020-01-01",
+          "max": "2025-12-31"
+        },
+        "IsFullTime": {
+          "kind": "bool",
+          "probability": 0.85
+        }
+      },
+      "profiles": [
+        {
+          "name": "active_employment",
+          "weight": 0.75,
+          "overrides": {
+            "EndDate": {
+              "kind": "null"
+            }
+          }
+        },
+        {
+          "name": "past_employment",
+          "weight": 0.25,
+          "overrides": {
+            "EndDate": {
+              "kind": "date_offset",
+              "base_col": "StartDate",
+              "min_days": 90,
+              "max_days": 1095
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "PersonEmployments",
+      "gql": "GRAPH NaryGraph MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company) RETURN p.FullName, e.JobTitle, c.CompanyName, e.SalaryAmount LIMIT 5"
+    },
+    {
+      "name": "CompanyHeadcount",
+      "gql": "GRAPH NaryGraph MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company) RETURN c.CompanyName, COUNT(p.PersonId) AS EmployeeCount GROUP BY c.CompanyName LIMIT 5"
+    }
+  ]
+}

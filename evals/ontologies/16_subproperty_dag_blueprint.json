@@ -1,0 +1,191 @@
+{
+  "version": "1.0",
+  "graph_name": "SubpropDagGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Airports": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "AirportId": "apt-jfk-001",
+          "AirportCode": "JFK",
+          "AirportName": "John F. Kennedy International Airport",
+          "CityServiced": "New York"
+        },
+        {
+          "AirportId": "apt-lax-002",
+          "AirportCode": "LAX",
+          "AirportName": "Los Angeles International Airport",
+          "CityServiced": "Los Angeles"
+        },
+        {
+          "AirportId": "apt-ord-003",
+          "AirportCode": "ORD",
+          "AirportName": "O'Hare International Airport",
+          "CityServiced": "Chicago"
+        },
+        {
+          "AirportId": "apt-lhr-004",
+          "AirportCode": "LHR",
+          "AirportName": "London Heathrow Airport",
+          "CityServiced": "London"
+        },
+        {
+          "AirportId": "apt-hnd-005",
+          "AirportCode": "HND",
+          "AirportName": "Tokyo Haneda Airport",
+          "CityServiced": "Tokyo"
+        }
+      ],
+      "columns": {
+        "AirportId": {
+          "kind": "uuid"
+        },
+        "AirportCode": {
+          "kind": "regex",
+          "pattern": "^[A-Z]{3}$",
+          "unique": true
+        },
+        "AirportName": {
+          "kind": "string_pool",
+          "values": [
+            "International Airport",
+            "Regional Airfield",
+            "Metropolitan Hub"
+          ]
+        },
+        "CityServiced": {
+          "kind": "string_pool",
+          "values": [
+            "New York",
+            "Los Angeles",
+            "Chicago",
+            "London",
+            "Tokyo"
+          ]
+        }
+      }
+    },
+    "AirportConnectsTo": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "FromAirportId",
+          "col_b": "ToAirportId",
+          "source_table": "Airports",
+          "source_col": "AirportId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "FromAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId"
+        },
+        "ToAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId",
+          "not_equal_col": "FromAirportId"
+        }
+      }
+    },
+    "AirportOperatesCommercialRoute": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "FromAirportId",
+          "col_b": "ToAirportId",
+          "source_table": "Airports",
+          "source_col": "AirportId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "FromAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId"
+        },
+        "ToAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId",
+          "not_equal_col": "FromAirportId"
+        }
+      }
+    },
+    "AirportSchedulesDirectRoute": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "FromAirportId",
+          "col_b": "ToAirportId",
+          "source_table": "Airports",
+          "source_col": "AirportId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "FromAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId"
+        },
+        "ToAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId",
+          "not_equal_col": "FromAirportId"
+        }
+      }
+    },
+    "AirportDirectNonstopCommercialFlight": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "FromAirportId",
+          "col_b": "ToAirportId",
+          "source_table": "Airports",
+          "source_col": "AirportId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "FromAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId"
+        },
+        "ToAirportId": {
+          "kind": "fk_ref",
+          "table": "Airports",
+          "col": "AirportId",
+          "not_equal_col": "FromAirportId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ConnectedAirports",
+      "gql": "GRAPH SubpropDagGraph MATCH (a:Airport)-[:CONNECTS_TO]->(b:Airport) RETURN a.AirportCode AS origin, b.AirportCode AS destination LIMIT 5"
+    },
+    {
+      "name": "NonstopCommercialFlights",
+      "gql": "GRAPH SubpropDagGraph MATCH (a:Airport)-[:DIRECT_NONSTOP_COMMERCIAL_FLIGHT]->(b:Airport) RETURN a.AirportCode AS origin, b.AirportCode AS destination, b.CityServiced AS city LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/evals/ontologies/04_object_property_hierarchy_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_b4cb2c00</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:45:58Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">2,346</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">13 / 13</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">14</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>14 / 14</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (14 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>SupplierOperatesAtWarehouses</code></td><td>fk</td><td><code>Suppliers</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SupplierOperatesAtWarehouses</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>DistributorOperatesAtRetailHubs</code></td><td>fk</td><td><code>Distributors</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>DistributorOperatesAtRetailHubs</code></td><td>fk</td><td><code>RetailHubs</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SupplierSuppliesToDistributors</code></td><td>fk</td><td><code>Suppliers</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>SupplierSuppliesToDistributors</code></td><td>fk</td><td><code>Distributors</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>WarehouseStoresPerishableCargos</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>WarehouseStoresPerishableCargos</code></td><td>fk</td><td><code>PerishableCargos</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>WarehouseStoresDryCargos</code></td><td>fk</td><td><code>Warehouses</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>WarehouseStoresDryCargos</code></td><td>fk</td><td><code>DryCargos</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RetailHubStoresPerishableCargos</code></td><td>fk</td><td><code>RetailHubs</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RetailHubStoresPerishableCargos</code></td><td>fk</td><td><code>PerishableCargos</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RetailHubStoresDryCargos</code></td><td>fk</td><td><code>RetailHubs</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>RetailHubStoresDryCargos</code></td><td>fk</td><td><code>DryCargos</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>SupplierToRetailHubFlow <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH SupplyChainGraph MATCH (s:Supplier)-[:SUPPLIES_TO]-&gt;(d:Distributor)-[:OPERATES_AT]-&gt;(r:RetailHub) RETURN s.OrgName AS supplier, d.OrgName AS distributor, r.FacilityCode AS retail_hub LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;supplier&quot;: &quot;Apex Global Supply&quot;,
+    &quot;distributor&quot;: &quot;Pacific Logistics&quot;,
+    &quot;retail_hub&quot;: &quot;RH-01262&quot;
+  },
+  {
+    &quot;supplier&quot;: &quot;Apex Global Supply&quot;,
+    &quot;distributor&quot;: &quot;Pacific Logistics&quot;,
+    &quot;retail_hub&quot;: &quot;RH-01262&quot;
+  },
+  {
+    &quot;supplier&quot;: &quot;Summit Goods Co&quot;,
+    &quot;distributor&quot;: &quot;Pacific Logistics&quot;,
+    &quot;retail_hub&quot;: &quot;RH-00658&quot;
+  }
+]</pre></div><div class='card'><h4>FacilityCargoStorage <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH SupplyChainGraph MATCH (f:Facility)-[:STORES_CARGO]-&gt;(c:Cargo) RETURN f.FacilityCode AS facility, c.CargoDescription AS cargo LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;facility&quot;: &quot;RH-01414&quot;,
+    &quot;cargo&quot;: &quot;Industrial Hardware Kits&quot;
+  },
+  {
+    &quot;facility&quot;: &quot;RH-01411&quot;,
+    &quot;cargo&quot;: &quot;Industrial Hardware Kits&quot;
+  },
+  {
+    &quot;facility&quot;: &quot;RH-00650&quot;,
+    &quot;cargo&quot;: &quot;Dry Grain Sacks&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (13 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>DistributorOperatesAtRetailHubs</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>RetailHubStoresDryCargos</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>RetailHubStoresPerishableCargos</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>SupplierOperatesAtWarehouses</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>SupplierSuppliesToDistributors</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>WarehouseStoresDryCargos</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>WarehouseStoresPerishableCargos</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Distributors</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>DryCargos</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>PerishableCargos</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>RetailHubs</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Suppliers</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Warehouses</code></td><td class='num'>153</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

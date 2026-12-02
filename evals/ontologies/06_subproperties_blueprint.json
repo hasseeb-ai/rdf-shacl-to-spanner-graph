@@ -1,0 +1,127 @@
+{
+  "version": "1.0",
+  "graph_name": "SubpropertiesGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "SoftwareEngineers": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "SoftwareEngineerId": {
+          "kind": "uuid"
+        },
+        "ProfessionalName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Chen",
+            "Marcus Vance",
+            "Priya Nair",
+            "David Kim",
+            "Elena Rostova",
+            "Liam O'Connor"
+          ]
+        },
+        "GitHandle": {
+          "kind": "template",
+          "pattern": "dev-{run_tag}-{global_seq:04d}"
+        }
+      }
+    },
+    "TechnicalProjects": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TechnicalProjectId": {
+          "kind": "uuid"
+        },
+        "InitiativeTitle": {
+          "kind": "string_pool",
+          "values": [
+            "Spanner Graph Engine",
+            "Zero-Downtime Migration",
+            "Distributed Query Optimizer",
+            "Telemetry Pipeline v2",
+            "Multi-Region Failover"
+          ]
+        }
+      }
+    },
+    "ProfessionalInitiativeAssociations": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "SoftwareEngineerId": {
+          "kind": "fk_ref",
+          "table": "SoftwareEngineers",
+          "col": "SoftwareEngineerId"
+        },
+        "TechnicalProjectId": {
+          "kind": "fk_ref",
+          "table": "TechnicalProjects",
+          "col": "TechnicalProjectId"
+        }
+      }
+    },
+    "ProfessionalInitiativeContributions": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "SoftwareEngineerId": {
+          "kind": "fk_ref",
+          "table": "SoftwareEngineers",
+          "col": "SoftwareEngineerId"
+        },
+        "TechnicalProjectId": {
+          "kind": "fk_ref",
+          "table": "TechnicalProjects",
+          "col": "TechnicalProjectId"
+        }
+      }
+    },
+    "SoftwareEngineerProjectCodeContributions": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "SoftwareEngineerId": {
+          "kind": "fk_ref",
+          "table": "SoftwareEngineers",
+          "col": "SoftwareEngineerId"
+        },
+        "TechnicalProjectId": {
+          "kind": "fk_ref",
+          "table": "TechnicalProjects",
+          "col": "TechnicalProjectId"
+        }
+      }
+    },
+    "SoftwareEngineerProjectArchitectures": {
+      "tier": "join",
+      "rows_per_wave": 2,
+      "columns": {
+        "SoftwareEngineerId": {
+          "kind": "fk_ref",
+          "table": "SoftwareEngineers",
+          "col": "SoftwareEngineerId"
+        },
+        "TechnicalProjectId": {
+          "kind": "fk_ref",
+          "table": "TechnicalProjects",
+          "col": "TechnicalProjectId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "CodeContributors",
+      "gql": "GRAPH SubpropertiesGraph MATCH (e:SoftwareEngineer)-[:WRITES_CODE_FOR]->(p:TechnicalProject) RETURN e.ProfessionalName, p.InitiativeTitle LIMIT 5"
+    },
+    {
+      "name": "InitiativeAssociations",
+      "gql": "GRAPH SubpropertiesGraph MATCH (e:SoftwareEngineer)-[:ASSOCIATED_WITH_INITIATIVE]->(p:Initiative) RETURN e.ProfessionalName, COUNT(p) AS Initiatives GROUP BY e.ProfessionalName LIMIT 5"
+    }
+  ]
+}

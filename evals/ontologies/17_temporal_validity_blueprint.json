@@ -1,0 +1,103 @@
+{
+  "version": "1.0",
+  "graph_name": "TemporalGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Patients": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "PatientId": {
+          "kind": "uuid"
+        },
+        "PatientName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Johnson",
+            "Bob Smith",
+            "Carol Williams",
+            "David Brown",
+            "Eva Davis",
+            "Frank Miller"
+          ]
+        }
+      }
+    },
+    "Medications": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "MedicationId": "med-001",
+          "MedicationName": "Amoxicillin"
+        },
+        {
+          "MedicationId": "med-002",
+          "MedicationName": "Lisinopril"
+        },
+        {
+          "MedicationId": "med-003",
+          "MedicationName": "Metformin"
+        },
+        {
+          "MedicationId": "med-004",
+          "MedicationName": "Atorvastatin"
+        }
+      ],
+      "columns": {}
+    },
+    "Prescriptions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PrescriptionId": {
+          "kind": "uuid"
+        },
+        "PatientId": {
+          "kind": "fk_ref",
+          "table": "Patients",
+          "col": "PatientId"
+        },
+        "MedicationId": {
+          "kind": "fk_ref",
+          "table": "Medications",
+          "col": "MedicationId"
+        },
+        "DosageMg": {
+          "kind": "decimal_range",
+          "min": 5.0,
+          "max": 500.0,
+          "scale": 2
+        },
+        "ValidFrom": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 8,
+          "hour_max": 18
+        },
+        "ValidTo": {
+          "kind": "timestamp_offset",
+          "base_col": "ValidFrom",
+          "min_minutes": 1440,
+          "max_minutes": 43200
+        },
+        "IsActive": {
+          "kind": "bool",
+          "probability": 0.8
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ActivePrescriptions",
+      "gql": "GRAPH TemporalGraph MATCH (rx:Prescription)-[:PRESCRIBED_FOR]->(p:Patient), (rx)-[:DISPENSES_MEDICATION]->(m:Medication) WHERE rx.IsActive = TRUE RETURN p.PatientName, m.MedicationName, rx.DosageMg LIMIT 5"
+    },
+    {
+      "name": "PatientPrescriptionCount",
+      "gql": "GRAPH TemporalGraph MATCH (rx:Prescription)-[:PRESCRIBED_FOR]->(p:Patient) RETURN p.PatientId, COUNT(rx) AS RxCount GROUP BY p.PatientId LIMIT 5"
+    }
+  ]
+}

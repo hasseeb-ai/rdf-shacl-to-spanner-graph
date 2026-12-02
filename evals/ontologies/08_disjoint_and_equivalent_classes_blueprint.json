@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "graph_name": "DisjointAndEquivalentClassesGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "IndividualCustomers": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "IndividualCustomerId": {
+          "kind": "uuid"
+        },
+        "AccountBalance": {
+          "kind": "decimal_range",
+          "min": 1000.0,
+          "max": 1000000.0,
+          "scale": 2
+        },
+        "CustomerSince": {
+          "kind": "date_range",
+          "min": "2015-01-01",
+          "max": "2025-12-31"
+        },
+        "Ssn": {
+          "kind": "regex",
+          "pattern": "^[0-9]{3}-[0-9]{2}-[0-9]{4}$"
+        }
+      }
+    },
+    "CorporateCustomers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CorporateCustomerId": {
+          "kind": "uuid"
+        },
+        "AccountBalance": {
+          "kind": "decimal_range",
+          "min": 10000.0,
+          "max": 5000000.0,
+          "scale": 2
+        },
+        "CustomerSince": {
+          "kind": "date_range",
+          "min": "2010-01-01",
+          "max": "2025-12-31"
+        },
+        "TaxRegistrationNumber": {
+          "kind": "regex",
+          "pattern": "^[0-9]{2}-[0-9]{7}$"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "AllCustomers",
+      "gql": "GRAPH DisjointAndEquivalentClassesGraph MATCH (c:Customer) RETURN c.CustomerId, c.AccountBalance, c.CustomerSince LIMIT 5"
+    },
+    {
+      "name": "HighValueIndividuals",
+      "gql": "GRAPH DisjointAndEquivalentClassesGraph MATCH (i:IndividualCustomer) WHERE i.IsHighValueAccount = TRUE RETURN i.IndividualCustomerId, i.AccountBalance LIMIT 5"
+    }
+  ]
+}

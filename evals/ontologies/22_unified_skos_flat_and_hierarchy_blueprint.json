@@ -1,0 +1,141 @@
+{
+  "version": "1.0",
+  "graph_name": "IncidentTaxonomyGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "ConceptSchemes": {
+      "tier": "preseeded"
+    },
+    "Concepts": {
+      "tier": "preseeded"
+    },
+    "ConceptBroaderEdges": {
+      "tier": "preseeded"
+    },
+    "ConceptRelatedEdges": {
+      "tier": "preseeded"
+    },
+    "Services": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "ServiceId": "svc-api-gateway",
+          "ServiceName": "API Gateway"
+        },
+        {
+          "ServiceId": "svc-auth-core",
+          "ServiceName": "Authentication Core"
+        },
+        {
+          "ServiceId": "svc-billing-engine",
+          "ServiceName": "Billing Engine"
+        },
+        {
+          "ServiceId": "svc-order-processor",
+          "ServiceName": "Order Processor"
+        }
+      ],
+      "columns": {}
+    },
+    "Incidents": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "IncidentId": {
+          "kind": "uuid"
+        },
+        "Summary": {
+          "kind": "string_pool",
+          "values": [
+            "Elevated 5xx error rate on edge proxy",
+            "Database connection pool exhaustion",
+            "Cache eviction spike causing latency",
+            "Auth token validation timeout",
+            "Background worker queue lag"
+          ]
+        },
+        "OpenedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "AffectsServiceId": {
+          "kind": "fk_ref",
+          "table": "Services",
+          "col": "ServiceId"
+        },
+        "Severity": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "severity"
+          }
+        },
+        "Category": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "incident-category",
+            "IsAssignable": true
+          }
+        }
+      }
+    },
+    "RemediationActions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "ActionId": {
+          "kind": "uuid"
+        },
+        "ExecutedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "ActionType": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "remediation-action",
+            "IsAssignable": true
+          }
+        }
+      }
+    },
+    "IncidentRemediationActions": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "IncidentId": {
+          "kind": "fk_ref",
+          "table": "Incidents",
+          "col": "IncidentId"
+        },
+        "ActionId": {
+          "kind": "fk_ref",
+          "table": "RemediationActions",
+          "col": "ActionId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "IncidentsByService",
+      "gql": "GRAPH IncidentTaxonomyGraph MATCH (i:Incident)-[:AFFECTS_SERVICE]->(s:Service) RETURN s.ServiceName, COUNT(i) AS IncidentCount GROUP BY s.ServiceName LIMIT 5"
+    },
+    {
+      "name": "IncidentRemediations",
+      "gql": "GRAPH IncidentTaxonomyGraph MATCH (i:Incident)-[:RESOLVED_BY_ACTION]->(a:RemediationAction) RETURN i.IncidentId, a.ActionType LIMIT 5"
+    }
+  ]
+}

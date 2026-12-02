@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spanner Graph Data Verification Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }
+  h1, h2 { color: #0f172a; }
+  .meta { color: #475569; font-size: 14px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .badge.skipped, .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+  pre.sample { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Spanner Graph Data Verification Report <span class="badge pass">PASS</span></h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>/Users/hasseeb/rdf-shacl-to-spanner-graph/evals/ontologies/15_qualified_cardinalities_schema.sql</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>projects/hasseeb-video-intelligence/instances/f15/databases/rdf2lpg_dg_7728bb85</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> 2026-12-02 19:48:48Z
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">1,632</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">7 / 7</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">6</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">0</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">0 / 0</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">2 / 2</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody><tr><td>Schema &amp; Graph Integrity</td><td>Enabled</td><td>6 / 6</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Blueprint</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr><tr><td>SHACL</td><td>Enabled</td><td>0 / 0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>Taxonomy</td><td>Not Provided</td><td>0 / 0</td><td><span class='badge skipped'>SKIPPED</span></td></tr></tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody><tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr></tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit (6 endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody><tr><td><code>BicycleWheels</code></td><td>fk</td><td><code>Bicycles</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>BicycleWheels</code></td><td>fk</td><td><code>Wheels</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>CarWheels</code></td><td>fk</td><td><code>Cars</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>CarWheels</code></td><td>fk</td><td><code>Wheels</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>CarEngines</code></td><td>fk</td><td><code>Cars</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr><tr><td><code>CarEngines</code></td><td>fk</td><td><code>Engines</code></td><td class='num'>0</td><td><span class='badge pass'>PASS</span></td></tr></tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  <div class='card'><h4>BicycleWheelCount <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH VehiclePartsGraph MATCH (b:Bicycle)-[:HAS_PART]-&gt;(w:Wheel) RETURN b.VehicleId, b.ModelName, COUNT(w.PartId) AS WheelCount GROUP BY b.VehicleId, b.ModelName LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;VehicleId&quot;: &quot;BIKE-R4953W0-001396&quot;,
+    &quot;ModelName&quot;: &quot;TrailBlazer X2&quot;,
+    &quot;WheelCount&quot;: &quot;2&quot;
+  },
+  {
+    &quot;VehicleId&quot;: &quot;BIKE-R4953W0-000100&quot;,
+    &quot;ModelName&quot;: &quot;GravelKing Carbon&quot;,
+    &quot;WheelCount&quot;: &quot;2&quot;
+  },
+  {
+    &quot;VehicleId&quot;: &quot;BIKE-R4953W0-000304&quot;,
+    &quot;ModelName&quot;: &quot;GravelKing Carbon&quot;,
+    &quot;WheelCount&quot;: &quot;2&quot;
+  }
+]</pre></div><div class='card'><h4>CarWithEngine <span class='badge pass'>PASS</span> <span class='muted'>(5 rows)</span></h4><pre>GRAPH VehiclePartsGraph MATCH (c:Car)-[:HAS_PART]-&gt;(e:Engine) RETURN c.VehicleId, c.ModelName, e.PartId, e.PartSerialNum LIMIT 5</pre><pre class='sample'>[
+  {
+    &quot;VehicleId&quot;: &quot;CAR-R4953-000009&quot;,
+    &quot;ModelName&quot;: &quot;Apex Sedan&quot;,
+    &quot;PartId&quot;: &quot;ENG-R4953-000054&quot;,
+    &quot;PartSerialNum&quot;: &quot;SN-E-R4953-000054&quot;
+  },
+  {
+    &quot;VehicleId&quot;: &quot;CAR-R4953-000012&quot;,
+    &quot;ModelName&quot;: &quot;Volt Hatch&quot;,
+    &quot;PartId&quot;: &quot;ENG-R4953-000054&quot;,
+    &quot;PartSerialNum&quot;: &quot;SN-E-R4953-000054&quot;
+  },
+  {
+    &quot;VehicleId&quot;: &quot;CAR-R4953W0-000013&quot;,
+    &quot;ModelName&quot;: &quot;Summit SUV&quot;,
+    &quot;PartId&quot;: &quot;ENG-R4953W0-000052&quot;,
+    &quot;PartSerialNum&quot;: &quot;SN-E-R4953W0-000052&quot;
+  }
+]</pre></div>
+
+  <h2>5. Table Row Distribution (7 tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody><tr><td><code>Wheels</code></td><td class='num'>612</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>CarWheels</code></td><td class='num'>408</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>BicycleWheels</code></td><td class='num'>204</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Bicycles</code></td><td class='num'>102</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>CarEngines</code></td><td class='num'>102</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Cars</code></td><td class='num'>102</td><td><span class='badge pass'>POPULATED</span></td></tr><tr><td><code>Engines</code></td><td class='num'>102</td><td><span class='badge pass'>POPULATED</span></td></tr></tbody></table>
+</body>
+</html>

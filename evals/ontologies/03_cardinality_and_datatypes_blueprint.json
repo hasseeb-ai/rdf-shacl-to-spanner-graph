@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "graph_name": "CardinalityAndDatatypesGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "FinancialTransactions": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TransactionId": {
+          "kind": "uuid"
+        },
+        "Amount": {
+          "kind": "decimal_range",
+          "min": 10.0,
+          "max": 5000.0,
+          "scale": 2
+        },
+        "ExchangeRate": {
+          "kind": "float_range",
+          "min": 0.5,
+          "max": 2.0,
+          "scale": 4
+        },
+        "IsSettled": {
+          "kind": "bool",
+          "probability": 0.8
+        },
+        "TransactionTimestamp": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "SettlementDate": {
+          "kind": "wave_date"
+        },
+        "RetryCount": {
+          "kind": "int_range",
+          "min": 0,
+          "max": 5
+        },
+        "RiskScore": {
+          "kind": "float_range",
+          "min": 0.0,
+          "max": 1.0,
+          "scale": 3
+        },
+        "AuditTags": {
+          "kind": "array_enum",
+          "values": [
+            "verified",
+            "automated",
+            "high_value",
+            "cross_border",
+            "flagged"
+          ],
+          "min_items": 1,
+          "max_items": 3
+        }
+      }
+    },
+    "UserProfiles": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "UserProfileId": {
+          "kind": "uuid"
+        },
+        "EmailAddress": {
+          "kind": "template",
+          "pattern": "user_{run_tag}_{global_seq}@example.com"
+        },
+        "IsActive": {
+          "kind": "bool",
+          "probability": 0.9
+        },
+        "VerificationCodes": {
+          "kind": "array_enum",
+          "values": [
+            "EMAIL_OK",
+            "SMS_OK",
+            "KYC_PENDING",
+            "2FA_ENABLED"
+          ],
+          "min_items": 1,
+          "max_items": 2
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "SampleFinancialTransactions",
+      "gql": "GRAPH CardinalityAndDatatypesGraph MATCH (t:FinancialTransaction) RETURN t.TransactionId, t.Amount, t.IsSettled LIMIT 5"
+    },
+    {
+      "name": "SampleUserProfiles",
+      "gql": "GRAPH CardinalityAndDatatypesGraph MATCH (u:UserProfile) RETURN u.UserProfileId, u.EmailAddress, u.IsActive LIMIT 5"
+    }
+  ]
+}

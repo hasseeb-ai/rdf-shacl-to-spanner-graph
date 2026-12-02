@@ -1,0 +1,80 @@
+{
+  "version": "1.0",
+  "graph_name": "UnionDomainsGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "NaturalPersons": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "NaturalPersonsId": {
+          "kind": "uuid"
+        },
+        "TaxIdentifier": {
+          "kind": "template",
+          "pattern": "TIN-NP-{global_seq:06d}"
+        },
+        "ContactEmail": {
+          "kind": "template",
+          "pattern": "person.{global_seq}@example.org"
+        },
+        "BirthDate": {
+          "kind": "date_range",
+          "min": "1955-01-01",
+          "max": "2005-12-31"
+        }
+      }
+    },
+    "Corporations": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CorporationsId": {
+          "kind": "uuid"
+        },
+        "TaxIdentifier": {
+          "kind": "template",
+          "pattern": "TIN-CO-{global_seq:06d}"
+        },
+        "ContactEmail": {
+          "kind": "template",
+          "pattern": "corp.{global_seq}@example.com"
+        },
+        "IncorporationNumber": {
+          "kind": "template",
+          "pattern": "INC-{global_seq:08d}"
+        }
+      }
+    },
+    "NonProfits": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "NonProfitsId": {
+          "kind": "uuid"
+        },
+        "TaxIdentifier": {
+          "kind": "template",
+          "pattern": "TIN-NF-{global_seq:06d}"
+        },
+        "CharityRegistrationId": {
+          "kind": "template",
+          "pattern": "CHR-{global_seq:07d}"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ListNaturalPersons",
+      "gql": "GRAPH UnionDomainsGraph MATCH (p:NaturalPerson) RETURN p.NaturalPersonsId AS id, p.TaxIdentifier AS taxId, p.BirthDate AS birthDate LIMIT 5"
+    },
+    {
+      "name": "ListOrganizations",
+      "gql": "GRAPH UnionDomainsGraph MATCH (o:Organization) RETURN o.TaxIdentifier AS taxId LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "version": "1.0",
+  "graph_name": "SimpleInheritanceGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Cars": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "CarsId": {
+          "kind": "uuid"
+        },
+        "Vin": {
+          "kind": "regex",
+          "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+          "unique": true
+        },
+        "Manufacturer": {
+          "kind": "string_pool",
+          "values": [
+            "Toyota",
+            "Honda",
+            "Ford",
+            "BMW",
+            "Volkswagen"
+          ]
+        },
+        "EngineDisplacementCc": {
+          "kind": "int_range",
+          "min": 1200,
+          "max": 4500
+        },
+        "FuelType": {
+          "kind": "enum",
+          "values": [
+            "Gasoline",
+            "Diesel",
+            "Hybrid",
+            "Electric"
+          ]
+        },
+        "SeatingCapacity": {
+          "kind": "int_range",
+          "min": 2,
+          "max": 7
+        },
+        "HasSunroof": {
+          "kind": "bool",
+          "probability": 0.4
+        }
+      }
+    },
+    "Trucks": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "TrucksId": {
+          "kind": "uuid"
+        },
+        "Vin": {
+          "kind": "regex",
+          "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+          "unique": true
+        },
+        "Manufacturer": {
+          "kind": "string_pool",
+          "values": [
+            "Volvo",
+            "Freightliner",
+            "Kenworth",
+            "Peterbilt",
+            "Mack"
+          ]
+        },
+        "EngineDisplacementCc": {
+          "kind": "int_range",
+          "min": 6000,
+          "max": 15000
+        },
+        "FuelType": {
+          "kind": "enum",
+          "values": [
+            "Diesel",
+            "LNG",
+            "Electric"
+          ]
+        },
+        "PayloadCapacityKg": {
+          "kind": "decimal_range",
+          "min": 2000.0,
+          "max": 25000.0,
+          "scale": 2
+        },
+        "AxleCount": {
+          "kind": "int_range",
+          "min": 2,
+          "max": 5
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ListMotorVehicles",
+      "gql": "GRAPH SimpleInheritanceGraph MATCH (v:MotorVehicle) RETURN v.Vin, v.Manufacturer, v.FuelType LIMIT 5"
+    },
+    {
+      "name": "CountVehiclesByManufacturer",
+      "gql": "GRAPH SimpleInheritanceGraph MATCH (v:Vehicle) RETURN v.Manufacturer, COUNT(v) AS VehicleCount GROUP BY v.Manufacturer LIMIT 5"
+    }
+  ]
+}

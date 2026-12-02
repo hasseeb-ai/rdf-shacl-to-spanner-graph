@@ -1,0 +1,144 @@
+{
+  "version": "1.0",
+  "graph_name": "TransitiveAndSymmetricGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Divisions": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "DivisionId": "div-sci-001",
+          "DepartmentName": "School of Sciences",
+          "BudgetCode": "BUD-SCI-100"
+        },
+        {
+          "DivisionId": "div-eng-002",
+          "DepartmentName": "School of Engineering",
+          "BudgetCode": "BUD-ENG-200"
+        },
+        {
+          "DivisionId": "div-cs-003",
+          "DepartmentName": "Computer Science",
+          "BudgetCode": "BUD-CS-210"
+        },
+        {
+          "DivisionId": "div-bio-004",
+          "DepartmentName": "Computational Biology",
+          "BudgetCode": "BUD-BIO-110"
+        },
+        {
+          "DivisionId": "div-phys-005",
+          "DepartmentName": "Quantum Physics",
+          "BudgetCode": "BUD-PHY-120"
+        }
+      ],
+      "columns": {}
+    },
+    "DivisionSubDepartments": {
+      "tier": "join",
+      "parent_table": "Divisions",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 1,
+        "probability": 0.6
+      },
+      "columns": {
+        "DivisionId": {
+          "kind": "parent_col",
+          "col": "DivisionId"
+        },
+        "ParentDivisionId": {
+          "kind": "fk_ref",
+          "table": "Divisions",
+          "col": "DivisionId",
+          "not_equal_col": "DivisionId"
+        }
+      }
+    },
+    "Researchers": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ResearcherId": {
+          "kind": "uuid"
+        },
+        "ResearcherName": {
+          "kind": "string_pool",
+          "values": [
+            "Dr. Elena Vance",
+            "Prof. Marcus Chen",
+            "Dr. Priya Nair",
+            "Prof. Julian Thorne",
+            "Dr. Sofia Lindqvist",
+            "Dr. Mateo Alvarez"
+          ]
+        },
+        "OrcidId": {
+          "kind": "regex",
+          "pattern": "^0000-000[1-9]-[0-9]{4}-[0-9]{4}$",
+          "unique": true
+        }
+      }
+    },
+    "ResearcherCollaborations": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "constraints": [
+        {
+          "kind": "distinct_pair",
+          "col_a": "ResearcherId",
+          "col_b": "CollaboratorId",
+          "source_table": "Researchers",
+          "source_col": "ResearcherId",
+          "ordered": false
+        }
+      ],
+      "columns": {
+        "ResearcherId": {
+          "kind": "fk_ref",
+          "table": "Researchers",
+          "col": "ResearcherId"
+        },
+        "CollaboratorId": {
+          "kind": "fk_ref",
+          "table": "Researchers",
+          "col": "ResearcherId",
+          "not_equal_col": "ResearcherId"
+        }
+      }
+    },
+    "ResearcherDepartments": {
+      "tier": "join",
+      "parent_table": "Researchers",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 1,
+        "probability": 1.0
+      },
+      "columns": {
+        "ResearcherId": {
+          "kind": "parent_col",
+          "col": "ResearcherId"
+        },
+        "DivisionId": {
+          "kind": "fk_ref",
+          "table": "Divisions",
+          "col": "DivisionId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "ResearcherCollaborations",
+      "gql": "GRAPH TransitiveAndSymmetricGraph MATCH (r1:Researcher)-[:COLLABORATES_WITH]->(r2:Researcher) RETURN r1.ResearcherName, r2.ResearcherName LIMIT 5"
+    },
+    {
+      "name": "DepartmentHierarchy",
+      "gql": "GRAPH TransitiveAndSymmetricGraph MATCH (r:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d:Division)-[:SUB_DEPARTMENT_OF]->(p:Division) RETURN r.ResearcherName, d.DepartmentName, p.DepartmentName LIMIT 5"
+    }
+  ]
+}

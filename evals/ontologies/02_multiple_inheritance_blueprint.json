@@ -1,0 +1,165 @@
+{
+  "version": "1.0",
+  "graph_name": "MultipleInheritanceGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "RegularEmployees": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "RegularEmployeeId": {
+          "kind": "uuid"
+        },
+        "FullName": {
+          "kind": "string_pool",
+          "values": [
+            "Alice Johnson",
+            "Bob Smith",
+            "Carol White",
+            "David Brown",
+            "Eve Davis",
+            "Frank Miller"
+          ]
+        },
+        "NationalId": {
+          "kind": "regex",
+          "pattern": "^[0-9]{3}-[0-9]{2}-[0-9]{4}$",
+          "unique": true
+        },
+        "EmployeeId": {
+          "kind": "template",
+          "pattern": "EMP-{global_seq:06d}"
+        },
+        "HourlyRate": {
+          "kind": "decimal_range",
+          "min": 20.0,
+          "max": 85.0,
+          "scale": 2
+        },
+        "EmployeeCode": {
+          "kind": "regex",
+          "pattern": "^E[0-9]{4}$"
+        }
+      }
+    },
+    "UndergraduateStudents": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "UndergraduateStudentId": {
+          "kind": "uuid"
+        },
+        "FullName": {
+          "kind": "string_pool",
+          "values": [
+            "Grace Lee",
+            "Henry Wilson",
+            "Ivy Martinez",
+            "Jack Taylor",
+            "Kara Anderson",
+            "Leo Thomas"
+          ]
+        },
+        "NationalId": {
+          "kind": "regex",
+          "pattern": "^[0-9]{3}-[0-9]{2}-[0-9]{4}$",
+          "unique": true
+        },
+        "StudentNumber": {
+          "kind": "template",
+          "pattern": "STU-{global_seq:06d}"
+        },
+        "Gpa": {
+          "kind": "decimal_range",
+          "min": 2.0,
+          "max": 4.0,
+          "scale": 2
+        },
+        "StudentCode": {
+          "kind": "regex",
+          "pattern": "^S[0-9]{4}$"
+        }
+      }
+    },
+    "TeachingAssistants": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "TeachingAssistantId": {
+          "kind": "uuid"
+        },
+        "FullName": {
+          "kind": "string_pool",
+          "values": [
+            "Maya Patel",
+            "Noah Kim",
+            "Olivia Chen",
+            "Paul Garcia"
+          ]
+        },
+        "NationalId": {
+          "kind": "regex",
+          "pattern": "^[0-9]{3}-[0-9]{2}-[0-9]{4}$",
+          "unique": true
+        },
+        "EmployeeId": {
+          "kind": "template",
+          "pattern": "TA-EMP-{global_seq:06d}"
+        },
+        "HourlyRate": {
+          "kind": "decimal_range",
+          "min": 18.0,
+          "max": 35.0,
+          "scale": 2
+        },
+        "EmployeeCode": {
+          "kind": "regex",
+          "pattern": "^E[0-9]{4}$"
+        },
+        "StudentNumber": {
+          "kind": "template",
+          "pattern": "TA-STU-{global_seq:06d}"
+        },
+        "Gpa": {
+          "kind": "decimal_range",
+          "min": 3.0,
+          "max": 4.0,
+          "scale": 2
+        },
+        "StudentCode": {
+          "kind": "regex",
+          "pattern": "^S[0-9]{4}$"
+        },
+        "StipendAmount": {
+          "kind": "decimal_range",
+          "min": 1500.0,
+          "max": 4000.0,
+          "scale": 2
+        },
+        "AssignedCourseCode": {
+          "kind": "enum",
+          "values": [
+            "CS101",
+            "MATH201",
+            "PHYS150",
+            "BIO110",
+            "ENG102"
+          ]
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "AllPersons",
+      "gql": "GRAPH MultipleInheritanceGraph MATCH (p:Person) RETURN p.FullName, p.NationalId LIMIT 5"
+    },
+    {
+      "name": "TeachingAssistantDetails",
+      "gql": "GRAPH MultipleInheritanceGraph MATCH (ta:TeachingAssistant) RETURN ta.FullName, ta.AssignedCourseCode, ta.HourlyRate, ta.Gpa LIMIT 5"
+    }
+  ]
+}

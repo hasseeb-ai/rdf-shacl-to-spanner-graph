@@ -1,0 +1,108 @@
+{
+  "version": "1.0",
+  "graph_name": "FeedbackGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "ConceptSchemes": {
+      "tier": "preseeded"
+    },
+    "Concepts": {
+      "tier": "preseeded"
+    },
+    "ConceptBroaderEdges": {
+      "tier": "preseeded"
+    },
+    "ConceptRelatedEdges": {
+      "tier": "preseeded"
+    },
+    "ProductFeatures": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "FeatureId": "feat-0001-search",
+          "ConceptTitle": "Semantic Search"
+        },
+        {
+          "FeatureId": "feat-0002-export",
+          "ConceptTitle": "CSV & Parquet Export"
+        },
+        {
+          "FeatureId": "feat-0003-sso",
+          "ConceptTitle": "Single Sign-On (SAML)"
+        },
+        {
+          "FeatureId": "feat-0004-alerts",
+          "ConceptTitle": "Real-Time Anomaly Alerts"
+        }
+      ],
+      "columns": {}
+    },
+    "FeedbackItems": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "FeedbackId": {
+          "kind": "uuid"
+        },
+        "CommentText": {
+          "kind": "string_pool",
+          "values": [
+            "Search results are much faster after the latest update.",
+            "Exporting large datasets occasionally times out.",
+            "SAML login setup was straightforward and well documented.",
+            "Alert thresholds are flexible, but notifications need Slack support.",
+            "The UI is clean, though filtering by date range could be smoother."
+          ]
+        },
+        "ConfidenceScore": {
+          "kind": "float_range",
+          "min": 0.0,
+          "max": 1.0,
+          "scale": 2
+        },
+        "FeatureId": {
+          "kind": "fk_ref",
+          "table": "ProductFeatures",
+          "col": "FeatureId"
+        },
+        "SentimentCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "feedback-sentiment"
+          }
+        },
+        "TopicCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "feedback-topic"
+          }
+        },
+        "ReviewStatusCode": {
+          "kind": "lookup_ref",
+          "table": "Concepts",
+          "col": "ConceptCode",
+          "filters": {
+            "SchemeCode": "review-status"
+          }
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "FeedbackByFeatureAndSentiment",
+      "gql": "GRAPH FeedbackGraph MATCH (f:FeedbackItem)-[:ABOUT_FEATURE]->(p:ProductFeature), (f)-[:HAS_SENTIMENT]->(s:SkosConcept) RETURN p.ConceptTitle AS feature_title, s.PrefLabel AS sentiment, COUNT(f) AS feedback_count GROUP BY feature_title, sentiment LIMIT 5"
+    },
+    {
+      "name": "FeedbackTopicsAndReviewStatus",
+      "gql": "GRAPH FeedbackGraph MATCH (f:FeedbackItem)-[:HAS_TOPIC]->(t:SkosConcept), (f)-[:HAS_REVIEW_STATUS]->(r:SkosConcept) RETURN f.FeedbackId, t.ConceptCode AS topic, r.ConceptCode AS review_status, f.ConfidenceScore LIMIT 5"
+    }
+  ]
+}

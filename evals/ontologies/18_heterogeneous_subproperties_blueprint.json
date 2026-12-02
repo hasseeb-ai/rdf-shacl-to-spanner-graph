@@ -1,0 +1,174 @@
+{
+  "version": "1.0",
+  "graph_name": "ContainmentGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Buildings": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "BuildingId": {
+          "kind": "template",
+          "pattern": "BLDG-{run_tag}-{global_seq:06d}"
+        },
+        "BuildingName": {
+          "kind": "string_pool",
+          "values": [
+            "The Meridian",
+            "Apex Tower",
+            "Harborview Plaza",
+            "Summit Lofts",
+            "Oakwood Residence",
+            "Metropolitan Commons"
+          ]
+        }
+      }
+    },
+    "Apartments": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "ApartmentId": {
+          "kind": "template",
+          "pattern": "APT-{run_tag}-{global_seq:06d}"
+        },
+        "ApartmentNumber": {
+          "kind": "int_str_range",
+          "min": 101,
+          "max": 999
+        },
+        "LocatedOnFloor": {
+          "kind": "int_range",
+          "min": 1,
+          "max": 25
+        }
+      }
+    },
+    "States": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "StateId": "ST-CA",
+          "StateName": "California"
+        },
+        {
+          "StateId": "ST-NY",
+          "StateName": "New York"
+        },
+        {
+          "StateId": "ST-TX",
+          "StateName": "Texas"
+        },
+        {
+          "StateId": "ST-WA",
+          "StateName": "Washington"
+        }
+      ],
+      "columns": {
+        "StateId": {
+          "kind": "template",
+          "pattern": "ST-{global_seq:04d}"
+        },
+        "StateName": {
+          "kind": "string_pool",
+          "values": [
+            "California",
+            "New York",
+            "Texas",
+            "Washington"
+          ]
+        }
+      }
+    },
+    "Cities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "CityId": "CT-SFO",
+          "CityName": "San Francisco",
+          "EstablishedDate": "1776-06-29"
+        },
+        {
+          "CityId": "CT-NYC",
+          "CityName": "New York City",
+          "EstablishedDate": "1624-01-01"
+        },
+        {
+          "CityId": "CT-AUS",
+          "CityName": "Austin",
+          "EstablishedDate": "1839-12-27"
+        },
+        {
+          "CityId": "CT-SEA",
+          "CityName": "Seattle",
+          "EstablishedDate": "1851-11-13"
+        }
+      ],
+      "columns": {
+        "CityId": {
+          "kind": "template",
+          "pattern": "CT-{global_seq:04d}"
+        },
+        "CityName": {
+          "kind": "string_pool",
+          "values": [
+            "San Francisco",
+            "New York City",
+            "Austin",
+            "Seattle"
+          ]
+        },
+        "EstablishedDate": {
+          "kind": "date_range",
+          "min": "1600-01-01",
+          "max": "1950-12-31"
+        }
+      }
+    },
+    "BuildingApartments": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "BuildingId": {
+          "kind": "fk_ref",
+          "table": "Buildings",
+          "col": "BuildingId"
+        },
+        "ApartmentId": {
+          "kind": "fk_ref",
+          "table": "Apartments",
+          "col": "ApartmentId"
+        }
+      }
+    },
+    "StateCities": {
+      "tier": "join",
+      "rows_per_wave": 3,
+      "columns": {
+        "StateId": {
+          "kind": "fk_ref",
+          "table": "States",
+          "col": "StateId"
+        },
+        "CityId": {
+          "kind": "fk_ref",
+          "table": "Cities",
+          "col": "CityId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "BuildingsToApartments",
+      "gql": "GRAPH ContainmentGraph MATCH (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment) RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor LIMIT 5"
+    },
+    {
+      "name": "StatesToCities",
+      "gql": "GRAPH ContainmentGraph MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City) RETURN s.StateName, c.CityName, c.EstablishedDate LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "version": "1.0",
+  "graph_name": "SupplyChainGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Suppliers": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "SupplierId": {
+          "kind": "uuid"
+        },
+        "OrgName": {
+          "kind": "string_pool",
+          "values": [
+            "Apex Global Supply",
+            "Meridian Producers",
+            "Vanguard Manufacturing",
+            "Summit Goods Co",
+            "Horizon Industrial"
+          ]
+        }
+      }
+    },
+    "Distributors": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DistributorId": {
+          "kind": "uuid"
+        },
+        "OrgName": {
+          "kind": "string_pool",
+          "values": [
+            "Pacific Logistics",
+            "Continental Wholesale",
+            "Metro Freight Partners",
+            "Atlas Distribution",
+            "HarborLink Trading"
+          ]
+        }
+      }
+    },
+    "Warehouses": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "WarehouseId": {
+          "kind": "uuid"
+        },
+        "FacilityCode": {
+          "kind": "template",
+          "pattern": "WH-{global_seq:05d}"
+        }
+      }
+    },
+    "RetailHubs": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "RetailHubId": {
+          "kind": "uuid"
+        },
+        "FacilityCode": {
+          "kind": "template",
+          "pattern": "RH-{global_seq:05d}"
+        }
+      }
+    },
+    "PerishableCargos": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "PerishableCargoId": {
+          "kind": "uuid"
+        },
+        "CargoDescription": {
+          "kind": "string_pool",
+          "values": [
+            "Chilled Organic Produce",
+            "Fresh Atlantic Seafood",
+            "Frozen Dairy Products",
+            "Cold-Chain Pharmaceuticals",
+            "Fresh Cut Florals"
+          ]
+        }
+      }
+    },
+    "DryCargos": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "DryCargoId": {
+          "kind": "uuid"
+        },
+        "CargoDescription": {
+          "kind": "string_pool",
+          "values": [
+            "Canned Pantry Staples",
+            "Packaged Consumer Electronics",
+            "Bulk Textile Rolls",
+            "Industrial Hardware Kits",
+            "Dry Grain Sacks"
+          ]
+        }
+      }
+    },
+    "SupplierOperatesAtWarehouses": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "SupplierId": {
+          "kind": "fk_ref",
+          "table": "Suppliers",
+          "col": "SupplierId"
+        },
+        "WarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        }
+      }
+    },
+    "DistributorOperatesAtRetailHubs": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "DistributorId": {
+          "kind": "fk_ref",
+          "table": "Distributors",
+          "col": "DistributorId"
+        },
+        "RetailHubId": {
+          "kind": "fk_ref",
+          "table": "RetailHubs",
+          "col": "RetailHubId"
+        }
+      }
+    },
+    "SupplierSuppliesToDistributors": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "SupplierId": {
+          "kind": "fk_ref",
+          "table": "Suppliers",
+          "col": "SupplierId"
+        },
+        "DistributorId": {
+          "kind": "fk_ref",
+          "table": "Distributors",
+          "col": "DistributorId"
+        }
+      }
+    },
+    "WarehouseStoresPerishableCargos": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "WarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "PerishableCargoId": {
+          "kind": "fk_ref",
+          "table": "PerishableCargos",
+          "col": "PerishableCargoId"
+        }
+      }
+    },
+    "WarehouseStoresDryCargos": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "WarehouseId": {
+          "kind": "fk_ref",
+          "table": "Warehouses",
+          "col": "WarehouseId"
+        },
+        "DryCargoId": {
+          "kind": "fk_ref",
+          "table": "DryCargos",
+          "col": "DryCargoId"
+        }
+      }
+    },
+    "RetailHubStoresPerishableCargos": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "RetailHubId": {
+          "kind": "fk_ref",
+          "table": "RetailHubs",
+          "col": "RetailHubId"
+        },
+        "PerishableCargoId": {
+          "kind": "fk_ref",
+          "table": "PerishableCargos",
+          "col": "PerishableCargoId"
+        }
+      }
+    },
+    "RetailHubStoresDryCargos": {
+      "tier": "join",
+      "rows_per_wave": 4,
+      "columns": {
+        "RetailHubId": {
+          "kind": "fk_ref",
+          "table": "RetailHubs",
+          "col": "RetailHubId"
+        },
+        "DryCargoId": {
+          "kind": "fk_ref",
+          "table": "DryCargos",
+          "col": "DryCargoId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "SupplierToRetailHubFlow",
+      "gql": "GRAPH SupplyChainGraph MATCH (s:Supplier)-[:SUPPLIES_TO]->(d:Distributor)-[:OPERATES_AT]->(r:RetailHub) RETURN s.OrgName AS supplier, d.OrgName AS distributor, r.FacilityCode AS retail_hub LIMIT 5"
+    },
+    {
+      "name": "FacilityCargoStorage",
+      "gql": "GRAPH SupplyChainGraph MATCH (f:Facility)-[:STORES_CARGO]->(c:Cargo) RETURN f.FacilityCode AS facility, c.CargoDescription AS cargo LIMIT 5"
+    }
+  ]
+}

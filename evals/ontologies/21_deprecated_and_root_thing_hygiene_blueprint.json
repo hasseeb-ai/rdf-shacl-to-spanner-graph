@@ -1,0 +1,120 @@
+{
+  "version": "1.0",
+  "graph_name": "AssetGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Countries": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "IsoAlpha2Code": "US",
+          "IsoAlpha3Code": "USA",
+          "CountryName": "United States"
+        },
+        {
+          "IsoAlpha2Code": "DE",
+          "IsoAlpha3Code": "DEU",
+          "CountryName": "Germany"
+        },
+        {
+          "IsoAlpha2Code": "JP",
+          "IsoAlpha3Code": "JPN",
+          "CountryName": "Japan"
+        },
+        {
+          "IsoAlpha2Code": "GB",
+          "IsoAlpha3Code": "GBR",
+          "CountryName": "United Kingdom"
+        }
+      ],
+      "columns": {}
+    },
+    "Facilities": {
+      "tier": "reference",
+      "reference_seeds": [
+        {
+          "FacilityId": "FAC-US-01",
+          "FacilityName": "Austin Assembly Plant",
+          "LocatedInCountryCode": "US"
+        },
+        {
+          "FacilityId": "FAC-DE-01",
+          "FacilityName": "Munich Precision Depot",
+          "LocatedInCountryCode": "DE"
+        },
+        {
+          "FacilityId": "FAC-JP-01",
+          "FacilityName": "Osaka Robotics Hub",
+          "LocatedInCountryCode": "JP"
+        },
+        {
+          "FacilityId": "FAC-GB-01",
+          "FacilityName": "Birmingham Logistics Site",
+          "LocatedInCountryCode": "GB"
+        }
+      ],
+      "columns": {}
+    },
+    "Assets": {
+      "tier": "transactional",
+      "rows_per_wave": 3,
+      "columns": {
+        "AssetId": {
+          "kind": "uuid"
+        },
+        "SerialNumber": {
+          "kind": "regex",
+          "pattern": "^SN-[0-9]{5}$",
+          "unique": true
+        },
+        "HousedAtFacilityId": {
+          "kind": "fk_ref",
+          "table": "Facilities",
+          "col": "FacilityId"
+        }
+      }
+    },
+    "Inspections": {
+      "tier": "transactional",
+      "rows_per_wave": 4,
+      "columns": {
+        "InspectionId": {
+          "kind": "uuid"
+        },
+        "InspectedTimeUtc": {
+          "kind": "timestamp_from_date",
+          "date_col": "wave_date",
+          "hour_min": 0,
+          "hour_max": 23
+        },
+        "UtcOffsetMinutes": {
+          "kind": "int_range",
+          "min": -720,
+          "max": 840
+        },
+        "Passed": {
+          "kind": "bool",
+          "probability": 0.85
+        },
+        "InspectsAssetId": {
+          "kind": "fk_ref",
+          "table": "Assets",
+          "col": "AssetId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "InspectionsByCountry",
+      "gql": "GRAPH AssetGraph MATCH (i:Inspection)-[:INSPECTS_ASSET]->(a:Asset)-[:HOUSED_AT]->(f:Facility)-[:LOCATED_IN_COUNTRY]->(c:Country) RETURN c.CountryName, COUNT(i.InspectionId) AS inspection_count GROUP BY c.CountryName LIMIT 5"
+    },
+    {
+      "name": "FailedAssetInspections",
+      "gql": "GRAPH AssetGraph MATCH (i:Inspection)-[:INSPECTS_ASSET]->(a:Asset) WHERE i.Passed = FALSE RETURN a.SerialNumber, i.InspectedTimeUtc LIMIT 5"
+    }
+  ]
+}

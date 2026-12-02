@@ -1,0 +1,146 @@
+{
+  "version": "1.0",
+  "graph_name": "VehiclePartsGraph",
+  "wave_anchor": {
+    "date_window_start": "2026-04-01",
+    "date_window_days": 120
+  },
+  "tables": {
+    "Bicycles": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "VehicleId": {
+          "kind": "template",
+          "pattern": "BIKE-{run_tag}-{global_seq:06d}"
+        },
+        "ModelName": {
+          "kind": "string_pool",
+          "values": [
+            "AeroRoad Pro",
+            "TrailBlazer X2",
+            "CityCommuter 7",
+            "GravelKing Carbon"
+          ]
+        }
+      }
+    },
+    "Cars": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "VehicleId": {
+          "kind": "template",
+          "pattern": "CAR-{run_tag}-{global_seq:06d}"
+        },
+        "ModelName": {
+          "kind": "string_pool",
+          "values": [
+            "Apex Sedan",
+            "Summit SUV",
+            "Volt Hatch",
+            "Touring Coupe"
+          ]
+        }
+      }
+    },
+    "Wheels": {
+      "tier": "transactional",
+      "rows_per_wave": 12,
+      "columns": {
+        "PartId": {
+          "kind": "template",
+          "pattern": "WHL-{run_tag}-{global_seq:06d}"
+        },
+        "PartSerialNum": {
+          "kind": "template",
+          "pattern": "SN-W-{run_tag}-{global_seq:06d}"
+        }
+      }
+    },
+    "Engines": {
+      "tier": "transactional",
+      "rows_per_wave": 2,
+      "columns": {
+        "PartId": {
+          "kind": "template",
+          "pattern": "ENG-{run_tag}-{global_seq:06d}"
+        },
+        "PartSerialNum": {
+          "kind": "template",
+          "pattern": "SN-E-{run_tag}-{global_seq:06d}"
+        }
+      }
+    },
+    "BicycleWheels": {
+      "tier": "join",
+      "parent_table": "Bicycles",
+      "rows_per_parent": {
+        "min": 2,
+        "max": 2,
+        "probability": 1.0
+      },
+      "columns": {
+        "VehicleId": {
+          "kind": "parent_col",
+          "col": "VehicleId"
+        },
+        "PartId": {
+          "kind": "fk_ref",
+          "table": "Wheels",
+          "col": "PartId"
+        }
+      }
+    },
+    "CarWheels": {
+      "tier": "join",
+      "parent_table": "Cars",
+      "rows_per_parent": {
+        "min": 4,
+        "max": 4,
+        "probability": 1.0
+      },
+      "columns": {
+        "VehicleId": {
+          "kind": "parent_col",
+          "col": "VehicleId"
+        },
+        "PartId": {
+          "kind": "fk_ref",
+          "table": "Wheels",
+          "col": "PartId"
+        }
+      }
+    },
+    "CarEngines": {
+      "tier": "join",
+      "parent_table": "Cars",
+      "rows_per_parent": {
+        "min": 1,
+        "max": 1,
+        "probability": 1.0
+      },
+      "columns": {
+        "VehicleId": {
+          "kind": "parent_col",
+          "col": "VehicleId"
+        },
+        "PartId": {
+          "kind": "fk_ref",
+          "table": "Engines",
+          "col": "PartId"
+        }
+      }
+    }
+  },
+  "verify_queries": [
+    {
+      "name": "BicycleWheelCount",
+      "gql": "GRAPH VehiclePartsGraph MATCH (b:Bicycle)-[:HAS_PART]->(w:Wheel) RETURN b.VehicleId, b.ModelName, COUNT(w.PartId) AS WheelCount GROUP BY b.VehicleId, b.ModelName LIMIT 5"
+    },
+    {
+      "name": "CarWithEngine",
+      "gql": "GRAPH VehiclePartsGraph MATCH (c:Car)-[:HAS_PART]->(e:Engine) RETURN c.VehicleId, c.ModelName, e.PartId, e.PartSerialNum LIMIT 5"
+    }
+  ]
+}
