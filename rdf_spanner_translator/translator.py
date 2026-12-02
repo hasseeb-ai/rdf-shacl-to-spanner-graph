@@ -91,19 +91,31 @@ def _get_client() -> genai.Client:
         ) from e
 
 
-def _generate_with_retry(client: genai.Client, model: str, contents, config: types.GenerateContentConfig, max_retries: int = 3):
-    """Executes streamed Gemini generation with exponential backoff on transient/504 errors, falling back to FALLBACK_GEMINI_MODEL if needed."""
-    if DEFAULT_THINKING_LEVEL and getattr(config, "thinking_config", None) is None:
-        config.thinking_config = types.ThinkingConfig(thinking_level=DEFAULT_THINKING_LEVEL)
+def _generate_with_retry(client: genai.Client, model: str, contents, config: types.GenerateContentConfig, max_retries: int = 5):
+    """Executes streamed Gemini generation with exponential backoff on transient/504 errors, falling back across configured models."""
     if getattr(config, "max_output_tokens", None) is None:
         config.max_output_tokens = DEFAULT_MAX_OUTPUT_TOKENS
 
-    models_to_try = [model]
-    if FALLBACK_GEMINI_MODEL and FALLBACK_GEMINI_MODEL != model:
-        models_to_try.append(FALLBACK_GEMINI_MODEL)
-        
+    models_to_try: list[str] = []
+    for candidate in (
+        model,
+        FALLBACK_GEMINI_MODEL,
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3-flash-preview",
+    ):
+        if candidate and candidate not in models_to_try:
+            models_to_try.append(candidate)
+
     last_exception = None
-    for current_model in models_to_try:
+    for idx, current_model in enumerate(models_to_try):
+        if idx > 0:
+            print(f"[Gemini] Falling back to model '{current_model}'...", flush=True)
+
+        model_config = config.model_copy(deep=True) if hasattr(config, "model_copy") else config
+        if DEFAULT_THINKING_LEVEL and getattr(model_config, "thinking_config", None) is None:
+            model_config.thinking_config = types.ThinkingConfig(thinking_level=DEFAULT_THINKING_LEVEL)
+
         delay = 2.0
         for attempt in range(1, max_retries + 1):
             try:
@@ -111,7 +123,7 @@ def _generate_with_retry(client: genai.Client, model: str, contents, config: typ
                 for chunk in client.models.generate_content_stream(
                     model=current_model,
                     contents=contents,
-                    config=config,
+                    config=model_config,
                 ):
                     chunk_text = getattr(chunk, "text", None)
                     if chunk_text:
@@ -121,8 +133,10 @@ def _generate_with_retry(client: genai.Client, model: str, contents, config: typ
                     raise RuntimeError(f"Empty streamed response from {current_model}")
                 return _StreamedResponse(full_text)
             except Exception as e:
-                last_exception = e
                 err_str = str(e).lower()
+                is_not_found = "404" in err_str or "not_found" in err_str
+                if not (is_not_found and last_exception is not None):
+                    last_exception = e
                 is_transient = (
                     "503" in err_str
                     or "504" in err_str
@@ -143,13 +157,16 @@ def _generate_with_retry(client: genai.Client, model: str, contents, config: typ
                     or "empty streamed response" in err_str
                 )
                 if is_transient and attempt < max_retries:
-                    sleep_time = delay + random.uniform(0.5, 1.5)
+                    sleep_time = min(20.0, delay) + random.uniform(0.5, 1.5)
+                    print(
+                        f"[Gemini] Transient error on '{current_model}' (attempt {attempt}/{max_retries}); retrying in {sleep_time:.1f}s...",
+                        flush=True,
+                    )
                     time.sleep(sleep_time)
                     delay *= 2
                     continue
-                # Break to try fallback model if available
                 break
-                
+
     if last_exception:
         raise last_exception
 

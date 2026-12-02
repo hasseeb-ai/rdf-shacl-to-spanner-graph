@@ -773,7 +773,11 @@ def _parse_json_response(raw_text: str) -> dict[str, Any]:
         last = txt.rfind("}")
         if first != -1 and last != -1 and last > first:
             txt = txt[first : last + 1]
-    return json.loads(txt)
+    try:
+        return json.loads(txt)
+    except json.JSONDecodeError:
+        cleaned = re.sub(r",\s*([}\]])", r"\1", txt)
+        return json.loads(cleaned)
 
 
 def _format_ddl_summary_for_prompt(
@@ -935,17 +939,25 @@ def synthesize_blueprint(
 
 Output ONLY the single valid JSON object matching the Blueprint schema. Keep `reference_seeds` concise (3–6 realistic rows per reference table) and ensure every multi-column conditional `CHECK` is modeled via weighted `profiles`.
 """
-    resp = _generate_with_retry(
-        client=client,
-        model=model_name,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=sys_inst,
-            temperature=0.0,
-            response_mime_type="application/json",
-        ),
-    )
-    raw_bp = _parse_json_response(resp.text)
+    raw_bp: dict[str, Any] | None = None
+    for json_attempt in range(2):
+        resp = _generate_with_retry(
+            client=client,
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=sys_inst,
+                temperature=0.0 if json_attempt == 0 else 0.1,
+                response_mime_type="application/json",
+            ),
+        )
+        try:
+            raw_bp = _parse_json_response(resp.text)
+            break
+        except json.JSONDecodeError:
+            if json_attempt == 1:
+                raise
+    assert raw_bp is not None
     return ground_and_validate_blueprint(raw_bp, parsed_ddl, preseeded_tables=preseeded)
 
 
