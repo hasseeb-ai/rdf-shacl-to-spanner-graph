@@ -513,5 +513,284 @@ class TestDataGeneratorPhase1(unittest.TestCase):
         self.assertEqual(_identify_failing_table(err, parsed, ddl_text, preseeded), sample_tbl)
 
 
+class TestPhase2CrossTablePrimitives(unittest.TestCase):
+    """Covers Phase 2 cross-table SHACL primitives, Blueprint topological sort, and --shacl CLI."""
+
+    PHASE2_DDL = """
+    CREATE TABLE Orders (
+      OrderId STRING(64) NOT NULL,
+      RegionCode STRING(16) NOT NULL,
+      ItemCount INT64 NOT NULL,
+      TotalAmount NUMERIC NOT NULL,
+      VerifiedCount INT64 NOT NULL,
+    ) PRIMARY KEY (OrderId);
+
+    CREATE TABLE Warehouses (
+      WarehouseId STRING(64) NOT NULL,
+      RegionCode STRING(16) NOT NULL,
+      City STRING(64) NOT NULL,
+    ) PRIMARY KEY (WarehouseId);
+
+    CREATE TABLE OrderSegments (
+      SegmentId STRING(64) NOT NULL,
+      OrderId STRING(64) NOT NULL,
+      SeqNo INT64 NOT NULL,
+      OriginHub STRING(16) NOT NULL,
+      DestHub STRING(16) NOT NULL,
+      Amount NUMERIC NOT NULL,
+      IsVerified BOOL NOT NULL,
+      FOREIGN KEY (OrderId) REFERENCES Orders (OrderId),
+    ) PRIMARY KEY (SegmentId);
+
+    CREATE TABLE Shipments (
+      ShipmentId STRING(64) NOT NULL,
+      OrderId STRING(64) NOT NULL,
+      SegmentId STRING(64) NOT NULL,
+      WarehouseId STRING(64) NOT NULL,
+      WarehouseCity STRING(64) NOT NULL,
+      PrevSegmentId STRING(64),
+      RouteTrace STRING(128) NOT NULL,
+      FOREIGN KEY (OrderId) REFERENCES Orders (OrderId),
+      FOREIGN KEY (SegmentId) REFERENCES OrderSegments (SegmentId),
+      FOREIGN KEY (WarehouseId) REFERENCES Warehouses (WarehouseId),
+    ) PRIMARY KEY (ShipmentId);
+
+    CREATE TABLE Transfers (
+      TransferId STRING(64) NOT NULL,
+      OrderId STRING(64) NOT NULL,
+      FromSegmentId STRING(64) NOT NULL,
+      ToSegmentId STRING(64) NOT NULL,
+      FOREIGN KEY (OrderId) REFERENCES Orders (OrderId),
+      FOREIGN KEY (FromSegmentId) REFERENCES OrderSegments (SegmentId),
+      FOREIGN KEY (ToSegmentId) REFERENCES OrderSegments (SegmentId),
+    ) PRIMARY KEY (TransferId);
+    """
+
+    def test_runtime_where_fk_attr_prev_sibling_chain_and_post_aggregates(self) -> None:
+        from decimal import Decimal
+        from rdf_spanner_translator.triple_loader import parse_spanner_ddl
+        from rdf_spanner_translator.data_blueprint import ground_and_validate_blueprint
+        from rdf_spanner_translator.data_generator import parsed_ddl_to_schema_meta, sort_tables_with_blueprint
+        from rdf_spanner_translator._datagen_runtime import ConnectedSubgraphGenerator, WaveBuffer
+
+        parsed = parse_spanner_ddl(self.PHASE2_DDL)
+        raw_bp = {
+            "tables": {
+                "Warehouses": {
+                    "tier": "reference",
+                    "reference_seeds": [
+                        {"WarehouseId": "WH-EU", "RegionCode": "EU", "City": "Frankfurt"},
+                        {"WarehouseId": "WH-US", "RegionCode": "US", "City": "Chicago"},
+                    ],
+                },
+                "Orders": {
+                    "tier": "transactional",
+                    "rows_per_wave": 2,
+                    "columns": {
+                        "OrderId": {"kind": "template", "pattern": "ORD-{global_seq}"},
+                        "RegionCode": {"kind": "enum", "values": ["EU", "US"]},
+                        "ItemCount": {"kind": "const", "value": 0},
+                        "TotalAmount": {"kind": "const", "value": 0},
+                        "VerifiedCount": {"kind": "const", "value": 0},
+                    },
+                },
+                "OrderSegments": {
+                    "tier": "transactional",
+                    "parent_table": "Orders",
+                    "rows_per_parent": {"min": 2, "max": 2, "probability": 1.0},
+                    "columns": {
+                        "SegmentId": {"kind": "template", "pattern": "SEG-{global_seq}"},
+                        "OrderId": {"kind": "parent_col", "col": "OrderId"},
+                        "SeqNo": {"kind": "template", "pattern": "{parent_child_index}"},
+                        "OriginHub": {"kind": "const", "value": "HUB-A"},
+                        "DestHub": {"kind": "const", "value": "HUB-B"},
+                        "Amount": {"kind": "decimal_range", "min": 10.0, "max": 20.0, "scale": 2},
+                        "IsVerified": {"kind": "bool", "probability": 0.5},
+                    },
+                    "profiles": [
+                        {
+                            "name": "chain_hub",
+                            "weight": 1.0,
+                            "overrides": {},
+                        }
+                    ],
+                },
+                "Shipments": {
+                    "tier": "transactional",
+                    "parent_table": "OrderSegments",
+                    "rows_per_parent": {"min": 2, "max": 2, "probability": 1.0},
+                    "columns": {
+                        "ShipmentId": {"kind": "template", "pattern": "SHP-{global_seq}"},
+                        "OrderId": {"kind": "parent_col", "col": "OrderId"},
+                        "SegmentId": {"kind": "parent_col", "col": "SegmentId"},
+                        "WarehouseId": {
+                            "kind": "fk_ref",
+                            "table": "Warehouses",
+                            "col": "WarehouseId",
+                            "where": {"RegionCode": "{parent.OrderId}"} if False else {"WarehouseId": "WH-EU"},
+                        },
+                        "WarehouseCity": {"kind": "fk_attr", "fk_col": "WarehouseId", "attr": "City"},
+                        "PrevSegmentId": {"kind": "template", "pattern": "{prev.ShipmentId}"},
+                        "RouteTrace": {"kind": "template", "pattern": "{parent.SegmentId}:{WarehouseCity}"},
+                    },
+                },
+                "Transfers": {
+                    "tier": "join",
+                    "parent_table": "Orders",
+                    "rows_per_parent": {"min": 1, "max": 1, "probability": 1.0},
+                    "constraints": [
+                        {
+                            "kind": "distinct_pair",
+                            "col_a": "FromSegmentId",
+                            "col_b": "ToSegmentId",
+                            "source_table": "OrderSegments",
+                            "source_col": "SegmentId",
+                            "same_col": "OrderId",
+                            "chain_cols": ["DestHub", "OriginHub"],
+                        }
+                    ],
+                    "columns": {
+                        "TransferId": {"kind": "template", "pattern": "TRF-{global_seq}"},
+                        "OrderId": {"kind": "parent_col", "col": "OrderId"},
+                    },
+                },
+            },
+            "post_aggregates": [
+                {
+                    "target_table": "Orders",
+                    "target_col": "ItemCount",
+                    "join_col": "OrderId",
+                    "source_table": "OrderSegments",
+                    "source_join_col": "OrderId",
+                    "agg": "count",
+                },
+                {
+                    "target_table": "Orders",
+                    "target_col": "TotalAmount",
+                    "join_col": "OrderId",
+                    "source_table": "OrderSegments",
+                    "source_join_col": "OrderId",
+                    "source_col": "Amount",
+                    "agg": "sum",
+                },
+                {
+                    "target_table": "Orders",
+                    "target_col": "VerifiedCount",
+                    "join_col": "OrderId",
+                    "source_table": "OrderSegments",
+                    "source_join_col": "OrderId",
+                    "agg": "count",
+                    "where": {"IsVerified": True},
+                },
+            ],
+        }
+        # Override OrderSegments so leg1 -> leg2 forms a valid DestHub == OriginHub chain
+        raw_bp["tables"]["OrderSegments"]["columns"]["OriginHub"] = {
+            "kind": "copy_col",
+            "col": "SeqNo",
+            "map": {"1": "HUB-A", "2": "HUB-B"},
+            "default": "HUB-C",
+        }
+        raw_bp["tables"]["OrderSegments"]["columns"]["DestHub"] = {
+            "kind": "copy_col",
+            "col": "SeqNo",
+            "map": {"1": "HUB-B", "2": "HUB-C"},
+            "default": "HUB-D",
+        }
+
+        bp = ground_and_validate_blueprint(raw_bp, parsed)
+        self.assertEqual(len(bp.get("post_aggregates") or []), 3)
+
+        schema_meta = parsed_ddl_to_schema_meta(parsed)
+        schema_meta["table_order"] = sort_tables_with_blueprint(parsed, bp)
+        self.assertLess(
+            schema_meta["table_order"].index("OrderSegments"),
+            schema_meta["table_order"].index("Shipments"),
+        )
+
+        gen = ConnectedSubgraphGenerator(schema_meta=schema_meta, blueprint=bp, seed=7)
+        gen.generate_reference_batches()
+        buf = WaveBuffer()
+        gen.generate_wave(wave_idx=0, buf=buf)
+        batches = {t: (cols, rows) for t, cols, rows in buf.to_ordered_batches(schema_meta["table_order"])}
+
+        # Check fk_ref.where + fk_attr + prev_sibling
+        s_cols, s_rows = batches["Shipments"]
+        self.assertEqual(len(s_rows), 8)  # 2 orders * 2 segments * 2 shipments
+        wh_idx = s_cols.index("WarehouseId")
+        city_idx = s_cols.index("WarehouseCity")
+        prev_idx = s_cols.index("PrevSegmentId")
+        for i, r in enumerate(s_rows):
+            self.assertEqual(r[wh_idx], "WH-EU")
+            self.assertEqual(r[city_idx], "Frankfurt")
+            if i % 2 == 1:
+                self.assertEqual(r[prev_idx], s_rows[i - 1][s_cols.index("ShipmentId")])
+
+        # Check distinct_pair same_col + chain_cols
+        seg_cols, seg_rows = batches["OrderSegments"]
+        seg_by_id = {r[seg_cols.index("SegmentId")]: r for r in seg_rows}
+        trf_cols, trf_rows = batches["Transfers"]
+        self.assertEqual(len(trf_rows), 2)
+        for tr in trf_rows:
+            s1 = seg_by_id[tr[trf_cols.index("FromSegmentId")]]
+            s2 = seg_by_id[tr[trf_cols.index("ToSegmentId")]]
+            self.assertEqual(s1[seg_cols.index("OrderId")], tr[trf_cols.index("OrderId")])
+            self.assertEqual(s2[seg_cols.index("OrderId")], tr[trf_cols.index("OrderId")])
+            self.assertEqual(s1[seg_cols.index("DestHub")], s2[seg_cols.index("OriginHub")])
+
+        # Check post_aggregates patched WaveBuffer rows for Orders
+        o_cols, o_rows = batches["Orders"]
+        for orow in o_rows:
+            oid = orow[o_cols.index("OrderId")]
+            my_segs = [r for r in seg_rows if r[seg_cols.index("OrderId")] == oid]
+            expected_sum = sum(Decimal(str(r[seg_cols.index("Amount")])) for r in my_segs)
+            expected_ver = sum(1 for r in my_segs if r[seg_cols.index("IsVerified")] is True)
+            self.assertEqual(orow[o_cols.index("ItemCount")], len(my_segs))
+            self.assertEqual(Decimal(str(orow[o_cols.index("TotalAmount")])), expected_sum)
+            self.assertEqual(orow[o_cols.index("VerifiedCount")], expected_ver)
+
+    def test_extract_shacl_summary_and_cli_dry_run(self) -> None:
+        import os
+        from click.testing import CliRunner
+        from rdf_spanner_translator.cli import main
+        from rdf_spanner_translator.data_blueprint import extract_shacl_summary_for_prompt
+
+        shacl_ttl = """
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/ns#> .
+
+        ex:OrderShape a sh:NodeShape ;
+          sh:targetClass ex:Order ;
+          sh:property [
+            sh:path ex:startDate ;
+            sh:lessThanOrEquals ex:endDate ;
+          ] ;
+          sh:sparql [
+            sh:message "Order total must match sum of segments." ;
+            sh:select "SELECT $this WHERE { $this ex:totalAmount ?t . }" ;
+          ] .
+        """
+        summary = extract_shacl_summary_for_prompt(shacl_ttl)
+        self.assertIn("OrderShape", summary)
+        self.assertIn("<= endDate", summary)
+        self.assertIn("Order total must match sum of segments.", summary)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ddl_p = os.path.join(tmpdir, "schema.sql")
+            shacl_p = os.path.join(tmpdir, "shapes.ttl")
+            with open(ddl_p, "w", encoding="utf-8") as f:
+                f.write(self.PHASE2_DDL)
+            with open(shacl_p, "w", encoding="utf-8") as f:
+                f.write(shacl_ttl)
+
+            runner = CliRunner()
+            res = runner.invoke(
+                main,
+                ["generate-data", "--ddl", ddl_p, "--shacl", shacl_p, "--no-llm", "--dry-run", "--waves", "2"],
+            )
+            self.assertEqual(res.exit_code, 0, msg=res.output)
+
+
 if __name__ == "__main__":
     unittest.main()
+

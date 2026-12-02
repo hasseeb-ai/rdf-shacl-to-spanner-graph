@@ -615,8 +615,8 @@ def ground_and_validate_blueprint(
                 pair_cols.update([cobj.get("col_a", ""), cobj.get("col_b", "")])
 
         # Enforce pre-seeded lookup bindings deterministically without clobbering explicit
-        # conditional-CHECK rules (const/enum/null/copy_col/parent_col) in columns or profiles.
-        _PRESERVE_KINDS = {"const", "enum", "weighted_enum", "null", "copy_col", "parent_col"}
+        # conditional-CHECK rules (const/enum/null/copy_col/parent_col/fk_attr) in columns or profiles.
+        _PRESERVE_KINDS = {"const", "enum", "weighted_enum", "null", "copy_col", "parent_col", "fk_attr"}
         for (lt, lc), bind in lookup_bindings.items():
             if lt != tname:
                 continue
@@ -715,6 +715,38 @@ def ground_and_validate_blueprint(
 
         bp["tables"][tname] = entry
 
+    # Validate and preserve top-level post_aggregates
+    raw_pas = raw_blueprint.get("post_aggregates")
+    if isinstance(raw_pas, list):
+        valid_pas: list[dict[str, Any]] = []
+        for pa in raw_pas:
+            if not isinstance(pa, dict):
+                continue
+            tt = pa.get("target_table")
+            tc = pa.get("target_col")
+            jc = pa.get("join_col")
+            st = pa.get("source_table")
+            sjc = pa.get("source_join_col") or jc
+            sc = pa.get("source_col")
+            agg = str(pa.get("agg") or "sum").lower()
+            if tt not in parsed_ddl.tables or tc not in parsed_ddl.tables[tt].columns:
+                continue
+            if jc not in parsed_ddl.tables[tt].columns:
+                continue
+            if st not in parsed_ddl.tables or sjc not in parsed_ddl.tables[st].columns:
+                continue
+            if sc and sc not in parsed_ddl.tables[st].columns:
+                continue
+            if agg not in ("sum", "count", "min", "max", "avg"):
+                continue
+            valid_pas.append(pa)
+        if valid_pas:
+            bp["post_aggregates"] = valid_pas
+        else:
+            bp.pop("post_aggregates", None)
+    else:
+        bp.pop("post_aggregates", None)
+
     return bp
 
 
@@ -791,11 +823,84 @@ def _format_ddl_summary_for_prompt(
     return "\n".join(lines)
 
 
+def extract_shacl_summary_for_prompt(shacl_text: str, max_chars: int = 12000) -> str:
+    """Extracts a compact, deterministic summary of SHACL property/SPARQL constraints for LLM synthesis."""
+    if not shacl_text or not shacl_text.strip():
+        return ""
+    try:
+        import rdflib
+        from rdflib.namespace import RDF, SH
+
+        g = rdflib.Graph()
+        g.parse(data=shacl_text, format="turtle")
+
+        def _lname(node: Any) -> str:
+            s = str(node)
+            if "#" in s:
+                return s.rsplit("#", 1)[-1]
+            return s.rstrip("/").rsplit("/", 1)[-1]
+
+        lines: list[str] = []
+        for shape in g.subjects(RDF.type, SH.NodeShape):
+            targets = [_lname(t) for t in g.objects(shape, SH.targetClass)]
+            shape_hdr = f"- Shape `{_lname(shape)}`"
+            if targets:
+                shape_hdr += f" (targetClass: {', '.join(targets)})"
+
+            prop_notes: list[str] = []
+            for ps in g.objects(shape, SH.property):
+                path = g.value(ps, SH.path)
+                if not path:
+                    continue
+                pname = _lname(path)
+                details: list[str] = []
+                for pred, label in (
+                    (SH.lessThan, "<"),
+                    (SH.lessThanOrEquals, "<="),
+                    (SH.equals, "=="),
+                ):
+                    for target_p in g.objects(ps, pred):
+                        details.append(f"{label} {_lname(target_p)}")
+                for cls_n in g.objects(ps, SH["class"]):
+                    details.append(f"class={_lname(cls_n)}")
+                for hv in g.objects(ps, SH.hasValue):
+                    details.append(f"hasValue={hv}")
+                for pat in g.objects(ps, SH.pattern):
+                    details.append(f"pattern=/{pat}/")
+                if details:
+                    prop_notes.append(f"  * `{pname}`: {'; '.join(details)}")
+
+            sparql_notes: list[str] = []
+            for sp_node in g.objects(shape, SH.sparql):
+                msg = g.value(sp_node, SH.message)
+                sel = g.value(sp_node, SH.select)
+                note = f"  * SPARQL: {str(msg).strip()}" if msg else "  * SPARQL rule:"
+                if sel:
+                    compact_sel = " ".join(str(sel).split())
+                    if len(compact_sel) > 320:
+                        compact_sel = compact_sel[:317] + "..."
+                    note += f" -> `{compact_sel}`"
+                sparql_notes.append(note)
+
+            if prop_notes or sparql_notes:
+                lines.append(shape_hdr)
+                lines.extend(prop_notes)
+                lines.extend(sparql_notes)
+
+        summary = "\n".join(lines).strip()
+        if summary:
+            return summary[:max_chars]
+    except Exception:
+        pass
+    return shacl_text.strip()[:max_chars]
+
+
 def synthesize_blueprint(
     ddl_content: str,
     parsed_ddl: ParsedSpannerDDL,
     model_name: str = DEFAULT_GEMINI_MODEL,
     preseeded_tables: set[str] | None = None,
+    shacl_text: str | None = None,
 ) -> dict[str, Any]:
     """Synthesizes and grounds a Domain Generation Blueprint JSON from a Cloud Spanner DDL in 1 LLM call."""
     preseeded = set(preseeded_tables) if preseeded_tables is not None else detect_preseeded_tables(parsed_ddl)
@@ -808,11 +913,21 @@ def synthesize_blueprint(
         ),
     )
     summary = _format_ddl_summary_for_prompt(parsed_ddl, preseeded)
+    shacl_section = ""
+    if shacl_text and shacl_text.strip():
+        shacl_summary = extract_shacl_summary_for_prompt(shacl_text)
+        if shacl_summary:
+            shacl_section = (
+                "\n### SHACL Cross-Table & Property Invariants "
+                "(model via `fk_ref.where`, `fk_attr`, `distinct_pair` `same_col`/`chain_cols`, "
+                "`{prev.<Col>}`, `parent_table` chaining, and `post_aggregates`):\n"
+                f"{shacl_summary}\n"
+            )
     prompt = f"""Synthesize a complete, compact, 100% constraint-compliant **Domain Generation Blueprint JSON** for the following Cloud Spanner DDL.
 
 ### Deterministic Schema & Constraint Checklist (every CHECK, FK, and LOOKUP_REF MUST be satisfied; NEVER write SKIP_STORED columns):
 {summary}
-
+{shacl_section}
 ### Full Cloud Spanner DDL:
 ```sql
 {ddl_content}

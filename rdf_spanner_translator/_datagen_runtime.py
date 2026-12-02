@@ -667,6 +667,27 @@ class WaveBuffer:
     def table_row_counts(self) -> dict[str, int]:
         return {t: len(rows) for t, rows in self._rows.items() if rows}
 
+    def update_column_by_key(
+        self,
+        table: str,
+        join_col: str,
+        target_col: str,
+        values_by_key: dict[Any, Any],
+        col_meta: dict[str, Any],
+    ) -> None:
+        """Updates `target_col` in buffered rows of `table` matching `join_col` in `values_by_key`."""
+        if table not in self._cols or table not in self._rows:
+            return
+        cols = self._cols[table]
+        if join_col not in cols or target_col not in cols:
+            return
+        j_idx = cols.index(join_col)
+        t_idx = cols.index(target_col)
+        for row_vals in self._rows[table]:
+            k = row_vals[j_idx]
+            if k in values_by_key:
+                row_vals[t_idx] = _coerce_value(values_by_key[k], col_meta)
+
     def to_ordered_batches(self, table_order: list[str]) -> list[tuple[str, list[str], list[list[Any]]]]:
         """Exports `(table, columns, rows)` strictly in topological parent-before-child order."""
         batches: list[tuple[str, list[str], list[list[Any]]]] = []
@@ -738,10 +759,22 @@ def _rule_dependencies(rule: dict[str, Any], valid_cols: set[str]) -> set[str]:
         for inp in rule.get("inputs") or []:
             if isinstance(inp, str) and inp in valid_cols:
                 deps.add(inp)
+    elif kind == "fk_attr":
+        fc = rule.get("fk_col")
+        if isinstance(fc, str) and fc in valid_cols:
+            deps.add(fc)
     elif kind == "fk_ref":
         ne = rule.get("not_equal_col")
         if isinstance(ne, str) and ne in valid_cols:
             deps.add(ne)
+        where = rule.get("where")
+        if isinstance(where, dict):
+            for wv in where.values():
+                if isinstance(wv, str):
+                    for m in _PLACEHOLDER_RE.finditer(wv):
+                        tok = m.group(1).strip()
+                        if not tok.startswith(("parent.", "prev.")) and tok in valid_cols:
+                            deps.add(tok)
     return deps
 
 
@@ -800,6 +833,7 @@ class ConnectedSubgraphGenerator:
         self.preseeded_tables: set[str] = set(schema_meta.get("preseeded_tables") or [])
         self.lookup_bindings: dict[str, dict[str, Any]] = schema_meta.get("lookup_bindings", {})
         self.bp_tables: dict[str, dict[str, Any]] = blueprint.get("tables", {})
+        self.post_aggregates: list[dict[str, Any]] = list(blueprint.get("post_aggregates") or [])
 
         # Precompute filtered lookup value cache: (table, col, sorted_filters_tuple) -> list[Any]
         self._lookup_cache: dict[tuple[str, str, tuple[tuple[str, Any], ...]], list[Any]] = {}
@@ -1022,7 +1056,98 @@ class ConnectedSubgraphGenerator:
                 wave_date=wave_date,
             )
 
+        self._apply_post_aggregates(buf, wave_pool)
         return buf.total_rows() - before
+
+    def _apply_post_aggregates(
+        self,
+        buf: WaveBuffer,
+        wave_pool: dict[str, list[dict[str, Any]]],
+    ) -> None:
+        """Computes child-to-parent aggregates in-memory and patches WaveBuffer before commit."""
+        if not self.post_aggregates:
+            return
+        for pa in self.post_aggregates:
+            if not isinstance(pa, dict):
+                continue
+            target_table = pa.get("target_table")
+            target_col = pa.get("target_col")
+            join_col = pa.get("join_col")
+            source_table = pa.get("source_table")
+            source_join_col = pa.get("source_join_col") or join_col
+            source_col = pa.get("source_col")
+            agg = str(pa.get("agg") or "sum").lower()
+            where = pa.get("where") if isinstance(pa.get("where"), dict) else None
+
+            if not (target_table and target_col and join_col and source_table and source_join_col):
+                continue
+            tmeta = self.tables_meta.get(target_table)
+            if not tmeta or target_col not in tmeta.get("columns", {}):
+                continue
+            tgt_rows = wave_pool.get(target_table) or []
+            if not tgt_rows:
+                continue
+            src_rows = wave_pool.get(source_table) or []
+
+            grouped: dict[Any, list[Any]] = {}
+            for sr in src_rows:
+                if where:
+                    if not all(_filter_val_matches(sr.get(wk), wv) for wk, wv in where.items()):
+                        continue
+                k = sr.get(source_join_col)
+                if k is None:
+                    continue
+                if agg == "count" and not source_col:
+                    grouped.setdefault(k, []).append(1)
+                else:
+                    v = sr.get(source_col) if source_col else None
+                    if v is not None:
+                        grouped.setdefault(k, []).append(v)
+
+            cmeta = tmeta["columns"][target_col]
+            st = str(cmeta.get("sql_type", "")).upper()
+            values_by_key: dict[Any, Any] = {}
+            for tr in tgt_rows:
+                k = tr.get(join_col)
+                if k is None:
+                    continue
+                vals = grouped.get(k, [])
+                if agg == "count":
+                    res: Any = len(vals)
+                elif agg == "sum":
+                    if vals:
+                        total = Decimal("0")
+                        for v in vals:
+                            try:
+                                total += v if isinstance(v, Decimal) else Decimal(str(v))
+                            except InvalidOperation:
+                                pass
+                        res = int(total) if st == "INT64" else total
+                    else:
+                        res = 0 if st == "INT64" else Decimal("0.00")
+                elif agg == "avg":
+                    if vals:
+                        total = Decimal("0")
+                        for v in vals:
+                            try:
+                                total += v if isinstance(v, Decimal) else Decimal(str(v))
+                            except InvalidOperation:
+                                pass
+                        res = total / Decimal(len(vals))
+                    else:
+                        res = 0 if st == "INT64" else Decimal("0.00")
+                elif agg == "min":
+                    res = min(vals) if vals else None
+                elif agg == "max":
+                    res = max(vals) if vals else None
+                else:
+                    continue
+                coerced = _coerce_value(res, cmeta)
+                tr[target_col] = coerced
+                values_by_key[k] = coerced
+
+            if values_by_key:
+                buf.update_column_by_key(target_table, join_col, target_col, values_by_key, cmeta)
 
     def _get_pool(self, table: str, wave_pool: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
         if table in wave_pool and wave_pool[table]:
@@ -1067,6 +1192,7 @@ class ConnectedSubgraphGenerator:
                 if prob < 1.0 and self.rng.random() > prob:
                     continue
                 cnt = self.rng.randint(p_min, p_max)
+                prev_sibling: dict[str, Any] | None = None
                 for child_idx in range(1, cnt + 1):
                     row = self._build_single_row(
                         tname=tname,
@@ -1077,9 +1203,11 @@ class ConnectedSubgraphGenerator:
                         parent_row=prow,
                         parent_child_index=child_idx,
                         buf=buf,
+                        prev_sibling=prev_sibling,
                     )
                     if row is not None and buf.add_row(tname, writable, row, pk_cols):
                         emitted.append(row)
+                        prev_sibling = row
 
             if not emitted and tname in self._referenced_tables and parents:
                 row = self._build_single_row(
@@ -1091,11 +1219,13 @@ class ConnectedSubgraphGenerator:
                     parent_row=parents[0],
                     parent_child_index=1,
                     buf=buf,
+                    prev_sibling=None,
                 )
                 if row is not None and buf.add_row(tname, writable, row, pk_cols):
                     emitted.append(row)
         else:
             count = max(1, int(bpt.get("rows_per_wave") or 2))
+            prev_sibling = None
             for seq_i in range(1, count + 1):
                 row = self._build_single_row(
                     tname=tname,
@@ -1106,9 +1236,11 @@ class ConnectedSubgraphGenerator:
                     parent_row=None,
                     parent_child_index=seq_i,
                     buf=buf,
+                    prev_sibling=prev_sibling,
                 )
                 if row is not None and buf.add_row(tname, writable, row, pk_cols):
                     emitted.append(row)
+                    prev_sibling = row
 
         wave_pool[tname] = emitted
 
@@ -1122,6 +1254,7 @@ class ConnectedSubgraphGenerator:
         parent_row: dict[str, Any] | None,
         parent_child_index: int,
         buf: WaveBuffer,
+        prev_sibling: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         tmeta = self.tables_meta[tname]
         writable = self._writable_cols(tname)
@@ -1133,6 +1266,7 @@ class ConnectedSubgraphGenerator:
             self._global_seq += self._seq_stride
             global_seq = self._global_seq
             row: dict[str, Any] = {}
+            fk_selected_rows: dict[str, dict[str, Any]] = {}
 
             rules: dict[str, dict[str, Any]] = dict(bpt.get("columns") or {})
             profiles = bpt.get("profiles") or []
@@ -1152,20 +1286,47 @@ class ConnectedSubgraphGenerator:
                 src_t = cobj.get("source_table")
                 src_c = cobj.get("source_col")
                 ordered = bool(cobj.get("ordered", False))
-                same_parent_col = cobj.get("same_parent_col")
+                same_col = cobj.get("same_col") or cobj.get("same_parent_col")
+                chain_cols = cobj.get("chain_cols")
                 pool_rows = self._get_pool(src_t, wave_pool)
-                if same_parent_col and parent_row and same_parent_col in parent_row:
-                    pv = parent_row[same_parent_col]
-                    filtered = [r for r in pool_rows if r.get(same_parent_col) == pv]
+                if same_col and parent_row and same_col in parent_row:
+                    pv = parent_row[same_col]
+                    filtered = [r for r in pool_rows if r.get(same_col) == pv]
                     if len(filtered) >= 2:
                         pool_rows = filtered
-                distinct_vals = list({r.get(src_c) for r in pool_rows if r.get(src_c) is not None})
-                if len(distinct_vals) < 2:
-                    constraint_failed = True
-                    break
-                v1, v2 = self.rng.sample(distinct_vals, 2)
-                if ordered and v1 > v2:
-                    v1, v2 = v2, v1
+                    elif not filtered:
+                        constraint_failed = True
+                        break
+                if isinstance(chain_cols, list) and len(chain_cols) == 2:
+                    c_out, c_in = chain_cols[0], chain_cols[1]
+                    pairs = [
+                        (r1, r2)
+                        for r1 in pool_rows
+                        for r2 in pool_rows
+                        if r1.get(src_c) != r2.get(src_c)
+                        and r1.get(c_out) is not None
+                        and r1.get(c_out) == r2.get(c_in)
+                    ]
+                    if not pairs:
+                        constraint_failed = True
+                        break
+                    r1, r2 = self.rng.choice(pairs)
+                    v1, v2 = r1.get(src_c), r2.get(src_c)
+                    fk_selected_rows[ca] = r1
+                    fk_selected_rows[cb] = r2
+                else:
+                    distinct_vals = list({r.get(src_c) for r in pool_rows if r.get(src_c) is not None})
+                    if len(distinct_vals) < 2:
+                        constraint_failed = True
+                        break
+                    v1, v2 = self.rng.sample(distinct_vals, 2)
+                    if ordered and v1 > v2:
+                        v1, v2 = v2, v1
+                    for r in pool_rows:
+                        if r.get(src_c) == v1 and ca not in fk_selected_rows:
+                            fk_selected_rows[ca] = r
+                        if r.get(src_c) == v2 and cb not in fk_selected_rows:
+                            fk_selected_rows[cb] = r
                 row[ca] = _coerce_value(v1, tmeta["columns"][ca])
                 row[cb] = _coerce_value(v2, tmeta["columns"][cb])
                 pair_cols.update([ca, cb])
@@ -1191,9 +1352,11 @@ class ConnectedSubgraphGenerator:
                     parent_row=parent_row,
                     parent_child_index=parent_child_index,
                     global_seq=global_seq,
+                    prev_sibling=prev_sibling,
+                    fk_selected_rows=fk_selected_rows,
                 )
                 if val is None and (cmeta.get("not_null") or cname in pk_cols):
-                    if str(rule.get("kind")).lower() in ("fk_ref", "parent_col"):
+                    if str(rule.get("kind")).lower() in ("fk_ref", "parent_col", "fk_attr"):
                         aborted = True
                         break
                     val = self._fallback_non_null(tname, cname, cmeta, global_seq, wave_date)
@@ -1287,6 +1450,28 @@ class ConnectedSubgraphGenerator:
         ml = cmeta.get("max_length")
         return val[:ml] if ml else val
 
+    def _resolve_where_val(
+        self,
+        expr: Any,
+        row: dict[str, Any],
+        parent_row: dict[str, Any] | None,
+        prev_sibling: dict[str, Any] | None,
+    ) -> Any:
+        if isinstance(expr, str):
+            m = _PLACEHOLDER_RE.fullmatch(expr.strip())
+            if m:
+                tok = m.group(1).strip()
+                if tok.startswith("parent."):
+                    return parent_row.get(tok[7:]) if parent_row is not None else None
+                if tok.startswith("prev."):
+                    return prev_sibling.get(tok[5:]) if prev_sibling is not None else None
+                if tok in row:
+                    return row.get(tok)
+                if parent_row is not None and tok in parent_row:
+                    return parent_row.get(tok)
+                return None
+        return expr
+
     def _eval_rule(
         self,
         table: str,
@@ -1300,6 +1485,8 @@ class ConnectedSubgraphGenerator:
         parent_row: dict[str, Any] | None,
         parent_child_index: int,
         global_seq: int,
+        prev_sibling: dict[str, Any] | None = None,
+        fk_selected_rows: dict[str, dict[str, Any]] | None = None,
     ) -> Any:
         kind = str(rule.get("kind") or "null").lower()
 
@@ -1320,24 +1507,38 @@ class ConnectedSubgraphGenerator:
                 return parent_row[pcol]
             return None
 
+        if kind == "fk_attr":
+            fk_col = str(rule.get("fk_col") or "")
+            attr = str(rule.get("attr") or rule.get("col") or "")
+            if fk_selected_rows and fk_col in fk_selected_rows:
+                return fk_selected_rows[fk_col].get(attr)
+            return None
+
         if kind == "fk_ref":
             rt = rule.get("table")
             rc = rule.get("col")
-            if rt == table:
-                pool = self._get_pool(table, wave_pool)
-                if not pool:
-                    return None
-                return self.rng.choice(pool).get(rc)
-            pool = self._get_pool(rt, wave_pool)
+            pool = self._get_pool(table if rt == table else rt, wave_pool)
             if not pool:
                 return None
+            where = rule.get("where")
+            if isinstance(where, dict) and where:
+                for w_col, w_expr in where.items():
+                    expected = self._resolve_where_val(w_expr, row, parent_row, prev_sibling)
+                    if expected is None:
+                        return None
+                    pool = [r for r in pool if _filter_val_matches(r.get(w_col), expected)]
+                    if not pool:
+                        return None
             ne_col = rule.get("not_equal_col")
             if ne_col and ne_col in row and row[ne_col] is not None:
                 excl = row[ne_col]
                 filtered = [r for r in pool if r.get(rc) != excl]
                 if filtered:
                     pool = filtered
-            return self.rng.choice(pool).get(rc)
+            chosen = self.rng.choice(pool)
+            if fk_selected_rows is not None:
+                fk_selected_rows[col] = chosen
+            return chosen.get(rc)
 
         if kind == "lookup_ref":
             lt = str(rule.get("table") or "")
@@ -1374,6 +1575,7 @@ class ConnectedSubgraphGenerator:
                 wave_date=wave_date,
                 parent_child_index=parent_child_index,
                 global_seq=global_seq,
+                prev_sibling=prev_sibling,
             )
 
         if kind == "regex":
@@ -1605,6 +1807,7 @@ class ConnectedSubgraphGenerator:
         wave_date: date,
         parent_child_index: int,
         global_seq: int,
+        prev_sibling: dict[str, Any] | None = None,
     ) -> str:
         builtins: dict[str, Any] = {
             "run_tag": self.run_tag,
@@ -1628,6 +1831,8 @@ class ConnectedSubgraphGenerator:
             val: Any = None
             if key.startswith("parent.") and parent_row is not None:
                 val = parent_row.get(key[7:])
+            elif key.startswith("prev.") and prev_sibling is not None:
+                val = prev_sibling.get(key[5:])
             elif key in row:
                 val = row[key]
             elif key in builtins:

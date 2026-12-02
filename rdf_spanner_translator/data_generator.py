@@ -65,6 +65,68 @@ console = Console()
 MAX_CELLS_PER_TX = 12_000
 
 
+def sort_tables_with_blueprint(
+    parsed_ddl: ParsedSpannerDDL,
+    blueprint: dict[str, Any],
+) -> list[str]:
+    """Topologically sorts DDL tables honoring both DDL FKs/interleaving and Blueprint parent_table/fk_ref dependencies."""
+    base_order = _topological_sort_tables(parsed_ddl)
+    base_rank = {t: i for i, t in enumerate(base_order)}
+    all_tables = set(parsed_ddl.tables.keys())
+    deps: dict[str, set[str]] = {t: set() for t in all_tables}
+    children: dict[str, set[str]] = {t: set() for t in all_tables}
+
+    def _add_dep(parent_t: str | None, child_t: str) -> None:
+        if parent_t and parent_t in all_tables and parent_t != child_t:
+            if parent_t not in deps[child_t]:
+                deps[child_t].add(parent_t)
+                children[parent_t].add(child_t)
+
+    for tname, tdef in parsed_ddl.tables.items():
+        if tdef.interleaved_parent:
+            _add_dep(tdef.interleaved_parent, tname)
+        for fk in tdef.foreign_keys:
+            _add_dep(fk.ref_table, tname)
+    for edge in parsed_ddl.edge_defs:
+        _add_dep(edge.source_ref_table, edge.physical_table)
+        _add_dep(edge.dest_ref_table, edge.physical_table)
+
+    bp_tables = blueprint.get("tables") or {}
+    for tname, entry in bp_tables.items():
+        if tname not in all_tables or not isinstance(entry, dict):
+            continue
+        _add_dep(entry.get("parent_table"), tname)
+        for rule in (entry.get("columns") or {}).values():
+            if isinstance(rule, dict) and str(rule.get("kind") or "").lower() == "fk_ref":
+                _add_dep(rule.get("table"), tname)
+        for prof in entry.get("profiles") or []:
+            if not isinstance(prof, dict):
+                continue
+            for rule in (prof.get("overrides") or {}).values():
+                if isinstance(rule, dict) and str(rule.get("kind") or "").lower() == "fk_ref":
+                    _add_dep(rule.get("table"), tname)
+        for cobj in entry.get("constraints") or []:
+            if isinstance(cobj, dict) and cobj.get("kind") == "distinct_pair":
+                _add_dep(cobj.get("source_table"), tname)
+
+    indeg = {t: len(d) for t, d in deps.items()}
+    ready = sorted([t for t, deg in indeg.items() if deg == 0], key=lambda x: base_rank.get(x, 0))
+    ordered: list[str] = []
+    while ready:
+        cur = ready.pop(0)
+        ordered.append(cur)
+        for nxt in sorted(children[cur], key=lambda x: base_rank.get(x, 0)):
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                ready.append(nxt)
+        ready.sort(key=lambda x: base_rank.get(x, 0))
+
+    for t in base_order:
+        if t not in ordered:
+            ordered.append(t)
+    return ordered
+
+
 def parsed_ddl_to_schema_meta(
     parsed_ddl: ParsedSpannerDDL,
     preseeded_tables: set[str] | None = None,
@@ -880,6 +942,7 @@ def run_data_generator(
     seed_sql: str | None = None,
     force_reseed: bool = False,
     preseeded_tables: list[str] | set[str] | None = None,
+    shacl_path: str | None = None,
     blueprint_path: str | None = None,
     save_blueprint: str | None = None,
     no_llm: bool = False,
@@ -904,6 +967,11 @@ def run_data_generator(
     """Orchestrates Blueprint synthesis, 1-wave self-healing, parallel ACID loading, and verification."""
     with open(ddl_path, "r", encoding="utf-8") as f:
         ddl_content = f.read()
+
+    shacl_text: str | None = None
+    if shacl_path and os.path.isfile(shacl_path):
+        with open(shacl_path, "r", encoding="utf-8") as f:
+            shacl_text = f.read()
 
     parsed_ddl = parse_spanner_ddl(ddl_content)
     if not parsed_ddl.tables:
@@ -944,6 +1012,7 @@ def run_data_generator(
                 parsed_ddl,
                 model_name=model_name,
                 preseeded_tables=detected_preseeded,
+                shacl_text=shacl_text,
             )
         tiers: dict[str, int] = {}
         for tinfo in blueprint.get("tables", {}).values():
@@ -951,6 +1020,8 @@ def run_data_generator(
             tiers[t] = tiers.get(t, 0) + 1
         tier_summary = ", ".join(f"{k}={v}" for k, v in sorted(tiers.items()))
         console.print(f"[green]✓ Synthesized & grounded Blueprint[/green] ({len(parsed_ddl.tables)} tables: {tier_summary})")
+
+    schema_meta["table_order"] = sort_tables_with_blueprint(parsed_ddl, blueprint)
 
     run_tag = f"R{random.Random(seed).randint(1000, 9999) if seed is not None else random.randint(1000, 9999)}"
 
@@ -1138,6 +1209,7 @@ def run_data_generator(
                     model_name=model_name,
                     preseeded_tables=detected_preseeded,
                 )
+                schema_meta["table_order"] = sort_tables_with_blueprint(parsed_ddl, blueprint)
                 healed_tables.append(failing_table)
 
         assert master_gen is not None

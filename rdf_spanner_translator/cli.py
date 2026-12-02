@@ -1644,6 +1644,7 @@ def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, l
 
 @main.command("generate-data")
 @click.option("--ddl", "-d", type=click.Path(exists=True), required=True, help="Path to Cloud Spanner DDL file (.sql).")
+@click.option("--shacl", "-s", type=click.Path(exists=True), default=None, help="Optional SHACL shapes file (.ttl) for cross-table invariant synthesis.")
 @click.option("--seed-sql", "--taxonomy-seed", "seed_sql", type=click.Path(exists=True), default=None, help="Optional external seed SQL file for pre-seeded lookup/taxonomy tables (auto-discovered if sibling *_seed.sql exists).")
 @click.option("--force-reseed", "--force-reseed-taxonomy", "force_reseed", is_flag=True, default=False, help="Re-apply external seed SQL even if pre-seeded tables already contain rows.")
 @click.option("--preseeded-tables", default=None, help="Optional comma-separated list of externally pre-seeded table names already populated in Spanner.")
@@ -1672,6 +1673,7 @@ def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, l
 @click.option("--max-heal", type=int, default=5, help="Max 1-table self-healing retries on Wave #1 constraint errors (default: 5).")
 def generate_data(
     ddl,
+    shacl,
     seed_sql,
     force_reseed,
     preseeded_tables,
@@ -1761,6 +1763,7 @@ def generate_data(
             seed_sql=seed_sql,
             force_reseed=force_reseed,
             preseeded_tables=explicit_preseeded,
+            shacl_path=shacl,
             blueprint_path=blueprint,
             save_blueprint=save_blueprint,
             no_llm=no_llm,
