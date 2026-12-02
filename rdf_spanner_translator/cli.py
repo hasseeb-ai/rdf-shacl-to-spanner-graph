@@ -1661,7 +1661,7 @@ def pipeline(input, shacl, taxonomy, output_taxonomy_dml, triples, output_dml, l
 @click.option("--waves", type=int, default=10, help="Number of connected subgraph waves to generate (default: 10).")
 @click.option("--target-rows", type=int, default=None, help="Generate waves until approximately this many total rows are written.")
 @click.option("--continuous", is_flag=True, default=False, help="Stream continuously until Ctrl-C (finishes active ACID commit cleanly -> 0 orphans).")
-@click.option("--waves-per-tx", type=int, default=2, help="Waves packed per atomic ACID commit (default: 2).")
+@click.option("--waves-per-tx", type=int, default=None, help="Waves packed per atomic ACID commit (default: auto-tuned from Wave #1 up to 12,000 cells/tx).")
 @click.option("--workers", type=int, default=1, help="Parallel worker threads for high-throughput ACID loading (default: 1).")
 @click.option("--interval", type=float, default=0.0, help="Seconds to pause between commits (default: 0.0).")
 @click.option("--seed", type=int, default=None, help="Deterministic PRNG seed for reproducible generation.")
@@ -1751,7 +1751,7 @@ def generate_data(
             f"Blueprint Mode: [bold]{bp_desc}[/bold]\n"
             f"Target Mode: [bold green]{mode_desc}[/bold green]\n"
             f"Database: {target_db or 'N/A'}\n"
-            f"Scale: {scale_desc} | waves/tx={waves_per_tx} | workers={workers}",
+            f"Scale: {scale_desc} | waves/tx={waves_per_tx or 'auto'} | workers={workers}",
             title="Spanner Data Generator",
         )
     )

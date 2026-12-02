@@ -1022,7 +1022,7 @@ def run_data_generator(
     waves: int = 10,
     target_rows: int | None = None,
     continuous: bool = False,
-    waves_per_tx: int = 2,
+    waves_per_tx: int | None = None,
     workers: int = 1,
     interval: float = 0.0,
     seed: int | None = None,
@@ -1234,6 +1234,7 @@ def run_data_generator(
         trial_wave_rows = 0
         healed_tables: list[str] = []
 
+        wave1_cells = 0
         for attempt in range(max_heal_attempts + 1):
             master_gen = ConnectedSubgraphGenerator(
                 schema_meta=schema_meta,
@@ -1250,11 +1251,38 @@ def run_data_generator(
                 trial_buf = WaveBuffer()
                 if waves > 0 or target_rows is not None or continuous:
                     master_gen.generate_wave(trial_buf, 0)
+                    wave1_cells = trial_buf.total_cell_mutations()
                     trial_wave_rows = (
                         client.commit_mutations_atomic(trial_buf.to_ordered_batches(schema_meta["table_order"]))
                         if trial_buf.total_rows() > 0
                         else 0
                     )
+                    # Wave #1 Invariant Gate (Optimization 1.2)
+                    has_invariants = bool(
+                        shacl_text
+                        or blueprint.get("post_aggregates")
+                        or any(
+                            isinstance(t, dict) and t.get("constraints")
+                            for t in (blueprint.get("tables") or {}).values()
+                        )
+                    )
+                    if has_invariants and trial_wave_rows > 0:
+                        inv_rep = verify_generated_graph(
+                            client,
+                            schema_meta,
+                            blueprint,
+                            shacl_text=shacl_text,
+                            check_counts=False,
+                            check_orphans=False,
+                            check_gql=False,
+                        )
+                        failed_inv = [c for c in inv_rep.get("invariant_checks") or [] if not c.get("ok")]
+                        if failed_inv:
+                            fi = failed_inv[0]
+                            raise RuntimeError(
+                                f"Wave #1 invariant violation on table `{fi['table']}`: "
+                                f"{fi['name']} ({fi['violations']} violation(s))"
+                            )
                 break
             except Exception as exc:
                 err_str = str(exc)
@@ -1281,6 +1309,14 @@ def run_data_generator(
                 healed_tables.append(failing_table)
 
         assert master_gen is not None
+        if waves_per_tx is None:
+            eff_waves_per_tx = max(1, min(25, MAX_CELLS_PER_TX // max(1, wave1_cells))) if wave1_cells > 0 else 2
+            console.print(
+                f"[dim]Auto-packed batching: {eff_waves_per_tx} waves/tx "
+                f"(~{wave1_cells:,} cells/wave, cap {MAX_CELLS_PER_TX:,} cells/tx)[/dim]"
+            )
+        else:
+            eff_waves_per_tx = max(1, waves_per_tx)
         console.print(
             f"[green]✓ Trial Wave #1 committed atomically[/green] "
             f"({ref_rows:,} reference + {trial_wave_rows:,} wave rows; 0 constraint errors)."
@@ -1397,6 +1433,8 @@ def run_data_generator(
                         )
 
         def _worker_loop(wid: int) -> None:
+            local_waves_per_tx = eff_waves_per_tx
+            local_max_cells = MAX_CELLS_PER_TX
             try:
                 wgen = ConnectedSubgraphGenerator(
                     schema_meta=schema_meta,
@@ -1416,8 +1454,15 @@ def run_data_generator(
                         break
                     wgen.generate_wave(buf, w_idx)
                     w_in_tx += 1
-                    if w_in_tx >= max(1, waves_per_tx) or buf.total_cell_mutations() >= MAX_CELLS_PER_TX:
-                        committed = client.commit_mutations_atomic(buf.to_ordered_batches(schema_meta["table_order"]))
+                    if w_in_tx >= max(1, local_waves_per_tx) or buf.total_cell_mutations() >= local_max_cells:
+                        try:
+                            committed = client.commit_mutations_atomic(buf.to_ordered_batches(schema_meta["table_order"]))
+                        except Exception as mut_exc:
+                            msg_l = str(mut_exc).lower()
+                            if "mutation" in msg_l and ("exceed" in msg_l or "too many" in msg_l) and local_max_cells > 1000:
+                                local_max_cells = max(1000, local_max_cells // 2)
+                                local_waves_per_tx = max(1, local_waves_per_tx // 2)
+                            raise
                         _record_commit(committed, w_in_tx)
                         buf = WaveBuffer()
                         w_in_tx = 0
@@ -1472,7 +1517,7 @@ def run_data_generator(
             html_out = render_verification_html_report(
                 verification_report,
                 ddl_path=ddl_path,
-                database=target_db,
+                database=database,
             )
             os.makedirs(ref_dir, exist_ok=True)
             with open(verification_report_path, "w", encoding="utf-8") as hf:

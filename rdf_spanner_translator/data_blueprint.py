@@ -184,9 +184,12 @@ def extract_lookup_bindings(
 
 
 def _extract_regex_map(tdef: TableDef) -> dict[str, str]:
-    """Extracts col -> regex pattern from CHECK (REGEXP_CONTAINS(col, r'...'))."""
+    """Extracts col -> unconditional regex pattern from CHECK (REGEXP_CONTAINS(col, r'...'))."""
     out: dict[str, str] = {}
     for expr in tdef.check_expressions:
+        # Skip conditional/negated CHECKs (e.g. `(Type = 'X' AND REGEXP_CONTAINS(...)) OR (...)`)
+        if re.search(r"\bOR\b|\bNOT\s+REGEXP_CONTAINS\b", expr, re.IGNORECASE):
+            continue
         for m in re.finditer(
             r"REGEXP_CONTAINS\s*\(\s*`?(\w+)`?\s*,\s*r?'([^']+)'\s*\)",
             expr,
@@ -194,6 +197,9 @@ def _extract_regex_map(tdef: TableDef) -> dict[str, str]:
         ):
             col, pat = m.group(1), m.group(2)
             if col in tdef.columns:
+                prev = out.get(col)
+                if prev and prev.startswith("^") and prev.endswith("$") and not (pat.startswith("^") and pat.endswith("$")):
+                    continue
                 out[col] = pat
     return out
 
@@ -666,12 +672,111 @@ def ground_and_validate_blueprint(
             entry.pop("parent_table", None)
             entry.pop("rows_per_parent", None)
 
-        # Validate fk_ref target tables/columns exist
+        # Validate fk_ref target tables/columns exist & guard optional FK density (<= 0.5 null_probability)
         for cname, rule in list(entry["columns"].items()):
             if rule.get("kind") == "fk_ref":
                 rt, rc = rule.get("table"), rule.get("col")
                 if rt not in parsed_ddl.tables or rc not in parsed_ddl.tables[rt].columns:
                     entry["columns"][cname] = fb_entry["columns"].get(cname, {"kind": "null"})
+                elif "null_probability" in rule and rule["null_probability"] is not None:
+                    try:
+                        rule["null_probability"] = min(0.5, max(0.0, float(rule["null_probability"])))
+                    except (TypeError, ValueError):
+                        rule.pop("null_probability", None)
+        for prof in entry.get("profiles") or []:
+            for _ov_c, ov_r in (prof.get("overrides") or {}).items():
+                if isinstance(ov_r, dict) and ov_r.get("kind") == "fk_ref" and ov_r.get("null_probability") is not None:
+                    try:
+                        ov_r["null_probability"] = min(0.5, max(0.0, float(ov_r["null_probability"])))
+                    except (TypeError, ValueError):
+                        ov_r.pop("null_probability", None)
+
+        # Local pre-flight CHECK regex validation (Optimization 1.1)
+        regex_map = _extract_regex_map(tdef)
+        if regex_map and not (tier == "reference" and entry.get("reference_seeds")):
+            import random
+            from ._datagen_runtime import sample_from_regex
+            _chk_rng = random.Random(42)
+            _builtins = {"run_tag", "wave_seq", "wave_idx", "global_seq", "parent_child_index", "worker_id", "date", "wave_date"}
+
+            def _validate_regex_rule(cname: str, rule: dict[str, Any], pat: str) -> dict[str, Any]:
+                kind = str(rule.get("kind") or "").lower()
+                is_pk = cname in tdef.primary_keys
+                try:
+                    compiled = re.compile(pat)
+                except re.error:
+                    return rule
+                if kind == "const":
+                    if not compiled.search(str(rule.get("value") or "")):
+                        return {"kind": "regex", "pattern": pat, **({"unique": True} if is_pk else {})}
+                elif kind in ("enum", "weighted_enum"):
+                    vals = rule.get("values") or []
+                    if not any(compiled.search(str(v)) for v in vals):
+                        return {"kind": "regex", "pattern": pat, **({"unique": True} if is_pk else {})}
+                elif kind == "regex":
+                    cand = sample_from_regex(str(rule.get("pattern") or pat), _chk_rng)
+                    if not compiled.search(cand):
+                        rule = dict(rule)
+                        rule["pattern"] = pat
+                        return rule
+                elif kind == "template":
+                    tmpl = str(rule.get("pattern") or "")
+                    toks = [m.split(":", 1)[0].strip() for m in re.findall(r"\{([^{}]+)\}", tmpl)]
+                    if all(t in _builtins for t in toks):
+                        sample_s = re.sub(r"\{(?:date|wave_date)[^}]*\}", "20260401", tmpl)
+                        sample_s = re.sub(r"\{run_tag[^}]*\}", "R123", sample_s)
+                        sample_s = re.sub(r"\{[^}]+\}", "0001", sample_s)
+                        if not compiled.search(sample_s):
+                            return {"kind": "regex", "pattern": pat, **({"unique": True} if is_pk else {})}
+                return rule
+
+            for cname, pat in regex_map.items():
+                if cname in entry["columns"]:
+                    entry["columns"][cname] = _validate_regex_rule(cname, entry["columns"][cname], pat)
+                for prof in entry.get("profiles") or []:
+                    ov = prof.get("overrides") or {}
+                    if cname in ov and isinstance(ov[cname], dict):
+                        ov[cname] = _validate_regex_rule(cname, ov[cname], pat)
+
+        # Pre-flight unbound {placeholder} check on template rules (catches unexpanded e.g. {_SegRef} before Wave #1)
+        if not (tier == "reference" and entry.get("reference_seeds")):
+            _tmpl_builtins = {"run_tag", "wave_seq", "wave_idx", "global_seq", "parent_child_index", "worker_id", "date", "wave_date"}
+            _parent_cols = set(parsed_ddl.tables[entry["parent_table"]].columns.keys()) if entry.get("parent_table") in parsed_ddl.tables else set()
+
+            def _has_unbound_token(rule: dict[str, Any], extra_keys: set[str]) -> bool:
+                if str(rule.get("kind") or "").lower() != "template":
+                    return False
+                tmpl = str(rule.get("pattern") or "")
+                known = _tmpl_builtins | set(tdef.columns.keys()) | set(entry["columns"].keys()) | extra_keys
+                for raw_tok in re.findall(r"\{([^{}]+)\}", tmpl):
+                    key = raw_tok.split(":", 1)[0].strip()
+                    if key.startswith("parent."):
+                        if key[7:] not in _parent_cols:
+                            return True
+                    elif key.startswith("prev."):
+                        if key[5:] not in known:
+                            return True
+                    elif key not in known and key not in _parent_cols:
+                        return True
+                return False
+
+            for cname, rule in list(entry["columns"].items()):
+                if _has_unbound_token(rule, set()):
+                    is_pk = cname in tdef.primary_keys
+                    if cname in regex_map:
+                        entry["columns"][cname] = {"kind": "regex", "pattern": regex_map[cname], **({"unique": True} if is_pk else {})}
+                    elif cname in fb_entry["columns"]:
+                        entry["columns"][cname] = fb_entry["columns"][cname]
+            for prof in entry.get("profiles") or []:
+                ov = prof.get("overrides") or {}
+                extra = set(ov.keys())
+                for cname, ov_r in list(ov.items()):
+                    if isinstance(ov_r, dict) and _has_unbound_token(ov_r, extra):
+                        is_pk = cname in tdef.primary_keys
+                        if cname in regex_map:
+                            ov[cname] = {"kind": "regex", "pattern": regex_map[cname], **({"unique": True} if is_pk else {})}
+                        elif cname in fb_entry["columns"]:
+                            ov[cname] = fb_entry["columns"][cname]
 
         # Ensure every NOT NULL writable column is covered (unless reference_seeds already provides it)
         if not (tier == "reference" and entry.get("reference_seeds")):
@@ -714,6 +819,39 @@ def ground_and_validate_blueprint(
             entry.setdefault("rows_per_wave", fb_entry.get("rows_per_wave", 2))
 
         bp["tables"][tname] = entry
+
+    # Cross-reference_seeds referential integrity guard (covers both physical FKs & non-FK graph edges)
+    for tname, tdef in parsed_ddl.tables.items():
+        seeds = (bp["tables"].get(tname) or {}).get("reference_seeds")
+        if not seeds:
+            continue
+        col_targets: dict[str, list[tuple[str, str]]] = {}
+        for fk in tdef.foreign_keys:
+            if len(fk.columns) == 1 and len(fk.ref_columns) == 1:
+                col_targets.setdefault(fk.columns[0], []).append((fk.ref_table, fk.ref_columns[0]))
+        for ge in parsed_ddl.edge_defs:
+            if ge.physical_table != tname:
+                continue
+            if len(ge.source_keys) == 1 and len(ge.source_ref_keys) == 1 and ge.source_ref_table:
+                col_targets.setdefault(ge.source_keys[0], []).append((ge.source_ref_table, ge.source_ref_keys[0]))
+            if len(ge.dest_keys) == 1 and len(ge.dest_ref_keys) == 1 and ge.dest_ref_table:
+                col_targets.setdefault(ge.dest_keys[0], []).append((ge.dest_ref_table, ge.dest_ref_keys[0]))
+        for col, targets in col_targets.items():
+            # Only enforce when every target table is a reference_seeds table (so we know the full key set)
+            if not all((bp["tables"].get(rt) or {}).get("reference_seeds") for rt, _ in targets):
+                continue
+            valid_vals = sorted({
+                str(s[rc])
+                for rt, rc in targets
+                for s in (bp["tables"].get(rt) or {}).get("reference_seeds") or []
+                if s.get(rc) is not None
+            })
+            if not valid_vals:
+                continue
+            for idx, seed in enumerate(seeds):
+                val = seed.get(col)
+                if val is not None and str(val) not in valid_vals:
+                    seed[col] = valid_vals[idx % len(valid_vals)]
 
     # Validate and preserve top-level post_aggregates
     raw_pas = raw_blueprint.get("post_aggregates")
@@ -927,16 +1065,18 @@ def synthesize_blueprint(
                 "`{prev.<Col>}`, `parent_table` chaining, and `post_aggregates`):\n"
                 f"{shacl_summary}\n"
             )
+    compact_ddl = (
+        ddl_content
+        if len(parsed_ddl.tables) <= 30
+        else re.sub(r"\n\s*\n+", "\n", re.sub(r"--[^\n]*", "", ddl_content)).strip()
+    )
+    ddl_section = f"### Full Cloud Spanner DDL:\n```sql\n{compact_ddl}\n```\n"
     prompt = f"""Synthesize a complete, compact, 100% constraint-compliant **Domain Generation Blueprint JSON** for the following Cloud Spanner DDL.
 
 ### Deterministic Schema & Constraint Checklist (every CHECK, FK, and LOOKUP_REF MUST be satisfied; NEVER write SKIP_STORED columns):
 {summary}
 {shacl_section}
-### Full Cloud Spanner DDL:
-```sql
-{ddl_content}
-```
-
+{ddl_section}
 Output ONLY the single valid JSON object matching the Blueprint schema. Keep `reference_seeds` concise (3–6 realistic rows per reference table) and ensure every multi-column conditional `CHECK` is modeled via weighted `profiles`.
 """
     raw_bp: dict[str, Any] | None = None

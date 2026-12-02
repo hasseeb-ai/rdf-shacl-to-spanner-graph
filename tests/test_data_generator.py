@@ -867,6 +867,108 @@ class TestPhase2CrossTablePrimitives(unittest.TestCase):
         self.assertIn("Full Edge &amp; Foreign Key Orphan Audit", html_doc)
         self.assertIn("SampleGQL", html_doc)
 
+    def test_regex_prevalidation_and_fk_density_guard(self) -> None:
+        from rdf_spanner_translator.triple_loader import parse_spanner_ddl
+        from rdf_spanner_translator.data_blueprint import ground_and_validate_blueprint
+
+        ddl = """
+        CREATE TABLE Parents (
+          ParentId STRING(32) NOT NULL,
+        ) PRIMARY KEY (ParentId);
+
+        CREATE TABLE Children (
+          ChildId STRING(32) NOT NULL,
+          ParentId STRING(32),
+          Code STRING(16) NOT NULL,
+          CONSTRAINT CK_Code CHECK (REGEXP_CONTAINS(Code, r'^[A-Z]{2}-[0-9]{4}$')),
+          FOREIGN KEY (ParentId) REFERENCES Parents (ParentId),
+        ) PRIMARY KEY (ChildId);
+        """
+        parsed = parse_spanner_ddl(ddl)
+        raw_bp = {
+            "tables": {
+                "Parents": {"tier": "transactional", "columns": {"ParentId": {"kind": "template", "pattern": "P-{global_seq}"}}},
+                "Children": {
+                    "tier": "transactional",
+                    "columns": {
+                        "ChildId": {"kind": "template", "pattern": "C-{global_seq}"},
+                        "ParentId": {"kind": "fk_ref", "table": "Parents", "col": "ParentId", "null_probability": 0.95},
+                        "Code": {"kind": "template", "pattern": "BAD_{global_seq}"},
+                    },
+                },
+            }
+        }
+        bp = ground_and_validate_blueprint(raw_bp, parsed)
+        c_cols = bp["tables"]["Children"]["columns"]
+        self.assertEqual(c_cols["ParentId"]["null_probability"], 0.5)
+        self.assertEqual(c_cols["Code"]["kind"], "regex")
+        self.assertEqual(c_cols["Code"]["pattern"], r"^[A-Z]{2}-[0-9]{4}$")
+
+    def test_unbound_template_fallback_label_parity_and_deprecated_strip(self) -> None:
+        from rdf_spanner_translator.data_blueprint import ground_and_validate_blueprint
+        from rdf_spanner_translator.translator import (
+            _strip_deprecated_columns_from_ddl,
+            validate_graph_edge_coverage,
+        )
+        from rdf_spanner_translator.triple_loader import parse_spanner_ddl
+
+        ddl = """
+        CREATE TABLE Items (
+          ItemId STRING(32) NOT NULL,
+          Code STRING(16) NOT NULL,
+          LegacyField TIMESTAMP,
+          CONSTRAINT CK_Code CHECK (REGEXP_CONTAINS(Code, r'^[A-Z]{3}-[0-9]{2}$'))
+        ) PRIMARY KEY (ItemId);
+        CREATE TABLE Orders (
+          OrderId STRING(32) NOT NULL,
+          ItemId STRING(32) NOT NULL,
+          FOREIGN KEY (ItemId) REFERENCES Items (ItemId)
+        ) PRIMARY KEY (OrderId);
+        CREATE OR REPLACE PROPERTY GRAPH TestGraph
+          NODE TABLES (
+            Items KEY (ItemId) LABEL Entity PROPERTIES (ItemId, Code),
+            Orders KEY (OrderId) LABEL Entity PROPERTIES (OrderId)
+          )
+          EDGE TABLES (
+            Orders AS OrderItemEdge
+              SOURCE KEY (OrderId) REFERENCES Orders (OrderId)
+              DESTINATION KEY (ItemId) REFERENCES Items (ItemId)
+              LABEL HAS_ITEM NO PROPERTIES
+          );
+        """
+        # 1.1: Shared LABEL Entity property mismatch should be flagged
+        issues, _ = validate_graph_edge_coverage(ddl)
+        self.assertTrue(any("Label Property Mismatch" in i and "Entity" in i for i in issues))
+
+        # 1.2: Zero-LLM stripping of unreferenced deprecated column
+        stripped, remaining = _strip_deprecated_columns_from_ddl(ddl, ["LegacyField", "Code"])
+        self.assertNotIn("LegacyField", stripped)
+        self.assertEqual(remaining, ["Code"])  # Code is referenced in CHECK + graph, so kept
+
+        # 2.1: Unbound template placeholder falls back to CHECK regex
+        parsed = parse_spanner_ddl(ddl)
+        raw_bp = {
+            "tables": {
+                "Items": {
+                    "tier": "transactional",
+                    "columns": {
+                        "ItemId": {"kind": "template", "pattern": "I-{global_seq}"},
+                        "Code": {"kind": "template", "pattern": "{_UnboundRef}-{global_seq}"},
+                    },
+                },
+                "Orders": {
+                    "tier": "transactional",
+                    "columns": {
+                        "OrderId": {"kind": "template", "pattern": "O-{global_seq}"},
+                        "ItemId": {"kind": "fk_ref", "table": "Items", "col": "ItemId"},
+                    },
+                },
+            }
+        }
+        bp = ground_and_validate_blueprint(raw_bp, parsed)
+        self.assertEqual(bp["tables"]["Items"]["columns"]["Code"]["kind"], "regex")
+        self.assertEqual(bp["tables"]["Items"]["columns"]["Code"]["pattern"], r"^[A-Z]{3}-[0-9]{2}$")
+
 
 if __name__ == "__main__":
     unittest.main()

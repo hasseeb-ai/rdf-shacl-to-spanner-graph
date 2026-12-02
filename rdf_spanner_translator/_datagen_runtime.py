@@ -1174,11 +1174,11 @@ class ConnectedSubgraphGenerator:
         pk_cols = tmeta["primary_keys"]
         parent_table = bpt.get("parent_table")
         emitted: list[dict[str, Any]] = []
+        wave_pool[tname] = emitted
 
         if parent_table:
             parents = self._get_pool(parent_table, wave_pool)
             if not parents:
-                wave_pool[tname] = []
                 return
             if parent_table in self.ref_pool and parent_table not in wave_pool:
                 cap = max(1, int(bpt.get("rows_per_wave") or min(len(parents), 4)))
@@ -1339,6 +1339,7 @@ class ConnectedSubgraphGenerator:
             eval_rules = {c: r for c, r in rules.items() if c not in pair_cols and c in tmeta["columns"]}
             col_order = _order_columns_by_deps(eval_rules)
             aborted = False
+            retry_profile = False
             for cname in col_order:
                 cmeta = tmeta["columns"][cname]
                 rule = eval_rules[cname]
@@ -1357,13 +1358,19 @@ class ConnectedSubgraphGenerator:
                     prev_sibling=prev_sibling,
                     fk_selected_rows=fk_selected_rows,
                 )
+                rkind = str(rule.get("kind")).lower()
+                if val is None and rkind == "fk_ref" and rule.get("table") == tname and rule.get("null_probability") is None:
+                    retry_profile = True
+                    break
                 if val is None and (cmeta.get("not_null") or cname in pk_cols):
-                    if str(rule.get("kind")).lower() in ("fk_ref", "parent_col", "fk_attr"):
+                    if rkind in ("fk_ref", "parent_col", "fk_attr"):
                         aborted = True
                         break
                     val = self._fallback_non_null(tname, cname, cmeta, global_seq, wave_date)
                 row[cname] = _coerce_value(val, cmeta)
 
+            if retry_profile:
+                continue
             if aborted:
                 return None
 
@@ -1924,6 +1931,9 @@ def verify_generated_graph(
     schema_meta: dict[str, Any],
     blueprint: dict[str, Any],
     shacl_text: str | None = None,
+    check_counts: bool = True,
+    check_orphans: bool = True,
+    check_gql: bool = True,
 ) -> dict[str, Any]:
     """Runs 4-layer verification: 100% table/FK/edge checks, Blueprint invariants, optional SHACL/Taxonomy checks, and GQL queries."""
     tables_meta: dict[str, dict[str, Any]] = schema_meta.get("tables") or {}
@@ -1932,70 +1942,107 @@ def verify_generated_graph(
     table_list = list(schema_meta.get("table_order") or tables_meta.keys())
 
     # 1. Per-table COUNT(*) across ALL tables
-    count_tasks = [(tname, f"SELECT COUNT(*) AS cnt FROM `{tname}`") for tname in table_list]
-    count_res = _run_queries_concurrently(client, count_tasks)
     table_counts: dict[str, int] = {}
-    for tname in table_list:
-        rows, err = count_res.get(tname, (None, "missing"))
-        table_counts[tname] = int(rows[0]["cnt"]) if (rows and not err) else -1
+    if check_counts:
+        count_tasks = [(tname, f"SELECT COUNT(*) AS cnt FROM `{tname}`") for tname in table_list]
+        count_res = _run_queries_concurrently(client, count_tasks)
+        for tname in table_list:
+            rows, err = count_res.get(tname, (None, "missing"))
+            table_counts[tname] = int(rows[0]["cnt"]) if (rows and not err) else -1
     empty_tables = [t for t, c in table_counts.items() if c == 0]
 
     # 2. 100% Edge & Foreign Key Orphan Audit (no 15-check cap)
-    edge_specs: list[tuple[str, str, list[str], str, list[str]]] = []
-    seen_sigs: set[tuple[str, tuple[str, ...], str]] = set()
+    # Physical FKs are strict single-target checks; non-FK Property Graph edge endpoints sharing
+    # (table, side, keys) across multiple target tables are checked as a polymorphic union.
+    single_specs: list[tuple[str, str, list[str], str, list[str]]] = []
+    fk_sigs: set[tuple[str, tuple[str, ...], str]] = set()
     edge_tables: set[str] = set()
-    for edge in schema_meta.get("edge_defs") or []:
-        pt = edge["physical_table"]
-        edge_tables.add(pt)
-        for side_label, ekeys, ref_t, ref_keys in (
-            ("source", edge.get("source_keys") or [], edge.get("source_ref_table") or "", edge.get("source_ref_keys") or []),
-            ("dest", edge.get("dest_keys") or [], edge.get("dest_ref_table") or "", edge.get("dest_ref_keys") or []),
-        ):
-            if not ekeys or len(ekeys) != len(ref_keys) or ref_t not in tables_meta:
-                continue
-            sig = (pt, tuple(ekeys), ref_t)
-            if sig not in seen_sigs:
-                seen_sigs.add(sig)
-                edge_specs.append((pt, side_label, ekeys, ref_t, ref_keys))
-
     total_ddl_fks = 0
-    for tname, tmeta in tables_meta.items():
-        for fk in tmeta.get("foreign_keys") or []:
-            total_ddl_fks += 1
-            fcols = fk.get("columns") or []
-            ref_t = fk.get("ref_table") or ""
-            rcols = fk.get("ref_columns") or []
-            if not fcols or len(fcols) != len(rcols) or ref_t not in tables_meta:
-                continue
-            sig = (tname, tuple(fcols), ref_t)
-            if sig not in seen_sigs:
-                seen_sigs.add(sig)
-                edge_specs.append((tname, "fk", fcols, ref_t, rcols))
-
-    orphan_tasks: list[tuple[int, str]] = []
-    for idx, (pt, _side, ekeys, ref_t, ref_keys) in enumerate(edge_specs):
-        join_cond = " AND ".join(f"e.`{ek}` = r.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
-        not_null_cond = " AND ".join(f"e.`{ek}` IS NOT NULL" for ek in ekeys)
-        sql = (
-            f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
-            f"LEFT JOIN `{ref_t}` r ON {join_cond} "
-            f"WHERE {not_null_cond} AND r.`{ref_keys[0]}` IS NULL"
-        )
-        orphan_tasks.append((idx, sql))
-
-    orphan_res = _run_queries_concurrently(client, orphan_tasks)
     orphan_checks: list[dict[str, Any]] = []
-    for idx, (pt, side_label, _ekeys, ref_t, _ref_keys) in enumerate(edge_specs):
-        rows, err = orphan_res.get(idx, (None, "missing"))
-        if err is None and rows is not None:
-            cnt = int(rows[0]["orphans"]) if rows else 0
-            orphan_checks.append(
-                {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": cnt, "ok": cnt == 0}
+    if check_orphans:
+        for tname, tmeta in tables_meta.items():
+            for fk in tmeta.get("foreign_keys") or []:
+                total_ddl_fks += 1
+                fcols = fk.get("columns") or []
+                ref_t = fk.get("ref_table") or ""
+                rcols = fk.get("ref_columns") or []
+                if not fcols or len(fcols) != len(rcols) or ref_t not in tables_meta:
+                    continue
+                sig = (tname, tuple(fcols), ref_t)
+                if sig not in fk_sigs:
+                    fk_sigs.add(sig)
+                    single_specs.append((tname, "fk", fcols, ref_t, rcols))
+
+        poly_groups: dict[tuple[str, str, tuple[str, ...]], list[tuple[str, list[str]]]] = {}
+        seen_edge_sigs: set[tuple[str, tuple[str, ...], str]] = set(fk_sigs)
+        for edge in schema_meta.get("edge_defs") or []:
+            pt = edge["physical_table"]
+            edge_tables.add(pt)
+            for side_label, ekeys, ref_t, ref_keys in (
+                ("source", edge.get("source_keys") or [], edge.get("source_ref_table") or "", edge.get("source_ref_keys") or []),
+                ("dest", edge.get("dest_keys") or [], edge.get("dest_ref_table") or "", edge.get("dest_ref_keys") or []),
+            ):
+                if not ekeys or len(ekeys) != len(ref_keys) or ref_t not in tables_meta:
+                    continue
+                sig = (pt, tuple(ekeys), ref_t)
+                if sig in seen_edge_sigs:
+                    continue
+                seen_edge_sigs.add(sig)
+                gkey = (pt, side_label, tuple(ekeys))
+                poly_groups.setdefault(gkey, []).append((ref_t, ref_keys))
+
+        # Build query tasks: tuple of (pt, side_label, ref_display, sql)
+        check_meta: list[tuple[str, str, str, str]] = []
+        for pt, side_label, ekeys, ref_t, ref_keys in single_specs:
+            join_cond = " AND ".join(f"e.`{ek}` = r.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
+            not_null_cond = " AND ".join(f"e.`{ek}` IS NOT NULL" for ek in ekeys)
+            sql = (
+                f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
+                f"LEFT JOIN `{ref_t}` r ON {join_cond} "
+                f"WHERE {not_null_cond} AND r.`{ref_keys[0]}` IS NULL"
             )
-        else:
-            orphan_checks.append(
-                {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": -1, "ok": False, "error": err or "query failed"}
-            )
+            check_meta.append((pt, side_label, ref_t, sql))
+
+        for (pt, side_label, ekeys_tup), targets in poly_groups.items():
+            ekeys = list(ekeys_tup)
+            not_null_cond = " AND ".join(f"e.`{ek}` IS NOT NULL" for ek in ekeys)
+            if len(targets) == 1:
+                ref_t, ref_keys = targets[0]
+                join_cond = " AND ".join(f"e.`{ek}` = r.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
+                sql = (
+                    f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
+                    f"LEFT JOIN `{ref_t}` r ON {join_cond} "
+                    f"WHERE {not_null_cond} AND r.`{ref_keys[0]}` IS NULL"
+                )
+                check_meta.append((pt, side_label, ref_t, sql))
+            else:
+                not_exists_clauses = []
+                for t_idx, (ref_t, ref_keys) in enumerate(targets):
+                    alias = f"r{t_idx}"
+                    eq_cond = " AND ".join(f"e.`{ek}` = {alias}.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
+                    not_exists_clauses.append(
+                        f"NOT EXISTS (SELECT 1 FROM `{ref_t}` {alias} WHERE {eq_cond})"
+                    )
+                sql = (
+                    f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
+                    f"WHERE {not_null_cond} AND " + " AND ".join(not_exists_clauses)
+                )
+                ref_display = " | ".join(rt for rt, _ in targets)
+                check_meta.append((pt, side_label, ref_display, sql))
+
+        orphan_tasks = [(idx, item[3]) for idx, item in enumerate(check_meta)]
+        orphan_res = _run_queries_concurrently(client, orphan_tasks)
+        for idx, (pt, side_label, ref_display, _sql) in enumerate(check_meta):
+            rows, err = orphan_res.get(idx, (None, "missing"))
+            if err is None and rows is not None:
+                cnt = int(rows[0]["orphans"]) if rows else 0
+                orphan_checks.append(
+                    {"edge_table": pt, "side": side_label, "ref_table": ref_display, "orphans": cnt, "ok": cnt == 0}
+                )
+            else:
+                orphan_checks.append(
+                    {"edge_table": pt, "side": side_label, "ref_table": ref_display, "orphans": -1, "ok": False, "error": err or "query failed"}
+                )
 
     # 3. Blueprint, SHACL (optional), & Taxonomy (optional) Invariant Checks
     invariant_specs: list[dict[str, Any]] = []
@@ -2149,17 +2196,51 @@ def verify_generated_graph(
             invariant_checks.append({**spec, "violations": -1, "ok": False, "error": err or "query failed"})
 
     # 4. Live GQL Queries
+    def _auto_alias_gql_return(query_str: str) -> str:
+        m = re.search(
+            r"\bRETURN\s+(.*?)(?=\s+\b(?:ORDER\s+BY|GROUP\s+BY|LIMIT|OFFSET)\b|\s*;?\s*$)",
+            query_str,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not m:
+            return query_str
+        ret_body = m.group(1).strip()
+        items = [it.strip() for it in ret_body.split(",") if it.strip()]
+        bare_names: list[str | None] = []
+        for it in items:
+            if re.search(r"\bAS\s+\w+\s*$", it, re.IGNORECASE):
+                bare_names.append(None)
+            else:
+                m_dot = re.match(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$", it)
+                bare_names.append(m_dot.group(2) if m_dot else None)
+        counts: dict[str, int] = {}
+        for bn in bare_names:
+            if bn:
+                counts[bn] = counts.get(bn, 0) + 1
+        if not any(c > 1 for c in counts.values()):
+            return query_str
+        new_items = []
+        for it, bn in zip(items, bare_names):
+            if bn and counts.get(bn, 0) > 1:
+                m_dot = re.match(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$", it)
+                if m_dot:
+                    new_items.append(f"{it} AS {m_dot.group(1)}_{m_dot.group(2)}")
+                    continue
+            new_items.append(it)
+        return query_str[: m.start(1)] + ", ".join(new_items) + query_str[m.end(1) :]
+
     gql_results: list[dict[str, Any]] = []
-    for q in blueprint.get("verify_queries") or []:
-        name = str(q.get("name") or "GQL Query")
-        gql = str(q.get("gql") or "").strip()
-        if not gql:
-            continue
-        try:
-            rows = client.query(gql)
-            gql_results.append({"name": name, "gql": gql, "ok": True, "row_count": len(rows), "sample": rows[:3]})
-        except Exception as exc:
-            gql_results.append({"name": name, "gql": gql, "ok": False, "row_count": 0, "error": str(exc)})
+    if check_gql:
+        for q in blueprint.get("verify_queries") or []:
+            name = str(q.get("name") or "GQL Query")
+            gql = _auto_alias_gql_return(str(q.get("gql") or "").strip())
+            if not gql:
+                continue
+            try:
+                rows = client.query(gql)
+                gql_results.append({"name": name, "gql": gql, "ok": True, "row_count": len(rows), "sample": rows[:3]})
+            except Exception as exc:
+                gql_results.append({"name": name, "gql": gql, "ok": False, "row_count": 0, "error": str(exc)})
 
     total_orphans = sum(c["orphans"] for c in orphan_checks if c["orphans"] > 0)
     total_rows = sum(v for v in table_counts.values() if v > 0)
@@ -2184,7 +2265,7 @@ def verify_generated_graph(
             "enabled": True,
             "passed": sum(1 for c in orphan_checks if c["ok"]),
             "total": len(orphan_checks),
-            "status": "PASS" if (all(c["ok"] for c in orphan_checks) and populated_tables > 0) else "FAIL",
+            "status": "PASS" if (all(c["ok"] for c in orphan_checks) and (not check_counts or populated_tables > 0)) else "FAIL",
         },
         _layer_summary("Blueprint", any(c["layer"] == "Blueprint" for c in invariant_checks)),
         _layer_summary("SHACL", shacl_enabled),
@@ -2195,7 +2276,7 @@ def verify_generated_graph(
         all(c["ok"] for c in orphan_checks)
         and all(c["ok"] for c in invariant_checks)
         and all(g["ok"] for g in gql_results)
-        and total_rows > 0
+        and (not check_counts or total_rows > 0)
     )
     return {
         "ok": all_ok,
