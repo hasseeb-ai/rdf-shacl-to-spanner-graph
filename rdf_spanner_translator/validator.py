@@ -443,6 +443,8 @@ def execute_batch_dml_on_spanner(
             pass
         return None
 
+    import random
+
     with httpx.Client(headers=headers, timeout=timeout) as client:
         session_name = _ensure_session(client)
         if not session_name:
@@ -454,16 +456,26 @@ def execute_batch_dml_on_spanner(
             for start in range(0, total, batch_size):
                 chunk = clean_stmts[start:start + batch_size]
                 batch_ok = False
+                max_attempts = 6
 
-                for attempt in range(3):
+                for attempt in range(max_attempts):
+                    tx_id: str | None = None
+                    cur_session: str | None = None
                     try:
                         cur_session = _ensure_session(client)
                         if not cur_session:
                             break
                         begin_url = f"{base_url}/v1/{cur_session}:beginTransaction"
                         tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
+                        if tx_resp.status_code == 401 and not use_emulator:
+                            _, _, new_headers, _ = _resolve_spanner_rest_target(
+                                database_path=database_path,
+                                use_emulator=use_emulator,
+                                emulator_url=emulator_url,
+                            )
+                            client.headers.update(new_headers)
+                            tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
                         if tx_resp.status_code in (404, 400) and "session" in tx_resp.text.lower():
-                            # Session expired; recreate session and retry
                             session_name = None
                             cur_session = _ensure_session(client)
                             if not cur_session:
@@ -471,8 +483,11 @@ def execute_batch_dml_on_spanner(
                             begin_url = f"{base_url}/v1/{cur_session}:beginTransaction"
                             tx_resp = client.post(begin_url, json={"options": {"readWrite": {}}})
 
+                        if tx_resp.status_code in (429, 500, 502, 503, 504):
+                            time.sleep(min(15.0, 0.25 * (2 ** attempt)) * random.uniform(0.75, 1.25))
+                            continue
                         if tx_resp.status_code != 200:
-                            time.sleep(0.1 * (2 ** attempt))
+                            time.sleep(0.15 * (2 ** attempt))
                             continue
 
                         tx_id = tx_resp.json().get("id")
@@ -499,24 +514,38 @@ def execute_batch_dml_on_spanner(
                                 if c_resp.status_code == 200:
                                     succeeded += len(chunk)
                                     batch_ok = True
+                                    tx_id = None
                                     break
-                                elif c_resp.status_code in (409, 400):
-                                    # Transaction aborted or lock conflict; retry with backoff
-                                    time.sleep(0.15 * (2 ** attempt))
+                                if c_resp.status_code in (409, 400, 429, 500, 502, 503, 504):
+                                    time.sleep(min(15.0, 0.2 * (2 ** attempt)) * random.uniform(0.75, 1.25))
                                     continue
-                            elif status_code in (6, 10) or "already exists" in status_msg.lower() or "aborted" in status_msg.lower():
-                                # Already exists -> retry with upsert; Aborted -> retry with backoff
-                                time.sleep(0.15 * (2 ** attempt))
+                            elif status_code in (6, 10, 14) or any(
+                                k in status_msg.lower() for k in ("already exists", "aborted", "unavailable", "deadline")
+                            ):
+                                time.sleep(min(15.0, 0.2 * (2 ** attempt)) * random.uniform(0.75, 1.25))
                                 continue
-                        elif b_resp.status_code in (409, 400):
-                            time.sleep(0.15 * (2 ** attempt))
+                        elif b_resp.status_code == 404 and "session" in b_resp.text.lower():
+                            session_name = None
+                            tx_id = None
+                            continue
+                        elif b_resp.status_code in (409, 400, 429, 500, 502, 503, 504):
+                            time.sleep(min(15.0, 0.2 * (2 ** attempt)) * random.uniform(0.75, 1.25))
                             continue
                         break
+                    except (httpx.TransportError, httpx.TimeoutException, OSError):
+                        time.sleep(min(15.0, 0.3 * (2 ** attempt)) * random.uniform(0.75, 1.25))
                     except Exception:
-                        time.sleep(0.15 * (2 ** attempt))
+                        time.sleep(0.2 * (2 ** attempt))
+                    finally:
+                        if tx_id and cur_session and not batch_ok:
+                            try:
+                                client.post(f"{base_url}/v1/{cur_session}:rollback", json={"transactionId": tx_id})
+                            except Exception:
+                                pass
 
                 # Fallback to granular statement execution on batch failure
                 if not batch_ok:
+                    cur_sess = _ensure_session(client)
                     for idx, stmt in chunk:
                         sub_stmts = decompose_multi_row_insert(stmt)
                         all_sub_ok = True
@@ -528,7 +557,7 @@ def execute_batch_dml_on_spanner(
                                 emulator_url=emulator_url,
                                 timeout=timeout,
                                 client=client,
-                                session_name=session_name,
+                                session_name=cur_sess,
                             )
                             if not ok:
                                 all_sub_ok = False
@@ -1203,7 +1232,6 @@ class SpannerMutationClient:
 
     def database_exists(self) -> bool:
         if self.use_emulator:
-            # Ensure emulator instance exists before checking DB
             inst_url = f"{self.base_url}/v1/{self.instance_path}"
             http = self._get_http()
             if http.get(inst_url, headers=self._headers()).status_code != 200:
@@ -1219,16 +1247,25 @@ class SpannerMutationClient:
                         },
                     },
                 )
-        resp = self._get_http().get(f"{self.base_url}/v1/{self.database_path}", headers=self._headers())
-        return resp.status_code == 200
+        try:
+            self._request("GET", self.database_path)
+            return True
+        except RuntimeError as exc:
+            msg = str(exc).upper()
+            if "(404)" in msg or "NOT_FOUND" in msg or "NOT FOUND" in msg:
+                return False
+            raise
 
-    def _wait_lro(self, op_name: str, label: str = "DDL operation") -> None:
+    def _wait_lro(self, op_name: str, label: str = "DDL operation", max_wait_sec: float = 900.0) -> None:
+        deadline = time.monotonic() + max_wait_sec
         while True:
             op = self._request("GET", op_name)
             if op.get("done"):
                 if "error" in op:
                     raise RuntimeError(f"{label} failed: {op['error'].get('message', op['error'])}")
                 return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"{label} timed out after {int(max_wait_sec)}s (operation: {op_name})")
             time.sleep(1.5)
 
     def create_database(self, ddl_statements: list[str]) -> None:
@@ -1339,7 +1376,10 @@ class SpannerMutationClient:
                 return total_rows
             except Exception as exc:
                 msg = str(exc).upper()
-                if ("ABORTED" in msg or "SESSION NOT FOUND" in msg) and attempt < max_attempts - 1:
+                if (
+                    any(k in msg for k in ("ABORTED", "SESSION NOT FOUND", "DEADLINE_EXCEEDED", "UNAVAILABLE"))
+                    and attempt < max_attempts - 1
+                ):
                     if "SESSION NOT FOUND" in msg:
                         sess = self._reset_session()
                     time.sleep(min(15.0, 0.25 * (2 ** attempt)) * random.uniform(0.75, 1.25))

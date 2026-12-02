@@ -476,9 +476,21 @@ class StandaloneSpannerClient:
     def _get_http(self) -> httpx.Client:
         cli = getattr(self._local, "http", None)
         if cli is None:
-            cli = httpx.Client(timeout=self.timeout)
+            cli = httpx.Client(
+                timeout=httpx.Timeout(connect=15.0, read=self.timeout, write=60.0, pool=15.0)
+            )
             self._local.http = cli
         return cli
+
+    def _reset_http(self) -> httpx.Client:
+        old = getattr(self._local, "http", None)
+        if old is not None:
+            try:
+                old.close()
+            except Exception:
+                pass
+        self._local.http = None
+        return self._get_http()
 
     def _headers(self, force_refresh: bool = False) -> dict[str, str]:
         if self.use_emulator:
@@ -494,24 +506,35 @@ class StandaloneSpannerClient:
 
     def _request(self, method: str, path: str, json_body: dict | None = None) -> dict:
         url = f"{self.base_url}/v1/{path.lstrip('/')}"
-        http = self._get_http()
         refreshed = False
-        for attempt in range(6):
-            resp = http.request(method, url, headers=self._headers(force_refresh=refreshed), json=json_body)
+        max_attempts = 8
+        last_exc: Exception | None = None
+        for attempt in range(max_attempts):
+            http = self._get_http()
+            try:
+                resp = http.request(method, url, headers=self._headers(force_refresh=refreshed), json=json_body)
+            except (httpx.TransportError, httpx.TimeoutException, OSError) as exc:
+                last_exc = exc
+                self._reset_http()
+                if attempt < max_attempts - 1:
+                    time.sleep(min(20.0, 0.4 * (2 ** attempt)) * random.uniform(0.8, 1.2))
+                    continue
+                raise RuntimeError(f"Spanner REST {method} {path} transport failed after {max_attempts} attempts: {exc}") from exc
+
             if resp.status_code in (200, 201):
                 return resp.json() if resp.text else {}
             if resp.status_code == 401 and not self.use_emulator and not refreshed:
                 refreshed = True
                 continue
-            if resp.status_code in (429, 500, 502, 503, 504) and attempt < 5:
-                time.sleep(0.4 * (2 ** attempt))
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_attempts - 1:
+                time.sleep(min(20.0, 0.4 * (2 ** attempt)) * random.uniform(0.8, 1.2))
                 continue
             try:
                 msg = resp.json().get("error", {}).get("message") or resp.text
             except Exception:
                 msg = resp.text
             raise RuntimeError(f"Spanner REST {method} {path} failed ({resp.status_code}): {msg}")
-        raise RuntimeError(f"Spanner REST {method} {path} exhausted retries")
+        raise RuntimeError(f"Spanner REST {method} {path} exhausted retries: {last_exc}")
 
     def close(self) -> None:
         with self._lock:
@@ -544,15 +567,25 @@ class StandaloneSpannerClient:
         return self.ensure_session()
 
     def database_exists(self) -> bool:
-        return self._get_http().get(f"{self.base_url}/v1/{self.database_path}", headers=self._headers()).status_code == 200
+        try:
+            self._request("GET", self.database_path)
+            return True
+        except RuntimeError as exc:
+            msg = str(exc).upper()
+            if "(404)" in msg or "NOT_FOUND" in msg or "NOT FOUND" in msg:
+                return False
+            raise
 
-    def _wait_lro(self, op_name: str) -> None:
+    def _wait_lro(self, op_name: str, max_wait_sec: float = 900.0) -> None:
+        deadline = time.monotonic() + max_wait_sec
         while True:
             op = self._request("GET", op_name)
             if op.get("done"):
                 if "error" in op:
                     raise RuntimeError(f"DDL operation failed: {op['error'].get('message', op['error'])}")
                 return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"DDL operation timed out after {int(max_wait_sec)}s (operation: {op_name})")
             time.sleep(1.5)
 
     def create_database(self, ddl_statements: list[str]) -> None:
@@ -618,16 +651,16 @@ class StandaloneSpannerClient:
             return 0
         sess = self.ensure_session()
         payload = {"singleUseTransaction": {"readWrite": {}}, "mutations": mutations}
-        for attempt in range(6):
+        for attempt in range(8):
             try:
                 self._request("POST", f"{sess}:commit", payload)
                 return total_rows
             except Exception as exc:
                 msg = str(exc).upper()
-                if ("ABORTED" in msg or "SESSION NOT FOUND" in msg) and attempt < 5:
+                if any(k in msg for k in ("ABORTED", "SESSION NOT FOUND", "DEADLINE_EXCEEDED", "UNAVAILABLE")) and attempt < 7:
                     if "SESSION NOT FOUND" in msg:
                         sess = self._reset_session()
-                    time.sleep(0.25 * (2 ** attempt))
+                    time.sleep(min(15.0, 0.25 * (2 ** attempt)) * random.uniform(0.75, 1.25))
                     continue
                 raise
         raise RuntimeError("Atomic commit exhausted retries")
