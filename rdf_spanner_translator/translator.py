@@ -269,6 +269,34 @@ def validate_graph_edge_coverage(ddl_content: str) -> tuple[list[str], dict[str,
                 f"Orphaned Table: `{tname}` is neither declared in NODE TABLES nor used in EDGE TABLES of `{parsed.graph_name}`."
             )
 
+    # 3. Verify shared LABEL property-set parity across NODE TABLES
+    m_nodes = re.search(r"\bNODE\s+TABLES\s*\((.*?)\)\s*(?:\bEDGE\s+TABLES\b|;)", ddl_content, re.IGNORECASE | re.DOTALL)
+    if m_nodes:
+        node_block = m_nodes.group(1)
+        label_props: dict[str, set[str]] = {}
+        for lm in re.finditer(
+            r"\bLABEL\s+`?(\w+)`?\s+(NO\s+PROPERTIES|ALL\s+PROPERTIES|PROPERTIES\s*\(([^)]*)\))",
+            node_block,
+            re.IGNORECASE,
+        ):
+            lbl = lm.group(1)
+            raw_spec = lm.group(2).strip().upper()
+            if raw_spec.startswith("NO"):
+                sig = "NO PROPERTIES"
+            elif raw_spec.startswith("ALL"):
+                sig = "ALL PROPERTIES"
+            else:
+                cols = sorted(c.strip(" `") for c in (lm.group(3) or "").split(",") if c.strip())
+                sig = f"PROPERTIES({','.join(cols)})"
+            label_props.setdefault(lbl, set()).add(sig)
+        for lbl, sigs in sorted(label_props.items()):
+            if len(sigs) > 1:
+                issues.append(
+                    f"Label Property Mismatch: `LABEL {lbl}` is declared with conflicting property sets "
+                    f"across NODE TABLES ({'; '.join(sorted(sigs))}). Shared abstract labels MUST use identical "
+                    f"`PROPERTIES (...)` or `NO PROPERTIES`."
+                )
+
     return issues, stats
 
 
@@ -372,6 +400,99 @@ All physical relational `CREATE TABLE` statements have ALREADY been generated be
     return graph_only or cleaned
 
 
+def _extract_deprecated_terms(ttl_content: str) -> tuple[list[str], list[str]]:
+    """Extracts (deprecated_classes, deprecated_properties) marked with owl:deprecated true."""
+    try:
+        import rdflib
+        from rdflib.namespace import OWL, RDF
+
+        g = rdflib.Graph()
+        g.parse(data=ttl_content, format="turtle")
+        dep_cls = sorted({
+            str(c).split("#")[-1].split("/")[-1]
+            for c in g.subjects(RDF.type, OWL.Class)
+            if isinstance(c, rdflib.URIRef) and (c, OWL.deprecated, rdflib.Literal(True)) in g
+        })
+        dep_props = sorted({
+            str(p).split("#")[-1].split("/")[-1]
+            for ptype in (OWL.DatatypeProperty, OWL.ObjectProperty)
+            for p in g.subjects(RDF.type, ptype)
+            if isinstance(p, rdflib.URIRef) and (p, OWL.deprecated, rdflib.Literal(True)) in g
+        })
+        return dep_cls, dep_props
+    except Exception:
+        return [], []
+
+
+def _check_semantic_ddl_gaps(
+    ttl_content: str,
+    ddl_content: str,
+    shacl_content: str = None,
+    taxonomy_content: str = None,
+) -> tuple[list[str], list[str]]:
+    """Returns (leaked_deprecated, missing_leaf_classes) from deterministic rdflib audit."""
+    try:
+        audit = run_deterministic_semantic_audit(
+            ttl_content=ttl_content,
+            ddl_content=ddl_content,
+            shacl_content=shacl_content,
+            taxonomy_content=taxonomy_content,
+        )
+        leaked: list[str] = []
+        missing_cls: list[str] = []
+        for chk in audit.get("checks", []):
+            name = chk.get("name", "")
+            if "Deprecated Hygiene" in name:
+                leaked = list(chk.get("details") or [])
+            elif "OWL Leaf Classes" in name:
+                missing_cls = list(chk.get("details") or [])
+        return leaked, missing_cls
+    except Exception:
+        return [], []
+
+
+def _strip_deprecated_columns_from_ddl(ddl_content: str, leaked_terms: list[str]) -> tuple[str, list[str]]:
+    """Deterministically removes unreferenced owl:deprecated columns from CREATE TABLE blocks (zero LLM calls).
+
+    Returns (updated_ddl, remaining_terms_needing_llm_repair).
+    """
+    updated = ddl_content
+    remaining: list[str] = []
+    for term in leaked_terms:
+        # Match standalone column lines like `  ScheduledDepartureTimeLocal TIMESTAMP,`
+        col_pat = re.compile(
+            rf"(?im)^[ \t]*`?{re.escape(term)}`?[ \t]+(?:STRING|INT64|FLOAT64|BOOL|DATE|TIMESTAMP|NUMERIC|JSON|BYTES)(?:\([^)]*\))?(?:[ \t]+NOT[ \t]+NULL)?[ \t]*,?[ \t]*\n"
+        )
+        if not col_pat.search(updated):
+            remaining.append(term)
+            continue
+        # Safety: skip deterministic removal if referenced in CONSTRAINT, FOREIGN KEY, PRIMARY KEY, or STORED expr
+        stripped_candidate = col_pat.sub("", updated)
+        if re.search(rf"(?i)\b{re.escape(term)}\b", stripped_candidate):
+            remaining.append(term)
+            continue
+        # Fix any trailing comma before `) PRIMARY KEY` if the stripped column was the last item in a table
+        stripped_candidate = re.sub(r",(\s*\)\s*PRIMARY\s+KEY)", r"\1", stripped_candidate)
+        updated = stripped_candidate
+    return updated, remaining
+
+
+def _build_semantic_repair_error(leaked: list[str], missing_cls: list[str]) -> str:
+    """Formats deterministic semantic gaps into a targeted repair instruction."""
+    parts: list[str] = []
+    if leaked:
+        parts.append(
+            "Semantic hygiene violation — remove these `owl:deprecated true` columns/tables from DDL and graph properties: "
+            + ", ".join(leaked)
+        )
+    if missing_cls:
+        parts.append(
+            "Missing OWL leaf classes — add complete `CREATE TABLE` definitions (with PKs, FKs, NOT NULL, CHECKs from ontology/SHACL) for: "
+            + ", ".join(missing_cls)
+        )
+    return "\n".join(parts)
+
+
 def translate_ontology(
     ttl_content: str,
     shacl_content: str = None,
@@ -383,12 +504,21 @@ def translate_ontology(
 
     Automatically uses a Two-Stage DDL Synthesis pipeline (Stage 1: CREATE TABLEs, Stage 2: complete
     CREATE OR REPLACE PROPERTY GRAPH grounded on an exact FK checklist) for large ontologies (>45 classes),
-    plus a deterministic FK-to-EDGE-TABLES completeness check with automatic 1-pass graph repair.
+    plus deterministic deprecated-term/missing-class and FK-to-EDGE-TABLES completeness checks with auto-repair.
     """
     client = _get_client()
     resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
     class_count = _count_owl_classes(ttl_content)
     use_two_stage = class_count > LARGE_ONTOLOGY_CLASS_THRESHOLD
+    dep_cls, dep_props = _extract_deprecated_terms(ttl_content)
+    dep_terms = dep_cls + dep_props
+    dep_warning = (
+        "\n**STRICT `owl:deprecated` EXCLUSION:** Do NOT emit tables or columns for these deprecated terms: "
+        + ", ".join(dep_terms)
+        + ".\n"
+        if dep_terms
+        else ""
+    )
 
     if use_two_stage:
         # Stage 1: Physical Relational Tables ONLY (full 65k token budget for tables, CHECKs, STORED cols & FKs)
@@ -397,7 +527,7 @@ def translate_ontology(
 Translate the following OWL Ontology in Turtle syntax into **ALL Physical Relational `CREATE TABLE` statements ONLY** (including Section 0 Unified SKOS tables if taxonomies are provided, all `NOT NULL`, `STORED` generated columns, `CHECK` constraints, and `FOREIGN KEY` constraints).
 
 **IMPORTANT:** Do **NOT** output `CREATE PROPERTY GRAPH` in this stage — it will be generated in Stage 2 with its own full token budget so nothing is truncated.
-
+{dep_warning}
 ```turtle
 {ttl_content}
 ```
@@ -427,8 +557,29 @@ Output a single ```sql code block containing ONLY all `CREATE TABLE` statements 
                 system_instruction=load_system_instruction(),
                 temperature=0.0,
             ),
+            max_retries=2,
         )
         tables_ddl, _ = _split_tables_and_graph(clean_ddl_response(s1_resp.text))
+
+        # Deterministic Stage-1 semantic gate: strip leaked deprecated cols locally first, then LLM-repair remaining gaps
+        leaked_dep, missing_cls = _check_semantic_ddl_gaps(
+            ttl_content, tables_ddl, shacl_content=shacl_content, taxonomy_content=taxonomy_content
+        )
+        if leaked_dep:
+            tables_ddl, leaked_dep = _strip_deprecated_columns_from_ddl(tables_ddl, leaked_dep)
+        if leaked_dep or missing_cls:
+            repaired_s1 = self_correct_ddl(
+                ttl_content=ttl_content,
+                invalid_ddl=tables_ddl,
+                error_message=_build_semantic_repair_error(leaked_dep, missing_cls),
+                shacl_content=shacl_content,
+                model_name=model_name,
+                taxonomy_content=taxonomy_content,
+                taxonomy_summary=resolved_tax_summary,
+            )
+            repaired_tables, _ = _split_tables_and_graph(repaired_s1)
+            if repaired_tables:
+                tables_ddl = repaired_tables
 
         # Stage 2: Dedicated full-budget Property Graph synthesis grounded on exact Stage-1 table & FK checklist
         graph_ddl = _generate_property_graph_stage(
@@ -441,7 +592,7 @@ Output a single ```sql code block containing ONLY all `CREATE TABLE` statements 
         combined_ddl = clean_ddl_response(f"{tables_ddl}\n\n{graph_ddl}")
     else:
         prompt = f"""Please translate the following OWL Ontology in Turtle syntax to Google Cloud Spanner DDL:
-
+{dep_warning}
 ```turtle
 {ttl_content}
 ```
@@ -473,6 +624,19 @@ Ensure you follow the Spanner Graph DDL rules and output a single unified SQL co
             ),
         )
         combined_ddl = clean_ddl_response(response.text)
+        leaked_dep, missing_cls = _check_semantic_ddl_gaps(
+            ttl_content, combined_ddl, shacl_content=shacl_content, taxonomy_content=taxonomy_content
+        )
+        if leaked_dep or missing_cls:
+            combined_ddl = self_correct_ddl(
+                ttl_content=ttl_content,
+                invalid_ddl=combined_ddl,
+                error_message=_build_semantic_repair_error(leaked_dep, missing_cls),
+                shacl_content=shacl_content,
+                model_name=model_name,
+                taxonomy_content=taxonomy_content,
+                taxonomy_summary=resolved_tax_summary,
+            )
 
     # Deterministic FK -> EDGE TABLES completeness check with 1 targeted graph-only completion pass if needed
     edge_issues, _ = validate_graph_edge_coverage(combined_ddl)
@@ -1293,6 +1457,7 @@ def run_deterministic_semantic_audit(
     deprecated_classes: set[str] = set()
     equiv_classes: set[str] = set()
     superclasses: set[str] = set()
+    skos_concept_subclasses: set[str] = set()
     for c in g.subjects(RDF.type, OWL.Class):
         if isinstance(c, rdflib.URIRef):
             name = _lname(c)
@@ -1302,9 +1467,12 @@ def run_deterministic_semantic_audit(
                 active_classes.add(name)
                 if (c, OWL.equivalentClass, None) in g:
                     equiv_classes.add(name)
-    for _s, o in g.subject_objects(RDFS.subClassOf):
+    for s, o in g.subject_objects(RDFS.subClassOf):
         if isinstance(o, rdflib.URIRef):
-            superclasses.add(_lname(o))
+            oname = _lname(o)
+            superclasses.add(oname)
+            if isinstance(s, rdflib.URIRef) and oname == "Concept":
+                skos_concept_subclasses.add(_lname(s))
     leaf_classes = sorted(active_classes - superclasses)
 
     dt_props = sorted({
@@ -1328,6 +1496,8 @@ def run_deterministic_semantic_audit(
             or _norm(cls_name + "es") in ddl_tables_norm
             or nc in graph_labels_norm
         ):
+            return True
+        if cls_name in skos_concept_subclasses and "concepts" in ddl_tables_norm:
             return True
         if cls_name in equiv_classes:
             # Computed owl:equivalentClass threshold classes map to STORED BOOL columns (e.g. IsHighValueAccount, IsHighValue)
