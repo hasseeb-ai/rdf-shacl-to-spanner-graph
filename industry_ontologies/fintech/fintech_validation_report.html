@@ -59,10 +59,7 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +76,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +85,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -114,18 +109,6 @@
       overflow-x: auto;
     }
 
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
-    }
-
     .mermaid {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -144,11 +127,11 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:FintechOntology</code></div>
-          <div>SHACL: <code>7 NodeShapes</code></div>
+          <div>SHACL: <code>Companion Shapes (7 NodeShapes)</code></div>
           <div>Target Graph: <code>FintechGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -162,8 +145,8 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">100.0%</div>
+        <div class="label">Class &amp; Prop Coverage</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -408,21 +391,18 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party[&quot;&lt;b&gt;ex:Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
-    Account[&quot;&lt;b&gt;ex:Account&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountBalance: NUMERIC&quot;]:::abstract
-    HighRiskAccount[&quot;&lt;b&gt;ex:HighRiskAccount&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Equivalent Class&amp;raquo;&lt;/i&gt;&lt;br&gt;AccountBalance &amp;gt; 100000.00&quot;]:::abstract
+    Party[&quot;&lt;b&gt;Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Account[&quot;&lt;b&gt;Account&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ IsHighRisk: BOOL (STORED)&quot;]:::abstract
 
     People[&quot;&lt;b&gt;People&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PersonId: STRING(36) [PK]&quot;]:::concrete
-    Organizations[&quot;&lt;b&gt;Organizations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrganizationId: STRING(36) [PK]&lt;br&gt;+ PartnerOrganizationId: STRING(36)&quot;]:::concrete
-    PersonalAccounts[&quot;&lt;b&gt;PersonalAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ IsHighRisk: BOOL [STORED]&lt;br&gt;+ OwnerId: STRING(36)&lt;br&gt;+ SubAccountOfId: STRING(36)&quot;]:::concrete
-    CorporateAccounts[&quot;&lt;b&gt;CorporateAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ IsHighRisk: BOOL [STORED]&lt;br&gt;+ OwnerId: STRING(36) [NOT NULL]&lt;br&gt;+ SubAccountOfId: STRING(36)&quot;]:::concrete
+    Organizations[&quot;&lt;b&gt;Organizations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrganizationId: STRING(36) [PK]&lt;br&gt;+ PartnerOrganizationId: STRING(36) [FK]&quot;]:::concrete
+    PersonalAccounts[&quot;&lt;b&gt;PersonalAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ IsHighRisk: BOOL (STORED)&lt;br&gt;+ OwnerId: STRING(36) [FK]&lt;br&gt;+ SubAccountOfId: STRING(36)&quot;]:::concrete
+    CorporateAccounts[&quot;&lt;b&gt;CorporateAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ IsHighRisk: BOOL (STORED)&lt;br&gt;+ OwnerId: STRING(36) [FK, NOT NULL]&lt;br&gt;+ SubAccountOfId: STRING(36)&quot;]:::concrete
 
     Party -.-&gt;|Table-Per-Concrete| People
     Party -.-&gt;|Table-Per-Concrete| Organizations
     Account -.-&gt;|Table-Per-Concrete| PersonalAccounts
     Account -.-&gt;|Table-Per-Concrete| CorporateAccounts
-    HighRiskAccount -.-&gt;|STORED IsHighRisk| PersonalAccounts
-    HighRiskAccount -.-&gt;|STORED IsHighRisk| CorporateAccounts
 
     PersonalAccounts --&gt;|HAS_OWNER| People
     People --&gt;|OWNS_ACCOUNT| PersonalAccounts
@@ -434,152 +414,15 @@ flowchart TD
     CorporateAccounts --&gt;|SUB_ACCOUNT_OF| CorporateAccounts
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Person</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Party</code></small></td>
-          <td><code>People</code></td>
-          <td>
-            <span class="label-pill">:Person</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td>
-            <code>PersonId STRING(36) [PK]</code>
-          </td>
-          <td>Table-per-concrete-class; pluralized table name avoids duplicate label collision with <code>LABEL Person</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Organization</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Party</code></small></td>
-          <td><code>Organizations</code></td>
-          <td>
-            <span class="label-pill">:Organization</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td>
-            <code>OrganizationId STRING(36) [PK]</code><br>
-            <code>PartnerOrganizationId STRING(36)</code>
-          </td>
-          <td>Includes self-referential FK <code>PartnerOrganizationId</code> for symmetric <code>ex:isPartnerOf</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:PersonalAccount</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Account</code></small></td>
-          <td><code>PersonalAccounts</code></td>
-          <td>
-            <span class="label-pill">:PersonalAccount</span>
-            <span class="label-pill">:Account</span>
-          </td>
-          <td>
-            <code>AccountId STRING(36) [PK]</code><br>
-            <code>AccountBalance NUMERIC</code><br>
-            <code>IsHighRisk BOOL [STORED]</code><br>
-            <code>OwnerId STRING(36)</code><br>
-            <code>SubAccountOfId STRING(36)</code>
-          </td>
-          <td>Inherits <code>AccountBalance</code> from <code>ex:Account</code>; <code>IsHighRisk</code> materializes <code>ex:HighRiskAccount</code> (<code>AccountBalance &gt; 100000.00</code>).</td>
-        </tr>
-        <tr>
-          <td><code>ex:CorporateAccount</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Account</code></small></td>
-          <td><code>CorporateAccounts</code></td>
-          <td>
-            <span class="label-pill">:CorporateAccount</span>
-            <span class="label-pill">:Account</span>
-          </td>
-          <td>
-            <code>AccountId STRING(36) [PK]</code><br>
-            <code>AccountBalance NUMERIC</code><br>
-            <code>IsHighRisk BOOL [STORED]</code><br>
-            <code>OwnerId STRING(36) [NOT NULL]</code><br>
-            <code>SubAccountOfId STRING(36)</code>
-          </td>
-          <td>Enforces SHACL <code>sh:minCount 1</code> on <code>ex:hasOwner</code> via <code>OwnerId NOT NULL</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>1 / 1 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 FKs (8 edges across 4 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 0/0, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>People</code></td><td><code>People</code></td><td>—</td><td><code>People</code></td><td><code>(PersonId)</code></td><td style='font-size:12px;'><code>PersonId</code> (STRING NOT NULL)</td></tr><tr><td><code>Organizations</code></td><td><code>Organizations</code></td><td>—</td><td><code>Organizations</code></td><td><code>(OrganizationId)</code></td><td style='font-size:12px;'><code>OrganizationId</code> (STRING NOT NULL), <code>PartnerOrganizationId</code> (STRING)</td></tr><tr><td><code>PersonalAccounts</code></td><td><code>PersonalAccounts</code></td><td>—</td><td><code>PersonalAccounts</code></td><td><code>(AccountId)</code></td><td style='font-size:12px;'><code>AccountId</code> (STRING NOT NULL), <code>AccountBalance</code> (NUMERIC), <code>IsHighRisk</code> (BOOL), <code>OwnerId</code> (STRING), <code>SubAccountOfId</code> (STRING)</td></tr><tr><td><code>CorporateAccounts</code></td><td><code>CorporateAccounts</code></td><td>—</td><td><code>CorporateAccounts</code></td><td><code>(AccountId)</code></td><td style='font-size:12px;'><code>AccountId</code> (STRING NOT NULL), <code>AccountBalance</code> (NUMERIC), <code>IsHighRisk</code> (BOOL), <code>OwnerId</code> (STRING NOT NULL), <code>SubAccountOfId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>PersonalAccountOwners</code></td><td><code>PersonalAccounts</code></td><td><code>PersonalAccounts</code> (<code>AccountId</code>)</td><td><code>People</code> (<code>OwnerId</code>)</td><td><code>HAS_OWNER</code></td></tr><tr><td><code>PersonOwnedAccounts</code></td><td><code>PersonalAccounts</code></td><td><code>People</code> (<code>OwnerId</code>)</td><td><code>PersonalAccounts</code> (<code>AccountId</code>)</td><td><code>OWNS_ACCOUNT</code></td></tr><tr><td><code>CorporateAccountOwners</code></td><td><code>CorporateAccounts</code></td><td><code>CorporateAccounts</code> (<code>AccountId</code>)</td><td><code>Organizations</code> (<code>OwnerId</code>)</td><td><code>HAS_OWNER</code></td></tr><tr><td><code>OrganizationOwnedAccounts</code></td><td><code>CorporateAccounts</code></td><td><code>Organizations</code> (<code>OwnerId</code>)</td><td><code>CorporateAccounts</code> (<code>AccountId</code>)</td><td><code>OWNS_ACCOUNT</code></td></tr><tr><td><code>PersonalAccountSignatories</code></td><td><code>PersonalAccountSignatories</code></td><td><code>PersonalAccounts</code> (<code>AccountId</code>)</td><td><code>People</code> (<code>PersonId</code>)</td><td><code>HAS_SIGNATORY</code></td></tr><tr><td><code>OrganizationPartners</code></td><td><code>Organizations</code></td><td><code>Organizations</code> (<code>OrganizationId</code>)</td><td><code>Organizations</code> (<code>PartnerOrganizationId</code>)</td><td><code>IS_PARTNER_OF</code></td></tr><tr><td><code>PersonalSubAccounts</code></td><td><code>PersonalAccounts</code></td><td><code>PersonalAccounts</code> (<code>AccountId</code>)</td><td><code>PersonalAccounts</code> (<code>SubAccountOfId</code>)</td><td><code>SUB_ACCOUNT_OF</code></td></tr><tr><td><code>CorporateSubAccounts</code></td><td><code>CorporateAccounts</code></td><td><code>CorporateAccounts</code> (<code>AccountId</code>)</td><td><code>CorporateAccounts</code> (<code>SubAccountOfId</code>)</td><td><code>SUB_ACCOUNT_OF</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:hasOwner</code><br><small style="color:var(--muted)">PersonalAccount &rarr; Person</small></td>
-          <td><code>PersonalAccounts</code> &rarr; <code>People</code></td>
-          <td><code>PersonalAccountOwners</code></td>
-          <td><span class="label-pill">:HAS_OWNER</span></td>
-          <td>Embedded FK edge on <code>PersonalAccounts(OwnerId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:ownsAccount</code><br><small style="color:var(--muted)"><code>owl:inverseOf ex:hasOwner</code></small></td>
-          <td><code>People</code> &rarr; <code>PersonalAccounts</code></td>
-          <td><code>PersonOwnedAccounts</code></td>
-          <td><span class="label-pill">:OWNS_ACCOUNT</span></td>
-          <td>Zero-duplication alias reusing <code>PersonalAccounts</code> with inverted source/destination keys.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasOwner</code><br><small style="color:var(--muted)">CorporateAccount &rarr; Organization</small></td>
-          <td><code>CorporateAccounts</code> &rarr; <code>Organizations</code></td>
-          <td><code>CorporateAccountOwners</code></td>
-          <td><span class="label-pill">:HAS_OWNER</span></td>
-          <td>Embedded FK edge on <code>CorporateAccounts(OwnerId)</code> with <code>NOT NULL</code> constraint.</td>
-        </tr>
-        <tr>
-          <td><code>ex:ownsAccount</code><br><small style="color:var(--muted)"><code>owl:inverseOf ex:hasOwner</code></small></td>
-          <td><code>Organizations</code> &rarr; <code>CorporateAccounts</code></td>
-          <td><code>OrganizationOwnedAccounts</code></td>
-          <td><span class="label-pill">:OWNS_ACCOUNT</span></td>
-          <td>Zero-duplication alias reusing <code>CorporateAccounts</code> with inverted source/destination keys.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasSignatory</code><br><small style="color:var(--muted)"><code>owl:maxCardinality 3</code></small></td>
-          <td><code>PersonalAccounts</code> &rarr; <code>People</code></td>
-          <td><code>PersonalAccountSignatories</code></td>
-          <td><span class="label-pill">:HAS_SIGNATORY</span></td>
-          <td>Dedicated many-to-many join table <code>PersonalAccountSignatories(AccountId, PersonId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:isPartnerOf</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small></td>
-          <td><code>Organizations</code> &rarr; <code>Organizations</code></td>
-          <td><code>OrganizationPartners</code></td>
-          <td><span class="label-pill">:IS_PARTNER_OF</span></td>
-          <td>Self-referential edge on <code>Organizations(PartnerOrganizationId)</code>; supports undirected GQL traversal.</td>
-        </tr>
-        <tr>
-          <td><code>ex:subAccountOf</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small></td>
-          <td><code>PersonalAccounts</code> &rarr; <code>PersonalAccounts</code></td>
-          <td><code>PersonalSubAccounts</code></td>
-          <td><span class="label-pill">:SUB_ACCOUNT_OF</span></td>
-          <td>Self-referential hierarchy edge on <code>PersonalAccounts(SubAccountOfId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:subAccountOf</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small></td>
-          <td><code>CorporateAccounts</code> &rarr; <code>CorporateAccounts</code></td>
-          <td><code>CorporateSubAccounts</code></td>
-          <td><span class="label-pill">:SUB_ACCOUNT_OF</span></td>
-          <td>Self-referential hierarchy edge on <code>CorporateAccounts(SubAccountOfId)</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -590,22 +433,37 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic High-Risk Account Query:</strong><br>Query across <code>PersonalAccounts</code> and <code>CorporateAccounts</code> via <code>:Account</code></td>
+          <td><strong>Polymorphic Class &amp; EquivalentClass Query:</strong><br>Query across abstract <code>:Account</code> label filtering on stored <code>IsHighRisk</code></td>
           <td>
-            <div class="query-box">
-GRAPH FintechGraph
-MATCH (a:Account {IsHighRisk: TRUE})-[:HAS_OWNER]->(owner:Party)
-RETURN a.AccountId, a.AccountBalance, LABELS(owner) AS OwnerType;</div>
+            <div class="query-box">GRAPH FintechGraph
+MATCH (a:Account)
+WHERE a.IsHighRisk = TRUE
+RETURN a.AccountId, a.AccountBalance;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Sub-Account &amp; Symmetric Partner Traversal:</strong><br>Multi-hop hierarchy and undirected partnership</td>
+          <td><strong>Inverse Ownership Traversal:</strong><br>Navigate <code>:OWNS_ACCOUNT</code> from <code>:Organization</code> to <code>:CorporateAccount</code></td>
           <td>
-            <div class="query-box">
-GRAPH FintechGraph
-MATCH (sub:Account)-[:SUB_ACCOUNT_OF]->{1,5}(parent:CorporateAccount)
-      -[:HAS_OWNER]->(org:Organization)-[:IS_PARTNER_OF]-(partner:Organization)
-RETURN sub.AccountId, parent.AccountId, org.OrganizationId, partner.OrganizationId;</div>
+            <div class="query-box">GRAPH FintechGraph
+MATCH (org:Organization)-[:OWNS_ACCOUNT]->(acc:CorporateAccount)
+RETURN org.OrganizationId, acc.AccountId, acc.AccountBalance;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Symmetric Partner Network:</strong><br>Traverse <code>:IS_PARTNER_OF</code> between organizations</td>
+          <td>
+            <div class="query-box">GRAPH FintechGraph
+MATCH (o1:Organization)-[:IS_PARTNER_OF]-(o2:Organization)
+RETURN o1.OrganizationId, o2.OrganizationId;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Signatory &amp; Sub-Account Hierarchy:</strong><br>Find signatories on nested personal sub-accounts</td>
+          <td>
+            <div class="query-box">GRAPH FintechGraph
+MATCH (child:PersonalAccount)-[:SUB_ACCOUNT_OF]->(parent:PersonalAccount),
+      (child)-[:HAS_SIGNATORY]->(sig:Person)
+RETURN child.AccountId, parent.AccountId, sig.PersonId;</div>
           </td>
         </tr>
       </tbody>
@@ -615,9 +473,10 @@ RETURN sub.AccountId, parent.AccountId, org.OrganizationId, partner.Organization
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Account</code> exposes identical <code>(AccountId, AccountBalance, IsHighRisk)</code> across <code>PersonalAccounts</code> and <code>CorporateAccounts</code>; <code>LABEL Party</code> exposes <code>NO PROPERTIES</code> across <code>People</code> and <code>Organizations</code>.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use pluralized names (<code>People</code>, <code>Organizations</code>, <code>PersonalAccounts</code>, <code>CorporateAccounts</code>) distinct from singular explicit labels.</li>
-        <li><strong>Stored Generated Columns:</strong> <code>IsHighRisk BOOL AS (AccountBalance &gt; 100000.00) STORED</code> uses valid GoogleSQL syntax.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> Shared labels <code>:Account</code> (across <code>PersonalAccounts</code> and <code>CorporateAccounts</code>) and <code>:Party</code> (across <code>People</code> and <code>Organizations</code>) expose identical property signatures and types.</li>
+        <li><strong>Stored Generated Columns:</strong> <code>ex:HighRiskAccount</code> equivalent class is realized via GoogleSQL <code>IsHighRisk BOOL AS (AccountBalance &gt; 100000.00) STORED</code> on both concrete account tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical tables use pluralized names (<code>People</code>, <code>Organizations</code>, <code>PersonalAccounts</code>, <code>CorporateAccounts</code>) distinct from their singular <code>LABEL</code> names.</li>
+        <li><strong>SHACL &amp; Cardinality Enforcement:</strong> <code>CorporateAccounts.OwnerId</code> is <code>NOT NULL</code> per <code>sh:minCount 1</code>; <code>PersonalAccountSignatories</code> models <code>ex:hasSignatory</code> (<code>maxCardinality 3</code>); <code>ex:ownsAccount</code> reuses physical storage via inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</li>
       </ul>
     </div>
   

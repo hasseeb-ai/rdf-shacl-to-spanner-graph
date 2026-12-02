@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - SmartCityOntology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Smart City IoT</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -58,6 +58,7 @@
       background: var(--pass-bg);
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
+      white-space: nowrap;
     }
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
@@ -141,35 +142,35 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:SmartCityOntology</code></div>
-          <div>SHACL: <code>11 NodeShapes</code></div>
+          <div>Ontology: <code>ex:SmartCityOntology</code> (8 Leaf Classes, 6 DatatypeProperties)</div>
+          <div>SHACL: <code>11 NodeShapes</code> (minCount 1/1)</div>
           <div>Target Graph: <code>SmartCityGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">7</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (8/8 Classes)</div>
       </div>
       <div class="kpi-card">
         <div class="num">19</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (11/11 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">100%</div>
-        <div class="label">Class Coverage</div>
+        <div class="num">6 / 6</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Schema Warnings</div>
+        <div class="label">Engine Invariant Issues</div>
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -407,247 +408,48 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     SpatialEntity[&quot;&lt;b&gt;SpatialEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::abstract
-    IotDevice[&quot;&lt;b&gt;IotDevice&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::abstract
-    Sensor[&quot;&lt;b&gt;Sensor&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ RegisteredToGatewayId: STRING(36) NOT NULL&quot;]:::abstract
-
     CityZones[&quot;&lt;b&gt;CityZones&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CityZoneId: STRING(36) [PK]&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::concrete
     SmartBuildings[&quot;&lt;b&gt;SmartBuildings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SmartBuildingId: STRING(36) [PK]&lt;br&gt;+ SpatialName: STRING(MAX)&quot;]:::concrete
-    GatewayNodes[&quot;&lt;b&gt;GatewayNodes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GatewayNodeId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
-    TemperatureSensors[&quot;&lt;b&gt;TemperatureSensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TemperatureSensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
-    EnergySensors[&quot;&lt;b&gt;EnergySensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EnergySensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX) NOT NULL&quot;]:::concrete
+
+    IotDevice[&quot;&lt;b&gt;IotDevice&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::abstract
+    Sensor[&quot;&lt;b&gt;Sensor&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ RegisteredToGatewayId: STRING(36)&quot;]:::abstract
+    GatewayNodes[&quot;&lt;b&gt;GatewayNodes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GatewayNodeId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::concrete
+    TemperatureSensors[&quot;&lt;b&gt;TemperatureSensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TemperatureSensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::concrete
+    EnergySensors[&quot;&lt;b&gt;EnergySensors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EnergySensorId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::concrete
+
     TelemetryObservations[&quot;&lt;b&gt;TelemetryObservations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TelemetryObservationId: STRING(36) [PK]&lt;br&gt;+ ReadingValue: NUMERIC&lt;br&gt;+ IsAnomalousReading: BOOL [STORED]&quot;]:::concrete
-    MaintenanceJobs[&quot;&lt;b&gt;MaintenanceJobs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MaintenanceJobId: STRING(36) [PK]&lt;br&gt;+ JobId: STRING(MAX)&quot;]:::concrete
+    MaintenanceJobs[&quot;&lt;b&gt;MaintenanceJobs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MaintenanceJobId: STRING(36) [PK]&lt;br&gt;+ JobId: STRING(MAX)&lt;br&gt;+ JobStatus: STRING(MAX)&quot;]:::concrete
 
     SpatialEntity -.-&gt;|Table-Per-Concrete| CityZones
     SpatialEntity -.-&gt;|Table-Per-Concrete| SmartBuildings
     IotDevice -.-&gt;|Table-Per-Concrete| GatewayNodes
-    IotDevice -.-&gt;|rdfs:subClassOf| Sensor
+    IotDevice --&gt;|rdfs:subClassOf| Sensor
     Sensor -.-&gt;|Table-Per-Concrete| TemperatureSensors
     Sensor -.-&gt;|Table-Per-Concrete| EnergySensors
 
+    CityZones --&gt;|CONTAINED_IN / CONTAINS_SPACE| SmartBuildings
     SmartBuildings --&gt;|SHARES_MICROGRID_WITH| SmartBuildings
     GatewayNodes --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
     TemperatureSensors --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
     EnergySensors --&gt;|INSTALLED_IN_BUILDING| SmartBuildings
-    GatewayNodes --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
-    TemperatureSensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
-    EnergySensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
     TemperatureSensors --&gt;|REGISTERED_TO_GATEWAY| GatewayNodes
     EnergySensors --&gt;|REGISTERED_TO_GATEWAY| GatewayNodes
     TemperatureSensors --&gt;|RECORDED_OBSERVATION| TelemetryObservations
     EnergySensors --&gt;|RECORDED_OBSERVATION| TelemetryObservations
+    GatewayNodes --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
+    TemperatureSensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
+    EnergySensors --&gt;|HAS_MAINTENANCE_JOB| MaintenanceJobs
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:CityZone</code><br><small>subClassOf <code>ex:SpatialEntity</code></small></td>
-          <td><code>CityZones</code></td>
-          <td>
-            <span class="label-pill">:CityZone</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>CityZoneId STRING(36) [PK]</code><br>
-            <code>SpatialName STRING(MAX)</code><br>
-            <code>ContainedInSpatialEntityId STRING(36)</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>SpatialName</code> and polymorphic containment from <code>ex:SpatialEntity</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:SmartBuilding</code><br><small>subClassOf <code>ex:SpatialEntity</code></small></td>
-          <td><code>SmartBuildings</code></td>
-          <td>
-            <span class="label-pill">:SmartBuilding</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>SmartBuildingId STRING(36) [PK]</code><br>
-            <code>SpatialName STRING(MAX)</code><br>
-            <code>ContainedInSpatialEntityId STRING(36)</code><br>
-            <code>SharesMicrogridWithBuildingId STRING(36)</code>
-          </td>
-          <td>Table-Per-Concrete-Class; isolates <code>SharesMicrogridWithBuildingId</code> to <code>SmartBuildings</code> without leaking to <code>CityZones</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:GatewayNode</code><br><small>subClassOf <code>ex:IotDevice</code></small></td>
-          <td><code>GatewayNodes</code></td>
-          <td>
-            <span class="label-pill">:GatewayNode</span>
-            <span class="label-pill">:IotDevice</span>
-          </td>
-          <td>
-            <code>GatewayNodeId STRING(36) [PK]</code><br>
-            <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>HasMaintenanceJobId STRING(36)</code>
-          </td>
-          <td>Enforces SHACL <code>sh:minCount 1</code> on <code>MacAddress</code> via <code>NOT NULL</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:TemperatureSensor</code><br><small>subClassOf <code>ex:Sensor</code>, <code>ex:IotDevice</code></small></td>
-          <td><code>TemperatureSensors</code></td>
-          <td>
-            <span class="label-pill">:TemperatureSensor</span>
-            <span class="label-pill">:Sensor</span>
-            <span class="label-pill">:IotDevice</span>
-          </td>
-          <td>
-            <code>TemperatureSensorId STRING(36) [PK]</code><br>
-            <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>HasMaintenanceJobId STRING(36)</code><br>
-            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
-            <code>RecordedObservationId STRING(36)</code>
-          </td>
-          <td>Multi-label accumulation across 3-level hierarchy; enforces <code>NOT NULL</code> on <code>MacAddress</code> and <code>RegisteredToGatewayId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:EnergySensor</code><br><small>subClassOf <code>ex:Sensor</code>, <code>ex:IotDevice</code></small></td>
-          <td><code>EnergySensors</code></td>
-          <td>
-            <span class="label-pill">:EnergySensor</span>
-            <span class="label-pill">:Sensor</span>
-            <span class="label-pill">:IotDevice</span>
-          </td>
-          <td>
-            <code>EnergySensorId STRING(36) [PK]</code><br>
-            <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>InstalledInBuildingId STRING(36)</code><br>
-            <code>HasMaintenanceJobId STRING(36)</code><br>
-            <code>RegisteredToGatewayId STRING(36) NOT NULL</code><br>
-            <code>RecordedObservationId STRING(36)</code>
-          </td>
-          <td>Multi-label accumulation across 3-level hierarchy; enforces <code>NOT NULL</code> on <code>MacAddress</code> and <code>RegisteredToGatewayId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:TelemetryObservation</code><br><small>equivalentClass <code>ex:AnomalousReading</code></small></td>
-          <td><code>TelemetryObservations</code></td>
-          <td>
-            <span class="label-pill">:TelemetryObservation</span>
-          </td>
-          <td>
-            <code>TelemetryObservationId STRING(36) [PK]</code><br>
-            <code>ReadingValue NUMERIC</code><br>
-            <code>ReadingTimestamp TIMESTAMP</code><br>
-            <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code>
-          </td>
-          <td>Realizes OWL <code>ex:AnomalousReading</code> restriction (<code>xsd:minExclusive 100.00</code>) as a GoogleSQL stored generated column.</td>
-        </tr>
-        <tr>
-          <td><code>ex:MaintenanceJob</code></td>
-          <td><code>MaintenanceJobs</code></td>
-          <td>
-            <span class="label-pill">:MaintenanceJob</span>
-          </td>
-          <td>
-            <code>MaintenanceJobId STRING(36) [PK]</code><br>
-            <code>JobId STRING(MAX)</code><br>
-            <code>JobStatus STRING(MAX)</code>
-          </td>
-          <td>Direct concrete class mapping with surrogate UUID primary key.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>8 / 8 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>6 / 6 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>11 / 11 FKs (19 edges across 7 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 1/1, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>CityZones</code></td><td><code>CityZones</code></td><td>—</td><td><code>CityZones</code></td><td><code>(CityZoneId)</code></td><td style='font-size:12px;'><code>CityZoneId</code> (STRING NOT NULL), <code>SpatialName</code> (STRING), <code>ContainedInSpatialEntityId</code> (STRING)</td></tr><tr><td><code>SmartBuildings</code></td><td><code>SmartBuildings</code></td><td>—</td><td><code>SmartBuildings</code></td><td><code>(SmartBuildingId)</code></td><td style='font-size:12px;'><code>SmartBuildingId</code> (STRING NOT NULL), <code>SpatialName</code> (STRING), <code>ContainedInSpatialEntityId</code> (STRING), <code>SharesMicrogridWithBuildingId</code> (STRING)</td></tr><tr><td><code>MaintenanceJobs</code></td><td><code>MaintenanceJobs</code></td><td>—</td><td><code>MaintenanceJobs</code></td><td><code>(MaintenanceJobId)</code></td><td style='font-size:12px;'><code>MaintenanceJobId</code> (STRING NOT NULL), <code>JobId</code> (STRING), <code>JobStatus</code> (STRING)</td></tr><tr><td><code>TelemetryObservations</code></td><td><code>TelemetryObservations</code></td><td>—</td><td><code>TelemetryObservations</code></td><td><code>(TelemetryObservationId)</code></td><td style='font-size:12px;'><code>TelemetryObservationId</code> (STRING NOT NULL), <code>ReadingValue</code> (NUMERIC), <code>ReadingTimestamp</code> (TIMESTAMP), <code>IsAnomalousReading</code> (BOOL)</td></tr><tr><td><code>GatewayNodes</code></td><td><code>GatewayNodes</code></td><td>—</td><td><code>GatewayNodes</code></td><td><code>(GatewayNodeId)</code></td><td style='font-size:12px;'><code>GatewayNodeId</code> (STRING NOT NULL), <code>MacAddress</code> (STRING NOT NULL), <code>InstalledInBuildingId</code> (STRING), <code>HasMaintenanceJobId</code> (STRING)</td></tr><tr><td><code>TemperatureSensors</code></td><td><code>TemperatureSensors</code></td><td>—</td><td><code>TemperatureSensors</code></td><td><code>(TemperatureSensorId)</code></td><td style='font-size:12px;'><code>TemperatureSensorId</code> (STRING NOT NULL), <code>MacAddress</code> (STRING NOT NULL), <code>InstalledInBuildingId</code> (STRING), <code>HasMaintenanceJobId</code> (STRING), <code>RegisteredToGatewayId</code> (STRING NOT NULL), <code>RecordedObservationId</code> (STRING)</td></tr><tr><td><code>EnergySensors</code></td><td><code>EnergySensors</code></td><td>—</td><td><code>EnergySensors</code></td><td><code>(EnergySensorId)</code></td><td style='font-size:12px;'><code>EnergySensorId</code> (STRING NOT NULL), <code>MacAddress</code> (STRING NOT NULL), <code>InstalledInBuildingId</code> (STRING), <code>HasMaintenanceJobId</code> (STRING), <code>RegisteredToGatewayId</code> (STRING NOT NULL), <code>RecordedObservationId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>CityZoneContainedInCityZone</code></td><td><code>CityZones</code></td><td><code>CityZones</code> (<code>CityZoneId</code>)</td><td><code>CityZones</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CONTAINED_IN</code></td></tr><tr><td><code>CityZoneContainsCityZone</code></td><td><code>CityZones</code></td><td><code>CityZones</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CityZones</code> (<code>CityZoneId</code>)</td><td><code>CONTAINS_SPACE</code></td></tr><tr><td><code>CityZoneContainedInBuilding</code></td><td><code>CityZones</code></td><td><code>CityZones</code> (<code>CityZoneId</code>)</td><td><code>SmartBuildings</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CONTAINED_IN</code></td></tr><tr><td><code>BuildingContainsCityZone</code></td><td><code>CityZones</code></td><td><code>SmartBuildings</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CityZones</code> (<code>CityZoneId</code>)</td><td><code>CONTAINS_SPACE</code></td></tr><tr><td><code>BuildingContainedInCityZone</code></td><td><code>SmartBuildings</code></td><td><code>SmartBuildings</code> (<code>SmartBuildingId</code>)</td><td><code>CityZones</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CONTAINED_IN</code></td></tr><tr><td><code>CityZoneContainsBuilding</code></td><td><code>SmartBuildings</code></td><td><code>CityZones</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>SmartBuildings</code> (<code>SmartBuildingId</code>)</td><td><code>CONTAINS_SPACE</code></td></tr><tr><td><code>BuildingContainedInBuilding</code></td><td><code>SmartBuildings</code></td><td><code>SmartBuildings</code> (<code>SmartBuildingId</code>)</td><td><code>SmartBuildings</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>CONTAINED_IN</code></td></tr><tr><td><code>BuildingContainsBuilding</code></td><td><code>SmartBuildings</code></td><td><code>SmartBuildings</code> (<code>ContainedInSpatialEntityId</code>)</td><td><code>SmartBuildings</code> (<code>SmartBuildingId</code>)</td><td><code>CONTAINS_SPACE</code></td></tr><tr><td><code>BuildingSharesMicrogrid</code></td><td><code>SmartBuildings</code></td><td><code>SmartBuildings</code> (<code>SmartBuildingId</code>)</td><td><code>SmartBuildings</code> (<code>SharesMicrogridWithBuildingId</code>)</td><td><code>SHARES_MICROGRID_WITH</code></td></tr><tr><td><code>GatewayInstalledInBuilding</code></td><td><code>GatewayNodes</code></td><td><code>GatewayNodes</code> (<code>GatewayNodeId</code>)</td><td><code>SmartBuildings</code> (<code>InstalledInBuildingId</code>)</td><td><code>INSTALLED_IN_BUILDING</code></td></tr><tr><td><code>TempSensorInstalledInBuilding</code></td><td><code>TemperatureSensors</code></td><td><code>TemperatureSensors</code> (<code>TemperatureSensorId</code>)</td><td><code>SmartBuildings</code> (<code>InstalledInBuildingId</code>)</td><td><code>INSTALLED_IN_BUILDING</code></td></tr><tr><td><code>EnergySensorInstalledInBuilding</code></td><td><code>EnergySensors</code></td><td><code>EnergySensors</code> (<code>EnergySensorId</code>)</td><td><code>SmartBuildings</code> (<code>InstalledInBuildingId</code>)</td><td><code>INSTALLED_IN_BUILDING</code></td></tr><tr><td><code>GatewayHasMaintenanceJob</code></td><td><code>GatewayNodes</code></td><td><code>GatewayNodes</code> (<code>GatewayNodeId</code>)</td><td><code>MaintenanceJobs</code> (<code>HasMaintenanceJobId</code>)</td><td><code>HAS_MAINTENANCE_JOB</code></td></tr><tr><td><code>TempSensorHasMaintenanceJob</code></td><td><code>TemperatureSensors</code></td><td><code>TemperatureSensors</code> (<code>TemperatureSensorId</code>)</td><td><code>MaintenanceJobs</code> (<code>HasMaintenanceJobId</code>)</td><td><code>HAS_MAINTENANCE_JOB</code></td></tr><tr><td><code>EnergySensorHasMaintenanceJob</code></td><td><code>EnergySensors</code></td><td><code>EnergySensors</code> (<code>EnergySensorId</code>)</td><td><code>MaintenanceJobs</code> (<code>HasMaintenanceJobId</code>)</td><td><code>HAS_MAINTENANCE_JOB</code></td></tr><tr><td><code>TempSensorRegisteredToGateway</code></td><td><code>TemperatureSensors</code></td><td><code>TemperatureSensors</code> (<code>TemperatureSensorId</code>)</td><td><code>GatewayNodes</code> (<code>RegisteredToGatewayId</code>)</td><td><code>REGISTERED_TO_GATEWAY</code></td></tr><tr><td><code>EnergySensorRegisteredToGateway</code></td><td><code>EnergySensors</code></td><td><code>EnergySensors</code> (<code>EnergySensorId</code>)</td><td><code>GatewayNodes</code> (<code>RegisteredToGatewayId</code>)</td><td><code>REGISTERED_TO_GATEWAY</code></td></tr><tr><td><code>TempSensorRecordedObservation</code></td><td><code>TemperatureSensors</code></td><td><code>TemperatureSensors</code> (<code>TemperatureSensorId</code>)</td><td><code>TelemetryObservations</code> (<code>RecordedObservationId</code>)</td><td><code>RECORDED_OBSERVATION</code></td></tr><tr><td><code>EnergySensorRecordedObservation</code></td><td><code>EnergySensors</code></td><td><code>EnergySensors</code> (<code>EnergySensorId</code>)</td><td><code>TelemetryObservations</code> (<code>RecordedObservationId</code>)</td><td><code>RECORDED_OBSERVATION</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:containedIn</code> / <code>ex:containsSpace</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty &amp; owl:inverseOf</small>
-          </td>
-          <td><code>CityZones</code> / <code>SmartBuildings</code> &harr; <code>CityZones</code> / <code>SmartBuildings</code></td>
-          <td>8 polymorphic aliases:<br><code>CityZoneContainedInCityZone</code>, <code>CityZoneContainsCityZone</code>, <code>CityZoneContainedInBuilding</code>, <code>BuildingContainsCityZone</code>, <code>BuildingContainedInCityZone</code>, <code>CityZoneContainsBuilding</code>, <code>BuildingContainedInBuilding</code>, <code>BuildingContainsBuilding</code></td>
-          <td>
-            <span class="label-pill">:CONTAINED_IN</span>
-            <span class="label-pill">:CONTAINS_SPACE</span>
-          </td>
-          <td>Polymorphic abstract domain/range expansion across all 4 concrete pair combinations; inverse pairs reuse the same physical FK column with swapped keys.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:sharesMicrogridWith</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
-          </td>
-          <td><code>SmartBuildings</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>BuildingSharesMicrogrid</code></td>
-          <td>
-            <span class="label-pill">:SHARES_MICROGRID_WITH</span>
-          </td>
-          <td>Single physical self-referencing FK (<code>FK_SmartBuildings_SharesMicrogrid</code>) supporting undirected/bidirectional GQL traversal.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:installedInBuilding</code>
-          </td>
-          <td><code>GatewayNodes</code> / <code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>SmartBuildings</code></td>
-          <td><code>GatewayInstalledInBuilding</code><br><code>TempSensorInstalledInBuilding</code><br><code>EnergySensorInstalledInBuilding</code></td>
-          <td>
-            <span class="label-pill">:INSTALLED_IN_BUILDING</span>
-          </td>
-          <td>Polymorphic domain expansion from abstract <code>ex:IotDevice</code> to all 3 concrete device tables.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:hasMaintenanceJob</code>
-          </td>
-          <td><code>GatewayNodes</code> / <code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>MaintenanceJobs</code></td>
-          <td><code>GatewayHasMaintenanceJob</code><br><code>TempSensorHasMaintenanceJob</code><br><code>EnergySensorHasMaintenanceJob</code></td>
-          <td>
-            <span class="label-pill">:HAS_MAINTENANCE_JOB</span>
-          </td>
-          <td>Polymorphic domain expansion from abstract <code>ex:IotDevice</code> to all 3 concrete device tables.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:registeredToGateway</code><br>
-            <small style="color:var(--muted)">sh:minCount 1</small>
-          </td>
-          <td><code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>GatewayNodes</code></td>
-          <td><code>TempSensorRegisteredToGateway</code><br><code>EnergySensorRegisteredToGateway</code></td>
-          <td>
-            <span class="label-pill">:REGISTERED_TO_GATEWAY</span>
-          </td>
-          <td>Polymorphic domain expansion from abstract <code>ex:Sensor</code> to both concrete sensor tables.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:recordedObservation</code>
-          </td>
-          <td><code>TemperatureSensors</code> / <code>EnergySensors</code> &rarr; <code>TelemetryObservations</code></td>
-          <td><code>TempSensorRecordedObservation</code><br><code>EnergySensorRecordedObservation</code></td>
-          <td>
-            <span class="label-pill">:RECORDED_OBSERVATION</span>
-          </td>
-          <td>Polymorphic domain expansion from abstract <code>ex:Sensor</code> to both concrete sensor tables.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -658,21 +460,36 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class &amp; Anomalous Reading Query:</strong><br>Query across abstract <code>Sensor</code> label for readings &gt; 100.00</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query all IoT devices (<code>GatewayNode</code>, <code>TemperatureSensor</code>, <code>EnergySensor</code>) installed in a building</td>
           <td>
             <div class="query-box">GRAPH SmartCityGraph
-MATCH (s:Sensor)-[:RECORDED_OBSERVATION]->(o:TelemetryObservation)
-WHERE o.IsAnomalousReading = TRUE
-RETURN s.MacAddress, o.ReadingValue, o.ReadingTimestamp;</div>
+MATCH (d:IotDevice)-[:INSTALLED_IN_BUILDING]->(b:SmartBuilding)
+RETURN d.MacAddress, b.SpatialName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Spatial Containment &amp; Symmetric Microgrid:</strong><br>Traverse nested spatial hierarchy and undirected microgrid links</td>
+          <td><strong>Equivalent Class Filter:</strong><br>Find sensors that recorded anomalous readings (<code>ReadingValue &gt; 100.00</code>)</td>
           <td>
             <div class="query-box">GRAPH SmartCityGraph
-MATCH (b1:SmartBuilding)-[:CONTAINED_IN]->{1,5}(z:CityZone),
-      (b1)-[:SHARES_MICROGRID_WITH]-(b2:SmartBuilding)
-RETURN b1.SpatialName AS Building, z.SpatialName AS Zone, b2.SpatialName AS PeerBuilding;</div>
+MATCH (s:Sensor)-[:RECORDED_OBSERVATION]->(obs:TelemetryObservation)
+WHERE obs.IsAnomalousReading = TRUE
+RETURN s.MacAddress, obs.ReadingValue, obs.ReadingTimestamp;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Inverse &amp; Transitive Containment:</strong><br>Traverse nested spatial entities using <code>CONTAINS_SPACE</code></td>
+          <td>
+            <div class="query-box">GRAPH SmartCityGraph
+MATCH (parent:SpatialEntity)-[:CONTAINS_SPACE]->{1,3}(child:SpatialEntity)
+RETURN parent.SpatialName AS Container, child.SpatialName AS Contained;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Symmetric Microgrid Traversal:</strong><br>Find interconnected smart buildings</td>
+          <td>
+            <div class="query-box">GRAPH SmartCityGraph
+MATCH (b1:SmartBuilding)-[:SHARES_MICROGRID_WITH]-(b2:SmartBuilding)
+RETURN b1.SpatialName, b2.SpatialName;</div>
           </td>
         </tr>
       </tbody>
@@ -682,10 +499,10 @@ RETURN b1.SpatialName AS Building, z.SpatialName AS Zone, b2.SpatialName AS Peer
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Property Signatures:</strong> <code>SpatialEntity</code> exposes <code>(SpatialName)</code>, <code>IotDevice</code> exposes <code>(MacAddress)</code>, and <code>Sensor</code> exposes <code>(MacAddress, RegisteredToGatewayId)</code> identically across all implementing tables.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (e.g., <code>GatewayNodes</code>) while explicit labels use singular names (e.g., <code>LABEL GatewayNode</code>), avoiding conflicts with <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Stored Generated Columns:</strong> <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code> uses valid GoogleSQL syntax.</li>
-        <li><strong>Zero Orphan Reference Columns:</strong> Every object-property FK/reference column (including polymorphic <code>ContainedInSpatialEntityId</code>) is wired to an <code>EDGE TABLE</code>.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> Shared labels (<code>SpatialEntity</code>, <code>IotDevice</code>, <code>Sensor</code>) expose identical property names and types across all implementing node tables.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural table names (<code>CityZones</code>, <code>SmartBuildings</code>, <code>GatewayNodes</code>, etc.) cleanly avoid collisions with singular explicit labels under <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Stored Generated Column:</strong> <code>ex:AnomalousReading</code> is realized via GoogleSQL <code>IsAnomalousReading BOOL AS (ReadingValue &gt; 100.00) STORED</code>.</li>
+        <li><strong>SHACL Nullability:</strong> <code>sh:minCount 1</code> constraints on <code>ex:macAddress</code> and <code>ex:registeredToGateway</code> are enforced as <code>NOT NULL</code> columns.</li>
       </ul>
     </div>
   

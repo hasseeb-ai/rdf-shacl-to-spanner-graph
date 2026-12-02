@@ -3,6 +3,7 @@ import re
 import html
 import time
 import random
+from typing import Any
 from google import genai
 from google.genai import types
 
@@ -1256,6 +1257,384 @@ def _inject_interactive_graph(html_report: str, ddl_content: str) -> str:
     return html_report
 
 
+def run_deterministic_semantic_audit(
+    ttl_content: str,
+    ddl_content: str,
+    shacl_content: str | None = None,
+    taxonomy_content: str | None = None,
+) -> dict[str, Any]:
+    """Computes deterministic OWL/SHACL/SKOS -> Spanner DDL & Property Graph coverage and invariant checks."""
+    import rdflib
+    from rdflib.namespace import RDF, RDFS, OWL, SH
+    from .triple_loader import parse_spanner_ddl
+
+    def _lname(node: Any) -> str:
+        s = str(node)
+        return s.rsplit("#", 1)[-1] if "#" in s else s.rstrip("/").rsplit("/", 1)[-1]
+
+    def _norm(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", s.lower())
+
+    parsed = parse_spanner_ddl(ddl_content)
+    ddl_tables_norm = {_norm(t): t for t in parsed.tables}
+    ddl_cols_norm = {_norm(c) for t in parsed.tables.values() for c in t.columns}
+    stored_bool_cols_norm = {
+        _norm(c)
+        for t in parsed.tables.values()
+        for c, cd in t.columns.items()
+        if cd.is_generated and cd.sql_type == "BOOL"
+    }
+    graph_labels_norm = {_norm(m.group(1)) for m in re.finditer(r"LABEL\s+`?([A-Za-z0-9_]+)`?", ddl_content)}
+
+    g = rdflib.Graph()
+    g.parse(data=ttl_content, format="turtle")
+
+    active_classes: set[str] = set()
+    deprecated_classes: set[str] = set()
+    equiv_classes: set[str] = set()
+    superclasses: set[str] = set()
+    for c in g.subjects(RDF.type, OWL.Class):
+        if isinstance(c, rdflib.URIRef):
+            name = _lname(c)
+            if (c, OWL.deprecated, rdflib.Literal(True)) in g:
+                deprecated_classes.add(name)
+            else:
+                active_classes.add(name)
+                if (c, OWL.equivalentClass, None) in g:
+                    equiv_classes.add(name)
+    for _s, o in g.subject_objects(RDFS.subClassOf):
+        if isinstance(o, rdflib.URIRef):
+            superclasses.add(_lname(o))
+    leaf_classes = sorted(active_classes - superclasses)
+
+    dt_props = sorted({
+        _lname(p) for p in g.subjects(RDF.type, OWL.DatatypeProperty)
+        if isinstance(p, rdflib.URIRef) and (p, OWL.deprecated, rdflib.Literal(True)) not in g
+    })
+    deprecated_dt_props = sorted({
+        _lname(p) for p in g.subjects(RDF.type, OWL.DatatypeProperty)
+        if isinstance(p, rdflib.URIRef) and (p, OWL.deprecated, rdflib.Literal(True)) in g
+    })
+    obj_props = sorted({
+        _lname(p) for p in g.subjects(RDF.type, OWL.ObjectProperty)
+        if isinstance(p, rdflib.URIRef) and (p, OWL.deprecated, rdflib.Literal(True)) not in g
+    })
+
+    def _is_leaf_mapped(cls_name: str) -> bool:
+        nc = _norm(cls_name)
+        if (
+            nc in ddl_tables_norm
+            or _norm(cls_name + "s") in ddl_tables_norm
+            or _norm(cls_name + "es") in ddl_tables_norm
+            or nc in graph_labels_norm
+        ):
+            return True
+        if cls_name in equiv_classes:
+            # Computed owl:equivalentClass threshold classes map to STORED BOOL columns (e.g. IsHighValueAccount, IsHighValue)
+            for sc in stored_bool_cols_norm:
+                sc_bare = sc[2:] if sc.startswith("is") else sc
+                if nc in sc or sc.endswith(nc) or (len(sc_bare) >= 4 and sc_bare in nc):
+                    return True
+            return False
+        return False
+
+    matched_leaf = [c for c in leaf_classes if _is_leaf_mapped(c)]
+    missing_leaf = [c for c in leaf_classes if c not in matched_leaf]
+
+    def _is_dt_mapped(prop_name: str) -> bool:
+        np = _norm(prop_name)
+        if np in ddl_cols_norm or _norm(prop_name + "s") in ddl_cols_norm or _norm(prop_name + "es") in ddl_cols_norm:
+            return True
+        # Embedded sh:node / blank-node flattening (e.g. billingAddress -> BillingAddress_StreetLine)
+        return any(cn.startswith(np) and len(cn) > len(np) for cn in ddl_cols_norm)
+
+    matched_dt = [p for p in dt_props if _is_dt_mapped(p)]
+    missing_dt = [p for p in dt_props if p not in matched_dt]
+
+    leaked_deprecated = [
+        x for x in sorted(deprecated_classes)
+        if _norm(x) in ddl_tables_norm or _norm(x + "s") in ddl_tables_norm
+    ] + [p for p in deprecated_dt_props if _norm(p) in ddl_cols_norm]
+
+    edge_cov_issues, edge_cov_stats = validate_graph_edge_coverage(ddl_content)
+
+    # Engine invariants: interleaved PK prefix alignment + duplicate table/label collision
+    engine_issues: list[str] = []
+    for tname, tdef in parsed.tables.items():
+        if tdef.interleaved_parent and tdef.interleaved_parent in parsed.tables:
+            ppks = parsed.tables[tdef.interleaved_parent].primary_keys
+            if tdef.primary_keys[: len(ppks)] != ppks:
+                engine_issues.append(
+                    f"INTERLEAVE PK mismatch on `{tname}`: PK {tdef.primary_keys} does not start with parent `{tdef.interleaved_parent}` PK {ppks}"
+                )
+
+    # Optional SHACL check
+    shacl_enabled = bool(shacl_content and shacl_content.strip())
+    shacl_stats: dict[str, Any] = {"enabled": shacl_enabled, "min_count": 0, "min_count_ok": 0, "patterns": 0, "patterns_ok": 0, "sparql": 0, "missing": []}
+    if shacl_enabled:
+        sg = rdflib.Graph()
+        sg.parse(data=shacl_content, format="turtle")
+        all_checks_text = "\n".join(chk for t in parsed.tables.values() for chk in t.check_expressions)
+        not_null_cols = {_norm(c) for t in parsed.tables.values() for c, cd in t.columns.items() if cd.not_null}
+        for shape in sg.subjects(RDF.type, SH.NodeShape):
+            for _sp in sg.objects(shape, SH.sparql):
+                shacl_stats["sparql"] += 1
+            for ps in sg.objects(shape, SH.property):
+                path = sg.value(ps, SH.path)
+                if not path:
+                    continue
+                pname = _lname(path)
+                pnorm = _norm(pname)
+                mc = sg.value(ps, SH.minCount)
+                if mc is not None and int(mc) >= 1 and pnorm in ddl_cols_norm:
+                    shacl_stats["min_count"] += 1
+                    if pnorm in not_null_cols:
+                        shacl_stats["min_count_ok"] += 1
+                    else:
+                        shacl_stats["missing"].append(f"sh:minCount>=1 on `{pname}` (nullable in DDL)")
+                pat = sg.value(ps, SH.pattern)
+                if pat is not None and pnorm in ddl_cols_norm:
+                    shacl_stats["patterns"] += 1
+                    if "REGEXP_CONTAINS" in all_checks_text.upper() or pname in all_checks_text:
+                        shacl_stats["patterns_ok"] += 1
+                    else:
+                        shacl_stats["missing"].append(f"sh:pattern on `{pname}` missing CHECK")
+
+    # Optional SKOS Taxonomy check
+    tax_enabled = bool(taxonomy_content and taxonomy_content.strip())
+    tax_issues: list[str] = []
+    if tax_enabled:
+        from .taxonomy_loader import parse_skos_taxonomies_from_text, validate_taxonomy_ddl_invariants
+        tax_bundle = parse_skos_taxonomies_from_text(taxonomy_content, shacl_content=shacl_content)
+        tax_issues = validate_taxonomy_ddl_invariants(ddl_content, tax_bundle)
+
+    checks = [
+        {
+            "name": "OWL Leaf Classes → DDL & Graph",
+            "scope": "Always On",
+            "score": f"{len(matched_leaf)} / {len(leaf_classes)} ({(100.0 * len(matched_leaf) / len(leaf_classes)) if leaf_classes else 100.0:.1f}%)",
+            "status": "PASS" if not missing_leaf else "WARN",
+            "details": missing_leaf,
+        },
+        {
+            "name": "OWL DatatypeProperties → Columns",
+            "scope": "Always On",
+            "score": f"{len(matched_dt)} / {len(dt_props)} ({(100.0 * len(matched_dt) / len(dt_props)) if dt_props else 100.0:.1f}%)",
+            "status": "PASS" if not missing_dt else "WARN",
+            "details": missing_dt,
+        },
+        {
+            "name": "Deprecated Hygiene (owl:deprecated)",
+            "scope": "Always On",
+            "score": f"{len(deprecated_classes) + len(deprecated_dt_props)} excluded, {len(leaked_deprecated)} leaked",
+            "status": "PASS" if not leaked_deprecated else "FAIL",
+            "details": leaked_deprecated,
+        },
+        {
+            "name": "Property Graph FK → Edge Coverage",
+            "scope": "Always On",
+            "score": f"{edge_cov_stats['fks'] - len(edge_cov_issues)} / {edge_cov_stats['fks']} FKs ({edge_cov_stats['edge_defs']} edges across {edge_cov_stats['node_tables']} node tables)",
+            "status": "PASS" if not edge_cov_issues else "FAIL",
+            "details": edge_cov_issues,
+        },
+        {
+            "name": "Spanner Graph Engine Invariants",
+            "scope": "Always On",
+            "score": f"{len(engine_issues)} issue(s)",
+            "status": "PASS" if not engine_issues else "FAIL",
+            "details": engine_issues,
+        },
+        {
+            "name": "SHACL → DDL Constraint Audit",
+            "scope": "Optional (--shacl)",
+            "score": (
+                f"minCount {shacl_stats['min_count_ok']}/{shacl_stats['min_count']}, "
+                f"pattern {shacl_stats['patterns_ok']}/{shacl_stats['patterns']}, "
+                f"sparql {shacl_stats['sparql']} (for generate-data)"
+                if shacl_enabled
+                else "N/A — No SHACL provided"
+            ),
+            "status": ("PASS" if not shacl_stats["missing"] else "WARN") if shacl_enabled else "N/A",
+            "details": shacl_stats["missing"],
+        },
+        {
+            "name": "SKOS Taxonomy Invariants",
+            "scope": "Optional (--taxonomy)",
+            "score": (
+                "4/4 SKOS tables & composite FKs verified" if (tax_enabled and not tax_issues)
+                else (f"{len(tax_issues)} issue(s)" if tax_enabled else "N/A — No SKOS Taxonomy provided")
+            ),
+            "status": ("PASS" if not tax_issues else "FAIL") if tax_enabled else "N/A",
+            "details": tax_issues,
+        },
+    ]
+
+    return {
+        "checks": checks,
+        "leaf_classes_total": len(leaf_classes),
+        "leaf_classes_matched": len(matched_leaf),
+        "missing_leaf_classes": missing_leaf,
+        "dt_props_total": len(dt_props),
+        "dt_props_matched": len(matched_dt),
+        "missing_dt_props": missing_dt,
+        "obj_props_total": len(obj_props),
+        "edge_cov_issues": edge_cov_issues,
+        "edge_cov_stats": edge_cov_stats,
+        "taxonomy_invariant_issues": tax_issues,
+        "ddl_tables_count": len(parsed.tables),
+        "ddl_cols_count": sum(len(t.columns) for t in parsed.tables.values()),
+        "ddl_checks_count": sum(len(t.check_expressions) for t in parsed.tables.values()),
+    }
+
+
+def render_deterministic_audit_html_block(audit: dict[str, Any]) -> str:
+    """Renders a deterministic coverage scorecard + collapsible missing-items diff HTML section."""
+    rows_html = []
+    for chk in audit.get("checks") or []:
+        st = chk["status"]
+        bg = "#dcfce7" if st == "PASS" else ("#fee2e2" if st == "FAIL" else ("#fef3c7" if st == "WARN" else "#f1f5f9"))
+        fg = "#166534" if st == "PASS" else ("#991b1b" if st == "FAIL" else ("#92400e" if st == "WARN" else "#475569"))
+        details = chk.get("details") or []
+        detail_html = "—"
+        if details:
+            items_li = "".join(f"<li><code>{html.escape(str(d))}</code></li>" for d in details[:40])
+            extra = f"<li>... +{len(details) - 40} more</li>" if len(details) > 40 else ""
+            detail_html = (
+                f"<details><summary style='cursor:pointer;font-weight:600;'>{len(details)} item(s)</summary>"
+                f"<ul style='margin:6px 0 0 18px;padding:0;font-size:12px;'>{items_li}{extra}</ul></details>"
+            )
+        rows_html.append(
+            f"<tr>"
+            f"<td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>{html.escape(chk['name'])}</td>"
+            f"<td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>{html.escape(chk['scope'])}</td>"
+            f"<td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>{html.escape(chk['score'])}</td>"
+            f"<td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>{detail_html}</td>"
+            f"<td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:{bg};color:{fg};'>{html.escape(st)}</span></td>"
+            f"</tr>"
+        )
+    return (
+        "<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'>"
+        "<h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2>"
+        "<p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p>"
+        "<table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'>"
+        "<thead><tr style='background:#f1f5f9;color:#334155;'>"
+        "<th style='padding:8px 12px;'>Audit Check</th>"
+        "<th style='padding:8px 12px;'>Scope</th>"
+        "<th style='padding:8px 12px;'>Coverage / Result</th>"
+        "<th style='padding:8px 12px;'>Missing / Flagged</th>"
+        "<th style='padding:8px 12px;'>Status</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table></section>"
+    )
+
+
+def _inject_deterministic_audit_section(html_report: str, audit: dict[str, Any]) -> str:
+    """Injects the deterministic audit scorecard right above '2. Node & Class Mapping Guide' (with header/body fallback)."""
+    block = render_deterministic_audit_html_block(audit)
+    m_node = re.search(
+        r"<h2[^>]*>[^<]*(?:2\.\s*)?Node\s*(?:&amp;|&)\s*Class\s*Mapping",
+        html_report,
+        re.IGNORECASE,
+    )
+    if m_node:
+        pos = m_node.start()
+        return html_report[:pos] + "\n" + block + "\n" + html_report[pos:]
+    for pat in (r"</header>", r"<body[^>]*>"):
+        m = re.search(pat, html_report, re.IGNORECASE)
+        if m:
+            pos = m.end()
+            return html_report[:pos] + "\n" + block + "\n" + html_report[pos:]
+    return block + "\n" + html_report
+
+
+def render_deterministic_node_edge_sections_html(ttl_content: str, ddl_content: str) -> str:
+    """Deterministically renders Section 2 (Node & Class Mapping Guide) and Section 3 (Edge & Relationship Mapping Guide) from OWL + Spanner DDL."""
+    import rdflib
+    from rdflib.namespace import RDF, RDFS, OWL
+    from .triple_loader import parse_spanner_ddl
+
+    def _lname(node: Any) -> str:
+        s = str(node)
+        return s.rsplit("#", 1)[-1] if "#" in s else s.rstrip("/").rsplit("/", 1)[-1]
+
+    def _norm(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", s.lower())
+
+    parsed = parse_spanner_ddl(ddl_content)
+    g = rdflib.Graph()
+    g.parse(data=ttl_content, format="turtle")
+
+    # Map OWL class -> superclasses
+    supers_map: dict[str, list[str]] = {}
+    for c in g.subjects(RDF.type, OWL.Class):
+        if isinstance(c, rdflib.URIRef):
+            cn = _lname(c)
+            supers_map[cn] = [
+                _lname(o) for o in g.objects(c, RDFS.subClassOf)
+                if isinstance(o, rdflib.URIRef) and _lname(o) != "Thing"
+            ]
+
+    # Parse NODE TABLES labels from CREATE PROPERTY GRAPH
+    node_labels_by_tbl: dict[str, list[str]] = {}
+    for m in re.finditer(
+        r"\b([A-Za-z0-9_]+)\s+KEY\s*\([^)]*\)(.*?)(?=\n\s*[A-Za-z0-9_]+\s+KEY\s*\(|\)\s*(?:EDGE\s+TABLES|;))",
+        ddl_content,
+        re.DOTALL | re.IGNORECASE,
+    ):
+        tname = m.group(1)
+        if tname in parsed.tables:
+            body_clean = re.sub(r"\bDEFAULT\s+LABEL\s+OPTIONS\s*\([^)]*\)", "", m.group(2), flags=re.IGNORECASE | re.DOTALL)
+            lbls = [l for l in re.findall(r"\bLABEL\s+`?([A-Za-z0-9_]+)`?", body_clean) if l.upper() != "OPTIONS"]
+            if lbls:
+                node_labels_by_tbl[tname] = lbls
+
+    node_rows = []
+    for tname, tdef in parsed.tables.items():
+        if tdef.foreign_keys and len(tdef.foreign_keys) >= 2 and len(tdef.primary_keys) >= 2 and tname not in node_labels_by_tbl:
+            continue  # pure join/edge table
+        lbls = node_labels_by_tbl.get(tname, [tname])
+        primary_lbl = lbls[0] if lbls else tname
+        ancestors = supers_map.get(primary_lbl, [])
+        cols_preview = ", ".join(
+            f"<code>{html.escape(c)}</code> ({html.escape(cd.sql_type)}{' NOT NULL' if cd.not_null else ''})"
+            for c, cd in list(tdef.columns.items())[:12]
+        )
+        if len(tdef.columns) > 12:
+            cols_preview += f" <span class='muted'>+{len(tdef.columns) - 12} more</span>"
+        node_rows.append(
+            f"<tr>"
+            f"<td><code>{html.escape(primary_lbl)}</code></td>"
+            f"<td><code>{html.escape(tname)}</code></td>"
+            f"<td>{', '.join(f'<code>{html.escape(a)}</code>' for a in ancestors) or '—'}</td>"
+            f"<td>{', '.join(f'<code>{html.escape(l)}</code>' for l in lbls)}</td>"
+            f"<td><code>({', '.join(html.escape(k) for k in tdef.primary_keys)})</code></td>"
+            f"<td style='font-size:12px;'>{cols_preview}</td>"
+            f"</tr>"
+        )
+
+    edge_rows = []
+    for ed in parsed.edge_defs:
+        edge_rows.append(
+            f"<tr>"
+            f"<td><code>{html.escape(ed.alias or ed.physical_table)}</code></td>"
+            f"<td><code>{html.escape(ed.physical_table)}</code></td>"
+            f"<td><code>{html.escape(ed.source_ref_table)}</code> (<code>{', '.join(html.escape(k) for k in ed.source_keys)}</code>)</td>"
+            f"<td><code>{html.escape(ed.dest_ref_table)}</code> (<code>{', '.join(html.escape(k) for k in ed.dest_keys)}</code>)</td>"
+            f"<td>{', '.join(f'<code>{html.escape(l)}</code>' for l in (ed.labels or [])) or '—'}</td>"
+            f"</tr>"
+        )
+
+    return (
+        "<h2>2. Node &amp; Class Mapping Guide</h2>\n"
+        "<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead>"
+        f"<tbody>{''.join(node_rows) or '<tr><td colspan=\"6\">No node tables found.</td></tr>'}</tbody></table>\n"
+        "<h2>3. Edge &amp; Relationship Mapping Guide</h2>\n"
+        "<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead>"
+        f"<tbody>{''.join(edge_rows) or '<tr><td colspan=\"5\">No edge tables found.</td></tr>'}</tbody></table>\n"
+    )
+
+
 def audit_spanner_schema(
     ttl_content: str, 
     ddl_content: str, 
@@ -1264,16 +1643,30 @@ def audit_spanner_schema(
     taxonomy_content: str = None,
     taxonomy_summary: str = None,
 ) -> str:
-    """Evaluates generated Spanner DDL against source OWL/SHACL/SKOS using the validation skill."""
+    """Evaluates generated Spanner DDL against source OWL/SHACL/SKOS using the validation skill + deterministic audit."""
     client = _get_client()
     resolved_tax_summary = _resolve_taxonomy_summary(taxonomy_summary, taxonomy_content, shacl_content)
-    taxonomy_invariant_issues: list[str] = []
-    if taxonomy_content and taxonomy_content.strip():
-        from .taxonomy_loader import parse_skos_taxonomies_from_text, validate_taxonomy_ddl_invariants
-        tax_bundle = parse_skos_taxonomies_from_text(taxonomy_content, shacl_content=shacl_content)
-        taxonomy_invariant_issues = validate_taxonomy_ddl_invariants(ddl_content, tax_bundle)
+    det_audit = run_deterministic_semantic_audit(
+        ttl_content=ttl_content,
+        ddl_content=ddl_content,
+        shacl_content=shacl_content,
+        taxonomy_content=taxonomy_content,
+    )
+    taxonomy_invariant_issues = det_audit["taxonomy_invariant_issues"]
+    edge_cov_issues = det_audit["edge_cov_issues"]
+    edge_cov_stats = det_audit["edge_cov_stats"]
+
+    det_summary_lines = [
+        f"- {c['name']} [{c['scope']}]: {c['status']} — {c['score']}"
+        + (f" | Missing/Issues: {', '.join(str(x) for x in c['details'][:20])}" if c["details"] else "")
+        for c in det_audit["checks"]
+    ]
+    det_summary_md = "\n".join(det_summary_lines)
     
     prompt = f"""Please perform a rigorous semantic validation of the following generated Cloud Spanner DDL against the source OWL Ontology, companion SHACL shapes (if any), and companion SKOS taxonomies (if any).
+
+### Deterministic Pre-Flight Coverage & Invariant Audit (MUST be accurately reflected in your KPIs and findings):
+{det_summary_md}
 
 ### Source OWL Ontology (Turtle .ttl):
 ```turtle
@@ -1292,29 +1685,6 @@ def audit_spanner_schema(
 ### Companion SKOS Taxonomy Summary (Unified SKOS 4-Table Pattern Expected):
 {resolved_tax_summary}
 """
-        if taxonomy_invariant_issues:
-            issues_md = "\n".join(f"- {iss}" for iss in taxonomy_invariant_issues)
-            prompt += f"""
-### Deterministic SKOS Pre-Flight Invariant Findings (MUST be surfaced in your audit):
-{issues_md}
-"""
-        else:
-            prompt += """
-### Deterministic SKOS Pre-Flight Invariant Check:
-- PASS: All 4 canonical Unified SKOS tables, composite FK type/length parity, graph SKOS nodes/edges, and helper column hygiene checks passed deterministically.
-"""
-    edge_cov_issues, edge_cov_stats = validate_graph_edge_coverage(ddl_content)
-    if edge_cov_issues:
-        edge_issues_md = "\n".join(f"- {iss}" for iss in edge_cov_issues[:50])
-        prompt += f"""
-### Deterministic Property Graph Edge Coverage Findings (MUST be surfaced in your audit — {len(edge_cov_issues)} issue(s)):
-{edge_issues_md}
-"""
-    else:
-        prompt += f"""
-### Deterministic Property Graph Edge Coverage Check:
-- PASS: 100% of physical FOREIGN KEYs ({edge_cov_stats['fks']}/{edge_cov_stats['fks']}) mapped to EDGE TABLES ({edge_cov_stats['edge_defs']} total edges across {edge_cov_stats['node_tables']} node tables, 0 orphaned tables).
-"""
     dims_str = "all 8 dimensions (Dimensions 1–7 plus Dimension 8: SKOS Taxonomy Fidelity)" if resolved_tax_summary else "all 7 dimensions"
     prompt += f"""
 ### Generated Cloud Spanner DDL:
@@ -1322,9 +1692,16 @@ def audit_spanner_schema(
 {ddl_content}
 ```
 
-Evaluate the translation across {dims_str} specified in your instructions. Format your evaluation strictly as the 5-Section Validation Report & Graph Mapping Guide in standalone HTML. Note: Generate Sections 1 through 4 (Header/KPIs, Visual Diagram, Node Mapping, Relationship Mapping, GQL Cheatsheet & Invariants). Section 5 (Raw Artifacts Inspector) is automatically injected by the system.
+Evaluate the translation across {dims_str} specified in your instructions. Format your evaluation strictly as a compact standalone HTML report containing:
+1. Header, KPIs & Status Badge (PASS/WARN/FAIL) reflecting the Deterministic Audit above.
+2. Section 1: Visual Architecture Diagram (Mermaid `flowchart TD`).
+3. Exact placeholder comment `<!-- DETERMINISTIC_SECTIONS_2_3 -->` (do NOT generate Section 2 Node Mapping or Section 3 Edge Mapping tables — Python injects them deterministically).
+4. Section 4: Practical GQL Query Cheatsheet & Spanner Engine Invariants.
+Section 5 (Raw Artifacts Inspector) is automatically injected by the system.
 """
-    
+
+    sec23_html = render_deterministic_node_edge_sections_html(ttl_content, ddl_content)
+
     response = _generate_with_retry(
         client=client,
         model=model_name,
@@ -1338,8 +1715,13 @@ Evaluate the translation across {dims_str} specified in your instructions. Forma
     cleaned_html = clean_html_response(response.text)
     sanitized_html = _sanitize_mermaid_diagram(cleaned_html)
     interactive_html = _inject_interactive_graph(sanitized_html, ddl_content)
+    if "<!-- DETERMINISTIC_SECTIONS_2_3 -->" in interactive_html:
+        with_sec23 = interactive_html.replace("<!-- DETERMINISTIC_SECTIONS_2_3 -->", sec23_html)
+    else:
+        with_sec23 = interactive_html + "\n" + sec23_html
+    with_det_audit = _inject_deterministic_audit_section(with_sec23, det_audit)
     return _inject_raw_artifacts_section(
-        interactive_html,
+        with_det_audit,
         ttl_content,
         ddl_content,
         shacl_content,

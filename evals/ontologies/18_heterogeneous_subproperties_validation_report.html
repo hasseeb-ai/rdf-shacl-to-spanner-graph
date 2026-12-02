@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - ContainmentGraph</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Containment Hierarchy</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,10 +59,7 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +76,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +85,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -103,7 +98,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -112,18 +106,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-    }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
+      white-space: pre;
     }
 
     .mermaid {
@@ -133,42 +116,6 @@
       padding: 16px;
       margin: 16px 0;
       text-align: center;
-    }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
     }
   </style>
 </head>
@@ -181,25 +128,25 @@
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>containment.ttl</code></div>
           <div>SHACL: <code>containment-shacl.ttl</code></div>
-          <div>Target DDL: <code>ContainmentGraph</code></div>
+          <div>Target DDL: <code>ContainmentGraph.sql</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Node Tables</div>
+        <div class="num">4 / 4</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
         <div class="num">2</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (4/4 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">10</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">10 / 10</div>
+        <div class="label">Properties (9/9 NOT NULL)</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -207,7 +154,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -444,8 +391,7 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    SpatialEntity[&quot;&lt;b&gt;SpatialEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;No Physical Table&quot;]:::abstract
-
+    SpatialEntity[&quot;&lt;b&gt;SpatialEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;LABEL SpatialEntity NO PROPERTIES&quot;]:::abstract
     Buildings[&quot;&lt;b&gt;Buildings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BuildingId: STRING(MAX) [PK]&lt;br&gt;+ BuildingName: STRING(MAX)&quot;]:::concrete
     Apartments[&quot;&lt;b&gt;Apartments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ApartmentId: STRING(MAX) [PK]&lt;br&gt;+ ApartmentNumber: STRING(MAX)&lt;br&gt;+ LocatedOnFloor: INT64&quot;]:::concrete
     States[&quot;&lt;b&gt;States&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ StateId: STRING(MAX) [PK]&lt;br&gt;+ StateName: STRING(MAX)&quot;]:::concrete
@@ -460,119 +406,15 @@ flowchart TD
     States --&gt;|STATE_CONTAINS_CITY / CONTAINS| Cities
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Building</code><br><small style="color:var(--muted)"><code>ex:BuildingShape</code></small></td>
-          <td><code>Buildings</code></td>
-          <td>
-            <span class="label-pill">:Building</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>BuildingId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>BuildingName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>:SpatialEntity</code> (<code>NO PROPERTIES</code>) for uniform polymorphic querying; <code>NOT NULL</code> enforced from SHACL <code>sh:minCount 1</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Apartment</code><br><small style="color:var(--muted)"><code>ex:ApartmentShape</code></small></td>
-          <td><code>Apartments</code></td>
-          <td>
-            <span class="label-pill">:Apartment</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>ApartmentId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>ApartmentNumber STRING(MAX) NOT NULL</code><br>
-            <code>LocatedOnFloor INT64 NOT NULL</code>
-          </td>
-          <td>Table-Per-Concrete-Class; <code>LocatedOnFloor</code> isolated strictly to <code>Apartments</code> (no leakage to sibling tables); <code>xsd:integer</code> mapped to <code>INT64</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:State</code><br><small style="color:var(--muted)"><code>ex:StateShape</code></small></td>
-          <td><code>States</code></td>
-          <td>
-            <span class="label-pill">:State</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>StateId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>StateName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>:SpatialEntity</code> (<code>NO PROPERTIES</code>); <code>DEFAULT LABEL OPTIONS</code> preserves description and single-word synonyms.</td>
-        </tr>
-        <tr>
-          <td><code>ex:City</code><br><small style="color:var(--muted)"><code>ex:CityShape</code></small></td>
-          <td><code>Cities</code></td>
-          <td>
-            <span class="label-pill">:City</span>
-            <span class="label-pill">:SpatialEntity</span>
-          </td>
-          <td>
-            <code>CityId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>CityName STRING(MAX) NOT NULL</code><br>
-            <code>EstablishedDate DATE</code>
-          </td>
-          <td>Table-Per-Concrete-Class; <code>EstablishedDate</code> is nullable (no <code>sh:minCount 1</code> in SHACL) and mapped from <code>xsd:date</code> to <code>DATE</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 FKs (2 edges across 4 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 9/9, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Building</code></td><td><code>Buildings</code></td><td><code>SpatialEntity</code></td><td><code>Building</code>, <code>SpatialEntity</code></td><td><code>(BuildingId)</code></td><td style='font-size:12px;'><code>BuildingId</code> (STRING NOT NULL), <code>BuildingName</code> (STRING NOT NULL)</td></tr><tr><td><code>Apartment</code></td><td><code>Apartments</code></td><td><code>SpatialEntity</code></td><td><code>Apartment</code>, <code>SpatialEntity</code></td><td><code>(ApartmentId)</code></td><td style='font-size:12px;'><code>ApartmentId</code> (STRING NOT NULL), <code>ApartmentNumber</code> (STRING NOT NULL), <code>LocatedOnFloor</code> (INT64 NOT NULL)</td></tr><tr><td><code>State</code></td><td><code>States</code></td><td><code>SpatialEntity</code></td><td><code>State</code>, <code>SpatialEntity</code></td><td><code>(StateId)</code></td><td style='font-size:12px;'><code>StateId</code> (STRING NOT NULL), <code>StateName</code> (STRING NOT NULL)</td></tr><tr><td><code>City</code></td><td><code>Cities</code></td><td><code>SpatialEntity</code></td><td><code>City</code>, <code>SpatialEntity</code></td><td><code>(CityId)</code></td><td style='font-size:12px;'><code>CityId</code> (STRING NOT NULL), <code>CityName</code> (STRING NOT NULL), <code>EstablishedDate</code> (DATE)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>BuildingApartments</code></td><td><code>BuildingApartments</code></td><td><code>Buildings</code> (<code>BuildingId</code>)</td><td><code>Apartments</code> (<code>ApartmentId</code>)</td><td><code>BUILDING_CONTAINS_APARTMENT</code>, <code>CONTAINS</code></td></tr><tr><td><code>StateCities</code></td><td><code>StateCities</code></td><td><code>States</code> (<code>StateId</code>)</td><td><code>Cities</code> (<code>CityId</code>)</td><td><code>STATE_CONTAINS_CITY</code>, <code>CONTAINS</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:buildingContainsApartment</code><br>
-            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:contains</code></small>
-          </td>
-          <td><code>Buildings</code> &rarr; <code>Apartments</code></td>
-          <td><code>BuildingApartments</code></td>
-          <td>
-            <span class="label-pill">:BUILDING_CONTAINS_APARTMENT</span>
-            <span class="label-pill">:`CONTAINS`</span>
-          </td>
-          <td>Composite PK <code>(BuildingId, ApartmentId)</code> with FKs to <code>Buildings</code> and <code>Apartments</code>; multi-label subproperty accumulation exposes both specific and abstract <code>`CONTAINS`</code> labels.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:stateContainsCity</code><br>
-            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:contains</code></small>
-          </td>
-          <td><code>States</code> &rarr; <code>Cities</code></td>
-          <td><code>StateCities</code></td>
-          <td>
-            <span class="label-pill">:STATE_CONTAINS_CITY</span>
-            <span class="label-pill">:`CONTAINS`</span>
-          </td>
-          <td>Composite PK <code>(StateId, CityId)</code> with FKs to <code>States</code> and <code>Cities</code>; shares uniform <code>NO PROPERTIES</code> signature on <code>`CONTAINS`</code> with <code>BuildingApartments</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -583,22 +425,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Containment Query:</strong><br>Traverse abstract <code>`CONTAINS`</code> across all <code>SpatialEntity</code> types</td>
+          <td><strong>Polymorphic Subproperty Traversal:</strong><br>Query across all concrete containment relationships using the shared abstract <code>`CONTAINS`</code> edge label and <code>SpatialEntity</code> node label.</td>
           <td>
-            <div class="query-box">
-GRAPH ContainmentGraph
-MATCH (parent:SpatialEntity)-[:`CONTAINS`]->(child:SpatialEntity)
-RETURN LABELS(parent) AS ParentType, LABELS(child) AS ChildType;</div>
+            <div class="query-box">GRAPH ContainmentGraph
+MATCH (container:SpatialEntity)-[:`CONTAINS`]->(contained:SpatialEntity)
+RETURN LABELS(container) AS ContainerType, LABELS(contained) AS ContainedType;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Specialized Subproperty Traversal:</strong><br>Query specific <code>Building</code> &rarr; <code>Apartment</code> containment</td>
+          <td><strong>Concrete Edge &amp; Property Traversal:</strong><br>Traverse from <code>Building</code> to <code>Apartment</code> via <code>BUILDING_CONTAINS_APARTMENT</code>.</td>
           <td>
-            <div class="query-box">
-GRAPH ContainmentGraph
+            <div class="query-box">GRAPH ContainmentGraph
 MATCH (b:Building)-[:BUILDING_CONTAINS_APARTMENT]->(a:Apartment)
-WHERE a.LocatedOnFloor >= 3
+WHERE a.LocatedOnFloor >= 2
 RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Geographic Hierarchy Query:</strong><br>Traverse from <code>State</code> to <code>City</code> via <code>STATE_CONTAINS_CITY</code>.</td>
+          <td>
+            <div class="query-box">GRAPH ContainmentGraph
+MATCH (s:State)-[:STATE_CONTAINS_CITY]->(c:City)
+RETURN s.StateName, c.CityName, c.EstablishedDate;</div>
           </td>
         </tr>
       </tbody>
@@ -608,15 +456,13 @@ RETURN b.BuildingName, a.ApartmentNumber, a.LocatedOnFloor;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Signature Rule:</strong> <code>SpatialEntity</code> (across all 4 node tables) and <code>`CONTAINS`</code> (across both edge tables) uniformly declare <code>NO PROPERTIES</code>, preventing signature mismatch errors.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL reserved keyword <code>CONTAINS</code> is properly backtick-escaped (<code>LABEL `CONTAINS` NO PROPERTIES</code>).</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical table names are plural (<code>Buildings</code>, <code>Apartments</code>, <code>States</code>, <code>Cities</code>, <code>BuildingApartments</code>, <code>StateCities</code>) while explicit labels are singular/distinct, avoiding <code>DEFAULT LABEL</code> collisions.</li>
-        <li><strong>Referential Integrity:</strong> Foreign keys strictly enforce <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> constraints on all edge tables.</li>
+        <li><strong>Uniform Signature Rule:</strong> Shared labels <code>SpatialEntity</code> (across 4 node tables) and <code>`CONTAINS`</code> (across 2 edge tables) both declare <code>NO PROPERTIES</code>, guaranteeing identical property signatures.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> The GoogleSQL reserved keyword <code>CONTAINS</code> is properly backtick-escaped as <code>LABEL `CONTAINS` NO PROPERTIES</code> on both edge tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical tables use pluralized names (<code>Buildings</code>, <code>Apartments</code>, <code>States</code>, <code>Cities</code>, <code>BuildingApartments</code>, <code>StateCities</code>) while explicit labels use singular/relationship names, preventing <code>DEFAULT LABEL</code> collisions.</li>
+        <li><strong>SHACL &amp; Datatype Fidelity:</strong> All 9 <code>sh:minCount 1</code> constraints are enforced as <code>NOT NULL</code>, <code>ex:locatedOnFloor</code> maps to <code>INT64</code>, and <code>ex:establishedDate</code> maps to nullable <code>DATE</code>.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

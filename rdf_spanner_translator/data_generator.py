@@ -54,6 +54,7 @@ from ._datagen_runtime import (
     _compact_sql_inserts,
     _parse_rows_from_seed_sql,
     _split_sql_statements,
+    render_verification_html_report,
     verify_generated_graph,
     write_batches_as_sql,
 )
@@ -361,7 +362,7 @@ def _seed_and_load_preseeded(
 
 
 def _print_verification_summary(report: dict[str, Any]) -> None:
-    """Renders a Rich summary of live zero-orphan checks, row counts, and GQL queries."""
+    """Renders a Rich summary of 4-layer verification, zero-orphan checks, invariants, and GQL queries."""
     tbl = Table(title="Spanner Table Row Distribution (Live COUNT)")
     tbl.add_column("Table", style="cyan")
     tbl.add_column("Rows", justify="right", style="green")
@@ -375,18 +376,52 @@ def _print_verification_summary(report: dict[str, Any]) -> None:
     tbl.add_row("[bold]TOTAL ROWS[/bold]", f"[bold]{report['total_rows']:,}[/bold]")
     console.print(tbl)
 
+    layers = report.get("layers") or []
+    if layers:
+        ltbl = Table(title="4-Layer Verification Summary")
+        ltbl.add_column("Layer", style="cyan")
+        ltbl.add_column("Mode")
+        ltbl.add_column("Checks", justify="right")
+        ltbl.add_column("Status")
+        for ly in layers:
+            st = ly["status"]
+            st_disp = (
+                "[bold green]PASS[/bold green]"
+                if st == "PASS"
+                else ("[bold red]FAIL[/bold red]" if st == "FAIL" else "[yellow]SKIPPED[/yellow]")
+            )
+            ltbl.add_row(ly["name"], "Enabled" if ly["enabled"] else "Not Provided", f"{ly['passed']}/{ly['total']}", st_disp)
+        console.print(ltbl)
+
     orphans = report.get("orphan_checks") or []
     if orphans:
-        otbl = Table(title=f"Zero-Orphan Edge Integrity ({len(orphans)} checks)")
+        failed_orphans = [c for c in orphans if not c["ok"]]
+        shown = failed_orphans if len(orphans) > 25 and failed_orphans else orphans[:25]
+        otbl = Table(title=f"Zero-Orphan Edge & FK Integrity ({sum(1 for c in orphans if c['ok'])}/{len(orphans)} Passed)")
         otbl.add_column("Edge Table", style="cyan")
         otbl.add_column("Side")
         otbl.add_column("Target Table", style="magenta")
         otbl.add_column("Orphans", justify="right")
         otbl.add_column("Status")
-        for chk in orphans:
+        for chk in shown:
             st = "[bold green]PASS[/bold green]" if chk["ok"] else "[bold red]FAIL[/bold red]"
             otbl.add_row(chk["edge_table"], chk["side"], chk["ref_table"], str(chk["orphans"]), st)
+        if len(orphans) > len(shown):
+            otbl.add_row(f"[dim]... +{len(orphans) - len(shown)} more passing checks (see HTML report)[/dim]", "", "", "0", "[green]PASS[/green]")
         console.print(otbl)
+
+    invs = report.get("invariant_checks") or []
+    if invs:
+        itbl = Table(title=f"Blueprint / SHACL / Taxonomy Invariants ({sum(1 for c in invs if c['ok'])}/{len(invs)} Passed)")
+        itbl.add_column("Layer", style="cyan")
+        itbl.add_column("Table")
+        itbl.add_column("Rule")
+        itbl.add_column("Violations", justify="right")
+        itbl.add_column("Status")
+        for c in invs:
+            st = "[bold green]PASS[/bold green]" if c["ok"] else "[bold red]FAIL[/bold red]"
+            itbl.add_row(c["layer"], c["table"], c["name"], str(c["violations"]), st)
+        console.print(itbl)
 
     gqls = report.get("gql_results") or []
     if gqls:
@@ -1425,14 +1460,28 @@ def run_data_generator(
         )
 
         verification_report = None
+        verification_report_path = None
         if verify:
-            with console.status("[cyan]Verifying zero-orphan edge integrity & running live GQL queries..."):
-                verification_report = verify_generated_graph(client, schema_meta, blueprint)
+            with console.status("[cyan]Running 4-layer verification (100% FK/edge checks, invariants & GQL queries)..."):
+                verification_report = verify_generated_graph(client, schema_meta, blueprint, shacl_text=shacl_text)
             _print_verification_summary(verification_report)
+            ref_path = save_blueprint or blueprint_path or ddl_path
+            ref_dir = os.path.dirname(os.path.abspath(ref_path)) if ref_path else os.getcwd()
+            stem = Path(ddl_path).stem
+            verification_report_path = os.path.join(ref_dir, f"{stem}_verification_report.html")
+            html_out = render_verification_html_report(
+                verification_report,
+                ddl_path=ddl_path,
+                database=target_db,
+            )
+            os.makedirs(ref_dir, exist_ok=True)
+            with open(verification_report_path, "w", encoding="utf-8") as hf:
+                hf.write(html_out)
+            console.print(f"[green]✓ Verification HTML report saved[/green] to [cyan]{verification_report_path}[/cyan]")
             if verification_report["ok"]:
-                console.print("[bold green]✓ Verification PASSED (0 orphan edges, all GQL queries succeeded).[/bold green]")
+                console.print("[bold green]✓ Verification PASSED (0 orphan edges, all invariants & GQL queries succeeded).[/bold green]")
             else:
-                console.print("[bold red]✗ Verification found issues — see tables above.[/bold red]")
+                console.print("[bold red]✗ Verification found issues — see tables / HTML report above.[/bold red]")
 
         return {
             "ok": True if verification_report is None else bool(verification_report["ok"]),
@@ -1445,6 +1494,7 @@ def run_data_generator(
             "healed_tables": healed_tables,
             "blueprint": blueprint,
             "verification": verification_report,
+            "verification_report_path": verification_report_path,
         }
     finally:
         if is_main_thread and prev_sigint is not None:

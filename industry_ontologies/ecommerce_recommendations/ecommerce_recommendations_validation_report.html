@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +87,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -112,18 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-    }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
+      white-space: pre;
     }
 
     .mermaid {
@@ -133,42 +119,6 @@
       padding: 16px;
       margin: 16px 0;
       text-align: center;
-    }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
     }
   </style>
 </head>
@@ -180,11 +130,11 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:EcommerceOntology</code></div>
-          <div>SHACL: <code>11 NodeShapes</code></div>
+          <div>SHACL: <code>Companion Shapes (11 NodeShapes)</code></div>
           <div>Target Graph: <code>EcommerceGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -198,7 +148,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">16</div>
+        <div class="num">8 / 8 (100%)</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -207,7 +157,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -445,238 +395,50 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     User[&quot;&lt;b&gt;User&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36)&lt;br&gt;+ UserName: STRING(MAX)&quot;]:::abstract
-    Product[&quot;&lt;b&gt;Product&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductPrice: NUMERIC&lt;br&gt;+ CategoryId: STRING(36)&quot;]:::abstract
+    Customer[&quot;&lt;b&gt;Customers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&lt;br&gt;+ PlacedOrderId: STRING(36)&quot;]:::concrete
+    Merchant[&quot;&lt;b&gt;Merchants&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&quot;]:::concrete
 
-    Customers[&quot;&lt;b&gt;Customers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&lt;br&gt;+ PlacedOrderId: STRING(36)&quot;]:::concrete
-    Merchants[&quot;&lt;b&gt;Merchants&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserId: STRING(36) [PK]&lt;br&gt;+ UserName: STRING(MAX)&quot;]:::concrete
-    Orders[&quot;&lt;b&gt;Orders&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrderId: STRING(36) [PK]&lt;br&gt;+ OrderDate: TIMESTAMP&quot;]:::concrete
-    Reviews[&quot;&lt;b&gt;Reviews&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ReviewId: STRING(36) [PK]&lt;br&gt;+ IsHighRatingReview: BOOL&quot;]:::concrete
-    Categories[&quot;&lt;b&gt;Categories&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CategoryId: STRING(36) [PK]&lt;br&gt;+ CategoryName: STRING(MAX)&quot;]:::concrete
+    Product[&quot;&lt;b&gt;Product&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::abstract
+    Book[&quot;&lt;b&gt;Books&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&quot;]:::concrete
+    Electronics[&quot;&lt;b&gt;ElectronicsItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&quot;]:::concrete
+    Clothing[&quot;&lt;b&gt;ClothingItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&quot;]:::concrete
 
-    Books[&quot;&lt;b&gt;Books&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
-    ElectronicsItems[&quot;&lt;b&gt;ElectronicsItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
-    ClothingItems[&quot;&lt;b&gt;ClothingItems&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ProductId: STRING(36) [PK]&lt;br&gt;+ ProductPrice: NUMERIC&quot;]:::concrete
+    Order[&quot;&lt;b&gt;Orders&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrderId: STRING(36) [PK]&lt;br&gt;+ OrderDate: TIMESTAMP&quot;]:::concrete
+    Review[&quot;&lt;b&gt;Reviews&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ReviewId: STRING(36) [PK]&lt;br&gt;+ IsHighRatingReview: BOOL [STORED]&quot;]:::concrete
+    Category[&quot;&lt;b&gt;Categories&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CategoryId: STRING(36) [PK]&lt;br&gt;+ CategoryName: STRING(MAX)&quot;]:::concrete
 
-    User -.-&gt;|Table-Per-Concrete| Customers
-    User -.-&gt;|Table-Per-Concrete| Merchants
-    Product -.-&gt;|Table-Per-Concrete| Books
-    Product -.-&gt;|Table-Per-Concrete| ElectronicsItems
-    Product -.-&gt;|Table-Per-Concrete| ClothingItems
+    User -.-&gt;|Table-Per-Concrete| Customer
+    User -.-&gt;|Table-Per-Concrete| Merchant
+    Product -.-&gt;|Table-Per-Concrete| Book
+    Product -.-&gt;|Table-Per-Concrete| Electronics
+    Product -.-&gt;|Table-Per-Concrete| Clothing
 
-    Customers --&gt;|PLACED_ORDER| Orders
-    Orders --&gt;|ORDER_CONTAINS| Books
-    Orders --&gt;|ORDER_CONTAINS| ElectronicsItems
-    Orders --&gt;|ORDER_CONTAINS| ClothingItems
-    Reviews --&gt;|REVIEWED_BY| Customers
-    Reviews --&gt;|REVIEW_FOR| Books
-    Reviews --&gt;|REVIEW_FOR| ElectronicsItems
-    Reviews --&gt;|REVIEW_FOR| ClothingItems
-    Books --&gt;|HAS_CATEGORY| Categories
-    ElectronicsItems --&gt;|HAS_CATEGORY| Categories
-    ClothingItems --&gt;|HAS_CATEGORY| Categories
-    Categories --&gt;|SUB_CATEGORY_OF / PARENT_CATEGORY_OF| Categories
-    Books --&gt;|FREQUENTLY_BOUGHT_WITH| ElectronicsItems
+    Customer --&gt;|PLACED_ORDER| Order
+    Order --&gt;|ORDER_CONTAINS| Book
+    Order --&gt;|ORDER_CONTAINS| Electronics
+    Order --&gt;|ORDER_CONTAINS| Clothing
+
+    Review --&gt;|REVIEWED_BY| Customer
+    Review --&gt;|REVIEW_FOR| Book
+    Review --&gt;|REVIEW_FOR| Electronics
+    Review --&gt;|REVIEW_FOR| Clothing
+
+    Book --&gt;|HAS_CATEGORY| Category
+    Electronics --&gt;|HAS_CATEGORY| Category
+    Clothing --&gt;|HAS_CATEGORY| Category
+    Category --&gt;|SUB_CATEGORY_OF| Category
+    Book --&gt;|FREQUENTLY_BOUGHT_WITH| Electronics
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Customer</code><br><small style="color:var(--muted)">SubClassOf <code>ex:User</code></small></td>
-          <td><code>Customers</code></td>
-          <td>
-            <span class="label-pill">:Customer</span>
-            <span class="label-pill">:User</span>
-          </td>
-          <td>
-            <code>UserId STRING(36) NOT NULL [PK]</code><br>
-            <code>UserName STRING(MAX)</code><br>
-            <code>PlacedOrderId STRING(36) NOT NULL</code>
-          </td>
-          <td>Inherits <code>UserId</code> &amp; <code>UserName</code> from abstract <code>ex:User</code>. Enforces <code>sh:minCount 1</code> on <code>PlacedOrderId</code> via <code>NOT NULL</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Merchant</code><br><small style="color:var(--muted)">SubClassOf <code>ex:User</code></small></td>
-          <td><code>Merchants</code></td>
-          <td>
-            <span class="label-pill">:Merchant</span>
-            <span class="label-pill">:User</span>
-          </td>
-          <td>
-            <code>UserId STRING(36) NOT NULL [PK]</code><br>
-            <code>UserName STRING(MAX)</code>
-          </td>
-          <td>Inherits <code>UserId</code> &amp; <code>UserName</code> from abstract <code>ex:User</code>. Bottom-up isolated from <code>PlacedOrderId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Book</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
-          <td><code>Books</code></td>
-          <td>
-            <span class="label-pill">:Book</span>
-            <span class="label-pill">:Product</span>
-          </td>
-          <td>
-            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
-            <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36)</code><br>
-            <code>FrequentlyBoughtWithProductId STRING(36)</code>
-          </td>
-          <td>Table-per-concrete-class flattening of abstract <code>ex:Product</code>. Exposes uniform <code>:Product</code> property signature.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Electronics</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
-          <td><code>ElectronicsItems</code></td>
-          <td>
-            <span class="label-pill">:Electronics</span>
-            <span class="label-pill">:Product</span>
-          </td>
-          <td>
-            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
-            <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36)</code><br>
-            <code>FrequentlyBoughtWithProductId STRING(36)</code>
-          </td>
-          <td>Table named <code>ElectronicsItems</code> to avoid duplicate label collision with <code>LABEL Electronics</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Clothing</code><br><small style="color:var(--muted)">SubClassOf <code>ex:Product</code></small></td>
-          <td><code>ClothingItems</code></td>
-          <td>
-            <span class="label-pill">:Clothing</span>
-            <span class="label-pill">:Product</span>
-          </td>
-          <td>
-            <code>ProductId STRING(36) NOT NULL [PK]</code><br>
-            <code>ProductPrice NUMERIC</code><br>
-            <code>CategoryId STRING(36)</code><br>
-            <code>FrequentlyBoughtWithProductId STRING(36)</code>
-          </td>
-          <td>Table named <code>ClothingItems</code> to avoid duplicate label collision with <code>LABEL Clothing</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Order</code></td>
-          <td><code>Orders</code></td>
-          <td>
-            <span class="label-pill">:`Order`</span>
-          </td>
-          <td>
-            <code>OrderId STRING(36) NOT NULL [PK]</code><br>
-            <code>OrderDate TIMESTAMP</code><br>
-            <code>OrderContainsProductId STRING(36) NOT NULL</code>
-          </td>
-          <td>Reserved keyword <code>Order</code> properly backtick-escaped. Enforces <code>sh:minCount 1</code> on <code>OrderContainsProductId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Review</code> &amp;<br><code>ex:HighRatingReview</code></td>
-          <td><code>Reviews</code></td>
-          <td>
-            <span class="label-pill">:Review</span>
-          </td>
-          <td>
-            <code>ReviewId STRING(36) NOT NULL [PK]</code><br>
-            <code>RatingValue INT64</code><br>
-            <code>ReviewText STRING(MAX)</code><br>
-            <code>IsHighRatingReview BOOL AS (RatingValue >= 4) STORED</code><br>
-            <code>ReviewedByCustomerId STRING(36)</code><br>
-            <code>ReviewForProductId STRING(36)</code>
-          </td>
-          <td><code>owl:equivalentClass</code> restriction (<code>ratingValue >= 4</code>) materialized as a GoogleSQL <code>STORED</code> generated column.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Category</code></td>
-          <td><code>Categories</code></td>
-          <td>
-            <span class="label-pill">:Category</span>
-          </td>
-          <td>
-            <code>CategoryId STRING(36) NOT NULL [PK]</code><br>
-            <code>CategoryName STRING(MAX)</code><br>
-            <code>SubCategoryOfCategoryId STRING(36)</code>
-          </td>
-          <td>Self-referencing foreign key <code>FK_Categories_SubCategoryOf</code> supports hierarchical category traversal.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>9 / 9 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>8 / 8 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>6 / 6 FKs (22 edges across 8 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 0/0, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Category</code></td><td><code>Categories</code></td><td>—</td><td><code>Category</code></td><td><code>(CategoryId)</code></td><td style='font-size:12px;'><code>CategoryId</code> (STRING NOT NULL), <code>CategoryName</code> (STRING), <code>SubCategoryOfCategoryId</code> (STRING)</td></tr><tr><td><code>Order</code></td><td><code>Orders</code></td><td>—</td><td><code>Order</code></td><td><code>(OrderId)</code></td><td style='font-size:12px;'><code>OrderId</code> (STRING NOT NULL), <code>OrderDate</code> (TIMESTAMP), <code>OrderContainsProductId</code> (STRING NOT NULL)</td></tr><tr><td><code>Customer</code></td><td><code>Customers</code></td><td><code>User</code></td><td><code>Customer</code>, <code>User</code></td><td><code>(UserId)</code></td><td style='font-size:12px;'><code>UserId</code> (STRING NOT NULL), <code>UserName</code> (STRING), <code>PlacedOrderId</code> (STRING NOT NULL)</td></tr><tr><td><code>Merchant</code></td><td><code>Merchants</code></td><td><code>User</code></td><td><code>Merchant</code>, <code>User</code></td><td><code>(UserId)</code></td><td style='font-size:12px;'><code>UserId</code> (STRING NOT NULL), <code>UserName</code> (STRING)</td></tr><tr><td><code>Book</code></td><td><code>Books</code></td><td><code>Product</code></td><td><code>Book</code>, <code>Product</code></td><td><code>(ProductId)</code></td><td style='font-size:12px;'><code>ProductId</code> (STRING NOT NULL), <code>ProductPrice</code> (NUMERIC), <code>CategoryId</code> (STRING), <code>FrequentlyBoughtWithProductId</code> (STRING)</td></tr><tr><td><code>Electronics</code></td><td><code>ElectronicsItems</code></td><td><code>Product</code></td><td><code>Electronics</code>, <code>Product</code></td><td><code>(ProductId)</code></td><td style='font-size:12px;'><code>ProductId</code> (STRING NOT NULL), <code>ProductPrice</code> (NUMERIC), <code>CategoryId</code> (STRING), <code>FrequentlyBoughtWithProductId</code> (STRING)</td></tr><tr><td><code>Clothing</code></td><td><code>ClothingItems</code></td><td><code>Product</code></td><td><code>Clothing</code>, <code>Product</code></td><td><code>(ProductId)</code></td><td style='font-size:12px;'><code>ProductId</code> (STRING NOT NULL), <code>ProductPrice</code> (NUMERIC), <code>CategoryId</code> (STRING), <code>FrequentlyBoughtWithProductId</code> (STRING)</td></tr><tr><td><code>Review</code></td><td><code>Reviews</code></td><td>—</td><td><code>Review</code></td><td><code>(ReviewId)</code></td><td style='font-size:12px;'><code>ReviewId</code> (STRING NOT NULL), <code>RatingValue</code> (INT64), <code>ReviewText</code> (STRING), <code>IsHighRatingReview</code> (BOOL), <code>ReviewedByCustomerId</code> (STRING), <code>ReviewForProductId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>CustomerPlacedOrder</code></td><td><code>Customers</code></td><td><code>Customers</code> (<code>UserId</code>)</td><td><code>Orders</code> (<code>PlacedOrderId</code>)</td><td><code>PLACED_ORDER</code></td></tr><tr><td><code>OrderContainsBook</code></td><td><code>Orders</code></td><td><code>Orders</code> (<code>OrderId</code>)</td><td><code>Books</code> (<code>OrderContainsProductId</code>)</td><td><code>ORDER_CONTAINS</code></td></tr><tr><td><code>OrderContainsElectronics</code></td><td><code>Orders</code></td><td><code>Orders</code> (<code>OrderId</code>)</td><td><code>ElectronicsItems</code> (<code>OrderContainsProductId</code>)</td><td><code>ORDER_CONTAINS</code></td></tr><tr><td><code>OrderContainsClothing</code></td><td><code>Orders</code></td><td><code>Orders</code> (<code>OrderId</code>)</td><td><code>ClothingItems</code> (<code>OrderContainsProductId</code>)</td><td><code>ORDER_CONTAINS</code></td></tr><tr><td><code>ReviewReviewedBy</code></td><td><code>Reviews</code></td><td><code>Reviews</code> (<code>ReviewId</code>)</td><td><code>Customers</code> (<code>ReviewedByCustomerId</code>)</td><td><code>REVIEWED_BY</code></td></tr><tr><td><code>ReviewForBook</code></td><td><code>Reviews</code></td><td><code>Reviews</code> (<code>ReviewId</code>)</td><td><code>Books</code> (<code>ReviewForProductId</code>)</td><td><code>REVIEW_FOR</code></td></tr><tr><td><code>ReviewForElectronics</code></td><td><code>Reviews</code></td><td><code>Reviews</code> (<code>ReviewId</code>)</td><td><code>ElectronicsItems</code> (<code>ReviewForProductId</code>)</td><td><code>REVIEW_FOR</code></td></tr><tr><td><code>ReviewForClothing</code></td><td><code>Reviews</code></td><td><code>Reviews</code> (<code>ReviewId</code>)</td><td><code>ClothingItems</code> (<code>ReviewForProductId</code>)</td><td><code>REVIEW_FOR</code></td></tr><tr><td><code>BookHasCategory</code></td><td><code>Books</code></td><td><code>Books</code> (<code>ProductId</code>)</td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>HAS_CATEGORY</code></td></tr><tr><td><code>ElectronicsHasCategory</code></td><td><code>ElectronicsItems</code></td><td><code>ElectronicsItems</code> (<code>ProductId</code>)</td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>HAS_CATEGORY</code></td></tr><tr><td><code>ClothingHasCategory</code></td><td><code>ClothingItems</code></td><td><code>ClothingItems</code> (<code>ProductId</code>)</td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>HAS_CATEGORY</code></td></tr><tr><td><code>CategorySubCategoryOf</code></td><td><code>Categories</code></td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>Categories</code> (<code>SubCategoryOfCategoryId</code>)</td><td><code>SUB_CATEGORY_OF</code></td></tr><tr><td><code>CategoryParentCategoryOf</code></td><td><code>Categories</code></td><td><code>Categories</code> (<code>SubCategoryOfCategoryId</code>)</td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>PARENT_CATEGORY_OF</code></td></tr><tr><td><code>BookFrequentlyBoughtWithBook</code></td><td><code>Books</code></td><td><code>Books</code> (<code>ProductId</code>)</td><td><code>Books</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>BookFrequentlyBoughtWithElectronics</code></td><td><code>Books</code></td><td><code>Books</code> (<code>ProductId</code>)</td><td><code>ElectronicsItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>BookFrequentlyBoughtWithClothing</code></td><td><code>Books</code></td><td><code>Books</code> (<code>ProductId</code>)</td><td><code>ClothingItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ElectronicsFrequentlyBoughtWithBook</code></td><td><code>ElectronicsItems</code></td><td><code>ElectronicsItems</code> (<code>ProductId</code>)</td><td><code>Books</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ElectronicsFrequentlyBoughtWithElectronics</code></td><td><code>ElectronicsItems</code></td><td><code>ElectronicsItems</code> (<code>ProductId</code>)</td><td><code>ElectronicsItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ElectronicsFrequentlyBoughtWithClothing</code></td><td><code>ElectronicsItems</code></td><td><code>ElectronicsItems</code> (<code>ProductId</code>)</td><td><code>ClothingItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ClothingFrequentlyBoughtWithBook</code></td><td><code>ClothingItems</code></td><td><code>ClothingItems</code> (<code>ProductId</code>)</td><td><code>Books</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ClothingFrequentlyBoughtWithElectronics</code></td><td><code>ClothingItems</code></td><td><code>ClothingItems</code> (<code>ProductId</code>)</td><td><code>ElectronicsItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr><tr><td><code>ClothingFrequentlyBoughtWithClothing</code></td><td><code>ClothingItems</code></td><td><code>ClothingItems</code> (<code>ProductId</code>)</td><td><code>ClothingItems</code> (<code>FrequentlyBoughtWithProductId</code>)</td><td><code>FREQUENTLY_BOUGHT_WITH</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:placedOrder</code><br><small style="color:var(--muted)">Required (<code>sh:minCount 1</code>)</small></td>
-          <td><code>Customers</code> &rarr; <code>Orders</code></td>
-          <td><code>CustomerPlacedOrder</code></td>
-          <td><span class="label-pill">:PLACED_ORDER</span></td>
-          <td>Backed by <code>Customers.PlacedOrderId</code> with <code>FK_Customers_PlacedOrder</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:orderContains</code><br><small style="color:var(--muted)">Polymorphic Range (<code>ex:Product</code>)</small></td>
-          <td><code>Orders</code> &rarr; <code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code></td>
-          <td><code>OrderContainsBook</code>, <code>OrderContainsElectronics</code>, <code>OrderContainsClothing</code></td>
-          <td><span class="label-pill">:ORDER_CONTAINS</span></td>
-          <td>3 polymorphic edge aliases sharing <code>Orders.OrderContainsProductId</code> and uniform <code>LABEL ORDER_CONTAINS NO PROPERTIES</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:reviewedBy</code></td>
-          <td><code>Reviews</code> &rarr; <code>Customers</code></td>
-          <td><code>ReviewReviewedBy</code></td>
-          <td><span class="label-pill">:REVIEWED_BY</span></td>
-          <td>Backed by <code>Reviews.ReviewedByCustomerId</code> with <code>FK_Reviews_Customer</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:reviewFor</code><br><small style="color:var(--muted)">Polymorphic Range (<code>ex:Product</code>)</small></td>
-          <td><code>Reviews</code> &rarr; <code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code></td>
-          <td><code>ReviewForBook</code>, <code>ReviewForElectronics</code>, <code>ReviewForClothing</code></td>
-          <td><span class="label-pill">:REVIEW_FOR</span></td>
-          <td>3 polymorphic edge aliases sharing <code>Reviews.ReviewForProductId</code> and uniform <code>LABEL REVIEW_FOR NO PROPERTIES</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasCategory</code><br><small style="color:var(--muted)">Polymorphic Domain (<code>ex:Product</code>)</small></td>
-          <td><code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code> &rarr; <code>Categories</code></td>
-          <td><code>BookHasCategory</code>, <code>ElectronicsHasCategory</code>, <code>ClothingHasCategory</code></td>
-          <td><span class="label-pill">:HAS_CATEGORY</span></td>
-          <td>3 polymorphic edge aliases with physical FKs to <code>Categories(CategoryId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:subCategoryOf</code> &amp; <code>ex:parentCategoryOf</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code> &amp; <code>owl:inverseOf</code></small></td>
-          <td><code>Categories</code> &harr; <code>Categories</code></td>
-          <td><code>CategorySubCategoryOf</code>, <code>CategoryParentCategoryOf</code></td>
-          <td>
-            <span class="label-pill">:SUB_CATEGORY_OF</span>
-            <span class="label-pill">:PARENT_CATEGORY_OF</span>
-          </td>
-          <td>Inverse pair shares <code>Categories</code> physical storage with inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:frequentlyBoughtWith</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code>, Polymorphic <code>Product</code> &times; <code>Product</code></small></td>
-          <td><code>{Books, ElectronicsItems, ClothingItems}</code> &rarr; <code>{Books, ElectronicsItems, ClothingItems}</code></td>
-          <td>9 Cartesian Edge Aliases (e.g., <code>BookFrequentlyBoughtWithElectronics</code>)</td>
-          <td><span class="label-pill">:FREQUENTLY_BOUGHT_WITH</span></td>
-          <td>Full 3&times;3 polymorphic matrix across all concrete <code>Product</code> tables, unified under <code>LABEL FREQUENTLY_BOUGHT_WITH NO PROPERTIES</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -687,29 +449,38 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>:Product</code> superclass label</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>ex:Product</code> superclass label</td>
           <td>
             <div class="query-box">GRAPH EcommerceGraph
-MATCH (p:Product)-[:HAS_CATEGORY]->(c:Category)
-RETURN p.ProductId, p.ProductPrice, c.CategoryName;</div>
+MATCH (p:Product)
+RETURN p.ProductId, p.ProductPrice
+ORDER BY p.ProductPrice DESC;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Equivalent Class &amp; Traversal:</strong><br>Find customers who wrote high-rating reviews (<code>RatingValue &gt;= 4</code>)</td>
+          <td><strong>Customer Order &amp; Product Traversal:</strong><br>Multi-hop traversal from <code>Customer</code> to <code>Order</code> to <code>Product</code></td>
           <td>
             <div class="query-box">GRAPH EcommerceGraph
-MATCH (r:Review)-[:REVIEWED_BY]->(c:Customer),
-      (r)-[:REVIEW_FOR]->(p:Product)
+MATCH (c:Customer)-[:PLACED_ORDER]->(o:`Order`)-[:ORDER_CONTAINS]->(p:Product)
+RETURN c.UserName, o.OrderId, o.OrderDate, p.ProductId, p.ProductPrice;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Equivalent Class Filter:</strong><br>Query <code>ex:HighRatingReview</code> via stored generated column</td>
+          <td>
+            <div class="query-box">GRAPH EcommerceGraph
+MATCH (r:Review)-[:REVIEW_FOR]->(p:Product)
 WHERE r.IsHighRatingReview = TRUE
-RETURN c.UserName, p.ProductId, r.RatingValue;</div>
+RETURN p.ProductId, r.RatingValue, r.ReviewText;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric Recommendation Traversal:</strong><br>Bidirectional <code>FREQUENTLY_BOUGHT_WITH</code> product pairing</td>
+          <td><strong>Inverse &amp; Symmetric Traversal:</strong><br>Navigate <code>PARENT_CATEGORY_OF</code> and <code>FREQUENTLY_BOUGHT_WITH</code></td>
           <td>
             <div class="query-box">GRAPH EcommerceGraph
+MATCH (parent:Category)-[:PARENT_CATEGORY_OF]->(sub:Category)
 MATCH (p1:Product)-[:FREQUENTLY_BOUGHT_WITH]-(p2:Product)
-RETURN p1.ProductId, p2.ProductId;</div>
+RETURN parent.CategoryName, sub.CategoryName, p1.ProductId, p2.ProductId;</div>
           </td>
         </tr>
       </tbody>
@@ -719,10 +490,11 @@ RETURN p1.ProductId, p2.ProductId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Property Signatures:</strong> <code>:User</code> exposes identical <code>(UserId, UserName)</code> across <code>Customers</code> and <code>Merchants</code>; <code>:Product</code> exposes identical <code>(ProductId, ProductPrice, CategoryId)</code> across <code>Books</code>, <code>ElectronicsItems</code>, and <code>ClothingItems</code>.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> <code>Order</code> is properly escaped as <code>LABEL `Order`</code>.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All physical table names are plural/qualified (e.g., <code>ElectronicsItems</code>, <code>ClothingItems</code>) while graph labels remain singular (<code>Electronics</code>, <code>Clothing</code>).</li>
-        <li><strong>Stored Generated Columns:</strong> <code>ex:HighRatingReview</code> uses GoogleSQL-compliant <code>IsHighRatingReview BOOL AS (RatingValue &gt;= 4) STORED</code>.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared labels (<code>User</code>, <code>Product</code>, <code>ORDER_CONTAINS</code>, <code>REVIEW_FOR</code>, <code>HAS_CATEGORY</code>, <code>FREQUENTLY_BOUGHT_WITH</code>) expose identical property names and types across all participating tables.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> The reserved GoogleSQL keyword <code>Order</code> is properly escaped as <code>LABEL `Order`</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Pluralized/qualified table names (<code>Books</code>, <code>ElectronicsItems</code>, <code>ClothingItems</code>, <code>Customers</code>, <code>Merchants</code>, <code>Orders</code>, <code>Reviews</code>, <code>Categories</code>) avoid collisions with singular <code>DEFAULT LABEL</code> names.</li>
+        <li><strong>Stored Generated Column:</strong> <code>ex:HighRatingReview</code> is materialized via <code>IsHighRatingReview BOOL AS (RatingValue >= 4) STORED</code>.</li>
+        <li><strong>Zero Orphan Reference Columns:</strong> All 6 FK/object-property reference patterns are backed by 22 <code>EDGE TABLE</code> definitions, including polymorphic product endpoints, inverse category hierarchy, and symmetric product recommendations.</li>
       </ul>
     </div>
 

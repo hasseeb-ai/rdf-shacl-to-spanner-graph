@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - N-ary Relations &amp; Attributed Edges</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - N-ary Relations</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-
+    
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -89,7 +89,7 @@
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-
+    
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -98,7 +98,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -107,18 +106,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-    }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
+      white-space: pre;
     }
 
     .mermaid {
@@ -138,12 +126,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>http://example.org/nary</code></div>
-          <div>SHACL: <code>PersonShape, CompanyShape, EmploymentShape</code></div>
+          <div>Ontology: <code>nary.ttl</code></div>
+          <div>SHACL: <code>nary_shacl.ttl</code></div>
           <div>Target Graph: <code>NaryGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -158,7 +146,7 @@
       </div>
       <div class="kpi-card">
         <div class="num">10</div>
-        <div class="label">Mapped Properties</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -166,7 +154,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -403,81 +391,21 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Persons[&quot;&lt;b&gt;Persons&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PersonId: STRING(MAX) [PK]&lt;br&gt;+ FullName: STRING(MAX)&quot;]:::concrete
-    Companies[&quot;&lt;b&gt;Companies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompanyId: STRING(MAX) [PK]&lt;br&gt;+ CompanyName: STRING(MAX)&quot;]:::concrete
+    Persons[&quot;&lt;b&gt;Persons&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node Table :Person&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PersonId: STRING(MAX) [PK]&lt;br&gt;+ FullName: STRING(MAX)&quot;]:::concrete
+    Companies[&quot;&lt;b&gt;Companies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node Table :Company&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompanyId: STRING(MAX) [PK]&lt;br&gt;+ CompanyName: STRING(MAX)&quot;]:::concrete
 
-    Persons --&gt;|&quot;:EMPLOYMENT&lt;br&gt;(EmploymentId, JobTitle, SalaryAmount,&lt;br&gt;StartDate, EndDate, IsFullTime)&quot;| Companies
+    Persons --&gt;|&quot;EMPLOYMENT (Employments)&lt;br&gt;+ EmploymentId, JobTitle, SalaryAmount&lt;br&gt;+ StartDate, EndDate, IsFullTime&quot;| Companies
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Person</code><br><small style="color:var(--muted)"><code>ex:PersonShape</code></small></td>
-          <td><code>Persons</code></td>
-          <td>
-            <span class="label-pill">:Person</span>
-          </td>
-          <td>
-            <code>PersonId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>FullName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Direct concrete class-to-table mapping. SHACL <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>. Plural table name avoids duplicate label collision with <code>LABEL Person</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Company</code><br><small style="color:var(--muted)"><code>ex:CompanyShape</code></small></td>
-          <td><code>Companies</code></td>
-          <td>
-            <span class="label-pill">:Company</span>
-          </td>
-          <td>
-            <code>CompanyId STRING(MAX) NOT NULL [PK]</code><br>
-            <code>CompanyName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Direct concrete class-to-table mapping. SHACL <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>. Plural table name avoids duplicate label collision with <code>LABEL Company</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 FKs (1 edges across 2 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 8/8, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Persons</code></td><td><code>Persons</code></td><td>—</td><td><code>Persons</code></td><td><code>(PersonId)</code></td><td style='font-size:12px;'><code>PersonId</code> (STRING NOT NULL), <code>FullName</code> (STRING NOT NULL)</td></tr><tr><td><code>Companies</code></td><td><code>Companies</code></td><td>—</td><td><code>Companies</code></td><td><code>(CompanyId)</code></td><td style='font-size:12px;'><code>CompanyId</code> (STRING NOT NULL), <code>CompanyName</code> (STRING NOT NULL)</td></tr><tr><td><code>Employments</code></td><td><code>Employments</code></td><td>—</td><td><code>Employments</code></td><td><code>(EmploymentId)</code></td><td style='font-size:12px;'><code>EmploymentId</code> (STRING NOT NULL), <code>EmployeeId</code> (STRING NOT NULL), <code>EmployerId</code> (STRING NOT NULL), <code>JobTitle</code> (STRING NOT NULL), <code>SalaryAmount</code> (NUMERIC NOT NULL), <code>StartDate</code> (DATE NOT NULL), <code>EndDate</code> (DATE), <code>IsFullTime</code> (BOOL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>Employments</code></td><td><code>Employments</code></td><td><code>Persons</code> (<code>EmployeeId</code>)</td><td><code>Companies</code> (<code>EmployerId</code>)</td><td><code>EMPLOYMENT</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:Employment</code> (Association Class)<br>
-            <small style="color:var(--muted)">via <code>ex:hasEmployee</code> &amp; <code>ex:hasEmployer</code></small>
-          </td>
-          <td><code>Persons</code> &rarr; <code>Companies</code></td>
-          <td><code>Employments</code></td>
-          <td>
-            <span class="label-pill">:EMPLOYMENT</span>
-          </td>
-          <td>W3C N-ary relation pattern collapsed into a single attributed <code>EDGE TABLE</code>. Carries 6 properties (<code>EmploymentId</code>, <code>JobTitle</code>, <code>SalaryAmount NUMERIC</code>, <code>StartDate DATE</code>, <code>EndDate DATE</code>, <code>IsFullTime BOOL</code>) with <code>SOURCE KEY (EmployeeId)</code> and <code>DESTINATION KEY (EmployerId)</code> backed by FKs.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -488,22 +416,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Attributed Edge Traversal:</strong><br>Filter on N-ary employment metadata</td>
+          <td><strong>Attributed Edge Traversal:</strong><br>Query N-ary employment metadata on the edge</td>
           <td>
-            <div class="query-box">
-GRAPH NaryGraph
+            <div class="query-box">GRAPH NaryGraph
 MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company)
-WHERE e.IsFullTime = TRUE AND e.SalaryAmount >= 100000
+WHERE e.IsFullTime = TRUE
 RETURN p.FullName, e.JobTitle, e.SalaryAmount, c.CompanyName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Temporal Employment Lookup:</strong><br>Find active employments (no end date)</td>
+          <td><strong>Temporal Filtering:</strong><br>Find active employments without an end date</td>
           <td>
-            <div class="query-box">
-GRAPH NaryGraph
+            <div class="query-box">GRAPH NaryGraph
 MATCH (p:Person)-[e:EMPLOYMENT]->(c:Company)
-WHERE e.EndDate IS NULL
+WHERE e.EndDate IS NULL AND e.StartDate >= DATE '2023-01-01'
 RETURN p.FullName, c.CompanyName, e.StartDate;</div>
           </td>
         </tr>
@@ -514,9 +440,9 @@ RETURN p.FullName, c.CompanyName, e.StartDate;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>No Duplicate Label Collision:</strong> Element tables use plural names (<code>Persons</code>, <code>Companies</code>, <code>Employments</code>) while explicit labels use singular/distinct names (<code>Person</code>, <code>Company</code>, <code>EMPLOYMENT</code>) alongside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Datatype &amp; Nullability Fidelity:</strong> All SHACL <code>sh:minCount 1</code> constraints map to <code>NOT NULL</code>; <code>xsd:decimal</code> maps to <code>NUMERIC</code>; <code>xsd:date</code> maps to <code>DATE</code>; <code>xsd:boolean</code> maps to <code>BOOL</code>.</li>
-        <li><strong>Referential Integrity:</strong> <code>FK_Employments_Employee</code> and <code>FK_Employments_Employer</code> strictly enforce edge endpoint validity.</li>
+        <li><strong>W3C N-ary Association Pattern:</strong> <code>ex:Employment</code> is cleanly realized as an attributed <code>EDGE TABLE</code> (<code>Employments</code>) connecting <code>Persons</code> and <code>Companies</code> with 100% FK coverage (2/2 FKs).</li>
+        <li><strong>SHACL Constraint Fidelity:</strong> All 8 <code>sh:minCount 1</code> constraints are enforced as <code>NOT NULL</code> in physical DDL; optional properties (<code>EndDate</code>, <code>IsFullTime</code>) remain nullable.</li>
+        <li><strong>Label &amp; Metadata Hygiene:</strong> <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> is applied cleanly without colliding with explicit singular labels (<code>Person</code>, <code>Company</code>, <code>EMPLOYMENT</code>).</li>
       </ul>
     </div>
   

@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +87,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -134,6 +131,41 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -145,25 +177,25 @@
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:InversePropertiesOntology</code></div>
           <div>SHACL: <code>None</code></div>
-          <div>Target Graph: <code>InversePropertiesGraph</code></div>
+          <div>Target DDL: <code>InversePropertiesGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
-        <div class="label">Node Tables</div>
+        <div class="num">3 / 3</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (2 Tables)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Mapped Properties</div>
+        <div class="num">4 / 4</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,7 +203,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -406,6 +438,7 @@
     <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
+    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     Enterprises[&quot;&lt;b&gt;Enterprises&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EnterpriseId: STRING(36) [PK]&lt;br&gt;+ EnterpriseName: STRING(MAX)&quot;]:::concrete
     Contractors[&quot;&lt;b&gt;Contractors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ContractorId: STRING(36) [PK]&lt;br&gt;+ ContractorName: STRING(MAX)&lt;br&gt;+ HourlyRate: NUMERIC&quot;]:::concrete
@@ -417,124 +450,15 @@ flowchart TD
     Projects --&gt;|HAS_ASSIGNED_CONTRACTOR| Contractors
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Enterprise</code></td>
-          <td><code>Enterprises</code></td>
-          <td>
-            <span class="label-pill">:Enterprise</span>
-          </td>
-          <td>
-            <code>EnterpriseId STRING(36) [PK]</code><br>
-            <code>EnterpriseName STRING(MAX)</code>
-          </td>
-          <td>Concrete leaf class mapped 1:1 to pluralized physical table. <code>DEFAULT LABEL OPTIONS</code> preserves description and single-word synonyms.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Contractor</code></td>
-          <td><code>Contractors</code></td>
-          <td>
-            <span class="label-pill">:Contractor</span>
-          </td>
-          <td>
-            <code>ContractorId STRING(36) [PK]</code><br>
-            <code>ContractorName STRING(MAX)</code><br>
-            <code>HourlyRate NUMERIC</code>
-          </td>
-          <td>Concrete leaf class mapped 1:1 to pluralized physical table. <code>xsd:decimal</code> mapped to Spanner <code>NUMERIC</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Project</code></td>
-          <td><code>Projects</code></td>
-          <td>
-            <span class="label-pill">:Project</span>
-          </td>
-          <td>
-            <code>ProjectId STRING(36) [PK]</code><br>
-            <code>ProjectName STRING(MAX)</code>
-          </td>
-          <td>Concrete leaf class mapped 1:1 to pluralized physical table.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 FKs (4 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Enterprises</code></td><td><code>Enterprises</code></td><td>—</td><td><code>Enterprises</code></td><td><code>(EnterpriseId)</code></td><td style='font-size:12px;'><code>EnterpriseId</code> (STRING NOT NULL), <code>EnterpriseName</code> (STRING)</td></tr><tr><td><code>Contractors</code></td><td><code>Contractors</code></td><td>—</td><td><code>Contractors</code></td><td><code>(ContractorId)</code></td><td style='font-size:12px;'><code>ContractorId</code> (STRING NOT NULL), <code>ContractorName</code> (STRING), <code>HourlyRate</code> (NUMERIC)</td></tr><tr><td><code>Projects</code></td><td><code>Projects</code></td><td>—</td><td><code>Projects</code></td><td><code>(ProjectId)</code></td><td style='font-size:12px;'><code>ProjectId</code> (STRING NOT NULL), <code>ProjectName</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>EnterpriseContractors</code></td><td><code>EnterpriseContractors</code></td><td><code>Enterprises</code> (<code>EnterpriseId</code>)</td><td><code>Contractors</code> (<code>ContractorId</code>)</td><td><code>CONTRACTS_WITH</code></td></tr><tr><td><code>ContractorEnterprises</code></td><td><code>EnterpriseContractors</code></td><td><code>Contractors</code> (<code>ContractorId</code>)</td><td><code>Enterprises</code> (<code>EnterpriseId</code>)</td><td><code>CONTRACTED_BY</code></td></tr><tr><td><code>ContractorProjects</code></td><td><code>ContractorProjects</code></td><td><code>Contractors</code> (<code>ContractorId</code>)</td><td><code>Projects</code> (<code>ProjectId</code>)</td><td><code>ASSIGNED_TO_PROJECT</code></td></tr><tr><td><code>ProjectContractors</code></td><td><code>ContractorProjects</code></td><td><code>Projects</code> (<code>ProjectId</code>)</td><td><code>Contractors</code> (<code>ContractorId</code>)</td><td><code>HAS_ASSIGNED_CONTRACTOR</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:contractsWith</code><br>
-            <small style="color:var(--muted)"><code>owl:inverseOf ex:contractedBy</code></small>
-          </td>
-          <td><code>Enterprises</code> &rarr; <code>Contractors</code></td>
-          <td><code>EnterpriseContractors</code></td>
-          <td>
-            <span class="label-pill">:CONTRACTS_WITH</span>
-          </td>
-          <td>Forward edge backed by deduplicated junction table <code>EnterpriseContractors</code> with composite PK <code>(EnterpriseId, ContractorId)</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:contractedBy</code><br>
-            <small style="color:var(--muted)">Inverse of <code>ex:contractsWith</code></small>
-          </td>
-          <td><code>Contractors</code> &rarr; <code>Enterprises</code></td>
-          <td><code>EnterpriseContractors AS ContractorEnterprises</code></td>
-          <td>
-            <span class="label-pill">:CONTRACTED_BY</span>
-          </td>
-          <td>Inverse edge reusing <code>EnterpriseContractors</code> physical storage with inverted <code>SOURCE KEY (ContractorId)</code> and <code>DESTINATION KEY (EnterpriseId)</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:assignedToProject</code><br>
-            <small style="color:var(--muted)"><code>owl:inverseOf ex:hasAssignedContractor</code></small>
-          </td>
-          <td><code>Contractors</code> &rarr; <code>Projects</code></td>
-          <td><code>ContractorProjects</code></td>
-          <td>
-            <span class="label-pill">:ASSIGNED_TO_PROJECT</span>
-          </td>
-          <td>Forward edge backed by deduplicated junction table <code>ContractorProjects</code> with composite PK <code>(ContractorId, ProjectId)</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:hasAssignedContractor</code><br>
-            <small style="color:var(--muted)">Inverse of <code>ex:assignedToProject</code></small>
-          </td>
-          <td><code>Projects</code> &rarr; <code>Contractors</code></td>
-          <td><code>ContractorProjects AS ProjectContractors</code></td>
-          <td>
-            <span class="label-pill">:HAS_ASSIGNED_CONTRACTOR</span>
-          </td>
-          <td>Inverse edge reusing <code>ContractorProjects</code> physical storage with inverted <code>SOURCE KEY (ProjectId)</code> and <code>DESTINATION KEY (ContractorId)</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -545,21 +469,27 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Forward &amp; Inverse Traversal:</strong><br>Navigate from Enterprise to Contractor and back via inverse edge</td>
+          <td><strong>Forward Edge Traversal:</strong><br>Navigate from Enterprise to Contractor via <code>CONTRACTS_WITH</code></td>
           <td>
-            <div class="query-box">
-GRAPH InversePropertiesGraph
-MATCH (e:Enterprise)-[:CONTRACTS_WITH]-&gt;(c:Contractor)-[:ASSIGNED_TO_PROJECT]-&gt;(p:Project)
-RETURN e.EnterpriseName, c.ContractorName, c.HourlyRate, p.ProjectName;</div>
+            <div class="query-box">GRAPH InversePropertiesGraph
+MATCH (e:Enterprise)-[:CONTRACTS_WITH]->(c:Contractor)
+RETURN e.EnterpriseName, c.ContractorName, c.HourlyRate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse Edge Navigation:</strong><br>Query directly from Project to Enterprise using aliased inverse edges</td>
+          <td><strong>Inverse Edge Alias Traversal:</strong><br>Navigate from Project to Contractor via <code>HAS_ASSIGNED_CONTRACTOR</code> (aliased over <code>ContractorProjects</code>)</td>
           <td>
-            <div class="query-box">
-GRAPH InversePropertiesGraph
-MATCH (p:Project)-[:HAS_ASSIGNED_CONTRACTOR]-&gt;(c:Contractor)-[:CONTRACTED_BY]-&gt;(e:Enterprise)
-RETURN p.ProjectName, c.ContractorName, e.EnterpriseName;</div>
+            <div class="query-box">GRAPH InversePropertiesGraph
+MATCH (p:Project)-[:HAS_ASSIGNED_CONTRACTOR]->(c:Contractor)
+RETURN p.ProjectName, c.ContractorName;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Multi-Hop Bidirectional Path:</strong><br>Trace Enterprise &rarr; Contractor &rarr; Project</td>
+          <td>
+            <div class="query-box">GRAPH InversePropertiesGraph
+MATCH (e:Enterprise)-[:CONTRACTS_WITH]->(c:Contractor)-[:ASSIGNED_TO_PROJECT]->(p:Project)
+RETURN e.EnterpriseName, c.ContractorName, p.ProjectName;</div>
           </td>
         </tr>
       </tbody>
@@ -569,12 +499,14 @@ RETURN p.ProjectName, c.ContractorName, e.EnterpriseName;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Inverse Edge Deduplication:</strong> Both <code>owl:inverseOf</code> pairs share single physical junction tables (<code>EnterpriseContractors</code>, <code>ContractorProjects</code>) with zero redundant storage.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Physical table names are pluralized (<code>Enterprises</code>, <code>Contractors</code>, <code>Projects</code>) and edge aliases are distinct (<code>ContractorEnterprises</code>, <code>ProjectContractors</code>), preventing collisions with <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Referential Integrity:</strong> All junction tables enforce explicit <code>FOREIGN KEY</code> constraints referencing parent primary keys.</li>
+        <li><strong>owl:inverseOf Storage Deduplication:</strong> Both inverse pairs (<code>contractsWith</code>/<code>contractedBy</code> and <code>assignedToProject</code>/<code>hasAssignedContractor</code>) share single physical junction tables (<code>EnterpriseContractors</code>, <code>ContractorProjects</code>) and expose inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code> mappings via <code>AS</code> aliases.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural physical table names (<code>Enterprises</code>, <code>Contractors</code>, <code>Projects</code>) and distinct edge aliases (<code>ContractorEnterprises</code>, <code>ProjectContractors</code>) avoid collisions with singular <code>LABEL</code> names when <code>DEFAULT LABEL OPTIONS</code> is present.</li>
+        <li><strong>Datatype &amp; Referential Fidelity:</strong> All 4 <code>owl:DatatypeProperty</code> definitions map accurately (<code>xsd:string</code> &rarr; <code>STRING(MAX)</code>, <code>xsd:decimal</code> &rarr; <code>NUMERIC</code>), and all 4 foreign keys are backed by <code>EDGE TABLE</code> declarations.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

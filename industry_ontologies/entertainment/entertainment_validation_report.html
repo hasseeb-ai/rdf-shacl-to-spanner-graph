@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Entertainment Media Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Entertainment Media (IMDb)</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -91,7 +91,7 @@
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -132,6 +132,41 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -141,12 +176,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:EntertainmentOntology</code></div>
+          <div>Ontology: <code>EntertainmentOntology (ex:)</code></div>
           <div>SHACL: <code>6 NodeShapes</code></div>
           <div>Target Graph: <code>EntertainmentGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -169,7 +204,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -412,7 +447,7 @@ flowchart TD
     Movies[&quot;&lt;b&gt;Movies&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MovieId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ ReleaseDate: DATE&quot;]:::concrete
     TVSeriesShows[&quot;&lt;b&gt;TVSeriesShows&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TVSeriesId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ ReleaseDate: DATE&quot;]:::concrete
     Actors[&quot;&lt;b&gt;Actors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ActorId: STRING(36) [PK]&lt;br&gt;+ Name: STRING(MAX)&quot;]:::concrete
-    Directors[&quot;&lt;b&gt;Directors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DirectorId: STRING(36) [PK]&lt;br&gt;+ Name: STRING(MAX)&lt;br&gt;+ DirectedCreativeWorkId: STRING(36) [NOT NULL]&quot;]:::concrete
+    Directors[&quot;&lt;b&gt;Directors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DirectorId: STRING(36) [PK]&lt;br&gt;+ Name: STRING(MAX)&lt;br&gt;+ DirectedCreativeWorkId: STRING(36)&quot;]:::concrete
 
     CreativeWork -.-&gt;|Table-Per-Concrete| Movies
     CreativeWork -.-&gt;|Table-Per-Concrete| TVSeriesShows
@@ -425,140 +460,13 @@ flowchart TD
     Directors --&gt;|DIRECTED| TVSeriesShows
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Movie</code><br><small style="color:var(--muted)">subClassOf <code>ex:CreativeWork</code></small></td>
-          <td><code>Movies</code></td>
-          <td>
-            <span class="label-pill">:Movie</span>
-            <span class="label-pill">:CreativeWork</span>
-          </td>
-          <td>
-            <code>MovieId STRING(36) [PK]</code><br>
-            <code>Title STRING(MAX)</code><br>
-            <code>ReleaseDate DATE</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>Title</code> and <code>ReleaseDate</code> from <code>ex:CreativeWork</code>. Aliases <code>MovieId AS CreativeWorkId</code> under <code>:CreativeWork</code> for uniform polymorphic queries.</td>
-        </tr>
-        <tr>
-          <td><code>ex:TVSeries</code><br><small style="color:var(--muted)">subClassOf <code>ex:CreativeWork</code></small></td>
-          <td><code>TVSeriesShows</code></td>
-          <td>
-            <span class="label-pill">:TVSeries</span>
-            <span class="label-pill">:CreativeWork</span>
-          </td>
-          <td>
-            <code>TVSeriesId STRING(36) [PK]</code><br>
-            <code>Title STRING(MAX)</code><br>
-            <code>ReleaseDate DATE</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>Title</code> and <code>ReleaseDate</code> from <code>ex:CreativeWork</code>. Aliases <code>TVSeriesId AS CreativeWorkId</code> under <code>:CreativeWork</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Actor</code><br><small style="color:var(--muted)">subClassOf <code>ex:RolePlayer</code></small></td>
-          <td><code>Actors</code></td>
-          <td>
-            <span class="label-pill">:Actor</span>
-            <span class="label-pill">:RolePlayer</span>
-          </td>
-          <td>
-            <code>ActorId STRING(36) [PK]</code><br>
-            <code>Name STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>Name</code> from <code>ex:RolePlayer</code>. Aliases <code>ActorId AS RolePlayerId</code> under <code>:RolePlayer</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Director</code><br><small style="color:var(--muted)">subClassOf <code>ex:RolePlayer</code></small></td>
-          <td><code>Directors</code></td>
-          <td>
-            <span class="label-pill">:Director</span>
-            <span class="label-pill">:RolePlayer</span>
-          </td>
-          <td>
-            <code>DirectorId STRING(36) [PK]</code><br>
-            <code>Name STRING(MAX)</code><br>
-            <code>DirectedCreativeWorkId STRING(36) [NOT NULL]</code>
-          </td>
-          <td>Table-Per-Concrete-Class; inherits <code>Name</code> from <code>ex:RolePlayer</code>. Enforces SHACL <code>sh:minCount 1</code> on <code>ex:directed</code> via <code>NOT NULL</code> foreign-key column.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>1 / 1 FKs (4 edges across 4 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 0/0, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Movie</code></td><td><code>Movies</code></td><td><code>CreativeWork</code></td><td><code>Movie</code>, <code>CreativeWork</code></td><td><code>(MovieId)</code></td><td style='font-size:12px;'><code>MovieId</code> (STRING NOT NULL), <code>Title</code> (STRING), <code>ReleaseDate</code> (DATE)</td></tr><tr><td><code>TVSeries</code></td><td><code>TVSeriesShows</code></td><td><code>CreativeWork</code></td><td><code>TVSeries</code>, <code>CreativeWork</code></td><td><code>(TVSeriesId)</code></td><td style='font-size:12px;'><code>TVSeriesId</code> (STRING NOT NULL), <code>Title</code> (STRING), <code>ReleaseDate</code> (DATE)</td></tr><tr><td><code>Actor</code></td><td><code>Actors</code></td><td><code>RolePlayer</code></td><td><code>Actor</code>, <code>RolePlayer</code></td><td><code>(ActorId)</code></td><td style='font-size:12px;'><code>ActorId</code> (STRING NOT NULL), <code>Name</code> (STRING)</td></tr><tr><td><code>Director</code></td><td><code>Directors</code></td><td><code>RolePlayer</code></td><td><code>Director</code>, <code>RolePlayer</code></td><td><code>(DirectorId)</code></td><td style='font-size:12px;'><code>DirectorId</code> (STRING NOT NULL), <code>Name</code> (STRING), <code>DirectedCreativeWorkId</code> (STRING NOT NULL)</td></tr><tr><td><code>ActorActedIn</code></td><td><code>ActorActedIn</code></td><td>—</td><td><code>ActorActedIn</code></td><td><code>(ActorId, CreativeWorkId)</code></td><td style='font-size:12px;'><code>ActorId</code> (STRING NOT NULL), <code>CreativeWorkId</code> (STRING NOT NULL), <code>CharacterName</code> (STRING), <code>BillingOrder</code> (INT64)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ActorActedInMovie</code></td><td><code>ActorActedIn</code></td><td><code>Actors</code> (<code>ActorId</code>)</td><td><code>Movies</code> (<code>CreativeWorkId</code>)</td><td><code>ACTED_IN</code></td></tr><tr><td><code>ActorActedInTVSeries</code></td><td><code>ActorActedIn</code></td><td><code>Actors</code> (<code>ActorId</code>)</td><td><code>TVSeriesShows</code> (<code>CreativeWorkId</code>)</td><td><code>ACTED_IN</code></td></tr><tr><td><code>DirectorDirectedMovie</code></td><td><code>Directors</code></td><td><code>Directors</code> (<code>DirectorId</code>)</td><td><code>Movies</code> (<code>DirectedCreativeWorkId</code>)</td><td><code>DIRECTED</code></td></tr><tr><td><code>DirectorDirectedTVSeries</code></td><td><code>Directors</code></td><td><code>Directors</code> (<code>DirectorId</code>)</td><td><code>TVSeriesShows</code> (<code>DirectedCreativeWorkId</code>)</td><td><code>DIRECTED</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:actedIn</code><br>
-            <small style="color:var(--muted)">Reified edge properties: <code>ex:characterName</code>, <code>ex:billingOrder</code></small>
-          </td>
-          <td><code>Actors</code> &rarr; <code>Movies</code></td>
-          <td><code>ActorActedIn</code><br><small style="color:var(--muted)">AS <code>ActorActedInMovie</code></small></td>
-          <td>
-            <span class="label-pill">:ACTED_IN</span>
-          </td>
-          <td>Dedicated association table <code>ActorActedIn</code> storing edge attributes (<code>CharacterName</code>, <code>BillingOrder</code>) with polymorphic destination targeting <code>Movies</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:actedIn</code><br>
-            <small style="color:var(--muted)">Polymorphic range <code>ex:CreativeWork</code></small>
-          </td>
-          <td><code>Actors</code> &rarr; <code>TVSeriesShows</code></td>
-          <td><code>ActorActedIn</code><br><small style="color:var(--muted)">AS <code>ActorActedInTVSeries</code></small></td>
-          <td>
-            <span class="label-pill">:ACTED_IN</span>
-          </td>
-          <td>Shares physical storage <code>ActorActedIn</code>; exposes identical <code>:ACTED_IN</code> property signature targeting <code>TVSeriesShows</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:directed</code><br>
-            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
-          </td>
-          <td><code>Directors</code> &rarr; <code>Movies</code></td>
-          <td><code>Directors</code><br><small style="color:var(--muted)">AS <code>DirectorDirectedMovie</code></small></td>
-          <td>
-            <span class="label-pill">:DIRECTED</span>
-          </td>
-          <td>Inline edge table reusing <code>Directors</code> via <code>DirectedCreativeWorkId</code> referencing <code>Movies(MovieId)</code> with <code>NO PROPERTIES</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:directed</code><br>
-            <small style="color:var(--muted)">Polymorphic range <code>ex:CreativeWork</code></small>
-          </td>
-          <td><code>Directors</code> &rarr; <code>TVSeriesShows</code></td>
-          <td><code>Directors</code><br><small style="color:var(--muted)">AS <code>DirectorDirectedTVSeries</code></small></td>
-          <td>
-            <span class="label-pill">:DIRECTED</span>
-          </td>
-          <td>Inline edge table reusing <code>Directors</code> via <code>DirectedCreativeWorkId</code> referencing <code>TVSeriesShows(TVSeriesId)</code> with <code>NO PROPERTIES</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -571,7 +479,7 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass <code>:CreativeWork</code></td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>CreativeWork</code> superclass label</td>
           <td>
             <div class="query-box">GRAPH EntertainmentGraph
 MATCH (w:CreativeWork)
@@ -579,20 +487,20 @@ RETURN w.CreativeWorkId, w.Title, w.ReleaseDate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Reified Edge Traversal:</strong><br>Query actors, character names, and billing order across movies &amp; TV series</td>
+          <td><strong>Attributed Edge Traversal:</strong><br>Traverse <code>ACTED_IN</code> with edge properties</td>
           <td>
             <div class="query-box">GRAPH EntertainmentGraph
-MATCH (a:Actor)-[e:ACTED_IN]-&gt;(w:CreativeWork)
-RETURN a.Name, e.CharacterName, e.BillingOrder, w.Title
-ORDER BY e.BillingOrder ASC;</div>
+MATCH (a:Actor)-[r:ACTED_IN]->(w:CreativeWork)
+RETURN a.Name, r.CharacterName, r.BillingOrder, w.Title
+ORDER BY r.BillingOrder ASC;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Director Filmography:</strong><br>Traverse inline <code>:DIRECTED</code> edges</td>
+          <td><strong>Multi-Hop RolePlayer Query:</strong><br>Find directors and actors collaborating on the same work</td>
           <td>
             <div class="query-box">GRAPH EntertainmentGraph
-MATCH (d:Director)-[:DIRECTED]-&gt;(m:Movie)
-RETURN d.Name, m.Title, m.ReleaseDate;</div>
+MATCH (d:Director)-[:DIRECTED]->(w:CreativeWork)&lt;-[:ACTED_IN]-(a:Actor)
+RETURN d.Name AS Director, w.Title, a.Name AS Actor;</div>
           </td>
         </tr>
       </tbody>
@@ -602,12 +510,14 @@ RETURN d.Name, m.Title, m.ReleaseDate;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> <code>:CreativeWork</code> exposes <code>(CreativeWorkId, Title, ReleaseDate)</code> with identical types across <code>Movies</code> and <code>TVSeriesShows</code>; <code>:RolePlayer</code> exposes <code>(RolePlayerId, Name)</code> across <code>Actors</code> and <code>Directors</code>; <code>:ACTED_IN</code> exposes <code>(CharacterName, BillingOrder)</code>; <code>:DIRECTED</code> exposes <code>NO PROPERTIES</code>.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical table names are plural/qualified (<code>Movies</code>, <code>TVSeriesShows</code>, <code>Actors</code>, <code>Directors</code>) while explicit labels are singular (<code>Movie</code>, <code>TVSeries</code>, <code>Actor</code>, <code>Director</code>).</li>
-        <li><strong>SHACL Cardinality &amp; Datatype Fidelity:</strong> <code>xsd:string</code> &rarr; <code>STRING(MAX)</code>, <code>xsd:date</code> &rarr; <code>DATE</code>, <code>xsd:integer</code> &rarr; <code>INT64</code>, and <code>sh:minCount 1</code> on <code>ex:directed</code> &rarr; <code>NOT NULL</code>.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> Shared labels <code>CreativeWork</code> (<code>CreativeWorkId</code>, <code>Title</code>, <code>ReleaseDate</code>), <code>RolePlayer</code> (<code>RolePlayerId</code>, <code>Name</code>), <code>ACTED_IN</code> (<code>CharacterName</code>, <code>BillingOrder</code>), and <code>DIRECTED</code> (<code>NO PROPERTIES</code>) expose identical property names and types across all implementing tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical table names (<code>Movies</code>, <code>TVSeriesShows</code>, <code>Actors</code>, <code>Directors</code>) and edge aliases (<code>ActorActedInMovie</code>, <code>ActorActedInTVSeries</code>, <code>DirectorDirectedMovie</code>, <code>DirectorDirectedTVSeries</code>) are distinct from their explicit <code>LABEL</code> names.</li>
+        <li><strong>Referential &amp; Edge Integrity:</strong> 100% of OWL leaf classes (4/4), datatype properties (5/5), and object property edges (4/4) are mapped with valid GoogleSQL and GQL syntax.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Pharma Drug Discovery</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Pharma Drug Discovery Ontology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,8 +59,6 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -111,18 +109,6 @@
       overflow-x: auto;
     }
 
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
-    }
-
     .mermaid {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -141,34 +127,34 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:PharmaOntology</code></div>
-          <div>SHACL: <code>4 NodeShapes</code></div>
+          <div>SHACL: <code>Companion SHACL Shapes</code></div>
           <div>Target Graph: <code>PharmaGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED (PASS)</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (3/3 Leaf)</div>
       </div>
       <div class="kpi-card">
         <div class="num">4</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (4/4 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">8</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">4 / 4</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Schema Warnings</div>
+        <div class="label">Engine Invariant Issues</div>
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -403,155 +389,26 @@
     <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Compounds[&quot;&lt;b&gt;Compounds&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompoundId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&lt;br&gt;+ BindsToTargetId: STRING(36) [FK]&lt;br&gt;+ AffinityKi: FLOAT64&quot;]:::concrete
-    Drugs[&quot;&lt;b&gt;Drugs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DrugId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&lt;br&gt;+ BindsToTargetId: STRING(36) [FK]&lt;br&gt;+ AffinityKi: FLOAT64&lt;br&gt;+ ApprovalYear: INT64&lt;br&gt;+ IndicatedForDiseaseId: STRING(36) [FK, NOT NULL]&quot;]:::concrete
-    Targets[&quot;&lt;b&gt;Targets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TargetId: STRING(36) [PK]&lt;br&gt;+ AssociatedWithDiseaseId: STRING(36) [FK]&quot;]:::concrete
+    Compounds[&quot;&lt;b&gt;Compounds&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CompoundId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&quot;]:::concrete
+    Drugs[&quot;&lt;b&gt;Drugs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DrugId: STRING(36) [PK]&lt;br&gt;+ MolecularWeight: FLOAT64&lt;br&gt;+ ChemicalFormula: STRING(MAX)&lt;br&gt;+ ApprovalYear: INT64&quot;]:::concrete
+    Targets[&quot;&lt;b&gt;Targets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TargetId: STRING(36) [PK]&quot;]:::concrete
     Diseases[&quot;&lt;b&gt;Diseases&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DiseaseId: STRING(36) [PK]&quot;]:::concrete
 
-    Compounds --&gt;|rdfs:subClassOf| Drugs
-    Compounds --&gt;|BINDS_TO| Targets
-    Drugs --&gt;|BINDS_TO| Targets
+    Drugs --&gt;|rdfs:subClassOf| Compounds
+    Compounds --&gt;|BINDS_TO : AffinityKi| Targets
+    Drugs --&gt;|BINDS_TO : AffinityKi| Targets
     Drugs --&gt;|INDICATED_FOR| Diseases
     Targets --&gt;|ASSOCIATED_WITH| Diseases
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Disease</code><br><small style="color:var(--muted)"><code>ex:DiseaseShape</code></small></td>
-          <td><code>Diseases</code></td>
-          <td>
-            <span class="label-pill">:Disease</span>
-          </td>
-          <td>
-            <code>DiseaseId STRING(36) NOT NULL [PK]</code>
-          </td>
-          <td>Concrete leaf class mapped 1:1 to physical table with surrogate UUID PK and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Target</code><br><small style="color:var(--muted)"><code>ex:TargetShape</code></small></td>
-          <td><code>Targets</code></td>
-          <td>
-            <span class="label-pill">:Target</span>
-          </td>
-          <td>
-            <code>TargetId STRING(36) NOT NULL [PK]</code><br>
-            <code>AssociatedWithDiseaseId STRING(36) [FK]</code>
-          </td>
-          <td>Concrete class with scalar <code>ex:associatedWith</code> FK (<code>sh:maxCount 1</code>) referencing <code>Diseases(DiseaseId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Compound</code><br><small style="color:var(--muted)"><code>ex:CompoundShape</code></small></td>
-          <td><code>Compounds</code></td>
-          <td>
-            <span class="label-pill">:Compound</span>
-          </td>
-          <td>
-            <code>CompoundId STRING(36) NOT NULL [PK]</code><br>
-            <code>MolecularWeight FLOAT64</code><br>
-            <code>ChemicalFormula STRING(MAX)</code><br>
-            <code>BindsToTargetId STRING(36) [FK]</code><br>
-            <code>AffinityKi FLOAT64</code>
-          </td>
-          <td>Concrete base class. Aliases <code>CompoundId AS Id</code> under <code>LABEL Compound</code> to ensure uniform property signatures with <code>Drugs</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Drug</code><br><small style="color:var(--muted)"><code>ex:DrugShape</code></small></td>
-          <td><code>Drugs</code></td>
-          <td>
-            <span class="label-pill">:Drug</span>
-            <span class="label-pill">:Compound</span>
-          </td>
-          <td>
-            <code>DrugId STRING(36) NOT NULL [PK]</code><br>
-            <code>MolecularWeight FLOAT64</code> <em>(inherited)</em><br>
-            <code>ChemicalFormula STRING(MAX)</code> <em>(inherited)</em><br>
-            <code>BindsToTargetId STRING(36) [FK]</code> <em>(inherited)</em><br>
-            <code>AffinityKi FLOAT64</code> <em>(inherited)</em><br>
-            <code>ApprovalYear INT64</code><br>
-            <code>IndicatedForDiseaseId STRING(36) NOT NULL [FK]</code>
-          </td>
-          <td>Top-down inheritance flattening from <code>ex:Compound</code>; <code>IndicatedForDiseaseId</code> enforced <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>. Multi-label accumulation exposes both <code>:Drug</code> and <code>:Compound</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 FKs (4 edges across 4 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 0/0, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Disease</code></td><td><code>Diseases</code></td><td>—</td><td><code>Disease</code></td><td><code>(DiseaseId)</code></td><td style='font-size:12px;'><code>DiseaseId</code> (STRING NOT NULL)</td></tr><tr><td><code>Target</code></td><td><code>Targets</code></td><td>—</td><td><code>Target</code></td><td><code>(TargetId)</code></td><td style='font-size:12px;'><code>TargetId</code> (STRING NOT NULL), <code>AssociatedWithDiseaseId</code> (STRING)</td></tr><tr><td><code>Compound</code></td><td><code>Compounds</code></td><td>—</td><td><code>Compound</code></td><td><code>(CompoundId)</code></td><td style='font-size:12px;'><code>CompoundId</code> (STRING NOT NULL), <code>MolecularWeight</code> (FLOAT64), <code>ChemicalFormula</code> (STRING), <code>BindsToTargetId</code> (STRING), <code>AffinityKi</code> (FLOAT64)</td></tr><tr><td><code>Drug</code></td><td><code>Drugs</code></td><td><code>Compound</code></td><td><code>Drug</code>, <code>Compound</code></td><td><code>(DrugId)</code></td><td style='font-size:12px;'><code>DrugId</code> (STRING NOT NULL), <code>MolecularWeight</code> (FLOAT64), <code>ChemicalFormula</code> (STRING), <code>BindsToTargetId</code> (STRING), <code>AffinityKi</code> (FLOAT64), <code>ApprovalYear</code> (INT64), <code>IndicatedForDiseaseId</code> (STRING NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>CompoundBindsTo</code></td><td><code>Compounds</code></td><td><code>Compounds</code> (<code>CompoundId</code>)</td><td><code>Targets</code> (<code>BindsToTargetId</code>)</td><td><code>BINDS_TO</code></td></tr><tr><td><code>DrugBindsTo</code></td><td><code>Drugs</code></td><td><code>Drugs</code> (<code>DrugId</code>)</td><td><code>Targets</code> (<code>BindsToTargetId</code>)</td><td><code>BINDS_TO</code></td></tr><tr><td><code>DrugIndicatedFor</code></td><td><code>Drugs</code></td><td><code>Drugs</code> (<code>DrugId</code>)</td><td><code>Diseases</code> (<code>IndicatedForDiseaseId</code>)</td><td><code>INDICATED_FOR</code></td></tr><tr><td><code>TargetAssociatedWith</code></td><td><code>Targets</code></td><td><code>Targets</code> (<code>TargetId</code>)</td><td><code>Diseases</code> (<code>AssociatedWithDiseaseId</code>)</td><td><code>ASSOCIATED_WITH</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:bindsTo</code><br>
-            <small style="color:var(--muted)">Carries edge property <code>ex:affinityKi</code> (<code>FLOAT64</code>)</small>
-          </td>
-          <td><code>Compounds</code> &rarr; <code>Targets</code></td>
-          <td><code>Compounds AS CompoundBindsTo</code></td>
-          <td>
-            <span class="label-pill">:BINDS_TO</span>
-          </td>
-          <td>Inlined FK edge on <code>Compounds(BindsToTargetId)</code> with <code>AffinityKi</code> exposed as an edge property.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:bindsTo</code> <em>(inherited)</em><br>
-            <small style="color:var(--muted)">Carries edge property <code>ex:affinityKi</code> (<code>FLOAT64</code>)</small>
-          </td>
-          <td><code>Drugs</code> &rarr; <code>Targets</code></td>
-          <td><code>Drugs AS DrugBindsTo</code></td>
-          <td>
-            <span class="label-pill">:BINDS_TO</span>
-          </td>
-          <td>Polymorphic domain expansion for <code>ex:Drug</code> subclass; exposes identical <code>AffinityKi FLOAT64</code> signature under <code>LABEL BINDS_TO</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:indicatedFor</code><br>
-            <small style="color:var(--muted)">SHACL <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
-          </td>
-          <td><code>Drugs</code> &rarr; <code>Diseases</code></td>
-          <td><code>Drugs AS DrugIndicatedFor</code></td>
-          <td>
-            <span class="label-pill">:INDICATED_FOR</span>
-          </td>
-          <td>Inlined mandatory FK edge on <code>Drugs(IndicatedForDiseaseId)</code> referencing <code>Diseases(DiseaseId)</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:associatedWith</code><br>
-            <small style="color:var(--muted)">SHACL <code>sh:maxCount 1</code></small>
-          </td>
-          <td><code>Targets</code> &rarr; <code>Diseases</code></td>
-          <td><code>Targets AS TargetAssociatedWith</code></td>
-          <td>
-            <span class="label-pill">:ASSOCIATED_WITH</span>
-          </td>
-          <td>Inlined scalar FK edge on <code>Targets(AssociatedWithDiseaseId)</code> referencing <code>Diseases(DiseaseId)</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -564,20 +421,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across <code>:Compound</code> label (matches both <code>Compounds</code> and <code>Drugs</code>)</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across <code>Compounds</code> and <code>Drugs</code> using shared <code>Compound</code> label</td>
           <td>
             <div class="query-box">GRAPH PharmaGraph
-MATCH (c:Compound)-[b:BINDS_TO]->(t:Target)
-RETURN c.Id, c.ChemicalFormula, b.AffinityKi, t.TargetId;</div>
+MATCH (c:Compound)
+RETURN c.Id, c.MolecularWeight, c.ChemicalFormula;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Drug-Target-Disease Traversal:</strong><br>Find drugs indicated for a disease and their biological targets</td>
+          <td><strong>Attributed Edge Traversal:</strong><br>Traverse <code>BINDS_TO</code> edge and inspect <code>AffinityKi</code></td>
           <td>
             <div class="query-box">GRAPH PharmaGraph
-MATCH (d:Drug)-[:INDICATED_FOR]->(dis:Disease)&lt;-[:ASSOCIATED_WITH]-(t:Target)
-WHERE d.ApprovalYear &gt;= 2020
-RETURN d.DrugId, d.ApprovalYear, dis.DiseaseId, t.TargetId;</div>
+MATCH (c:Compound)-[b:BINDS_TO]->(t:Target)-[:ASSOCIATED_WITH]->(d:Disease)
+RETURN c.Id, b.AffinityKi, t.TargetId, d.DiseaseId;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Drug Indication Lookup:</strong><br>Find approved drugs and their indicated diseases</td>
+          <td>
+            <div class="query-box">GRAPH PharmaGraph
+MATCH (dr:Drug)-[:INDICATED_FOR]->(d:Disease)
+WHERE dr.ApprovalYear >= 2020
+RETURN dr.DrugId, dr.ApprovalYear, d.DiseaseId;</div>
           </td>
         </tr>
       </tbody>
@@ -587,9 +452,9 @@ RETURN d.DrugId, d.ApprovalYear, dis.DiseaseId, t.TargetId;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> <code>LABEL Compound</code> exposes identical <code>(Id STRING(36), MolecularWeight FLOAT64, ChemicalFormula STRING(MAX))</code> across <code>Compounds</code> and <code>Drugs</code>; <code>LABEL BINDS_TO</code> exposes identical <code>(AffinityKi FLOAT64)</code> across <code>CompoundBindsTo</code> and <code>DrugBindsTo</code>.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>Diseases</code>, <code>Targets</code>, <code>Compounds</code>, <code>Drugs</code>) and qualified edge aliases (<code>CompoundBindsTo</code>, <code>DrugBindsTo</code>, <code>DrugIndicatedFor</code>, <code>TargetAssociatedWith</code>) avoid collisions with singular/uppercase explicit labels.</li>
-        <li><strong>Referential &amp; SHACL Integrity:</strong> All 4 object-property FK columns have matching <code>EDGE TABLE</code> declarations, and <code>Drugs.IndicatedForDiseaseId</code> enforces <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> <code>LABEL Compound</code> exposes identical properties <code>(Id, MolecularWeight, ChemicalFormula)</code> across both <code>Compounds</code> and <code>Drugs</code>; <code>LABEL BINDS_TO</code> exposes <code>(AffinityKi)</code> across both <code>CompoundBindsTo</code> and <code>DrugBindsTo</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use pluralized names (<code>Diseases</code>, <code>Targets</code>, <code>Compounds</code>, <code>Drugs</code>) while explicit labels use singular names (<code>Disease</code>, <code>Target</code>, <code>Compound</code>, <code>Drug</code>).</li>
+        <li><strong>SHACL Nullability Enforcement:</strong> <code>ex:indicatedFor</code> (<code>sh:minCount 1</code>) is strictly enforced via <code>IndicatedForDiseaseId STRING(36) NOT NULL</code> on <code>Drugs</code>.</li>
       </ul>
     </div>
   

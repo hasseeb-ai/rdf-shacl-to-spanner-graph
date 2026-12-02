@@ -59,6 +59,8 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -107,7 +109,6 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-      white-space: pre;
     }
 
     .label-pill {
@@ -130,6 +131,41 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -140,25 +176,25 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>dcsa:DcsaOntology</code></div>
-          <div>SHACL: <code>12 NodeShapes</code></div>
+          <div>SHACL: <code>Companion Shapes (12 NodeShapes)</code></div>
           <div>Target Graph: <code>DcsaShippingGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">9</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (10/10 Classes)</div>
       </div>
       <div class="kpi-card">
         <div class="num">11</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (10/10 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">15</div>
+        <div class="num">8</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -167,7 +203,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -404,8 +440,8 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Location[&quot;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UnLocode: STRING(MAX)&quot;]:::abstract
-    Event[&quot;&lt;b&gt;Event&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EventClassifier: STRING(MAX)&lt;br&gt;+ EventDateTime: TIMESTAMP&quot;]:::abstract
+    Location[&quot;&lt;b&gt;dcsa:Location&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UnLocode: STRING(MAX)&quot;]:::abstract
+    Event[&quot;&lt;b&gt;dcsa:Event&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EventClassifier: STRING(MAX)&lt;br&gt;+ EventDateTime: TIMESTAMP&quot;]:::abstract
 
     Bookings[&quot;&lt;b&gt;Bookings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BookingId: STRING(36) [PK]&lt;br&gt;+ BookingReference: STRING(MAX)&quot;]:::concrete
     BillsOfLading[&quot;&lt;b&gt;BillsOfLading&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BillOfLadingId: STRING(36) [PK]&lt;br&gt;+ BolNumber: STRING(MAX)&quot;]:::concrete
@@ -413,7 +449,7 @@ flowchart TD
     Vessels[&quot;&lt;b&gt;Vessels&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VesselId: STRING(36) [PK]&lt;br&gt;+ VesselImo: INT64&lt;br&gt;+ VesselName: STRING(MAX)&quot;]:::concrete
     Facilities[&quot;&lt;b&gt;Facilities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FacilityId: STRING(36) [PK]&lt;br&gt;+ UnLocode: STRING(MAX)&quot;]:::concrete
     TransportCalls[&quot;&lt;b&gt;TransportCalls&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TransportCallId: STRING(36) [PK]&quot;]:::concrete
-    EquipmentEvents[&quot;&lt;b&gt;EquipmentEvents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EquipmentEventId: STRING(36) [PK]&lt;br&gt;+ IsActiveContainerEvent: BOOL [STORED]&quot;]:::concrete
+    EquipmentEvents[&quot;&lt;b&gt;EquipmentEvents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EquipmentEventId: STRING(36) [PK]&lt;br&gt;+ IsActiveContainerEvent: BOOL STORED&quot;]:::concrete
     TransportEvents[&quot;&lt;b&gt;TransportEvents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TransportEventId: STRING(36) [PK]&quot;]:::concrete
     ShipmentEvents[&quot;&lt;b&gt;ShipmentEvents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShipmentEventId: STRING(36) [PK]&quot;]:::concrete
 
@@ -425,219 +461,25 @@ flowchart TD
     Bookings --&gt;|ASSOCIATED_WITH_BL| BillsOfLading
     Bookings --&gt;|BOOKING_HAS_CONTAINER| Containers
     Containers --&gt;|CONTAINER_LINKED_TO_BOOKING| Bookings
+    Vessels --&gt;|SHARES_ALLIANCE_WITH| Vessels
     TransportCalls --&gt;|CALL_LOCATION| Facilities
     TransportCalls --&gt;|CALL_VESSEL| Vessels
     TransportCalls --&gt;|FOLLOWED_BY_LEG| TransportCalls
-    Vessels --&gt;|SHARES_ALLIANCE_WITH| Vessels
     EquipmentEvents --&gt;|CONTAINER_IN_EVENT| Containers
     EquipmentEvents --&gt;|EVENT_AT_LOCATION| Facilities
     TransportEvents --&gt;|EVENT_AT_LOCATION| Facilities
     ShipmentEvents --&gt;|EVENT_AT_LOCATION| Facilities
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>dcsa:Booking</code></td>
-          <td><code>Bookings</code></td>
-          <td><span class="label-pill">:Booking</span></td>
-          <td>
-            <code>BookingId STRING(36) [PK]</code><br>
-            <code>BookingReference STRING(MAX)</code>
-          </td>
-          <td>Concrete leaf class mapped to pluralized table with surrogate UUID PK and <code>DEFAULT LABEL OPTIONS</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:BillOfLading</code></td>
-          <td><code>BillsOfLading</code></td>
-          <td><span class="label-pill">:BillOfLading</span></td>
-          <td>
-            <code>BillOfLadingId STRING(36) [PK]</code><br>
-            <code>BolNumber STRING(MAX)</code>
-          </td>
-          <td>Concrete leaf class mapped to pluralized table with <code>DEFAULT LABEL OPTIONS</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:Container</code></td>
-          <td><code>Containers</code></td>
-          <td><span class="label-pill">:Container</span></td>
-          <td>
-            <code>ContainerId STRING(36) [PK]</code><br>
-            <code>ContainerNumber STRING(MAX) NOT NULL</code>
-          </td>
-          <td><code>NOT NULL</code> enforced from SHACL <code>sh:minCount 1</code> and OWL <code>owl:cardinality 1</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:Vessel</code></td>
-          <td><code>Vessels</code></td>
-          <td><span class="label-pill">:Vessel</span></td>
-          <td>
-            <code>VesselId STRING(36) [PK]</code><br>
-            <code>VesselImo INT64</code><br>
-            <code>VesselName STRING(MAX)</code>
-          </td>
-          <td><code>xsd:integer</code> accurately mapped to <code>INT64</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:Facility</code><br><small style="color:var(--muted)">&sub; <code>dcsa:Location</code></small></td>
-          <td><code>Facilities</code></td>
-          <td>
-            <span class="label-pill">:Facility</span>
-            <span class="label-pill">:Location</span>
-          </td>
-          <td>
-            <code>FacilityId STRING(36) [PK]</code><br>
-            <code>UnLocode STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class: <code>dcsa:Location</code> suppressed; <code>UnLocode</code> flattened into <code>Facilities</code> with multi-label accumulation.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:TransportCall</code></td>
-          <td><code>TransportCalls</code></td>
-          <td><span class="label-pill">:TransportCall</span></td>
-          <td>
-            <code>TransportCallId STRING(36) [PK]</code><br>
-            <code>VesselId STRING(36) NOT NULL</code>
-          </td>
-          <td><code>VesselId NOT NULL</code> enforced from SHACL <code>sh:minCount 1</code> and OWL <code>owl:someValuesFrom</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:EquipmentEvent</code><br><small style="color:var(--muted)">&sub; <code>dcsa:Event</code>, <code>dcsa:ActiveContainerEvent</code></small></td>
-          <td><code>EquipmentEvents</code></td>
-          <td>
-            <span class="label-pill">:EquipmentEvent</span>
-            <span class="label-pill">:Event</span>
-          </td>
-          <td>
-            <code>EquipmentEventId STRING(36) [PK]</code><br>
-            <code>EventClassifier STRING(MAX)</code><br>
-            <code>EventDateTime TIMESTAMP</code><br>
-            <code>IsActiveContainerEvent BOOL [STORED]</code>
-          </td>
-          <td>Inherits <code>dcsa:Event</code> properties; materializes <code>dcsa:ActiveContainerEvent</code> via GoogleSQL generated column <code>AS (EventClassifier = 'ACTUAL') STORED</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:TransportEvent</code><br><small style="color:var(--muted)">&sub; <code>dcsa:Event</code></small></td>
-          <td><code>TransportEvents</code></td>
-          <td>
-            <span class="label-pill">:TransportEvent</span>
-            <span class="label-pill">:Event</span>
-          </td>
-          <td>
-            <code>TransportEventId STRING(36) [PK]</code><br>
-            <code>EventClassifier STRING(MAX)</code><br>
-            <code>EventDateTime TIMESTAMP</code>
-          </td>
-          <td>Inherits <code>dcsa:Event</code> properties; isolated from <code>EquipmentEvent</code> properties.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:ShipmentEvent</code><br><small style="color:var(--muted)">&sub; <code>dcsa:Event</code></small></td>
-          <td><code>ShipmentEvents</code></td>
-          <td>
-            <span class="label-pill">:ShipmentEvent</span>
-            <span class="label-pill">:Event</span>
-          </td>
-          <td>
-            <code>ShipmentEventId STRING(36) [PK]</code><br>
-            <code>EventClassifier STRING(MAX)</code><br>
-            <code>EventDateTime TIMESTAMP</code>
-          </td>
-          <td>Inherits <code>dcsa:Event</code> properties; uniform <code>:Event</code> property signature maintained.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>8 / 8 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 FKs (11 edges across 9 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 1/1, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>BillOfLading</code></td><td><code>BillsOfLading</code></td><td>—</td><td><code>BillOfLading</code></td><td><code>(BillOfLadingId)</code></td><td style='font-size:12px;'><code>BillOfLadingId</code> (STRING NOT NULL), <code>BolNumber</code> (STRING)</td></tr><tr><td><code>Container</code></td><td><code>Containers</code></td><td>—</td><td><code>Container</code></td><td><code>(ContainerId)</code></td><td style='font-size:12px;'><code>ContainerId</code> (STRING NOT NULL), <code>ContainerNumber</code> (STRING NOT NULL)</td></tr><tr><td><code>Booking</code></td><td><code>Bookings</code></td><td>—</td><td><code>Booking</code></td><td><code>(BookingId)</code></td><td style='font-size:12px;'><code>BookingId</code> (STRING NOT NULL), <code>BookingReference</code> (STRING), <code>BillOfLadingId</code> (STRING), <code>ContainerId</code> (STRING)</td></tr><tr><td><code>Vessel</code></td><td><code>Vessels</code></td><td>—</td><td><code>Vessel</code></td><td><code>(VesselId)</code></td><td style='font-size:12px;'><code>VesselId</code> (STRING NOT NULL), <code>VesselImo</code> (INT64), <code>VesselName</code> (STRING), <code>AllianceVesselId</code> (STRING)</td></tr><tr><td><code>Facility</code></td><td><code>Facilities</code></td><td><code>Location</code></td><td><code>Facility</code>, <code>Location</code></td><td><code>(FacilityId)</code></td><td style='font-size:12px;'><code>FacilityId</code> (STRING NOT NULL), <code>UnLocode</code> (STRING)</td></tr><tr><td><code>TransportCall</code></td><td><code>TransportCalls</code></td><td>—</td><td><code>TransportCall</code></td><td><code>(TransportCallId)</code></td><td style='font-size:12px;'><code>TransportCallId</code> (STRING NOT NULL), <code>LocationId</code> (STRING), <code>VesselId</code> (STRING NOT NULL), <code>NextTransportCallId</code> (STRING)</td></tr><tr><td><code>EquipmentEvent</code></td><td><code>EquipmentEvents</code></td><td><code>Event</code></td><td><code>EquipmentEvent</code>, <code>Event</code></td><td><code>(EquipmentEventId)</code></td><td style='font-size:12px;'><code>EquipmentEventId</code> (STRING NOT NULL), <code>EventClassifier</code> (STRING), <code>EventDateTime</code> (TIMESTAMP), <code>IsActiveContainerEvent</code> (BOOL), <code>LocationId</code> (STRING), <code>ContainerId</code> (STRING)</td></tr><tr><td><code>TransportEvent</code></td><td><code>TransportEvents</code></td><td><code>Event</code></td><td><code>TransportEvent</code>, <code>Event</code></td><td><code>(TransportEventId)</code></td><td style='font-size:12px;'><code>TransportEventId</code> (STRING NOT NULL), <code>EventClassifier</code> (STRING), <code>EventDateTime</code> (TIMESTAMP), <code>LocationId</code> (STRING)</td></tr><tr><td><code>ShipmentEvent</code></td><td><code>ShipmentEvents</code></td><td><code>Event</code></td><td><code>ShipmentEvent</code>, <code>Event</code></td><td><code>(ShipmentEventId)</code></td><td style='font-size:12px;'><code>ShipmentEventId</code> (STRING NOT NULL), <code>EventClassifier</code> (STRING), <code>EventDateTime</code> (TIMESTAMP), <code>LocationId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>BookingAssociatedWithBL</code></td><td><code>Bookings</code></td><td><code>Bookings</code> (<code>BookingId</code>)</td><td><code>BillsOfLading</code> (<code>BillOfLadingId</code>)</td><td><code>ASSOCIATED_WITH_BL</code></td></tr><tr><td><code>BookingHasContainer</code></td><td><code>Bookings</code></td><td><code>Bookings</code> (<code>BookingId</code>)</td><td><code>Containers</code> (<code>ContainerId</code>)</td><td><code>BOOKING_HAS_CONTAINER</code></td></tr><tr><td><code>ContainerLinkedToBooking</code></td><td><code>Bookings</code></td><td><code>Containers</code> (<code>ContainerId</code>)</td><td><code>Bookings</code> (<code>BookingId</code>)</td><td><code>CONTAINER_LINKED_TO_BOOKING</code></td></tr><tr><td><code>EquipmentEventAtLocation</code></td><td><code>EquipmentEvents</code></td><td><code>EquipmentEvents</code> (<code>EquipmentEventId</code>)</td><td><code>Facilities</code> (<code>LocationId</code>)</td><td><code>EVENT_AT_LOCATION</code></td></tr><tr><td><code>TransportEventAtLocation</code></td><td><code>TransportEvents</code></td><td><code>TransportEvents</code> (<code>TransportEventId</code>)</td><td><code>Facilities</code> (<code>LocationId</code>)</td><td><code>EVENT_AT_LOCATION</code></td></tr><tr><td><code>ShipmentEventAtLocation</code></td><td><code>ShipmentEvents</code></td><td><code>ShipmentEvents</code> (<code>ShipmentEventId</code>)</td><td><code>Facilities</code> (<code>LocationId</code>)</td><td><code>EVENT_AT_LOCATION</code></td></tr><tr><td><code>EquipmentEventContainer</code></td><td><code>EquipmentEvents</code></td><td><code>EquipmentEvents</code> (<code>EquipmentEventId</code>)</td><td><code>Containers</code> (<code>ContainerId</code>)</td><td><code>CONTAINER_IN_EVENT</code></td></tr><tr><td><code>TransportCallLocation</code></td><td><code>TransportCalls</code></td><td><code>TransportCalls</code> (<code>TransportCallId</code>)</td><td><code>Facilities</code> (<code>LocationId</code>)</td><td><code>CALL_LOCATION</code></td></tr><tr><td><code>TransportCallVessel</code></td><td><code>TransportCalls</code></td><td><code>TransportCalls</code> (<code>TransportCallId</code>)</td><td><code>Vessels</code> (<code>VesselId</code>)</td><td><code>CALL_VESSEL</code></td></tr><tr><td><code>VesselSharesAlliance</code></td><td><code>Vessels</code></td><td><code>Vessels</code> (<code>VesselId</code>)</td><td><code>Vessels</code> (<code>AllianceVesselId</code>)</td><td><code>SHARES_ALLIANCE_WITH</code></td></tr><tr><td><code>TransportCallFollowedByLeg</code></td><td><code>TransportCalls</code></td><td><code>TransportCalls</code> (<code>TransportCallId</code>)</td><td><code>TransportCalls</code> (<code>NextTransportCallId</code>)</td><td><code>FOLLOWED_BY_LEG</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>dcsa:associatedWithBL</code></td>
-          <td><code>Bookings</code> &rarr; <code>BillsOfLading</code></td>
-          <td><code>BookingAssociatedWithBL</code></td>
-          <td><span class="label-pill">:ASSOCIATED_WITH_BL</span></td>
-          <td>FK-backed edge on <code>Bookings(BillOfLadingId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:bookingHasContainer</code></td>
-          <td><code>Bookings</code> &rarr; <code>Containers</code></td>
-          <td><code>BookingHasContainer</code></td>
-          <td><span class="label-pill">:BOOKING_HAS_CONTAINER</span></td>
-          <td>FK-backed edge on <code>Bookings(ContainerId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:containerLinkedToBooking</code><br><small style="color:var(--muted)"><code>owl:inverseOf dcsa:bookingHasContainer</code></small></td>
-          <td><code>Containers</code> &rarr; <code>Bookings</code></td>
-          <td><code>ContainerLinkedToBooking</code></td>
-          <td><span class="label-pill">:CONTAINER_LINKED_TO_BOOKING</span></td>
-          <td>Shares physical storage on <code>Bookings</code> with inverted <code>SOURCE KEY (ContainerId)</code> and <code>DESTINATION KEY (BookingId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:eventAtLocation</code><br><small style="color:var(--muted)">Polymorphic domain <code>dcsa:Event</code></small></td>
-          <td><code>EquipmentEvents</code>, <code>TransportEvents</code>, <code>ShipmentEvents</code> &rarr; <code>Facilities</code></td>
-          <td><code>EquipmentEventAtLocation</code>, <code>TransportEventAtLocation</code>, <code>ShipmentEventAtLocation</code></td>
-          <td><span class="label-pill">:EVENT_AT_LOCATION</span></td>
-          <td>Polymorphic domain expanded into 3 concrete edge tables sharing uniform <code>:EVENT_AT_LOCATION</code> label.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:containerInEvent</code></td>
-          <td><code>EquipmentEvents</code> &rarr; <code>Containers</code></td>
-          <td><code>EquipmentEventContainer</code></td>
-          <td><span class="label-pill">:CONTAINER_IN_EVENT</span></td>
-          <td>FK-backed edge on <code>EquipmentEvents(ContainerId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:callLocation</code></td>
-          <td><code>TransportCalls</code> &rarr; <code>Facilities</code></td>
-          <td><code>TransportCallLocation</code></td>
-          <td><span class="label-pill">:CALL_LOCATION</span></td>
-          <td>FK-backed edge on <code>TransportCalls(LocationId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:callVessel</code></td>
-          <td><code>TransportCalls</code> &rarr; <code>Vessels</code></td>
-          <td><code>TransportCallVessel</code></td>
-          <td><span class="label-pill">:CALL_VESSEL</span></td>
-          <td>Required FK-backed edge on <code>TransportCalls(VesselId)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:sharesAllianceWith</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small></td>
-          <td><code>Vessels</code> &rarr; <code>Vessels</code></td>
-          <td><code>VesselSharesAlliance</code></td>
-          <td><span class="label-pill">:SHARES_ALLIANCE_WITH</span></td>
-          <td>Self-referential FK on <code>Vessels(AllianceVesselId)</code> supporting undirected GQL traversal.</td>
-        </tr>
-        <tr>
-          <td><code>dcsa:followedByLeg</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small></td>
-          <td><code>TransportCalls</code> &rarr; <code>TransportCalls</code></td>
-          <td><code>TransportCallFollowedByLeg</code></td>
-          <td><span class="label-pill">:FOLLOWED_BY_LEG</span></td>
-          <td>Self-referential FK on <code>TransportCalls(NextTransportCallId)</code> supporting quantified path patterns.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -648,20 +490,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Event Query:</strong><br>Query across all <code>dcsa:Event</code> subclasses at a facility</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query all events across <code>EquipmentEvents</code>, <code>TransportEvents</code>, and <code>ShipmentEvents</code> via shared <code>Event</code> label</td>
           <td>
-            <div class="query-box">GRAPH DcsaShippingGraph
+            <div class="query-box">
+GRAPH DcsaShippingGraph
 MATCH (e:Event)-[:EVENT_AT_LOCATION]->(l:Location)
-WHERE e.EventClassifier = 'ACTUAL'
-RETURN e.EventDateTime, l.UnLocode;</div>
+RETURN e.EventClassifier, e.EventDateTime, l.UnLocode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Voyage Leg Traversal:</strong><br>Multi-hop port call sequence via <code>FOLLOWED_BY_LEG</code></td>
+          <td><strong>Equivalent Class (Stored Generated Column):</strong><br>Filter <code>ActiveContainerEvent</code> instances materialized as <code>IsActiveContainerEvent</code></td>
           <td>
-            <div class="query-box">GRAPH DcsaShippingGraph
-MATCH (start:TransportCall)-[:FOLLOWED_BY_LEG]->{1,5}(next:TransportCall)-[:CALL_LOCATION]->(f:Facility)
-RETURN start.TransportCallId, f.UnLocode;</div>
+            <div class="query-box">
+GRAPH DcsaShippingGraph
+MATCH (e:EquipmentEvent)-[:CONTAINER_IN_EVENT]->(c:Container)
+WHERE e.IsActiveContainerEvent = TRUE
+RETURN c.ContainerNumber, e.EventDateTime;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Voyage Leg &amp; Vessel Traversal:</strong><br>Traverse transitive <code>FOLLOWED_BY_LEG</code> and symmetric <code>SHARES_ALLIANCE_WITH</code> edges</td>
+          <td>
+            <div class="query-box">
+GRAPH DcsaShippingGraph
+MATCH (tc1:TransportCall)-[:FOLLOWED_BY_LEG]->{1,5}(tc2:TransportCall),
+      (tc2)-[:CALL_VESSEL]->(v1:Vessel)-[:SHARES_ALLIANCE_WITH]-(v2:Vessel)
+RETURN tc1.TransportCallId, tc2.TransportCallId, v1.VesselName, v2.VesselName;</div>
           </td>
         </tr>
       </tbody>
@@ -671,9 +525,11 @@ RETURN start.TransportCallId, f.UnLocode;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Event</code> exposes identical <code>(EventClassifier, EventDateTime)</code> across all 3 event tables; <code>LABEL EVENT_AT_LOCATION</code> exposes <code>NO PROPERTIES</code> across all 3 event-location edges.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use pluralized names (e.g., <code>Bookings</code>, <code>Facilities</code>) distinct from singular explicit labels (<code>Booking</code>, <code>Facility</code>) with <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Stored Generated Column:</strong> <code>IsActiveContainerEvent BOOL AS (EventClassifier = 'ACTUAL') STORED</code> uses valid GoogleSQL syntax.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> Shared label <code>Event</code> exposes identical properties <code>(EventClassifier, EventDateTime)</code> with matching types (<code>STRING(MAX)</code>, <code>TIMESTAMP</code>) across <code>EquipmentEvents</code>, <code>TransportEvents</code>, and <code>ShipmentEvents</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use pluralized names (<code>Bookings</code>, <code>Vessels</code>, <code>Facilities</code>) while explicit graph labels use singular class names (<code>Booking</code>, <code>Vessel</code>, <code>Facility</code>) alongside <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Stored Generated Column Compliance:</strong> <code>dcsa:ActiveContainerEvent</code> equivalent class is materialized via GoogleSQL <code>IsActiveContainerEvent BOOL AS (EventClassifier = 'ACTUAL') STORED</code>.</li>
+        <li><strong>SHACL &amp; Cardinality Enforcement:</strong> <code>sh:minCount 1</code> on <code>dcsa:containerNumber</code> and <code>dcsa:callVessel</code> are enforced via <code>NOT NULL</code> constraints on <code>Containers.ContainerNumber</code> and <code>TransportCalls.VesselId</code>.</li>
+        <li><strong>Referential Integrity &amp; Edge Coverage:</strong> All 10 physical <code>FOREIGN KEY</code> constraints are wired to 11 logical <code>EDGE TABLES</code>, including inverse reuse (<code>Bookings</code> &rarr; <code>BookingHasContainer</code> / <code>ContainerLinkedToBooking</code>) and self-referential edges (<code>SHARES_ALLIANCE_WITH</code>, <code>FOLLOWED_BY_LEG</code>).</li>
       </ul>
     </div>
   

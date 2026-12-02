@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - UnionDomainsGraph</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - UnionDomainsOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -98,7 +98,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -108,18 +107,6 @@
       font-size: 12px;
       overflow-x: auto;
       white-space: pre;
-    }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
     }
 
     .mermaid {
@@ -139,26 +126,26 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:UnionDomainsOntology</code></div>
+          <div>Ontology: <code>UnionDomainsOntology</code></div>
           <div>SHACL: <code>None</code></div>
           <div>Target Graph: <code>UnionDomainsGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
-        <div class="label">Node Tables</div>
+        <div class="num">3 / 3</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">5</div>
+        <div class="num">5 / 5</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -405,12 +392,12 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     LegalSubject[&quot;&lt;b&gt;LegalSubject&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
-    Individual[&quot;&lt;b&gt;Individual&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TaxIdentifier: STRING(MAX)&quot;]:::abstract
-    Organization[&quot;&lt;b&gt;Organization&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TaxIdentifier: STRING(MAX)&quot;]:::abstract
+    Individual[&quot;&lt;b&gt;Individual&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+TaxIdentifier: STRING(MAX)&quot;]:::abstract
+    Organization[&quot;&lt;b&gt;Organization&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+TaxIdentifier: STRING(MAX)&quot;]:::abstract
 
-    NaturalPersons[&quot;&lt;b&gt;NaturalPersons&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NaturalPersonsId: STRING(36) [PK]&lt;br&gt;+ TaxIdentifier: STRING(MAX)&lt;br&gt;+ ContactEmail: STRING(MAX)&lt;br&gt;+ BirthDate: DATE&quot;]:::concrete
-    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporationsId: STRING(36) [PK]&lt;br&gt;+ TaxIdentifier: STRING(MAX)&lt;br&gt;+ ContactEmail: STRING(MAX)&lt;br&gt;+ IncorporationNumber: STRING(MAX)&quot;]:::concrete
-    NonProfits[&quot;&lt;b&gt;NonProfits&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NonProfitsId: STRING(36) [PK]&lt;br&gt;+ TaxIdentifier: STRING(MAX)&lt;br&gt;+ CharityRegistrationId: STRING(MAX)&quot;]:::concrete
+    NaturalPersons[&quot;&lt;b&gt;NaturalPersons&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+NaturalPersonsId: STRING(36) [PK]&lt;br&gt;+TaxIdentifier: STRING(MAX)&lt;br&gt;+ContactEmail: STRING(MAX)&lt;br&gt;+BirthDate: DATE&quot;]:::concrete
+    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+CorporationsId: STRING(36) [PK]&lt;br&gt;+TaxIdentifier: STRING(MAX)&lt;br&gt;+ContactEmail: STRING(MAX)&lt;br&gt;+IncorporationNumber: STRING(MAX)&quot;]:::concrete
+    NonProfits[&quot;&lt;b&gt;NonProfits&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+NonProfitsId: STRING(36) [PK]&lt;br&gt;+TaxIdentifier: STRING(MAX)&lt;br&gt;+CharityRegistrationId: STRING(MAX)&quot;]:::concrete
 
     LegalSubject --&gt;|rdfs:subClassOf| Individual
     LegalSubject --&gt;|rdfs:subClassOf| Organization
@@ -419,89 +406,15 @@ flowchart TD
     Organization -.-&gt;|Table-Per-Concrete| NonProfits
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:NaturalPerson</code><br><small style="color:var(--muted)">subClassOf <code>ex:Individual</code>, <code>ex:LegalSubject</code></small></td>
-          <td><code>NaturalPersons</code></td>
-          <td>
-            <span class="label-pill">:NaturalPerson</span>
-            <span class="label-pill">:Individual</span>
-            <span class="label-pill">:LegalSubject</span>
-          </td>
-          <td>
-            <code>NaturalPersonsId STRING(36) [PK]</code><br>
-            <code>TaxIdentifier STRING(MAX)</code><br>
-            <code>ContactEmail STRING(MAX)</code><br>
-            <code>BirthDate DATE</code>
-          </td>
-          <td>Table-Per-Concrete-Class. Inherits <code>TaxIdentifier</code> via union domain (<code>ex:Individual UNION ex:Organization</code>) and <code>ContactEmail</code> via union domain (<code>ex:NaturalPerson UNION ex:Corporation</code>).</td>
-        </tr>
-        <tr>
-          <td><code>ex:Corporation</code><br><small style="color:var(--muted)">subClassOf <code>ex:Organization</code>, <code>ex:LegalSubject</code></small></td>
-          <td><code>Corporations</code></td>
-          <td>
-            <span class="label-pill">:Corporation</span>
-            <span class="label-pill">:Organization</span>
-            <span class="label-pill">:LegalSubject</span>
-          </td>
-          <td>
-            <code>CorporationsId STRING(36) [PK]</code><br>
-            <code>TaxIdentifier STRING(MAX)</code><br>
-            <code>ContactEmail STRING(MAX)</code><br>
-            <code>IncorporationNumber STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class. Inherits <code>TaxIdentifier</code> and <code>ContactEmail</code> via respective <code>owl:unionOf</code> domains; isolates <code>IncorporationNumber</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:NonProfit</code><br><small style="color:var(--muted)">subClassOf <code>ex:Organization</code>, <code>ex:LegalSubject</code></small></td>
-          <td><code>NonProfits</code></td>
-          <td>
-            <span class="label-pill">:NonProfit</span>
-            <span class="label-pill">:Organization</span>
-            <span class="label-pill">:LegalSubject</span>
-          </td>
-          <td>
-            <code>NonProfitsId STRING(36) [PK]</code><br>
-            <code>TaxIdentifier STRING(MAX)</code><br>
-            <code>CharityRegistrationId STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class. Inherits <code>TaxIdentifier</code> via <code>ex:Organization</code> union member; correctly excludes <code>ContactEmail</code>; isolates <code>CharityRegistrationId</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (0 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>NaturalPerson</code></td><td><code>NaturalPersons</code></td><td><code>Individual</code></td><td><code>NaturalPerson</code>, <code>Individual</code>, <code>LegalSubject</code></td><td><code>(NaturalPersonsId)</code></td><td style='font-size:12px;'><code>NaturalPersonsId</code> (STRING NOT NULL), <code>TaxIdentifier</code> (STRING), <code>ContactEmail</code> (STRING), <code>BirthDate</code> (DATE)</td></tr><tr><td><code>Corporation</code></td><td><code>Corporations</code></td><td><code>Organization</code></td><td><code>Corporation</code>, <code>Organization</code>, <code>LegalSubject</code></td><td><code>(CorporationsId)</code></td><td style='font-size:12px;'><code>CorporationsId</code> (STRING NOT NULL), <code>TaxIdentifier</code> (STRING), <code>ContactEmail</code> (STRING), <code>IncorporationNumber</code> (STRING)</td></tr><tr><td><code>NonProfit</code></td><td><code>NonProfits</code></td><td><code>Organization</code></td><td><code>NonProfit</code>, <code>Organization</code>, <code>LegalSubject</code></td><td><code>(NonProfitsId)</code></td><td style='font-size:12px;'><code>NonProfitsId</code> (STRING NOT NULL), <code>TaxIdentifier</code> (STRING), <code>CharityRegistrationId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td colspan="5">No edge tables found.</td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted);">No <code>owl:ObjectProperty</code> declarations defined in <code>ex:UnionDomainsOntology</code>. Zero edge tables expected and zero declared.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -512,7 +425,15 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Union-Domain Query:</strong><br>Query <code>TaxIdentifier</code> across all <code>Organization</code> concrete tables</td>
+          <td><strong>Polymorphic Union-Domain Query:</strong><br>Query across all <code>LegalSubject</code> concrete nodes</td>
+          <td>
+            <div class="query-box">GRAPH UnionDomainsGraph
+MATCH (s:LegalSubject)
+RETURN LABELS(s) AS subjectTypes;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Abstract Superclass Property Query:</strong><br>Query <code>TaxIdentifier</code> across all <code>Organization</code> subtypes</td>
           <td>
             <div class="query-box">GRAPH UnionDomainsGraph
 MATCH (o:Organization)
@@ -520,23 +441,22 @@ RETURN o.TaxIdentifier;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Universal Superclass Query:</strong><br>Match all concrete legal subjects via abstract label</td>
+          <td><strong>Concrete Leaf Query:</strong><br>Query <code>NaturalPerson</code> with union-propagated <code>ContactEmail</code> and leaf <code>BirthDate</code></td>
           <td>
             <div class="query-box">GRAPH UnionDomainsGraph
-MATCH (s:LegalSubject)
-RETURN LABELS(s) AS subject_labels;</div>
+MATCH (p:NaturalPerson)
+RETURN p.NaturalPersonsId, p.TaxIdentifier, p.ContactEmail, p.BirthDate;</div>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Organization</code> exposes identical <code>PROPERTIES (TaxIdentifier)</code> across <code>Corporations</code> and <code>NonProfits</code>; <code>LABEL LegalSubject</code> uniformly specifies <code>NO PROPERTIES</code> across all three node tables.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Physical table names are plural (<code>NaturalPersons</code>, <code>Corporations</code>, <code>NonProfits</code>) while explicit graph labels are singular (<code>NaturalPerson</code>, <code>Corporation</code>, <code>NonProfit</code>), avoiding collision with <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Datatype &amp; Annotation Fidelity:</strong> <code>xsd:string</code> &rarr; <code>STRING(MAX)</code> and <code>xsd:date</code> &rarr; <code>DATE</code>; <code>DEFAULT LABEL OPTIONS</code> cleanly preserves <code>description</code> and single-word <code>synonyms</code> arrays.</li>
+        <li><strong>Union Domain Propagation:</strong> <code>ex:taxIdentifier</code> (<code>Individual UNION Organization</code>) is flattened into <code>NaturalPersons</code>, <code>Corporations</code>, and <code>NonProfits</code>; <code>ex:contactEmail</code> (<code>NaturalPerson UNION Corporation</code>) is flattened into <code>NaturalPersons</code> and <code>Corporations</code> only, with zero leakage into <code>NonProfits</code>.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared labels <code>LABEL Organization PROPERTIES (TaxIdentifier)</code> and <code>LABEL LegalSubject NO PROPERTIES</code> expose identical property signatures across all implementing node tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>NaturalPersons</code>, <code>Corporations</code>, <code>NonProfits</code>) while explicit labels use singular names (<code>NaturalPerson</code>, <code>Corporation</code>, <code>NonProfit</code>), avoiding collision with implicit <code>DEFAULT LABEL</code> names.</li>
       </ul>
     </div>
   

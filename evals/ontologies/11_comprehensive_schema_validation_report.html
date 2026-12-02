@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +87,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -112,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -134,42 +132,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -180,25 +142,25 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:ComprehensiveTestOntology</code></div>
-          <div>SHACL: <code>ManagerShape, CorporationShape, DigitalAssetShape</code></div>
+          <div>SHACL: <code>3 NodeShapes (8 minCount)</code></div>
           <div>Target Graph: <code>ComprehensiveTestGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">6</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (7/7 Leaf Classes)</div>
       </div>
       <div class="kpi-card">
         <div class="num">13</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (18/18 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">17</div>
+        <div class="num">7 / 7</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -444,19 +406,19 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    LegalEntity[&quot;&lt;b&gt;LegalEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING&lt;br&gt;+LegalName: STRING&quot;]:::abstract
+    LegalEntity[&quot;&lt;b&gt;LegalEntity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EntityIdentifier: STRING(36)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::abstract
     Individual[&quot;&lt;b&gt;Individual&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
     Organization[&quot;&lt;b&gt;Organization&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
-    Employee[&quot;&lt;b&gt;Employee&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+BadgeNumber: STRING&quot;]:::abstract
-    LeadSpecialist[&quot;&lt;b&gt;LeadSpecialist&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+SpecialtyDomain: STRING&quot;]:::abstract
+    Employee[&quot;&lt;b&gt;Employee&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BadgeNumber: STRING(MAX)&quot;]:::abstract
+    LeadSpecialist[&quot;&lt;b&gt;LeadSpecialist&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SpecialtyDomain: STRING(MAX)&quot;]:::abstract
     Asset[&quot;&lt;b&gt;Asset&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
 
-    Managers[&quot;&lt;b&gt;Managers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(100)&lt;br&gt;+BadgeNumber: STRING(20)&lt;br&gt;+SpecialtyDomain: STRING(MAX)&lt;br&gt;+ManagementLevel: INT64&quot;]:::concrete
-    RegularStaffs[&quot;&lt;b&gt;RegularStaffs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&lt;br&gt;+BadgeNumber: STRING(MAX)&quot;]:::concrete
-    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&quot;]:::concrete
-    NonGovernmentalOrgs[&quot;&lt;b&gt;NonGovernmentalOrgs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+EntityIdentifier: STRING(36) [PK]&lt;br&gt;+LegalName: STRING(MAX)&quot;]:::concrete
-    DigitalAssets[&quot;&lt;b&gt;DigitalAssets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+DigitalAssetId: STRING(36) [PK]&lt;br&gt;+AppraisalValue: NUMERIC&lt;br&gt;+IsHighValue: BOOL [STORED]&quot;]:::concrete
-    Departments[&quot;&lt;b&gt;Departments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+DepartmentId: STRING(36) [PK]&lt;br&gt;+DepartmentName: STRING(MAX)&quot;]:::concrete
+    Managers[&quot;&lt;b&gt;Managers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EntityIdentifier: STRING(36) [PK]&lt;br&gt;+ LegalName: STRING(100)&lt;br&gt;+ BadgeNumber: STRING(20)&lt;br&gt;+ SpecialtyDomain: STRING(MAX)&lt;br&gt;+ ManagementLevel: INT64&quot;]:::concrete
+    RegularStaffs[&quot;&lt;b&gt;RegularStaffs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EntityIdentifier: STRING(36) [PK]&lt;br&gt;+ LegalName: STRING(MAX)&lt;br&gt;+ BadgeNumber: STRING(MAX)&quot;]:::concrete
+    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EntityIdentifier: STRING(36) [PK]&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    NonGovernmentalOrgs[&quot;&lt;b&gt;NonGovernmentalOrgs&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EntityIdentifier: STRING(36) [PK]&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    DigitalAssets[&quot;&lt;b&gt;DigitalAssets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DigitalAssetId: STRING(36) [PK]&lt;br&gt;+ AppraisalValue: NUMERIC&lt;br&gt;+ IsHighValue: BOOL [STORED]&quot;]:::concrete
+    Departments[&quot;&lt;b&gt;Departments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DepartmentId: STRING(36) [PK]&lt;br&gt;+ DepartmentName: STRING(MAX)&quot;]:::concrete
 
     LegalEntity --&gt;|rdfs:subClassOf| Individual
     LegalEntity --&gt;|rdfs:subClassOf| Organization
@@ -479,212 +441,15 @@ flowchart TD
     Departments --&gt;|PARENT_DEPARTMENT_OF| Departments
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Manager</code><br><small style="color:var(--muted)">Shape: <code>ex:ManagerShape</code></small></td>
-          <td><code>Managers</code></td>
-          <td>
-            <span class="label-pill">:Manager</span>
-            <span class="label-pill">:Employee</span>
-            <span class="label-pill">:LeadSpecialist</span>
-            <span class="label-pill">:Individual</span>
-            <span class="label-pill">:LegalEntity</span>
-          </td>
-          <td>
-            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
-            <code>LegalName STRING(100) NOT NULL</code><br>
-            <code>BadgeNumber STRING(20) NOT NULL</code><br>
-            <code>SpecialtyDomain STRING(MAX) NOT NULL</code><br>
-            <code>ManagementLevel INT64 NOT NULL</code>
-          </td>
-          <td>Diamond multiple inheritance flattened from <code>Employee</code> &amp; <code>LeadSpecialist</code>. SHACL <code>minCount 1</code> &amp; <code>maxLength</code> enforced via <code>NOT NULL</code> and bounded <code>STRING(n)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:RegularStaff</code></td>
-          <td><code>RegularStaffs</code></td>
-          <td>
-            <span class="label-pill">:RegularStaff</span>
-            <span class="label-pill">:Employee</span>
-            <span class="label-pill">:Individual</span>
-            <span class="label-pill">:LegalEntity</span>
-          </td>
-          <td>
-            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
-            <code>LegalName STRING(MAX)</code><br>
-            <code>BadgeNumber STRING(MAX)</code>
-          </td>
-          <td>Top-down property propagation from <code>LegalEntity</code> &amp; <code>Employee</code>; bottom-up isolation prevents <code>SpecialtyDomain</code> or <code>ManagementLevel</code> leakage.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Corporation</code><br><small style="color:var(--muted)">Shape: <code>ex:CorporationShape</code></small></td>
-          <td><code>Corporations</code></td>
-          <td>
-            <span class="label-pill">:Corporation</span>
-            <span class="label-pill">:Organization</span>
-            <span class="label-pill">:LegalEntity</span>
-          </td>
-          <td>
-            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
-            <code>LegalName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Disjoint concrete leaf under <code>Organization</code>; SHACL <code>minCount 1</code> enforced on <code>LegalName</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:NonGovernmentalOrg</code></td>
-          <td><code>NonGovernmentalOrgs</code></td>
-          <td>
-            <span class="label-pill">:NonGovernmentalOrg</span>
-            <span class="label-pill">:Organization</span>
-            <span class="label-pill">:LegalEntity</span>
-          </td>
-          <td>
-            <code>EntityIdentifier STRING(36) NOT NULL [PK]</code><br>
-            <code>LegalName STRING(MAX)</code>
-          </td>
-          <td>Disjoint concrete leaf under <code>Organization</code>; inherits <code>EntityIdentifier</code> and <code>LegalName</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:DigitalAsset</code><br><small style="color:var(--muted)">+ <code>ex:HighValueAsset</code><br>Shape: <code>ex:DigitalAssetShape</code></small></td>
-          <td><code>DigitalAssets</code></td>
-          <td>
-            <span class="label-pill">:DigitalAsset</span>
-            <span class="label-pill">:Asset</span>
-          </td>
-          <td>
-            <code>DigitalAssetId STRING(36) NOT NULL [PK]</code><br>
-            <code>AppraisalValue NUMERIC NOT NULL</code><br>
-            <code>IsHighValue BOOL AS (AppraisalValue &gt; 100000.00) STORED</code>
-          </td>
-          <td><code>owl:equivalentClass</code> restriction on <code>ex:HighValueAsset</code> materialized as a GoogleSQL <code>STORED</code> generated column.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Department</code></td>
-          <td><code>Departments</code></td>
-          <td>
-            <span class="label-pill">:Department</span>
-          </td>
-          <td>
-            <code>DepartmentId STRING(36) NOT NULL [PK]</code><br>
-            <code>DepartmentName STRING(MAX)</code>
-          </td>
-          <td>Standalone concrete class supporting self-referencing transitive hierarchy.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>7 / 7 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>7 / 7 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>18 / 18 FKs (13 edges across 6 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 8/8, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Manager</code></td><td><code>Managers</code></td><td><code>Employee</code>, <code>LeadSpecialist</code></td><td><code>Manager</code>, <code>Employee</code>, <code>LeadSpecialist</code>, <code>Individual</code>, <code>LegalEntity</code></td><td><code>(EntityIdentifier)</code></td><td style='font-size:12px;'><code>EntityIdentifier</code> (STRING NOT NULL), <code>LegalName</code> (STRING NOT NULL), <code>BadgeNumber</code> (STRING NOT NULL), <code>SpecialtyDomain</code> (STRING NOT NULL), <code>ManagementLevel</code> (INT64 NOT NULL)</td></tr><tr><td><code>RegularStaff</code></td><td><code>RegularStaffs</code></td><td><code>Employee</code></td><td><code>RegularStaff</code>, <code>Employee</code>, <code>Individual</code>, <code>LegalEntity</code></td><td><code>(EntityIdentifier)</code></td><td style='font-size:12px;'><code>EntityIdentifier</code> (STRING NOT NULL), <code>LegalName</code> (STRING), <code>BadgeNumber</code> (STRING)</td></tr><tr><td><code>Corporation</code></td><td><code>Corporations</code></td><td><code>Organization</code></td><td><code>Corporation</code>, <code>Organization</code>, <code>LegalEntity</code></td><td><code>(EntityIdentifier)</code></td><td style='font-size:12px;'><code>EntityIdentifier</code> (STRING NOT NULL), <code>LegalName</code> (STRING NOT NULL)</td></tr><tr><td><code>NonGovernmentalOrg</code></td><td><code>NonGovernmentalOrgs</code></td><td><code>Organization</code></td><td><code>NonGovernmentalOrg</code>, <code>Organization</code>, <code>LegalEntity</code></td><td><code>(EntityIdentifier)</code></td><td style='font-size:12px;'><code>EntityIdentifier</code> (STRING NOT NULL), <code>LegalName</code> (STRING)</td></tr><tr><td><code>DigitalAsset</code></td><td><code>DigitalAssets</code></td><td><code>Asset</code></td><td><code>DigitalAsset</code>, <code>Asset</code></td><td><code>(DigitalAssetId)</code></td><td style='font-size:12px;'><code>DigitalAssetId</code> (STRING NOT NULL), <code>AppraisalValue</code> (NUMERIC NOT NULL), <code>IsHighValue</code> (BOOL)</td></tr><tr><td><code>Department</code></td><td><code>Departments</code></td><td>—</td><td><code>Department</code></td><td><code>(DepartmentId)</code></td><td style='font-size:12px;'><code>DepartmentId</code> (STRING NOT NULL), <code>DepartmentName</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>CorporationManagers</code></td><td><code>CorporationManagers</code></td><td><code>Corporations</code> (<code>OrganizationId</code>)</td><td><code>Managers</code> (<code>EmployeeId</code>)</td><td><code>EMPLOYS_WORKER</code></td></tr><tr><td><code>CorporationRegularStaffs</code></td><td><code>CorporationRegularStaffs</code></td><td><code>Corporations</code> (<code>OrganizationId</code>)</td><td><code>RegularStaffs</code> (<code>EmployeeId</code>)</td><td><code>EMPLOYS_WORKER</code></td></tr><tr><td><code>NgoManagers</code></td><td><code>NgoManagers</code></td><td><code>NonGovernmentalOrgs</code> (<code>OrganizationId</code>)</td><td><code>Managers</code> (<code>EmployeeId</code>)</td><td><code>EMPLOYS_WORKER</code></td></tr><tr><td><code>NgoRegularStaffs</code></td><td><code>NgoRegularStaffs</code></td><td><code>NonGovernmentalOrgs</code> (<code>OrganizationId</code>)</td><td><code>RegularStaffs</code> (<code>EmployeeId</code>)</td><td><code>EMPLOYS_WORKER</code></td></tr><tr><td><code>ManagerWorksForCorporation</code></td><td><code>CorporationManagers</code></td><td><code>Managers</code> (<code>EmployeeId</code>)</td><td><code>Corporations</code> (<code>OrganizationId</code>)</td><td><code>WORKS_FOR_ORGANIZATION</code></td></tr><tr><td><code>StaffWorksForCorporation</code></td><td><code>CorporationRegularStaffs</code></td><td><code>RegularStaffs</code> (<code>EmployeeId</code>)</td><td><code>Corporations</code> (<code>OrganizationId</code>)</td><td><code>WORKS_FOR_ORGANIZATION</code></td></tr><tr><td><code>ManagerWorksForNgo</code></td><td><code>NgoManagers</code></td><td><code>Managers</code> (<code>EmployeeId</code>)</td><td><code>NonGovernmentalOrgs</code> (<code>OrganizationId</code>)</td><td><code>WORKS_FOR_ORGANIZATION</code></td></tr><tr><td><code>StaffWorksForNgo</code></td><td><code>NgoRegularStaffs</code></td><td><code>RegularStaffs</code> (<code>EmployeeId</code>)</td><td><code>NonGovernmentalOrgs</code> (<code>OrganizationId</code>)</td><td><code>WORKS_FOR_ORGANIZATION</code></td></tr><tr><td><code>ManagerCollaborations</code></td><td><code>ManagerCollaborations</code></td><td><code>Managers</code> (<code>EmployeeAId</code>)</td><td><code>Managers</code> (<code>EmployeeBId</code>)</td><td><code>COLLABORATES_ON_PROJECT</code>, <code>INTERACTS_WITH</code></td></tr><tr><td><code>RegularStaffCollaborations</code></td><td><code>RegularStaffCollaborations</code></td><td><code>RegularStaffs</code> (<code>EmployeeAId</code>)</td><td><code>RegularStaffs</code> (<code>EmployeeBId</code>)</td><td><code>COLLABORATES_ON_PROJECT</code>, <code>INTERACTS_WITH</code></td></tr><tr><td><code>ManagerRegularStaffCollaborations</code></td><td><code>ManagerRegularStaffCollaborations</code></td><td><code>Managers</code> (<code>ManagerId</code>)</td><td><code>RegularStaffs</code> (<code>RegularStaffId</code>)</td><td><code>COLLABORATES_ON_PROJECT</code>, <code>INTERACTS_WITH</code></td></tr><tr><td><code>ManagerSupervisesStaff</code></td><td><code>ManagerSupervisesStaff</code></td><td><code>Managers</code> (<code>ManagerId</code>)</td><td><code>RegularStaffs</code> (<code>RegularStaffId</code>)</td><td><code>SUPERVISES_STAFF</code>, <code>INTERACTS_WITH</code></td></tr><tr><td><code>DepartmentHierarchies</code></td><td><code>DepartmentHierarchies</code></td><td><code>Departments</code> (<code>ParentDepartmentId</code>)</td><td><code>Departments</code> (<code>ChildDepartmentId</code>)</td><td><code>PARENT_DEPARTMENT_OF</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:employsWorker</code><br>
-            <small style="color:var(--muted)">Abstract Domain: <code>Organization</code><br>Abstract Range: <code>Employee</code></small>
-          </td>
-          <td>
-            <code>Corporations</code> &rarr; <code>Managers</code><br>
-            <code>Corporations</code> &rarr; <code>RegularStaffs</code><br>
-            <code>NonGovernmentalOrgs</code> &rarr; <code>Managers</code><br>
-            <code>NonGovernmentalOrgs</code> &rarr; <code>RegularStaffs</code>
-          </td>
-          <td>
-            <code>CorporationManagers</code><br>
-            <code>CorporationRegularStaffs</code><br>
-            <code>NgoManagers</code><br>
-            <code>NgoRegularStaffs</code>
-          </td>
-          <td><span class="label-pill">:EMPLOYS_WORKER</span></td>
-          <td>Polymorphic Cartesian expansion across concrete <code>Organization</code> and <code>Employee</code> leaf tables.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:worksForOrganization</code><br>
-            <small style="color:var(--muted)"><code>owl:inverseOf ex:employsWorker</code></small>
-          </td>
-          <td>
-            <code>Managers</code> &rarr; <code>Corporations</code><br>
-            <code>RegularStaffs</code> &rarr; <code>Corporations</code><br>
-            <code>Managers</code> &rarr; <code>NonGovernmentalOrgs</code><br>
-            <code>RegularStaffs</code> &rarr; <code>NonGovernmentalOrgs</code>
-          </td>
-          <td>
-            <code>ManagerWorksForCorporation</code><br>
-            <code>StaffWorksForCorporation</code><br>
-            <code>ManagerWorksForNgo</code><br>
-            <code>StaffWorksForNgo</code>
-          </td>
-          <td><span class="label-pill">:WORKS_FOR_ORGANIZATION</span></td>
-          <td>Zero-duplication storage reuse: aliased over the 4 physical employment tables with inverted <code>SOURCE KEY</code> / <code>DESTINATION KEY</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:collaboratesOnProject</code><br>
-            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code><br><code>rdfs:subPropertyOf ex:interactsWith</code></small>
-          </td>
-          <td>
-            <code>Managers</code> &rarr; <code>Managers</code><br>
-            <code>RegularStaffs</code> &rarr; <code>RegularStaffs</code><br>
-            <code>Managers</code> &rarr; <code>RegularStaffs</code>
-          </td>
-          <td>
-            <code>ManagerCollaborations</code><br>
-            <code>RegularStaffCollaborations</code><br>
-            <code>ManagerRegularStaffCollaborations</code>
-          </td>
-          <td>
-            <span class="label-pill">:COLLABORATES_ON_PROJECT</span>
-            <span class="label-pill">:INTERACTS_WITH</span>
-          </td>
-          <td>Multi-label subproperty accumulation; symmetric traversal supported in GQL via undirected edge patterns <code>-[:COLLABORATES_ON_PROJECT]-</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:supervisesStaff</code><br>
-            <small style="color:var(--muted)"><code>rdfs:subPropertyOf ex:interactsWith</code></small>
-          </td>
-          <td><code>Managers</code> &rarr; <code>RegularStaffs</code></td>
-          <td><code>ManagerSupervisesStaff</code></td>
-          <td>
-            <span class="label-pill">:SUPERVISES_STAFF</span>
-            <span class="label-pill">:INTERACTS_WITH</span>
-          </td>
-          <td>Multi-label subproperty accumulation enables polymorphic <code>:INTERACTS_WITH</code> queries across both collaboration and supervision.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:parentDepartmentOf</code><br>
-            <small style="color:var(--muted)"><code>owl:TransitiveProperty</code></small>
-          </td>
-          <td><code>Departments</code> &rarr; <code>Departments</code></td>
-          <td><code>DepartmentHierarchies</code></td>
-          <td><span class="label-pill">:PARENT_DEPARTMENT_OF</span></td>
-          <td>Self-referencing edge table supporting variable-length GQL path quantifiers (<code>-&gt;{1,5}</code>).</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -695,34 +460,40 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>LegalEntity</code> label</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass labels (<code>Employee</code>)</td>
           <td>
-            <div class="query-box">
-GRAPH ComprehensiveTestGraph
-MATCH (e:LegalEntity)
-RETURN e.EntityIdentifier, e.LegalName;</div>
+            <div class="query-box">GRAPH ComprehensiveTestGraph
+MATCH (e:Employee)
+RETURN e.EntityIdentifier, e.LegalName, e.BadgeNumber;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Inverse &amp; Subproperty Traversal:</strong><br>Find organizations and all <code>INTERACTS_WITH</code> edges</td>
+          <td><strong>Diamond Multiple Inheritance:</strong><br>Query <code>Manager</code> inheriting from both <code>Employee</code> and <code>LeadSpecialist</code></td>
           <td>
-            <div class="query-box">
-GRAPH ComprehensiveTestGraph
-MATCH (emp:Employee)-[:WORKS_FOR_ORGANIZATION]->(org:Organization),
-      (emp)-[:INTERACTS_WITH]-(peer:Individual)
-RETURN org.LegalName AS Org, emp.LegalName AS Employee, peer.LegalName AS Peer;</div>
+            <div class="query-box">GRAPH ComprehensiveTestGraph
+MATCH (m:Manager)
+RETURN m.LegalName, m.BadgeNumber, m.SpecialtyDomain, m.ManagementLevel;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Hierarchy &amp; Stored Column:</strong><br>Multi-hop department traversal &amp; high-value assets</td>
+          <td><strong>Inverse &amp; Subproperty Traversal:</strong><br>Traverse <code>WORKS_FOR_ORGANIZATION</code> and <code>INTERACTS_WITH</code></td>
           <td>
-            <div class="query-box">
-GRAPH ComprehensiveTestGraph
+            <div class="query-box">GRAPH ComprehensiveTestGraph
+MATCH (e:Employee)-[:WORKS_FOR_ORGANIZATION]->(o:Organization),
+      (e)-[:INTERACTS_WITH]->(peer:Individual)
+RETURN e.LegalName AS Employee, o.LegalName AS Org, peer.LegalName AS Peer;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Transitive &amp; Stored Generated Column:</strong><br>Variable-length <code>PARENT_DEPARTMENT_OF</code> path and <code>IsHighValue</code> filter</td>
+          <td>
+            <div class="query-box">GRAPH ComprehensiveTestGraph
 MATCH (root:Department)-[:PARENT_DEPARTMENT_OF]->{1,5}(sub:Department)
-RETURN root.DepartmentName, sub.DepartmentName;
+RETURN root.DepartmentName AS RootDept, sub.DepartmentName AS SubDept;
 
 GRAPH ComprehensiveTestGraph
-MATCH (a:DigitalAsset) WHERE a.IsHighValue = TRUE
+MATCH (a:DigitalAsset)
+WHERE a.IsHighValue = TRUE
 RETURN a.DigitalAssetId, a.AppraisalValue;</div>
           </td>
         </tr>
@@ -733,14 +504,13 @@ RETURN a.DigitalAssetId, a.AppraisalValue;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> Shared labels (<code>LegalEntity</code>, <code>Individual</code>, <code>Employee</code>, <code>Organization</code>) expose identical property names and compatible types across all participating node tables; all edge labels use <code>NO PROPERTIES</code>.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (<code>Managers</code>, <code>Corporations</code>, etc.) while explicit labels use singular names (<code>Manager</code>, <code>Corporation</code>, etc.), preventing <code>DEFAULT LABEL</code> collisions.</li>
-        <li><strong>Stored Generated Columns &amp; Annotations:</strong> <code>IsHighValue</code> uses valid GoogleSQL <code>AS (...) STORED</code> syntax; all <code>DEFAULT LABEL OPTIONS</code> use clean single-word <code>synonyms</code> arrays.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> Shared labels (<code>LegalEntity</code>, <code>Individual</code>, <code>Employee</code>, <code>Organization</code>) expose identical property names and data types across all participating node tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical node tables use pluralized names (<code>Managers</code>, <code>RegularStaffs</code>, <code>Corporations</code>, <code>NonGovernmentalOrgs</code>, <code>DigitalAssets</code>, <code>Departments</code>) while explicit labels remain singular.</li>
+        <li><strong>Stored Generated Columns:</strong> <code>ex:HighValueAsset</code> equivalent class is accurately materialized as <code>IsHighValue BOOL AS (AppraisalValue &gt; 100000.00) STORED</code>.</li>
+        <li><strong>SHACL &amp; FK Integrity:</strong> All 8 <code>sh:minCount 1</code> constraints map to <code>NOT NULL</code>, <code>sh:maxLength</code> bounds map to <code>STRING(n)</code>, and all 18 foreign keys are wired to 13 edge declarations.</li>
       </ul>
     </div>
-
-    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
-
+  
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

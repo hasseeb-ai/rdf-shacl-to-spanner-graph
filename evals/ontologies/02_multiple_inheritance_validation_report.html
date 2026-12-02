@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Multiple Inheritance &amp; Disambiguation</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - MultipleInheritanceOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -112,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -143,26 +141,26 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:MultipleInheritanceOntology</code></div>
+          <div>Ontology: <code>MultipleInheritanceOntology (.ttl)</code></div>
           <div>SHACL: <code>None</code></div>
-          <div>Target DDL: <code>MultipleInheritanceGraph</code></div>
+          <div>Target DDL: <code>MultipleInheritanceGraph (.sql)</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED (PASS)</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
+        <div class="num">3 / 3 (100%)</div>
         <div class="label">Node Tables</div>
       </div>
       <div class="kpi-card">
-        <div class="num">0</div>
+        <div class="num">0 / 0</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">10</div>
+        <div class="num">10 / 10 (100%)</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -171,7 +169,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -419,109 +417,20 @@ flowchart TD
     Person --&gt;|rdfs:subClassOf| Employee
     Person --&gt;|rdfs:subClassOf| Student
     Employee -.-&gt;|Table-Per-Concrete| RegularEmployees
-    Student -.-&gt;|Table-Per-Concrete| UndergraduateStudents
     Employee -.-&gt;|Table-Per-Concrete| TeachingAssistants
+    Student -.-&gt;|Table-Per-Concrete| UndergraduateStudents
     Student -.-&gt;|Table-Per-Concrete| TeachingAssistants
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:RegularEmployee</code></td>
-          <td><code>RegularEmployees</code></td>
-          <td>
-            <span class="label-pill">:RegularEmployee</span>
-            <span class="label-pill">:Employee</span>
-            <span class="label-pill">:Person</span>
-          </td>
-          <td>
-            <code>RegularEmployeeId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code><br>
-            <code>NationalId STRING(MAX)</code><br>
-            <code>EmployeeId STRING(MAX)</code><br>
-            <code>HourlyRate NUMERIC</code><br>
-            <code>EmployeeCode STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class flattening from <code>ex:Person</code> and <code>ex:Employee</code>; bottom-up isolation from <code>ex:Student</code> and <code>ex:TeachingAssistant</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:UndergraduateStudent</code></td>
-          <td><code>UndergraduateStudents</code></td>
-          <td>
-            <span class="label-pill">:UndergraduateStudent</span>
-            <span class="label-pill">:Student</span>
-            <span class="label-pill">:Person</span>
-          </td>
-          <td>
-            <code>UndergraduateStudentId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code><br>
-            <code>NationalId STRING(MAX)</code><br>
-            <code>StudentNumber STRING(MAX)</code><br>
-            <code>Gpa NUMERIC</code><br>
-            <code>StudentCode STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class flattening from <code>ex:Person</code> and <code>ex:Student</code>; bottom-up isolation from <code>ex:Employee</code> and <code>ex:TeachingAssistant</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:TeachingAssistant</code></td>
-          <td><code>TeachingAssistants</code></td>
-          <td>
-            <span class="label-pill">:TeachingAssistant</span>
-            <span class="label-pill">:Employee</span>
-            <span class="label-pill">:Student</span>
-            <span class="label-pill">:Person</span>
-          </td>
-          <td>
-            <code>TeachingAssistantId STRING(36) [PK]</code><br>
-            <code>FullName STRING(MAX)</code><br>
-            <code>NationalId STRING(MAX)</code><br>
-            <code>EmployeeId STRING(MAX)</code><br>
-            <code>HourlyRate NUMERIC</code><br>
-            <code>EmployeeCode STRING(MAX)</code><br>
-            <code>StudentNumber STRING(MAX)</code><br>
-            <code>Gpa NUMERIC</code><br>
-            <code>StudentCode STRING(MAX)</code><br>
-            <code>StipendAmount NUMERIC</code><br>
-            <code>AssignedCourseCode STRING(MAX)</code>
-          </td>
-          <td>Diamond multiple inheritance resolved by flattening all ancestor properties (<code>Person</code>, <code>Employee</code>, <code>Student</code>) and exposing all 4 GQL labels. <code>EmployeeCode</code> and <code>StudentCode</code> cleanly disambiguated.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (0 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>RegularEmployee</code></td><td><code>RegularEmployees</code></td><td><code>Employee</code></td><td><code>RegularEmployee</code>, <code>Employee</code>, <code>Person</code></td><td><code>(RegularEmployeeId)</code></td><td style='font-size:12px;'><code>RegularEmployeeId</code> (STRING NOT NULL), <code>FullName</code> (STRING), <code>NationalId</code> (STRING), <code>EmployeeId</code> (STRING), <code>HourlyRate</code> (NUMERIC), <code>EmployeeCode</code> (STRING)</td></tr><tr><td><code>UndergraduateStudent</code></td><td><code>UndergraduateStudents</code></td><td><code>Student</code></td><td><code>UndergraduateStudent</code>, <code>Student</code>, <code>Person</code></td><td><code>(UndergraduateStudentId)</code></td><td style='font-size:12px;'><code>UndergraduateStudentId</code> (STRING NOT NULL), <code>FullName</code> (STRING), <code>NationalId</code> (STRING), <code>StudentNumber</code> (STRING), <code>Gpa</code> (NUMERIC), <code>StudentCode</code> (STRING)</td></tr><tr><td><code>TeachingAssistant</code></td><td><code>TeachingAssistants</code></td><td><code>Employee</code>, <code>Student</code></td><td><code>TeachingAssistant</code>, <code>Employee</code>, <code>Student</code>, <code>Person</code></td><td><code>(TeachingAssistantId)</code></td><td style='font-size:12px;'><code>TeachingAssistantId</code> (STRING NOT NULL), <code>FullName</code> (STRING), <code>NationalId</code> (STRING), <code>EmployeeId</code> (STRING), <code>HourlyRate</code> (NUMERIC), <code>EmployeeCode</code> (STRING), <code>StudentNumber</code> (STRING), <code>Gpa</code> (NUMERIC), <code>StudentCode</code> (STRING), <code>StipendAmount</code> (NUMERIC), <code>AssignedCourseCode</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td colspan="5">No edge tables found.</td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted);">
-            <em>No <code>owl:ObjectProperty</code> definitions are declared in <code>ex:MultipleInheritanceOntology</code>. Zero edge tables expected and zero declared.</em>
-          </td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -532,21 +441,27 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Root Query:</strong><br>Query all <code>Person</code> instances across all 3 concrete tables</td>
+          <td><strong>Polymorphic Root Query:</strong><br>Query all concrete leaf nodes via the abstract <code>Person</code> label</td>
           <td>
-            <div class="query-box">
-GRAPH MultipleInheritanceGraph
+            <div class="query-box">GRAPH MultipleInheritanceGraph
 MATCH (p:Person)
 RETURN p.FullName, p.NationalId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Diamond Multiple-Inheritance Query:</strong><br>Query <code>TeachingAssistant</code> nodes via both <code>Employee</code> and <code>Student</code> labels</td>
+          <td><strong>Diamond Inheritance Query:</strong><br>Query <code>TeachingAssistant</code> nodes using both <code>Employee</code> and <code>Student</code> labels</td>
           <td>
-            <div class="query-box">
-GRAPH MultipleInheritanceGraph
+            <div class="query-box">GRAPH MultipleInheritanceGraph
 MATCH (ta:Employee&amp;Student)
 RETURN ta.FullName, ta.EmployeeId, ta.StudentNumber, ta.StipendAmount;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Disambiguated Property Access:</strong><br>Inspect both <code>EmployeeCode</code> and <code>StudentCode</code> on a Teaching Assistant</td>
+          <td>
+            <div class="query-box">GRAPH MultipleInheritanceGraph
+MATCH (ta:TeachingAssistant)
+RETURN ta.FullName, ta.EmployeeCode, ta.StudentCode, ta.AssignedCourseCode;</div>
           </td>
         </tr>
       </tbody>
@@ -556,9 +471,10 @@ RETURN ta.FullName, ta.EmployeeId, ta.StudentNumber, ta.StipendAmount;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> <code>Person</code>, <code>Employee</code>, and <code>Student</code> labels expose identical property names and data types across all implementing node tables.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables use plural names (<code>RegularEmployees</code>, <code>UndergraduateStudents</code>, <code>TeachingAssistants</code>) while explicit labels use singular names, avoiding collision with <code>DEFAULT LABEL OPTIONS</code>.</li>
-        <li><strong>Metadata Preservation:</strong> <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> cleanly preserves descriptions and single-word synonyms without polluting <code>PROPERTIES (...)</code>.</li>
+        <li><strong>Diamond Inheritance &amp; Multi-Label Accumulation:</strong> <code>TeachingAssistants</code> correctly declares all four labels (<code>TeachingAssistant</code>, <code>Employee</code>, <code>Student</code>, <code>Person</code>) and inherits all 10 properties across the diamond without collision.</li>
+        <li><strong>Uniform Label Signature Rule:</strong> Shared labels (<code>Person</code>, <code>Employee</code>, <code>Student</code>) expose identical property names and data types across all participating node tables.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use pluralized names (<code>RegularEmployees</code>, <code>UndergraduateStudents</code>, <code>TeachingAssistants</code>) while explicit labels use singular names, avoiding collisions with <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Bottom-Up Isolation:</strong> <code>StipendAmount</code> and <code>AssignedCourseCode</code> are isolated strictly to <code>TeachingAssistants</code> and do not leak into sibling tables.</li>
       </ul>
     </div>
   

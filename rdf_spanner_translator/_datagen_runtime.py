@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import json
 import random
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
@@ -1893,57 +1895,260 @@ def write_batches_as_sql(
     return total_rows
 
 
+def _run_queries_concurrently(client: Any, tasks: list[tuple[Any, str]], max_workers: int = 8) -> dict[Any, tuple[list[dict[str, Any]] | None, str | None]]:
+    """Executes read-only SQL queries concurrently when multiple queries are queued."""
+    results: dict[Any, tuple[list[dict[str, Any]] | None, str | None]] = {}
+    if len(tasks) <= 4 or max_workers <= 1:
+        for key, sql in tasks:
+            try:
+                results[key] = (client.query(sql), None)
+            except Exception as exc:
+                results[key] = (None, str(exc))
+        return results
+
+    def _exec(item: tuple[Any, str]) -> tuple[Any, list[dict[str, Any]] | None, str | None]:
+        k, s = item
+        try:
+            return k, client.query(s), None
+        except Exception as exc:
+            return k, None, str(exc)
+
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(tasks))) as pool:
+        for k, rows, err in pool.map(_exec, tasks):
+            results[k] = (rows, err)
+    return results
+
+
 def verify_generated_graph(
     client: Any,
     schema_meta: dict[str, Any],
     blueprint: dict[str, Any],
+    shacl_text: str | None = None,
 ) -> dict[str, Any]:
-    """Runs live zero-orphan SQL checks, per-table COUNT(*), and Blueprint GQL queries against Spanner."""
+    """Runs 4-layer verification: 100% table/FK/edge checks, Blueprint invariants, optional SHACL/Taxonomy checks, and GQL queries."""
+    tables_meta: dict[str, dict[str, Any]] = schema_meta.get("tables") or {}
     preseeded = set(schema_meta.get("preseeded_tables") or [])
-    table_counts: dict[str, int] = {}
-    for tname in schema_meta.get("table_order") or schema_meta.get("tables", {}).keys():
-        try:
-            res = client.query(f"SELECT COUNT(*) AS cnt FROM `{tname}`")
-            table_counts[tname] = int(res[0]["cnt"]) if res else 0
-        except Exception:
-            table_counts[tname] = -1
+    lookup_bindings: dict[str, dict[str, Any]] = schema_meta.get("lookup_bindings") or {}
+    table_list = list(schema_meta.get("table_order") or tables_meta.keys())
 
-    orphan_checks: list[dict[str, Any]] = []
-    seen_checks: set[tuple[str, str, str]] = set()
+    # 1. Per-table COUNT(*) across ALL tables
+    count_tasks = [(tname, f"SELECT COUNT(*) AS cnt FROM `{tname}`") for tname in table_list]
+    count_res = _run_queries_concurrently(client, count_tasks)
+    table_counts: dict[str, int] = {}
+    for tname in table_list:
+        rows, err = count_res.get(tname, (None, "missing"))
+        table_counts[tname] = int(rows[0]["cnt"]) if (rows and not err) else -1
+    empty_tables = [t for t, c in table_counts.items() if c == 0]
+
+    # 2. 100% Edge & Foreign Key Orphan Audit (no 15-check cap)
+    edge_specs: list[tuple[str, str, list[str], str, list[str]]] = []
+    seen_sigs: set[tuple[str, tuple[str, ...], str]] = set()
+    edge_tables: set[str] = set()
     for edge in schema_meta.get("edge_defs") or []:
         pt = edge["physical_table"]
-        if pt in preseeded:
-            continue
+        edge_tables.add(pt)
         for side_label, ekeys, ref_t, ref_keys in (
-            ("source", edge["source_keys"], edge["source_ref_table"], edge["source_ref_keys"]),
-            ("dest", edge["dest_keys"], edge["dest_ref_table"], edge["dest_ref_keys"]),
+            ("source", edge.get("source_keys") or [], edge.get("source_ref_table") or "", edge.get("source_ref_keys") or []),
+            ("dest", edge.get("dest_keys") or [], edge.get("dest_ref_table") or "", edge.get("dest_ref_keys") or []),
         ):
-            if not ekeys or len(ekeys) != len(ref_keys) or ref_t not in schema_meta.get("tables", {}):
+            if not ekeys or len(ekeys) != len(ref_keys) or ref_t not in tables_meta:
                 continue
-            sig = (pt, ",".join(ekeys), ref_t)
-            if sig in seen_checks:
+            sig = (pt, tuple(ekeys), ref_t)
+            if sig not in seen_sigs:
+                seen_sigs.add(sig)
+                edge_specs.append((pt, side_label, ekeys, ref_t, ref_keys))
+
+    total_ddl_fks = 0
+    for tname, tmeta in tables_meta.items():
+        for fk in tmeta.get("foreign_keys") or []:
+            total_ddl_fks += 1
+            fcols = fk.get("columns") or []
+            ref_t = fk.get("ref_table") or ""
+            rcols = fk.get("ref_columns") or []
+            if not fcols or len(fcols) != len(rcols) or ref_t not in tables_meta:
                 continue
-            seen_checks.add(sig)
-            if len(orphan_checks) >= 15:
-                break
-            join_cond = " AND ".join(f"e.`{ek}` = r.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
-            not_null_cond = " AND ".join(f"e.`{ek}` IS NOT NULL" for ek in ekeys)
-            sql = (
-                f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
-                f"LEFT JOIN `{ref_t}` r ON {join_cond} "
-                f"WHERE {not_null_cond} AND r.`{ref_keys[0]}` IS NULL"
+            sig = (tname, tuple(fcols), ref_t)
+            if sig not in seen_sigs:
+                seen_sigs.add(sig)
+                edge_specs.append((tname, "fk", fcols, ref_t, rcols))
+
+    orphan_tasks: list[tuple[int, str]] = []
+    for idx, (pt, _side, ekeys, ref_t, ref_keys) in enumerate(edge_specs):
+        join_cond = " AND ".join(f"e.`{ek}` = r.`{rk}`" for ek, rk in zip(ekeys, ref_keys))
+        not_null_cond = " AND ".join(f"e.`{ek}` IS NOT NULL" for ek in ekeys)
+        sql = (
+            f"SELECT COUNT(*) AS orphans FROM `{pt}` e "
+            f"LEFT JOIN `{ref_t}` r ON {join_cond} "
+            f"WHERE {not_null_cond} AND r.`{ref_keys[0]}` IS NULL"
+        )
+        orphan_tasks.append((idx, sql))
+
+    orphan_res = _run_queries_concurrently(client, orphan_tasks)
+    orphan_checks: list[dict[str, Any]] = []
+    for idx, (pt, side_label, _ekeys, ref_t, _ref_keys) in enumerate(edge_specs):
+        rows, err = orphan_res.get(idx, (None, "missing"))
+        if err is None and rows is not None:
+            cnt = int(rows[0]["orphans"]) if rows else 0
+            orphan_checks.append(
+                {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": cnt, "ok": cnt == 0}
             )
-            try:
-                rows = client.query(sql)
-                cnt = int(rows[0]["orphans"]) if rows else 0
-                orphan_checks.append(
-                    {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": cnt, "ok": cnt == 0}
-                )
-            except Exception as exc:
-                orphan_checks.append(
-                    {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": -1, "ok": False, "error": str(exc)}
+        else:
+            orphan_checks.append(
+                {"edge_table": pt, "side": side_label, "ref_table": ref_t, "orphans": -1, "ok": False, "error": err or "query failed"}
+            )
+
+    # 3. Blueprint, SHACL (optional), & Taxonomy (optional) Invariant Checks
+    invariant_specs: list[dict[str, Any]] = []
+
+    # 3a. Blueprint self-checks (distinct_pair & post_aggregates)
+    for tname, bpt in (blueprint.get("tables") or {}).items():
+        if tname not in tables_meta or not isinstance(bpt, dict):
+            continue
+        for cobj in bpt.get("constraints") or []:
+            if isinstance(cobj, dict) and cobj.get("kind") == "distinct_pair":
+                ca, cb = cobj.get("col_a"), cobj.get("col_b")
+                if ca in tables_meta[tname].get("columns", {}) and cb in tables_meta[tname].get("columns", {}):
+                    invariant_specs.append(
+                        {
+                            "layer": "Blueprint",
+                            "name": f"distinct_pair ({ca} != {cb})",
+                            "table": tname,
+                            "sql": f"SELECT COUNT(*) AS v FROM `{tname}` WHERE `{ca}` = `{cb}`",
+                        }
+                    )
+
+    for pa in blueprint.get("post_aggregates") or []:
+        if not isinstance(pa, dict):
+            continue
+        tt, tc = pa.get("target_table"), pa.get("target_col")
+        jc = pa.get("join_col")
+        st, sjc = pa.get("source_table"), pa.get("source_join_col") or pa.get("join_col")
+        sc = pa.get("source_col")
+        agg = str(pa.get("agg") or "sum").lower()
+        where = pa.get("where") if isinstance(pa.get("where"), dict) else None
+        if tt in tables_meta and st in tables_meta and tc and jc and sjc and agg in ("sum", "count", "min", "max"):
+            agg_expr = "COUNT(*)" if (agg == "count" and not sc) else f"{agg.upper()}(`{sc}`)"
+            where_sql = ""
+            if where:
+                preds = []
+                for wk, wv in where.items():
+                    if isinstance(wv, bool):
+                        preds.append(f"`{wk}` = {'TRUE' if wv else 'FALSE'}")
+                    elif isinstance(wv, (int, float)):
+                        preds.append(f"`{wk}` = {wv}")
+                    else:
+                        preds.append(f"`{wk}` = '{str(wv).replace(chr(39), chr(39)*2)}'")
+                if preds:
+                    where_sql = " WHERE " + " AND ".join(preds)
+            zero_fallback = "0" if agg in ("sum", "count") else "NULL"
+            sql = (
+                f"SELECT COUNT(*) AS v FROM `{tt}` t "
+                f"LEFT JOIN (SELECT `{sjc}` AS k, {agg_expr} AS agg_v FROM `{st}`{where_sql} GROUP BY `{sjc}`) s "
+                f"ON t.`{jc}` = s.k "
+                f"WHERE COALESCE(t.`{tc}`, {zero_fallback}) != COALESCE(s.agg_v, {zero_fallback})"
+            )
+            invariant_specs.append(
+                {
+                    "layer": "Blueprint",
+                    "name": f"post_aggregate {agg.upper()}({st}.{sc or '*'}) -> {tt}.{tc}",
+                    "table": tt,
+                    "sql": sql,
+                }
+            )
+
+    # 3b. Optional SHACL checks (when shacl_text is supplied)
+    shacl_enabled = bool(shacl_text and shacl_text.strip())
+    if shacl_enabled:
+        try:
+            import rdflib
+            from rdflib.namespace import RDF, SH
+
+            g = rdflib.Graph()
+            g.parse(data=shacl_text, format="turtle")
+
+            def _lname(node: Any) -> str:
+                s = str(node)
+                return s.rsplit("#", 1)[-1] if "#" in s else s.rstrip("/").rsplit("/", 1)[-1]
+
+            norm_tables = {_norm_code(t): t for t in tables_meta}
+            for shape in g.subjects(RDF.type, SH.NodeShape):
+                for tgt in g.objects(shape, SH.targetClass):
+                    cls_norm = _norm_code(_lname(tgt))
+                    matched_t = norm_tables.get(cls_norm) or norm_tables.get(cls_norm + "s")
+                    if not matched_t:
+                        continue
+                    norm_cols = {_norm_code(c): c for c in tables_meta[matched_t].get("columns", {})}
+                    for ps in g.objects(shape, SH.property):
+                        path = g.value(ps, SH.path)
+                        if not path:
+                            continue
+                        c1 = norm_cols.get(_norm_code(_lname(path)))
+                        if not c1:
+                            continue
+                        for pred, op in ((SH.lessThan, "<"), (SH.lessThanOrEquals, "<="), (SH.equals, "=")):
+                            for tgt_p in g.objects(ps, pred):
+                                c2 = norm_cols.get(_norm_code(_lname(tgt_p)))
+                                if c2 and c1 != c2:
+                                    invariant_specs.append(
+                                        {
+                                            "layer": "SHACL",
+                                            "name": f"{matched_t}: {c1} {op} {c2}",
+                                            "table": matched_t,
+                                            "sql": (
+                                                f"SELECT COUNT(*) AS v FROM `{matched_t}` "
+                                                f"WHERE `{c1}` IS NOT NULL AND `{c2}` IS NOT NULL AND NOT (`{c1}` {op} `{c2}`)"
+                                            ),
+                                        }
+                                    )
+        except Exception:
+            pass
+
+    # 3c. Optional Taxonomy / Lookup checks (when preseeded/SKOS tables exist)
+    taxonomy_enabled = bool(preseeded or "Concepts" in tables_meta or "ConceptBroaderEdges" in tables_meta)
+    if "ConceptBroaderEdges" in tables_meta:
+        cols = tables_meta["ConceptBroaderEdges"].get("columns", {})
+        if "ChildConceptCode" in cols and "ParentConceptCode" in cols:
+            invariant_specs.append(
+                {
+                    "layer": "Taxonomy",
+                    "name": "ConceptBroaderEdges no self-loops",
+                    "table": "ConceptBroaderEdges",
+                    "sql": "SELECT COUNT(*) AS v FROM `ConceptBroaderEdges` WHERE `ChildConceptCode` = `ParentConceptCode`",
+                }
+            )
+    if "Concepts" in tables_meta and "IsAssignable" in tables_meta["Concepts"].get("columns", {}):
+        for target_ref, bind in lookup_bindings.items():
+            if "." not in target_ref or bind.get("table") != "Concepts":
+                continue
+            lt, lc = target_ref.split(".", 1)
+            if lt in tables_meta and lc in tables_meta[lt].get("columns", {}) and bind.get("filters", {}).get("IsAssignable") is True:
+                scheme = str(bind["filters"].get("SchemeCode") or "").replace("'", "''")
+                scheme_pred = f" AND c.`SchemeCode` = '{scheme}'" if scheme else ""
+                invariant_specs.append(
+                    {
+                        "layer": "Taxonomy",
+                        "name": f"Leaf-only IsAssignable ({lt}.{lc})",
+                        "table": lt,
+                        "sql": (
+                            f"SELECT COUNT(*) AS v FROM `{lt}` t "
+                            f"JOIN `Concepts` c ON t.`{lc}` = c.`ConceptCode` "
+                            f"WHERE t.`{lc}` IS NOT NULL{scheme_pred} AND c.`IsAssignable` = FALSE"
+                        ),
+                    }
                 )
 
+    inv_tasks = [(idx, spec["sql"]) for idx, spec in enumerate(invariant_specs)]
+    inv_res = _run_queries_concurrently(client, inv_tasks)
+    invariant_checks: list[dict[str, Any]] = []
+    for idx, spec in enumerate(invariant_specs):
+        rows, err = inv_res.get(idx, (None, "missing"))
+        if err is None and rows is not None:
+            v = int(rows[0]["v"]) if rows else 0
+            invariant_checks.append({**spec, "violations": v, "ok": v == 0})
+        else:
+            invariant_checks.append({**spec, "violations": -1, "ok": False, "error": err or "query failed"})
+
+    # 4. Live GQL Queries
     gql_results: list[dict[str, Any]] = []
     for q in blueprint.get("verify_queries") or []:
         name = str(q.get("name") or "GQL Query")
@@ -1957,16 +2162,186 @@ def verify_generated_graph(
             gql_results.append({"name": name, "gql": gql, "ok": False, "row_count": 0, "error": str(exc)})
 
     total_orphans = sum(c["orphans"] for c in orphan_checks if c["orphans"] > 0)
+    total_rows = sum(v for v in table_counts.values() if v > 0)
+    populated_tables = sum(1 for v in table_counts.values() if v > 0)
+
+    def _layer_summary(layer_name: str, enabled: bool) -> dict[str, Any]:
+        items = [c for c in invariant_checks if c["layer"] == layer_name]
+        if not enabled and not items:
+            return {"name": layer_name, "enabled": False, "passed": 0, "total": 0, "status": "SKIPPED"}
+        passed = sum(1 for c in items if c["ok"])
+        return {
+            "name": layer_name,
+            "enabled": True,
+            "passed": passed,
+            "total": len(items),
+            "status": "PASS" if all(c["ok"] for c in items) else "FAIL",
+        }
+
+    layers = [
+        {
+            "name": "Schema & Graph Integrity",
+            "enabled": True,
+            "passed": sum(1 for c in orphan_checks if c["ok"]),
+            "total": len(orphan_checks),
+            "status": "PASS" if (all(c["ok"] for c in orphan_checks) and populated_tables > 0) else "FAIL",
+        },
+        _layer_summary("Blueprint", any(c["layer"] == "Blueprint" for c in invariant_checks)),
+        _layer_summary("SHACL", shacl_enabled),
+        _layer_summary("Taxonomy", taxonomy_enabled),
+    ]
+
     all_ok = (
         all(c["ok"] for c in orphan_checks)
+        and all(c["ok"] for c in invariant_checks)
         and all(g["ok"] for g in gql_results)
-        and sum(v for v in table_counts.values() if v > 0) > 0
+        and total_rows > 0
     )
     return {
         "ok": all_ok,
         "table_counts": table_counts,
-        "total_rows": sum(v for v in table_counts.values() if v > 0),
+        "empty_tables": empty_tables,
+        "total_rows": total_rows,
+        "populated_tables": populated_tables,
+        "total_tables": len(table_list),
+        "graph_coverage": {
+            "total_tables": len(table_list),
+            "populated_tables": populated_tables,
+            "empty_tables": len(empty_tables),
+            "total_ddl_fks": total_ddl_fks,
+            "mapped_edge_defs": len(schema_meta.get("edge_defs") or []),
+            "edge_tables_count": len(edge_tables),
+        },
         "orphan_checks": orphan_checks,
         "total_orphans": total_orphans,
+        "invariant_checks": invariant_checks,
+        "layers": layers,
         "gql_results": gql_results,
     }
+
+
+def render_verification_html_report(
+    report: dict[str, Any],
+    ddl_path: str = "",
+    database: str = "",
+    title: str = "Spanner Graph Data Verification Report",
+) -> str:
+    """Renders a standalone styled HTML verification report from `verify_generated_graph()` output."""
+    overall_ok = bool(report.get("ok"))
+    status_badge = (
+        '<span class="badge pass">PASS</span>' if overall_ok else '<span class="badge fail">ISSUES FOUND</span>'
+    )
+    table_counts: dict[str, int] = report.get("table_counts") or {}
+    orphan_checks: list[dict[str, Any]] = report.get("orphan_checks") or []
+    invariant_checks: list[dict[str, Any]] = report.get("invariant_checks") or []
+    gql_results: list[dict[str, Any]] = report.get("gql_results") or []
+    layers: list[dict[str, Any]] = report.get("layers") or []
+    gc = report.get("graph_coverage") or {}
+
+    inv_pass = sum(1 for c in invariant_checks if c.get("ok"))
+    gql_pass = sum(1 for g in gql_results if g.get("ok"))
+
+    layer_rows = "".join(
+        f"<tr><td>{html.escape(str(ly['name']))}</td>"
+        f"<td>{'Enabled' if ly['enabled'] else 'Not Provided'}</td>"
+        f"<td>{ly['passed']} / {ly['total']}</td>"
+        f"<td><span class='badge {str(ly['status']).lower()}'>{html.escape(str(ly['status']))}</span></td></tr>"
+        for ly in layers
+    )
+
+    inv_rows = "".join(
+        f"<tr><td>{html.escape(str(c.get('layer', '')))}</td>"
+        f"<td><code>{html.escape(str(c.get('table', '')))}</code></td>"
+        f"<td>{html.escape(str(c.get('name', '')))}</td>"
+        f"<td class='num'>{c.get('violations', 0)}</td>"
+        f"<td><span class='badge {'pass' if c.get('ok') else 'fail'}'>{'PASS' if c.get('ok') else 'FAIL'}</span></td></tr>"
+        for c in invariant_checks
+    ) or "<tr><td colspan='5' class='muted'>No Blueprint / SHACL / Taxonomy invariant rules applicable.</td></tr>"
+
+    orphan_rows = "".join(
+        f"<tr><td><code>{html.escape(str(c.get('edge_table', '')))}</code></td>"
+        f"<td>{html.escape(str(c.get('side', '')))}</td>"
+        f"<td><code>{html.escape(str(c.get('ref_table', '')))}</code></td>"
+        f"<td class='num'>{c.get('orphans', 0)}</td>"
+        f"<td><span class='badge {'pass' if c.get('ok') else 'fail'}'>{'PASS' if c.get('ok') else 'FAIL'}</span></td></tr>"
+        for c in orphan_checks
+    ) or "<tr><td colspan='5' class='muted'>No foreign key or graph edge checks found.</td></tr>"
+
+    tbl_rows = "".join(
+        f"<tr><td><code>{html.escape(t)}</code></td>"
+        f"<td class='num'>{cnt:,}</td>"
+        f"<td><span class='badge {'pass' if cnt > 0 else 'warn'}'>{'POPULATED' if cnt > 0 else 'EMPTY'}</span></td></tr>"
+        for t, cnt in sorted(table_counts.items(), key=lambda x: (-x[1], x[0]))
+    )
+
+    gql_cards = "".join(
+        f"<div class='card'><h4>{html.escape(str(g.get('name', 'GQL')))} "
+        f"<span class='badge {'pass' if g.get('ok') else 'fail'}'>{'PASS' if g.get('ok') else 'FAIL'}</span> "
+        f"<span class='muted'>({g.get('row_count', 0)} rows)</span></h4>"
+        f"<pre>{html.escape(str(g.get('gql', '')))}</pre>"
+        f"<pre class='sample'>{html.escape(json.dumps(g.get('sample') or g.get('error') or [], indent=2))}</pre></div>"
+        for g in gql_results
+    ) or "<p class='muted'>No GQL verification queries configured.</p>"
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{html.escape(title)}</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; padding: 0 16px; }}
+  h1, h2 {{ color: #0f172a; }}
+  .meta {{ color: #475569; font-size: 14px; margin-bottom: 18px; }}
+  .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }}
+  .kpi {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }}
+  .kpi .label {{ font-size: 12px; color: #64748b; text-transform: uppercase; }}
+  .kpi .val {{ font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }}
+  table {{ width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }}
+  th, td {{ padding: 8px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }}
+  th {{ background: #f1f5f9; font-weight: 600; color: #334155; }}
+  td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  .badge {{ display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }}
+  .badge.pass {{ background: #dcfce7; color: #166534; }}
+  .badge.fail {{ background: #fee2e2; color: #991b1b; }}
+  .badge.skipped, .badge.warn {{ background: #fef3c7; color: #92400e; }}
+  .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }}
+  pre {{ background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }}
+  pre.sample {{ background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }}
+  .muted {{ color: #64748b; font-size: 13px; }}
+</style>
+</head>
+<body>
+  <h1>{html.escape(title)} {status_badge}</h1>
+  <div class="meta">
+    <strong>DDL:</strong> <code>{html.escape(ddl_path or 'N/A')}</code> &nbsp;|&nbsp;
+    <strong>Database:</strong> <code>{html.escape(database or 'N/A')}</code> &nbsp;|&nbsp;
+    <strong>Generated:</strong> {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%SZ')}
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Rows</div><div class="val">{report.get('total_rows', 0):,}</div></div>
+    <div class="kpi"><div class="label">Populated Tables</div><div class="val">{gc.get('populated_tables', 0)} / {gc.get('total_tables', 0)}</div></div>
+    <div class="kpi"><div class="label">Edge / FK Checks</div><div class="val">{len(orphan_checks)}</div></div>
+    <div class="kpi"><div class="label">Orphan Edges</div><div class="val">{report.get('total_orphans', 0)}</div></div>
+    <div class="kpi"><div class="label">Invariants Passed</div><div class="val">{inv_pass} / {len(invariant_checks)}</div></div>
+    <div class="kpi"><div class="label">GQL Queries</div><div class="val">{gql_pass} / {len(gql_results)}</div></div>
+  </div>
+
+  <h2>1. 4-Layer Verification Summary</h2>
+  <table><thead><tr><th>Layer</th><th>Mode</th><th>Checks Passed</th><th>Status</th></tr></thead><tbody>{layer_rows}</tbody></table>
+
+  <h2>2. Blueprint, SHACL &amp; Taxonomy Invariants</h2>
+  <table><thead><tr><th>Layer</th><th>Table</th><th>Invariant Rule</th><th>Violations</th><th>Status</th></tr></thead><tbody>{inv_rows}</tbody></table>
+
+  <h2>3. Full Edge &amp; Foreign Key Orphan Audit ({len(orphan_checks)} endpoints)</h2>
+  <table><thead><tr><th>Table</th><th>Side</th><th>Referenced Table</th><th>Orphans</th><th>Status</th></tr></thead><tbody>{orphan_rows}</tbody></table>
+
+  <h2>4. Live GQL Verification</h2>
+  {gql_cards}
+
+  <h2>5. Table Row Distribution ({len(table_counts)} tables)</h2>
+  <table><thead><tr><th>Table</th><th>Rows</th><th>Status</th></tr></thead><tbody>{tbl_rows}</tbody></table>
+</body>
+</html>
+"""
+

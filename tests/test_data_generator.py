@@ -790,6 +790,83 @@ class TestPhase2CrossTablePrimitives(unittest.TestCase):
             )
             self.assertEqual(res.exit_code, 0, msg=res.output)
 
+    def test_four_layer_verify_and_html_report(self) -> None:
+        from rdf_spanner_translator.triple_loader import parse_spanner_ddl
+        from rdf_spanner_translator.data_generator import parsed_ddl_to_schema_meta
+        from rdf_spanner_translator._datagen_runtime import verify_generated_graph, render_verification_html_report
+
+        parsed = parse_spanner_ddl(self.PHASE2_DDL)
+        schema_meta = parsed_ddl_to_schema_meta(parsed)
+        bp = {
+            "tables": {
+                "Transfers": {
+                    "constraints": [
+                        {
+                            "kind": "distinct_pair",
+                            "col_a": "FromSegmentId",
+                            "col_b": "ToSegmentId",
+                            "source_table": "OrderSegments",
+                            "source_col": "SegmentId",
+                        }
+                    ]
+                }
+            },
+            "post_aggregates": [
+                {
+                    "target_table": "Orders",
+                    "target_col": "ItemCount",
+                    "join_col": "OrderId",
+                    "source_table": "OrderSegments",
+                    "source_join_col": "OrderId",
+                    "agg": "count",
+                }
+            ],
+            "verify_queries": [{"name": "SampleGQL", "gql": "SELECT 1 AS x"}],
+        }
+
+        class _MockClient:
+            def __init__(self) -> None:
+                self.queries: list[str] = []
+
+            def query(self, sql: str) -> list[dict]:
+                self.queries.append(sql)
+                if "AS cnt" in sql:
+                    return [{"cnt": 10}]
+                if "AS orphans" in sql:
+                    return [{"orphans": 0}]
+                if "AS v" in sql:
+                    return [{"v": 0}]
+                return [{"x": 1}]
+
+        client = _MockClient()
+        # 1) Without SHACL: SHACL & Taxonomy layers should report SKIPPED
+        rep_no_shacl = verify_generated_graph(client, schema_meta, bp, shacl_text=None)
+        self.assertTrue(rep_no_shacl["ok"])
+        layer_map = {ly["name"]: ly for ly in rep_no_shacl["layers"]}
+        self.assertEqual(layer_map["SHACL"]["status"], "SKIPPED")
+        self.assertEqual(layer_map["Taxonomy"]["status"], "SKIPPED")
+        self.assertEqual(layer_map["Blueprint"]["status"], "PASS")
+        self.assertEqual(len(rep_no_shacl["orphan_checks"]), 7)  # all 7 FKs checked
+
+        # 2) With SHACL matching OrderSegments(OriginHub <= DestHub)
+        shacl_ttl = """
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/ns#> .
+        ex:OrderSegmentShape a sh:NodeShape ;
+          sh:targetClass ex:OrderSegment ;
+          sh:property [ sh:path ex:originHub ; sh:lessThanOrEquals ex:destHub ; ] .
+        """
+        rep_with_shacl = verify_generated_graph(client, schema_meta, bp, shacl_text=shacl_ttl)
+        self.assertTrue(rep_with_shacl["ok"])
+        layer_map2 = {ly["name"]: ly for ly in rep_with_shacl["layers"]}
+        self.assertEqual(layer_map2["SHACL"]["status"], "PASS")
+        self.assertEqual(layer_map2["SHACL"]["total"], 1)
+
+        html_doc = render_verification_html_report(rep_with_shacl, ddl_path="schema.sql", database="db")
+        self.assertIn("4-Layer Verification Summary", html_doc)
+        self.assertIn("Full Edge &amp; Foreign Key Orphan Audit", html_doc)
+        self.assertIn("SampleGQL", html_doc)
+
 
 if __name__ == "__main__":
     unittest.main()

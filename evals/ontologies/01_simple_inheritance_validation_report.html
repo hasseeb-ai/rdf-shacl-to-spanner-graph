@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-
+    
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -59,7 +59,10 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -76,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -85,11 +89,12 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-
+    
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -98,6 +103,7 @@
       border-radius: 4px;
       color: #0969da;
     }
+    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -106,7 +112,6 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-      white-space: pre;
     }
 
     .label-pill {
@@ -129,6 +134,42 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -143,21 +184,21 @@
           <div>Target Graph: <code>SimpleInheritanceGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">2</div>
-        <div class="label">Node Tables</div>
+        <div class="num">2 / 2</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">0</div>
+        <div class="num">0 / 0</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">8</div>
+        <div class="num">8 / 8</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -404,101 +445,22 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     Vehicle[&quot;&lt;b&gt;Vehicle&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&lt;br&gt;+ Vin: STRING(MAX)&lt;br&gt;+ Manufacturer: STRING(MAX)&quot;]:::abstract
-    MotorVehicle[&quot;&lt;b&gt;MotorVehicle&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Intermediate Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EngineDisplacementCc: INT64&lt;br&gt;+ FuelType: STRING(MAX)&quot;]:::abstract
-    Cars[&quot;&lt;b&gt;Cars&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CarsId: STRING(36) [PK]&lt;br&gt;+ Vin: STRING(MAX)&lt;br&gt;+ Manufacturer: STRING(MAX)&lt;br&gt;+ EngineDisplacementCc: INT64&lt;br&gt;+ FuelType: STRING(MAX)&lt;br&gt;+ SeatingCapacity: INT64&lt;br&gt;+ HasSunroof: BOOL&quot;]:::concrete
-    Trucks[&quot;&lt;b&gt;Trucks&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TrucksId: STRING(36) [PK]&lt;br&gt;+ Vin: STRING(MAX)&lt;br&gt;+ Manufacturer: STRING(MAX)&lt;br&gt;+ EngineDisplacementCc: INT64&lt;br&gt;+ FuelType: STRING(MAX)&lt;br&gt;+ PayloadCapacityKg: NUMERIC&lt;br&gt;+ AxleCount: INT64&quot;]:::concrete
+    MotorVehicle[&quot;&lt;b&gt;MotorVehicle&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Intermediate&amp;raquo;&lt;/i&gt;&lt;br&gt;+ EngineDisplacementCc: INT64&lt;br&gt;+ FuelType: STRING(MAX)&quot;]:::abstract
+    Cars[&quot;&lt;b&gt;Cars&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CarsId: STRING(36) [PK]&lt;br&gt;+ SeatingCapacity: INT64&lt;br&gt;+ HasSunroof: BOOL&quot;]:::concrete
+    Trucks[&quot;&lt;b&gt;Trucks&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TrucksId: STRING(36) [PK]&lt;br&gt;+ PayloadCapacityKg: NUMERIC&lt;br&gt;+ AxleCount: INT64&quot;]:::concrete
 
     Vehicle --&gt;|rdfs:subClassOf| MotorVehicle
     MotorVehicle -.-&gt;|Table-Per-Concrete| Cars
     MotorVehicle -.-&gt;|Table-Per-Concrete| Trucks
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Vehicle</code></td>
-          <td><em>Suppressed (Abstract)</em></td>
-          <td><span class="label-pill">:Vehicle</span> (virtual)</td>
-          <td><code>Vin STRING(MAX)</code><br><code>Manufacturer STRING(MAX)</code></td>
-          <td>Root abstract superclass; omitted as a physical table. Properties propagated top-down to concrete leaf tables <code>Cars</code> and <code>Trucks</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:MotorVehicle</code></td>
-          <td><em>Suppressed (Intermediate)</em></td>
-          <td><span class="label-pill">:MotorVehicle</span> (virtual)</td>
-          <td><code>EngineDisplacementCc INT64</code><br><code>FuelType STRING(MAX)</code></td>
-          <td>Intermediate class; omitted as a physical table. Properties propagated top-down to concrete leaf tables <code>Cars</code> and <code>Trucks</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Car</code></td>
-          <td><code>Cars</code></td>
-          <td>
-            <span class="label-pill">:Car</span>
-            <span class="label-pill">:MotorVehicle</span>
-            <span class="label-pill">:Vehicle</span>
-          </td>
-          <td>
-            <code>CarsId STRING(36) [PK]</code><br>
-            <code>Vin STRING(MAX)</code><br>
-            <code>Manufacturer STRING(MAX)</code><br>
-            <code>EngineDisplacementCc INT64</code><br>
-            <code>FuelType STRING(MAX)</code><br>
-            <code>SeatingCapacity INT64</code><br>
-            <code>HasSunroof BOOL</code>
-          </td>
-          <td>Table-Per-Concrete-Class flattening. Inherits 4 ancestor properties and isolates <code>SeatingCapacity</code> &amp; <code>HasSunroof</code>. <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; synonyms.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Truck</code></td>
-          <td><code>Trucks</code></td>
-          <td>
-            <span class="label-pill">:Truck</span>
-            <span class="label-pill">:MotorVehicle</span>
-            <span class="label-pill">:Vehicle</span>
-          </td>
-          <td>
-            <code>TrucksId STRING(36) [PK]</code><br>
-            <code>Vin STRING(MAX)</code><br>
-            <code>Manufacturer STRING(MAX)</code><br>
-            <code>EngineDisplacementCc INT64</code><br>
-            <code>FuelType STRING(MAX)</code><br>
-            <code>PayloadCapacityKg NUMERIC</code><br>
-            <code>AxleCount INT64</code>
-          </td>
-          <td>Table-Per-Concrete-Class flattening. Inherits 4 ancestor properties and isolates <code>PayloadCapacityKg</code> &amp; <code>AxleCount</code>. <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; synonyms.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>8 / 8 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (0 edges across 2 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Cars</code></td><td><code>Cars</code></td><td>—</td><td><code>Cars</code></td><td><code>(CarsId)</code></td><td style='font-size:12px;'><code>CarsId</code> (STRING NOT NULL), <code>Vin</code> (STRING), <code>Manufacturer</code> (STRING), <code>EngineDisplacementCc</code> (INT64), <code>FuelType</code> (STRING), <code>SeatingCapacity</code> (INT64), <code>HasSunroof</code> (BOOL)</td></tr><tr><td><code>Trucks</code></td><td><code>Trucks</code></td><td>—</td><td><code>Trucks</code></td><td><code>(TrucksId)</code></td><td style='font-size:12px;'><code>TrucksId</code> (STRING NOT NULL), <code>Vin</code> (STRING), <code>Manufacturer</code> (STRING), <code>EngineDisplacementCc</code> (INT64), <code>FuelType</code> (STRING), <code>PayloadCapacityKg</code> (NUMERIC), <code>AxleCount</code> (INT64)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td colspan="5">No edge tables found.</td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted);">No <code>owl:ObjectProperty</code> definitions present in <code>ex:SimpleInheritanceOntology</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -511,29 +473,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Root Query:</strong><br>Query across all concrete vehicles using the abstract <code>Vehicle</code> label</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query across all concrete vehicles using the inherited <code>Vehicle</code> label</td>
           <td>
-            <div class="query-box">GRAPH SimpleInheritanceGraph
+            <div class="query-box">
+GRAPH SimpleInheritanceGraph
 MATCH (v:Vehicle)
 RETURN v.Vin, v.Manufacturer;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Intermediate Class Query:</strong><br>Query <code>MotorVehicle</code> properties across both <code>Cars</code> and <code>Trucks</code></td>
+          <td><strong>Intermediate Class Filtering:</strong><br>Query all motor vehicles by engine displacement and fuel type</td>
           <td>
-            <div class="query-box">GRAPH SimpleInheritanceGraph
+            <div class="query-box">
+GRAPH SimpleInheritanceGraph
 MATCH (mv:MotorVehicle)
-WHERE mv.EngineDisplacementCc &gt;= 2000
+WHERE mv.EngineDisplacementCc &gt; 2000
 RETURN mv.Vin, mv.FuelType, mv.EngineDisplacementCc;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Concrete Leaf Query:</strong><br>Query leaf-specific isolated properties</td>
+          <td><strong>Concrete Leaf Query:</strong><br>Query leaf-specific properties isolated to <code>Cars</code></td>
           <td>
-            <div class="query-box">GRAPH SimpleInheritanceGraph
+            <div class="query-box">
+GRAPH SimpleInheritanceGraph
 MATCH (c:Car)
 WHERE c.HasSunroof = TRUE
-RETURN c.CarsId, c.Vin, c.SeatingCapacity;</div>
+RETURN c.Vin, c.Manufacturer, c.SeatingCapacity;</div>
           </td>
         </tr>
       </tbody>
@@ -543,9 +508,9 @@ RETURN c.CarsId, c.Vin, c.SeatingCapacity;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> <code>LABEL Vehicle</code> exposes <code>(Vin, Manufacturer)</code> and <code>LABEL MotorVehicle</code> exposes <code>(Vin, Manufacturer, EngineDisplacementCc, FuelType)</code> with identical names and data types across both <code>Cars</code> and <code>Trucks</code>.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>Cars</code>, <code>Trucks</code>) are distinct from singular explicit labels (<code>Car</code>, <code>Truck</code>) when using <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>XSD Datatype Fidelity:</strong> <code>xsd:string</code> &rarr; <code>STRING(MAX)</code>, <code>xsd:integer</code> &rarr; <code>INT64</code>, <code>xsd:boolean</code> &rarr; <code>BOOL</code>, <code>xsd:decimal</code> &rarr; <code>NUMERIC</code>.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> Both <code>Cars</code> and <code>Trucks</code> expose identical property sets and types under <code>LABEL Vehicle</code> (<code>Vin STRING(MAX)</code>, <code>Manufacturer STRING(MAX)</code>) and <code>LABEL MotorVehicle</code> (<code>Vin STRING(MAX)</code>, <code>Manufacturer STRING(MAX)</code>, <code>EngineDisplacementCc INT64</code>, <code>FuelType STRING(MAX)</code>).</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (<code>Cars</code>, <code>Trucks</code>) while explicit labels use singular names (<code>Car</code>, <code>Truck</code>), avoiding collision with <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Top-Down Propagation &amp; Bottom-Up Isolation:</strong> All 8 <code>owl:DatatypeProperty</code> definitions are accurately mappedâsuperclass properties flatten into both leaf tables, while <code>SeatingCapacity</code>/<code>HasSunroof</code> remain isolated to <code>Cars</code> and <code>PayloadCapacityKg</code>/<code>AxleCount</code> remain isolated to <code>Trucks</code>.</li>
       </ul>
     </div>
   

@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -135,42 +132,6 @@
       margin: 16px 0;
       text-align: center;
     }
-
-    /* Collapsible Code Blocks */
-    .code-details {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .code-details summary {
-      padding: 12px 16px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      background: #e2e8f0;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    .code-details summary:hover {
-      background: #cbd5e1;
-    }
-    .code-details .code-container {
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      max-height: 480px;
-      overflow-y: auto;
-    }
-    .code-details pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: pre;
-    }
   </style>
 </head>
 <body>
@@ -180,27 +141,28 @@
       <div>
         <h1>RDF/SHACL/SKOS to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>http://example.org/incidents</code></div>
-          <div>SHACL: <code>ServiceShape, IncidentShape, RemediationActionShape</code></div>
-          <div>Target Graph: <code>IncidentTaxonomyGraph</code></div>
+          <div>Ontology: <code>incidents.ttl</code></div>
+          <div>SHACL: <code>incidents.shacl.ttl</code></div>
+          <div>SKOS: <code>3 Schemes / 16 Concepts</code></div>
+          <div>Graph: <code>IncidentTaxonomyGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">5</div>
-        <div class="label">Node Tables (3 Domain + 2 SKOS)</div>
+        <div class="label">Node Tables (3 OWL + 2 SKOS)</div>
       </div>
       <div class="kpi-card">
         <div class="num">9</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (11/11 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">100%</div>
-        <div class="label">Class &amp; SKOS Coverage</div>
+        <div class="num">7 / 7</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -208,7 +170,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -448,11 +410,11 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef skos fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;
 
-    Services[&quot;&lt;b&gt;Services&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: Service&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServiceId: STRING(36) [PK]&lt;br&gt;+ ServiceName: STRING(MAX)&quot;]:::concrete
-    Incidents[&quot;&lt;b&gt;Incidents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: Incident&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IncidentId: STRING(36) [PK]&lt;br&gt;+ Summary: STRING(MAX)&lt;br&gt;+ OpenedTimeUtc: TIMESTAMP&lt;br&gt;+ Severity: STRING(64)&lt;br&gt;+ Category: STRING(64)&quot;]:::concrete
-    RemediationActions[&quot;&lt;b&gt;RemediationActions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Domain Node: RemediationAction&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ActionId: STRING(36) [PK]&lt;br&gt;+ ExecutedTimeUtc: TIMESTAMP&lt;br&gt;+ ActionType: STRING(64)&quot;]:::concrete
-    Concepts[&quot;&lt;b&gt;Concepts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Node: SkosConcept&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ ConceptCode: STRING(64) [PK]&lt;br&gt;+ PrefLabel: STRING(MAX)&lt;br&gt;+ IsAssignable: BOOL&lt;br&gt;+ ExtraAttributes: JSON&quot;]:::skos
-    ConceptSchemes[&quot;&lt;b&gt;ConceptSchemes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Node: ConceptScheme&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ SchemeIri: STRING(MAX)&lt;br&gt;+ PrefLabel: STRING(MAX)&quot;]:::skos
+    Services[&quot;&lt;b&gt;Services&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node: Service&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServiceId: STRING(36) [PK]&lt;br&gt;+ ServiceName: STRING(MAX)&quot;]:::concrete
+    Incidents[&quot;&lt;b&gt;Incidents&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node: Incident&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IncidentId: STRING(36) [PK]&lt;br&gt;+ Summary: STRING(MAX)&lt;br&gt;+ OpenedTimeUtc: TIMESTAMP&quot;]:::concrete
+    RemediationActions[&quot;&lt;b&gt;RemediationActions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node: RemediationAction&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ActionId: STRING(36) [PK]&lt;br&gt;+ ExecutedTimeUtc: TIMESTAMP&quot;]:::concrete
+    Concepts[&quot;&lt;b&gt;Concepts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node: SkosConcept&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ ConceptCode: STRING(64) [PK]&lt;br&gt;+ IsAssignable: BOOL&quot;]:::skos
+    ConceptSchemes[&quot;&lt;b&gt;ConceptSchemes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Node: ConceptScheme&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ PrefLabel: STRING(MAX)&quot;]:::skos
 
     Incidents --&gt;|AFFECTS_SERVICE| Services
     Incidents --&gt;|RESOLVED_BY_ACTION| RemediationActions
@@ -464,155 +426,15 @@ flowchart TD
     Concepts --&gt;|RELATED| Concepts
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / SKOS Entity</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Service</code><br><small style="color:var(--muted)">SHACL: <code>ex:ServiceShape</code></small></td>
-          <td><code>Services</code></td>
-          <td><span class="label-pill">:Service</span></td>
-          <td>
-            <code>ServiceId STRING(36) NOT NULL [PK]</code><br>
-            <code>ServiceName STRING(MAX) NOT NULL</code>
-          </td>
-          <td>Table-per-concrete-class; <code>sh:maxLength 36</code> enforced on <code>ServiceId</code>; <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Incident</code><br><small style="color:var(--muted)">SHACL: <code>ex:IncidentShape</code></small></td>
-          <td><code>Incidents</code></td>
-          <td><span class="label-pill">:Incident</span></td>
-          <td>
-            <code>IncidentId STRING(36) NOT NULL [PK]</code><br>
-            <code>Summary STRING(MAX) NOT NULL</code><br>
-            <code>OpenedTimeUtc TIMESTAMP NOT NULL</code><br>
-            <code>AffectsServiceId STRING(36) NOT NULL</code><br>
-            <code>Severity STRING(64) NOT NULL</code><br>
-            <code>Category STRING(64) NOT NULL</code>
-          </td>
-          <td>Includes stored generated helper columns (<code>SeverityScheme</code>, <code>CategoryScheme</code>, <code>CategoryAssignable</code>) for composite SKOS FKs, cleanly omitted from <code>LABEL Incident PROPERTIES</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:RemediationAction</code><br><small style="color:var(--muted)">SHACL: <code>ex:RemediationActionShape</code></small></td>
-          <td><code>RemediationActions</code></td>
-          <td><span class="label-pill">:RemediationAction</span></td>
-          <td>
-            <code>ActionId STRING(36) NOT NULL [PK]</code><br>
-            <code>ExecutedTimeUtc TIMESTAMP NOT NULL</code><br>
-            <code>ActionType STRING(64) NOT NULL</code>
-          </td>
-          <td>Includes stored generated helper columns (<code>ActionTypeScheme</code>, <code>ActionTypeAssignable</code>) enforcing SHACL leaf-only / <code>OTHER</code> assignability via 3-column FK.</td>
-        </tr>
-        <tr>
-          <td><code>skos:ConceptScheme</code></td>
-          <td><code>ConceptSchemes</code></td>
-          <td><span class="label-pill">:ConceptScheme</span></td>
-          <td>
-            <code>SchemeCode STRING(64) NOT NULL [PK]</code><br>
-            <code>SchemeIri STRING(MAX) NOT NULL</code><br>
-            <code>PrefLabel STRING(MAX) NOT NULL</code><br>
-            <code>Definition, Creator, ScopeNote, VersionInfo</code>
-          </td>
-          <td>Unified SKOS 4-Table Pattern root scheme registry covering <code>severity</code>, <code>incident-category</code>, and <code>remediation-action</code>.</td>
-        </tr>
-        <tr>
-          <td><code>skos:Concept</code></td>
-          <td><code>Concepts</code></td>
-          <td><span class="label-pill">:SkosConcept</span></td>
-          <td>
-            <code>SchemeCode STRING(64) NOT NULL [PK]</code><br>
-            <code>ConceptCode STRING(64) NOT NULL [PK]</code><br>
-            <code>ConceptIri, PrefLabel, Notations ARRAY&lt;STRING(64)&gt;</code><br>
-            <code>IsTopConcept BOOL, IsAssignable BOOL</code><br>
-            <code>ExtraAttributes JSON</code>
-          </td>
-          <td>Unified SKOS concept store supporting multi-notation arrays, <code>IsAssignable</code> governance, and <code>ExtraAttributes</code> JSON (e.g., <code>escalationTeam</code>, <code>slaMinutes</code>).</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>7 / 7 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>11 / 11 FKs (9 edges across 5 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 7/7, pattern 0/0, sparql 1 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4/4 SKOS tables &amp; composite FKs verified</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>ConceptScheme</code></td><td><code>ConceptSchemes</code></td><td>—</td><td><code>ConceptScheme</code></td><td><code>(SchemeCode)</code></td><td style='font-size:12px;'><code>SchemeCode</code> (STRING NOT NULL), <code>SchemeIri</code> (STRING NOT NULL), <code>PrefLabel</code> (STRING NOT NULL), <code>Definition</code> (STRING), <code>Creator</code> (STRING), <code>ScopeNote</code> (STRING), <code>VersionInfo</code> (STRING)</td></tr><tr><td><code>SkosConcept</code></td><td><code>Concepts</code></td><td>—</td><td><code>SkosConcept</code></td><td><code>(SchemeCode, ConceptCode)</code></td><td style='font-size:12px;'><code>SchemeCode</code> (STRING NOT NULL), <code>ConceptCode</code> (STRING NOT NULL), <code>ConceptIri</code> (STRING NOT NULL), <code>PrefLabel</code> (STRING NOT NULL), <code>Notations</code> (STRING), <code>Definition</code> (STRING), <code>ScopeNote</code> (STRING), <code>IsTopConcept</code> (BOOL NOT NULL), <code>IsAssignable</code> (BOOL NOT NULL), <code>ExtraAttributes</code> (JSON)</td></tr><tr><td><code>Service</code></td><td><code>Services</code></td><td>—</td><td><code>Service</code></td><td><code>(ServiceId)</code></td><td style='font-size:12px;'><code>ServiceId</code> (STRING NOT NULL), <code>ServiceName</code> (STRING NOT NULL)</td></tr><tr><td><code>Incident</code></td><td><code>Incidents</code></td><td>—</td><td><code>Incident</code></td><td><code>(IncidentId)</code></td><td style='font-size:12px;'><code>IncidentId</code> (STRING NOT NULL), <code>Summary</code> (STRING NOT NULL), <code>OpenedTimeUtc</code> (TIMESTAMP NOT NULL), <code>AffectsServiceId</code> (STRING NOT NULL), <code>Severity</code> (STRING NOT NULL), <code>SeverityScheme</code> (STRING NOT NULL), <code>Category</code> (STRING NOT NULL), <code>CategoryScheme</code> (STRING NOT NULL), <code>CategoryAssignable</code> (BOOL NOT NULL)</td></tr><tr><td><code>RemediationAction</code></td><td><code>RemediationActions</code></td><td>—</td><td><code>RemediationAction</code></td><td><code>(ActionId)</code></td><td style='font-size:12px;'><code>ActionId</code> (STRING NOT NULL), <code>ExecutedTimeUtc</code> (TIMESTAMP NOT NULL), <code>ActionType</code> (STRING NOT NULL), <code>ActionTypeScheme</code> (STRING NOT NULL), <code>ActionTypeAssignable</code> (BOOL NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ConceptInSchemeEdge</code></td><td><code>Concepts</code></td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>ConceptSchemes</code> (<code>SchemeCode</code>)</td><td><code>IN_SCHEME</code></td></tr><tr><td><code>ConceptBroaderEdge</code></td><td><code>ConceptBroaderEdges</code></td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>Concepts</code> (<code>SchemeCode, BroaderConceptCode</code>)</td><td><code>BROADER</code></td></tr><tr><td><code>ConceptNarrowerEdge</code></td><td><code>ConceptBroaderEdges</code></td><td><code>Concepts</code> (<code>SchemeCode, BroaderConceptCode</code>)</td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>NARROWER</code></td></tr><tr><td><code>ConceptRelatedEdge</code></td><td><code>ConceptRelatedEdges</code></td><td><code>Concepts</code> (<code>FromSchemeCode, FromConceptCode</code>)</td><td><code>Concepts</code> (<code>ToSchemeCode, ToConceptCode</code>)</td><td><code>RELATED</code></td></tr><tr><td><code>IncidentAffectsServiceEdge</code></td><td><code>Incidents</code></td><td><code>Incidents</code> (<code>IncidentId</code>)</td><td><code>Services</code> (<code>AffectsServiceId</code>)</td><td><code>AFFECTS_SERVICE</code></td></tr><tr><td><code>IncidentRemediationActions</code></td><td><code>IncidentRemediationActions</code></td><td><code>Incidents</code> (<code>IncidentId</code>)</td><td><code>RemediationActions</code> (<code>ActionId</code>)</td><td><code>RESOLVED_BY_ACTION</code></td></tr><tr><td><code>IncidentHasSeverityEdge</code></td><td><code>Incidents</code></td><td><code>Incidents</code> (<code>IncidentId</code>)</td><td><code>Concepts</code> (<code>SeverityScheme, Severity</code>)</td><td><code>HAS_SEVERITY</code></td></tr><tr><td><code>IncidentHasCategoryEdge</code></td><td><code>Incidents</code></td><td><code>Incidents</code> (<code>IncidentId</code>)</td><td><code>Concepts</code> (<code>CategoryScheme, Category</code>)</td><td><code>HAS_CATEGORY</code></td></tr><tr><td><code>RemediationActionHasTypeEdge</code></td><td><code>RemediationActions</code></td><td><code>RemediationActions</code> (<code>ActionId</code>)</td><td><code>Concepts</code> (<code>ActionTypeScheme, ActionType</code>)</td><td><code>HAS_ACTION_TYPE</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property / SKOS Relation</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:affectsService</code><br><small style="color:var(--muted)">owl:FunctionalProperty</small></td>
-          <td><code>Incidents</code> &rarr; <code>Services</code></td>
-          <td><code>IncidentAffectsServiceEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
-          <td><span class="label-pill">:AFFECTS_SERVICE</span></td>
-          <td>Embedded FK <code>AffectsServiceId</code> on <code>Incidents</code>; zero-join edge projection.</td>
-        </tr>
-        <tr>
-          <td><code>ex:resolvedByAction</code><br><small style="color:var(--muted)">Non-functional M:N</small></td>
-          <td><code>Incidents</code> &rarr; <code>RemediationActions</code></td>
-          <td><code>IncidentRemediationActions</code></td>
-          <td><span class="label-pill">:RESOLVED_BY_ACTION</span></td>
-          <td>Dedicated join table with composite PK <code>(IncidentId, ActionId)</code> and dual FKs.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasSeverity</code><br><small style="color:var(--muted)">SKOS flat vocabulary</small></td>
-          <td><code>Incidents</code> &rarr; <code>Concepts</code></td>
-          <td><code>IncidentHasSeverityEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
-          <td><span class="label-pill">:HAS_SEVERITY</span></td>
-          <td>Composite FK <code>(SeverityScheme, Severity)</code> referencing <code>Concepts(SchemeCode, ConceptCode)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasCategory</code><br><small style="color:var(--muted)">SKOS 3-level hierarchy (leaf-only)</small></td>
-          <td><code>Incidents</code> &rarr; <code>Concepts</code></td>
-          <td><code>IncidentHasCategoryEdge</code><br><small style="color:var(--muted)">(via <code>Incidents</code>)</small></td>
-          <td><span class="label-pill">:HAS_CATEGORY</span></td>
-          <td>3-column FK <code>(CategoryScheme, Category, CategoryAssignable)</code> enforcing <code>IsAssignable = TRUE</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasActionType</code><br><small style="color:var(--muted)">SKOS 2-level hierarchy (leaf or OTHER)</small></td>
-          <td><code>RemediationActions</code> &rarr; <code>Concepts</code></td>
-          <td><code>RemediationActionHasTypeEdge</code><br><small style="color:var(--muted)">(via <code>RemediationActions</code>)</small></td>
-          <td><span class="label-pill">:HAS_ACTION_TYPE</span></td>
-          <td>3-column FK <code>(ActionTypeScheme, ActionType, ActionTypeAssignable)</code> enforcing <code>IsAssignable = TRUE</code>.</td>
-        </tr>
-        <tr>
-          <td><code>skos:inScheme</code></td>
-          <td><code>Concepts</code> &rarr; <code>ConceptSchemes</code></td>
-          <td><code>ConceptInSchemeEdge</code><br><small style="color:var(--muted)">(via <code>Concepts</code>)</small></td>
-          <td><span class="label-pill">:IN_SCHEME</span></td>
-          <td>Embedded FK <code>SchemeCode</code> on <code>Concepts</code> referencing <code>ConceptSchemes</code>.</td>
-        </tr>
-        <tr>
-          <td><code>skos:broader</code> / <code>skos:narrower</code></td>
-          <td><code>Concepts</code> &rarr; <code>Concepts</code></td>
-          <td><code>ConceptBroaderEdge</code> / <code>ConceptNarrowerEdge</code></td>
-          <td><span class="label-pill">:BROADER</span> <span class="label-pill">:NARROWER</span></td>
-          <td>Shared <code>ConceptBroaderEdges</code> table with inverted source/destination keys and self-loop <code>CHECK</code>.</td>
-        </tr>
-        <tr>
-          <td><code>skos:related</code></td>
-          <td><code>Concepts</code> &rarr; <code>Concepts</code></td>
-          <td><code>ConceptRelatedEdge</code></td>
-          <td><span class="label-pill">:RELATED</span></td>
-          <td><code>ConceptRelatedEdges</code> table exposing <code>RelationType</code> property with <code>CHECK</code> constraint.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -623,21 +445,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Hierarchical SKOS Rollup:</strong><br>Find incidents under a parent category (e.g., <code>HARDWARE</code>)</td>
+          <td><strong>Incident Classification &amp; Service Impact:</strong><br>Traverse domain edges to Service and SKOS Concepts</td>
           <td>
             <div class="query-box">GRAPH IncidentTaxonomyGraph
-MATCH (i:Incident)-[:HAS_CATEGORY]->(c:SkosConcept)-[:BROADER*1..3]->(parent:SkosConcept)
-WHERE parent.SchemeCode = 'incident-category' AND parent.ConceptCode = 'HARDWARE'
-RETURN i.IncidentId, i.Summary, c.PrefLabel AS LeafCategory;</div>
+MATCH (i:Incident)-[:AFFECTS_SERVICE]->(s:Service),
+      (i)-[:HAS_SEVERITY]->(sev:SkosConcept),
+      (i)-[:HAS_CATEGORY]->(cat:SkosConcept)
+WHERE sev.ConceptCode = 'CRITICAL'
+RETURN i.IncidentId, s.ServiceName, cat.PrefLabel AS Category;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Cross-Scheme SKOS Recommendation:</strong><br>Traverse from incident category to recommended remediation action</td>
+          <td><strong>3-Level SKOS Hierarchy Rollup:</strong><br>Roll up leaf incident categories to broader parent groups</td>
           <td>
             <div class="query-box">GRAPH IncidentTaxonomyGraph
-MATCH (i:Incident)-[:HAS_CATEGORY]->(cat:SkosConcept)-[r:RELATED]->(act:SkosConcept)
-WHERE cat.ConceptCode = 'CPU_OVERHEAT'
-RETURN i.IncidentId, cat.PrefLabel AS Cause, act.PrefLabel AS RecommendedAction, r.RelationType;</div>
+MATCH (i:Incident)-[:HAS_CATEGORY]->(leaf:SkosConcept)
+      -[:BROADER]->{1,2}(parent:SkosConcept)
+RETURN parent.ConceptCode AS RootGroup, COUNT(i) AS IncidentCount;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Cross-Scheme SKOS Recommendation:</strong><br>Follow <code>RELATED</code> edges from category to remediation action</td>
+          <td>
+            <div class="query-box">GRAPH IncidentTaxonomyGraph
+MATCH (i:Incident)-[:HAS_CATEGORY]->(cat:SkosConcept)
+      -[r:RELATED]->(act:SkosConcept)
+RETURN i.IncidentId, cat.ConceptCode, r.RelationType, act.PrefLabel AS SuggestedAction;</div>
           </td>
         </tr>
       </tbody>
@@ -645,12 +478,11 @@ RETURN i.IncidentId, cat.PrefLabel AS Cause, act.PrefLabel AS RecommendedAction,
 
     <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
-      <strong>Spanner Engine &amp; SKOS Invariant Verifications (Dimensions 1–8):</strong>
+      <strong>Spanner Engine &amp; Semantic Invariant Verifications (Dimensions 1â8):</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (<code>Services</code>, <code>Incidents</code>, <code>RemediationActions</code>, <code>ConceptSchemes</code>, <code>Concepts</code>) while graph labels use distinct singular names (<code>Service</code>, <code>Incident</code>, <code>RemediationAction</code>, <code>ConceptScheme</code>, <code>SkosConcept</code>).</li>
-        <li><strong>Unified SKOS 4-Table Pattern:</strong> <code>ConceptSchemes</code>, <code>Concepts</code>, <code>ConceptBroaderEdges</code>, and <code>ConceptRelatedEdges</code> are cleanly modeled with composite FKs and <code>CHECK</code> constraints.</li>
-        <li><strong>Helper Column Hygiene:</strong> Synthetic <code>*Scheme</code> and <code>*Assignable</code> stored generated columns are excluded from domain node <code>PROPERTIES (...)</code> lists.</li>
-        <li><strong>SHACL &amp; Datatype Fidelity:</strong> All <code>sh:minCount 1</code>, <code>sh:maxLength 36</code>, and leaf-only assignability rules are enforced via <code>NOT NULL</code>, <code>STRING(36)</code>, and 3-column FKs.</li>
+        <li><strong>OWL &amp; SHACL Completeness:</strong> 3/3 concrete OWL classes mapped (<code>Services</code>, <code>Incidents</code>, <code>RemediationActions</code>); 7/7 datatype properties mapped with exact XSD-to-Spanner types and SHACL <code>minCount 1</code> <code>NOT NULL</code> enforcement.</li>
+        <li><strong>Unified SKOS 4-Table Pattern (Dim 8):</strong> <code>ConceptSchemes</code>, <code>Concepts</code>, <code>ConceptBroaderEdges</code>, and <code>ConceptRelatedEdges</code> verified with composite foreign keys, <code>STORED</code> generated <code>*Scheme</code> and <code>*Assignable</code> columns, and <code>IsAssignable</code> leaf-only enforcement for <code>Category</code> and <code>ActionType</code>.</li>
+        <li><strong>Graph &amp; Label Hygiene (Dim 7):</strong> All 11/11 foreign keys are covered by 9 <code>EDGE TABLES</code> across 5 <code>NODE TABLES</code>. No duplicate table/label collisions (e.g. <code>Concepts</code> uses <code>LABEL SkosConcept</code>), and synthetic <code>*Scheme</code> / <code>*Assignable</code> helper columns are cleanly excluded from <code>PROPERTIES (...)</code>.</li>
       </ul>
     </div>
   

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - DisjointAndEquivalentClasses</title>
+  <title>Semantic Validation (OWL to Spanner LPG Mapping) - DisjointAndEquivalentClassesOntology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,8 +59,6 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -100,7 +98,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -109,18 +106,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-    }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
+      white-space: pre;
     }
 
     .mermaid {
@@ -138,28 +124,28 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:DisjointAndEquivalentClassesOntology</code></div>
+          <div>Ontology: <code>DisjointAndEquivalentClassesOntology</code></div>
           <div>SHACL: <code>None</code></div>
           <div>Target Graph: <code>DisjointAndEquivalentClassesGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">2</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (3/3 Classes)</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">7</div>
+        <div class="num">4 / 4</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -168,7 +154,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -406,8 +392,8 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
     Customer[&quot;&lt;b&gt;Customer&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ CustomerSince: DATE&quot;]:::abstract
-    HighValueAccount[&quot;&lt;b&gt;HighValueAccount&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Equivalent Class&amp;raquo;&lt;/i&gt;&lt;br&gt;AccountBalance &amp;gt; 500000.00&quot;]:::abstract
-    IndividualCustomers[&quot;&lt;b&gt;IndividualCustomers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IndividualCustomerId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ CustomerSince: DATE&lt;br&gt;+ Ssn: STRING(MAX)&lt;br&gt;+ IsHighValueAccount: BOOL [STORED]&quot;]:::concrete
+    HighValueAccount[&quot;&lt;b&gt;HighValueAccount&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;owl:equivalentClass&amp;raquo;&lt;/i&gt;&lt;br&gt;AccountBalance &amp;gt; 500000.00&quot;]:::abstract
+    IndividualCustomers[&quot;&lt;b&gt;IndividualCustomers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IndividualCustomerId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ CustomerSince: DATE&lt;br&gt;+ Ssn: STRING(MAX)&lt;br&gt;+ IsHighValueAccount: BOOL (STORED)&quot;]:::concrete
     CorporateCustomers[&quot;&lt;b&gt;CorporateCustomers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporateCustomerId: STRING(36) [PK]&lt;br&gt;+ AccountBalance: NUMERIC&lt;br&gt;+ CustomerSince: DATE&lt;br&gt;+ TaxRegistrationNumber: STRING(MAX)&quot;]:::concrete
 
     Customer -.-&gt;|Table-Per-Concrete| IndividualCustomers
@@ -415,90 +401,15 @@ flowchart TD
     HighValueAccount -.-&gt;|STORED Generated Col| IndividualCustomers
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Customer</code></td>
-          <td><em>Abstract (No Table)</em></td>
-          <td><span class="label-pill">:Customer</span> (shared)</td>
-          <td>
-            <code>AccountBalance NUMERIC</code><br>
-            <code>CustomerSince DATE</code>
-          </td>
-          <td>Abstract superclass suppressed from physical DDL; properties propagated top-down to concrete leaf tables.</td>
-        </tr>
-        <tr>
-          <td><code>ex:IndividualCustomer</code><br><small style="color:var(--muted)"><code>owl:disjointWith ex:CorporateCustomer</code></small></td>
-          <td><code>IndividualCustomers</code></td>
-          <td>
-            <span class="label-pill">:IndividualCustomer</span>
-            <span class="label-pill">:Customer</span>
-          </td>
-          <td>
-            <code>IndividualCustomerId STRING(36) [PK]</code><br>
-            <code>AccountBalance NUMERIC</code><br>
-            <code>CustomerSince DATE</code><br>
-            <code>Ssn STRING(MAX)</code><br>
-            <code>IsHighValueAccount BOOL [STORED]</code>
-          </td>
-          <td>Table-Per-Concrete-Class with disjoint PK space; bottom-up isolation of <code>Ssn</code>; <code>IndividualCustomerId AS CustomerId</code> aligns <code>:Customer</code> label signature.</td>
-        </tr>
-        <tr>
-          <td><code>ex:CorporateCustomer</code><br><small style="color:var(--muted)"><code>owl:disjointWith ex:IndividualCustomer</code></small></td>
-          <td><code>CorporateCustomers</code></td>
-          <td>
-            <span class="label-pill">:CorporateCustomer</span>
-            <span class="label-pill">:Customer</span>
-          </td>
-          <td>
-            <code>CorporateCustomerId STRING(36) [PK]</code><br>
-            <code>AccountBalance NUMERIC</code><br>
-            <code>CustomerSince DATE</code><br>
-            <code>TaxRegistrationNumber STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class with disjoint PK space; bottom-up isolation of <code>TaxRegistrationNumber</code>; <code>CorporateCustomerId AS CustomerId</code> aligns <code>:Customer</code> label signature.</td>
-        </tr>
-        <tr>
-          <td><code>ex:HighValueAccount</code><br><small style="color:var(--muted)"><code>owl:equivalentClass</code></small></td>
-          <td><code>IndividualCustomers</code> (Column)</td>
-          <td><em>Exposed as property on</em> <span class="label-pill">:IndividualCustomer</span></td>
-          <td><code>IsHighValueAccount BOOL AS (AccountBalance &gt; 500000.00) STORED</code></td>
-          <td>OWL restriction (<code>IndividualCustomer</code> with <code>accountBalance &gt; 500000.00</code>) materialized as a GoogleSQL <code>STORED</code> generated column.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (0 edges across 2 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>IndividualCustomers</code></td><td><code>IndividualCustomers</code></td><td>—</td><td><code>IndividualCustomers</code></td><td><code>(IndividualCustomerId)</code></td><td style='font-size:12px;'><code>IndividualCustomerId</code> (STRING NOT NULL), <code>AccountBalance</code> (NUMERIC), <code>CustomerSince</code> (DATE), <code>Ssn</code> (STRING), <code>IsHighValueAccount</code> (BOOL)</td></tr><tr><td><code>CorporateCustomers</code></td><td><code>CorporateCustomers</code></td><td>—</td><td><code>CorporateCustomers</code></td><td><code>(CorporateCustomerId)</code></td><td style='font-size:12px;'><code>CorporateCustomerId</code> (STRING NOT NULL), <code>AccountBalance</code> (NUMERIC), <code>CustomerSince</code> (DATE), <code>TaxRegistrationNumber</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td colspan="5">No edge tables found.</td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted);">No <code>owl:ObjectProperty</code> definitions declared in <code>ex:DisjointAndEquivalentClassesOntology</code>. Node-only property graph validated.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -509,22 +420,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass label <code>:Customer</code></td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>Customer</code> superclass label</td>
           <td>
-            <div class="query-box">
-GRAPH DisjointAndEquivalentClassesGraph
+            <div class="query-box">GRAPH DisjointAndEquivalentClassesGraph
 MATCH (c:Customer)
 RETURN c.CustomerId, c.AccountBalance, c.CustomerSince;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Equivalent Class Filter:</strong><br>Query high-value individual accounts via <code>STORED</code> column</td>
+          <td><strong>Equivalent Class Filter:</strong><br>Query <code>HighValueAccount</code> via STORED generated column</td>
           <td>
-            <div class="query-box">
-GRAPH DisjointAndEquivalentClassesGraph
+            <div class="query-box">GRAPH DisjointAndEquivalentClassesGraph
 MATCH (i:IndividualCustomer)
 WHERE i.IsHighValueAccount = TRUE
-RETURN i.IndividualCustomerId, i.AccountBalance, i.Ssn;</div>
+RETURN i.IndividualCustomerId, i.AccountBalance;</div>
           </td>
         </tr>
       </tbody>
@@ -534,10 +443,10 @@ RETURN i.IndividualCustomerId, i.AccountBalance, i.Ssn;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signature:</strong> <code>LABEL Customer</code> exposes identical property names and types (<code>CustomerId STRING(36)</code>, <code>AccountBalance NUMERIC</code>, <code>CustomerSince DATE</code>) across both <code>IndividualCustomers</code> and <code>CorporateCustomers</code>.</li>
-        <li><strong>Stored Generated Column Syntax:</strong> <code>IsHighValueAccount BOOL AS (AccountBalance &gt; 500000.00) STORED</code> conforms to GoogleSQL syntax.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>IndividualCustomers</code>, <code>CorporateCustomers</code>) are distinct from singular explicit labels (<code>IndividualCustomer</code>, <code>CorporateCustomer</code>, <code>Customer</code>) with <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
-        <li><strong>Annotation Hygiene:</strong> <code>DEFAULT LABEL OPTIONS</code> preserves clean <code>description</code> and single-word <code>synonyms</code> arrays without polluting <code>PROPERTIES (...)</code>.</li>
+        <li><strong>Uniform Label Signature:</strong> Both <code>IndividualCustomers</code> and <code>CorporateCustomers</code> expose identical property names and types under <code>LABEL Customer</code> (<code>CustomerId STRING(36)</code>, <code>AccountBalance NUMERIC</code>, <code>CustomerSince DATE</code>).</li>
+        <li><strong>Stored Generated Column Syntax:</strong> <code>ex:HighValueAccount</code> is accurately realized as <code>IsHighValueAccount BOOL AS (AccountBalance &gt; 500000.00) STORED</code> on <code>IndividualCustomers</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use plural names (<code>IndividualCustomers</code>, <code>CorporateCustomers</code>) with <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>, while explicit labels remain singular (<code>IndividualCustomer</code>, <code>CorporateCustomer</code>).</li>
+        <li><strong>Disjointness &amp; Isolation:</strong> <code>owl:disjointWith</code> is enforced via separate physical tables with independent primary keys, and subclass properties (<code>Ssn</code>, <code>TaxRegistrationNumber</code>) are strictly isolated.</li>
       </ul>
     </div>
   

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - CybersecurityOntology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Cybersecurity Ontology</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -135,6 +132,41 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -145,30 +177,30 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:CybersecurityOntology</code></div>
-          <div>SHACL: <code>12 NodeShapes</code></div>
+          <div>SHACL: <code>Companion Shapes (12 NodeShapes)</code></div>
           <div>Target Graph: <code>CybersecurityGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">9</div>
-        <div class="label">Node Tables</div>
+        <div class="label">Node Tables (10/10 Classes)</div>
       </div>
       <div class="kpi-card">
         <div class="num">19</div>
-        <div class="label">Edge Mappings</div>
+        <div class="label">Edge Mappings (10/10 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">100%</div>
-        <div class="label">Class Coverage</div>
+        <div class="num">8 / 8</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
-        <div class="label">Schema Warnings</div>
+        <div class="label">Engine Invariant Issues</div>
       </div>
     </div>
 
@@ -411,11 +443,9 @@ flowchart TD
 
     NetworkNode[&quot;&lt;b&gt;NetworkNode&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
     Endpoint[&quot;&lt;b&gt;Endpoint&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::abstract
-
     Gateways[&quot;&lt;b&gt;Gateways&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GatewayId: STRING(36) [PK]&quot;]:::concrete
-    Servers[&quot;&lt;b&gt;Servers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServerId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&lt;br&gt;+ IPAddressId: STRING(36) [FK]&quot;]:::concrete
-    Workstations[&quot;&lt;b&gt;Workstations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WorkstationId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&lt;br&gt;+ IPAddressId: STRING(36) [FK]&quot;]:::concrete
-
+    Servers[&quot;&lt;b&gt;Servers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ServerId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::concrete
+    Workstations[&quot;&lt;b&gt;Workstations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WorkstationId: STRING(36) [PK]&lt;br&gt;+ MacAddress: STRING(MAX)&quot;]:::concrete
     IPAddresses[&quot;&lt;b&gt;IPAddresses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IPAddressId: STRING(36) [PK]&lt;br&gt;+ IpString: STRING(MAX)&quot;]:::concrete
     Vulnerabilities[&quot;&lt;b&gt;Vulnerabilities&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ VulnerabilityId: STRING(36) [PK]&lt;br&gt;+ CveId: STRING(MAX)&lt;br&gt;+ CvssScore: NUMERIC&quot;]:::concrete
     ThreatActors[&quot;&lt;b&gt;ThreatActors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ThreatActorId: STRING(36) [PK]&lt;br&gt;+ ActorName: STRING(MAX)&quot;]:::concrete
@@ -424,7 +454,7 @@ flowchart TD
     UserAccounts[&quot;&lt;b&gt;UserAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserAccountId: STRING(36) [PK]&lt;br&gt;+ Username: STRING(MAX)&quot;]:::concrete
 
     NetworkNode -.-&gt;|Table-Per-Concrete| Gateways
-    NetworkNode --&gt;|rdfs:subClassOf| Endpoint
+    NetworkNode -.-&gt;|rdfs:subClassOf| Endpoint
     Endpoint -.-&gt;|Table-Per-Concrete| Servers
     Endpoint -.-&gt;|Table-Per-Concrete| Workstations
 
@@ -443,201 +473,13 @@ flowchart TD
     SystemProcesses --&gt;|PARENT_PROCESS_OF| SystemProcesses
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Gateway</code></td>
-          <td><code>Gateways</code></td>
-          <td>
-            <span class="label-pill">:Gateway</span>
-            <span class="label-pill">:NetworkNode</span>
-          </td>
-          <td><code>GatewayId STRING(36) [PK]</code></td>
-          <td>Concrete leaf of <code>ex:NetworkNode</code>; inherits <code>NetworkNode</code> label.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Server</code></td>
-          <td><code>Servers</code></td>
-          <td>
-            <span class="label-pill">:Server</span>
-            <span class="label-pill">:Endpoint</span>
-            <span class="label-pill">:NetworkNode</span>
-          </td>
-          <td>
-            <code>ServerId STRING(36) [PK]</code><br>
-            <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>IPAddressId STRING(36) NOT NULL [FK]</code>
-          </td>
-          <td>Top-down flattening of <code>ex:Endpoint</code>; <code>IPAddressId</code> enforced <code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Workstation</code></td>
-          <td><code>Workstations</code></td>
-          <td>
-            <span class="label-pill">:Workstation</span>
-            <span class="label-pill">:Endpoint</span>
-            <span class="label-pill">:NetworkNode</span>
-          </td>
-          <td>
-            <code>WorkstationId STRING(36) [PK]</code><br>
-            <code>MacAddress STRING(MAX) NOT NULL</code><br>
-            <code>IPAddressId STRING(36) [FK]</code>
-          </td>
-          <td>Top-down flattening of <code>ex:Endpoint</code>; <code>MacAddress</code> enforced <code>NOT NULL</code> per <code>EndpointShape</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:IPAddress</code></td>
-          <td><code>IPAddresses</code></td>
-          <td><span class="label-pill">:IPAddress</span></td>
-          <td>
-            <code>IPAddressId STRING(36) [PK]</code><br>
-            <code>IpString STRING(MAX)</code>
-          </td>
-          <td>Direct 1:1 concrete class mapping.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Vulnerability</code></td>
-          <td><code>Vulnerabilities</code></td>
-          <td><span class="label-pill">:Vulnerability</span></td>
-          <td>
-            <code>VulnerabilityId STRING(36) [PK]</code><br>
-            <code>CveId STRING(MAX)</code><br>
-            <code>CvssScore NUMERIC</code>
-          </td>
-          <td><code>xsd:decimal</code> mapped to Spanner <code>NUMERIC</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:ThreatActor</code></td>
-          <td><code>ThreatActors</code></td>
-          <td><span class="label-pill">:ThreatActor</span></td>
-          <td>
-            <code>ThreatActorId STRING(36) [PK]</code><br>
-            <code>ActorName STRING(MAX)</code>
-          </td>
-          <td>Direct 1:1 concrete class mapping.</td>
-        </tr>
-        <tr>
-          <td><code>ex:SecurityAlert</code> &amp;<br><code>ex:CriticalSeverityAlert</code></td>
-          <td><code>SecurityAlerts</code></td>
-          <td><span class="label-pill">:SecurityAlert</span></td>
-          <td>
-            <code>SecurityAlertId STRING(36) [PK]</code><br>
-            <code>SeverityScore INT64</code><br>
-            <code>IsCriticalSeverityAlert BOOL AS (SeverityScore &gt;= 9) STORED</code>
-          </td>
-          <td>Equivalent class <code>CriticalSeverityAlert</code> materialized as a stored generated boolean column.</td>
-        </tr>
-        <tr>
-          <td><code>ex:SystemProcess</code></td>
-          <td><code>SystemProcesses</code></td>
-          <td><span class="label-pill">:SystemProcess</span></td>
-          <td>
-            <code>SystemProcessId STRING(36) [PK]</code><br>
-            <code>ProcessId INT64</code>
-          </td>
-          <td>Direct 1:1 concrete class mapping with self-referential FK <code>ChildProcessId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:UserAccount</code></td>
-          <td><code>UserAccounts</code></td>
-          <td><span class="label-pill">:UserAccount</span></td>
-          <td>
-            <code>UserAccountId STRING(36) [PK]</code><br>
-            <code>Username STRING(MAX)</code>
-          </td>
-          <td>Direct 1:1 concrete class mapping.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>8 / 8 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 FKs (19 edges across 9 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 1/1, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Gateways</code></td><td><code>Gateways</code></td><td>—</td><td><code>Gateways</code></td><td><code>(GatewayId)</code></td><td style='font-size:12px;'><code>GatewayId</code> (STRING NOT NULL)</td></tr><tr><td><code>IPAddresses</code></td><td><code>IPAddresses</code></td><td>—</td><td><code>IPAddresses</code></td><td><code>(IPAddressId)</code></td><td style='font-size:12px;'><code>IPAddressId</code> (STRING NOT NULL), <code>IpString</code> (STRING)</td></tr><tr><td><code>Vulnerabilities</code></td><td><code>Vulnerabilities</code></td><td>—</td><td><code>Vulnerabilities</code></td><td><code>(VulnerabilityId)</code></td><td style='font-size:12px;'><code>VulnerabilityId</code> (STRING NOT NULL), <code>CveId</code> (STRING), <code>CvssScore</code> (NUMERIC)</td></tr><tr><td><code>ThreatActors</code></td><td><code>ThreatActors</code></td><td>—</td><td><code>ThreatActors</code></td><td><code>(ThreatActorId)</code></td><td style='font-size:12px;'><code>ThreatActorId</code> (STRING NOT NULL), <code>ActorName</code> (STRING), <code>VulnerabilityId</code> (STRING)</td></tr><tr><td><code>SecurityAlerts</code></td><td><code>SecurityAlerts</code></td><td>—</td><td><code>SecurityAlerts</code></td><td><code>(SecurityAlertId)</code></td><td style='font-size:12px;'><code>SecurityAlertId</code> (STRING NOT NULL), <code>SeverityScore</code> (INT64), <code>IsCriticalSeverityAlert</code> (BOOL)</td></tr><tr><td><code>SystemProcesses</code></td><td><code>SystemProcesses</code></td><td>—</td><td><code>SystemProcesses</code></td><td><code>(SystemProcessId)</code></td><td style='font-size:12px;'><code>SystemProcessId</code> (STRING NOT NULL), <code>ProcessId</code> (INT64), <code>ChildProcessId</code> (STRING)</td></tr><tr><td><code>Servers</code></td><td><code>Servers</code></td><td>—</td><td><code>Servers</code></td><td><code>(ServerId)</code></td><td style='font-size:12px;'><code>ServerId</code> (STRING NOT NULL), <code>MacAddress</code> (STRING NOT NULL), <code>IPAddressId</code> (STRING NOT NULL), <code>VulnerabilityId</code> (STRING), <code>ThreatActorId</code> (STRING), <code>SecurityAlertId</code> (STRING), <code>CommunicatedWithEndpointId</code> (STRING)</td></tr><tr><td><code>Workstations</code></td><td><code>Workstations</code></td><td>—</td><td><code>Workstations</code></td><td><code>(WorkstationId)</code></td><td style='font-size:12px;'><code>WorkstationId</code> (STRING NOT NULL), <code>MacAddress</code> (STRING NOT NULL), <code>IPAddressId</code> (STRING), <code>VulnerabilityId</code> (STRING), <code>ThreatActorId</code> (STRING), <code>SecurityAlertId</code> (STRING), <code>CommunicatedWithEndpointId</code> (STRING)</td></tr><tr><td><code>UserAccounts</code></td><td><code>UserAccounts</code></td><td>—</td><td><code>UserAccounts</code></td><td><code>(UserAccountId)</code></td><td style='font-size:12px;'><code>UserAccountId</code> (STRING NOT NULL), <code>Username</code> (STRING), <code>LoggedInFromEndpointId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ServerHasIPAddressEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>IPAddresses</code> (<code>IPAddressId</code>)</td><td><code>HAS_IP_ADDRESS</code></td></tr><tr><td><code>IPBelongsToServerEdge</code></td><td><code>Servers</code></td><td><code>IPAddresses</code> (<code>IPAddressId</code>)</td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>IP_BELONGS_TO</code></td></tr><tr><td><code>WorkstationHasIPAddressEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>IPAddresses</code> (<code>IPAddressId</code>)</td><td><code>HAS_IP_ADDRESS</code></td></tr><tr><td><code>IPBelongsToWorkstationEdge</code></td><td><code>Workstations</code></td><td><code>IPAddresses</code> (<code>IPAddressId</code>)</td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>IP_BELONGS_TO</code></td></tr><tr><td><code>ServerHasVulnerabilityEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>Vulnerabilities</code> (<code>VulnerabilityId</code>)</td><td><code>HAS_VULNERABILITY</code></td></tr><tr><td><code>WorkstationHasVulnerabilityEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>Vulnerabilities</code> (<code>VulnerabilityId</code>)</td><td><code>HAS_VULNERABILITY</code></td></tr><tr><td><code>ThreatActorExploitsEdge</code></td><td><code>ThreatActors</code></td><td><code>ThreatActors</code> (<code>ThreatActorId</code>)</td><td><code>Vulnerabilities</code> (<code>VulnerabilityId</code>)</td><td><code>EXPLOITS</code></td></tr><tr><td><code>ServerCompromisedByEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>ThreatActors</code> (<code>ThreatActorId</code>)</td><td><code>COMPROMISED_BY</code></td></tr><tr><td><code>WorkstationCompromisedByEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>ThreatActors</code> (<code>ThreatActorId</code>)</td><td><code>COMPROMISED_BY</code></td></tr><tr><td><code>ServerTriggeredAlertEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>SecurityAlerts</code> (<code>SecurityAlertId</code>)</td><td><code>TRIGGERED_ALERT</code></td></tr><tr><td><code>WorkstationTriggeredAlertEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>SecurityAlerts</code> (<code>SecurityAlertId</code>)</td><td><code>TRIGGERED_ALERT</code></td></tr><tr><td><code>UserLoggedInFromServerEdge</code></td><td><code>UserAccounts</code></td><td><code>UserAccounts</code> (<code>UserAccountId</code>)</td><td><code>Servers</code> (<code>LoggedInFromEndpointId</code>)</td><td><code>LOGGED_IN_FROM</code></td></tr><tr><td><code>UserLoggedInFromWorkstationEdge</code></td><td><code>UserAccounts</code></td><td><code>UserAccounts</code> (<code>UserAccountId</code>)</td><td><code>Workstations</code> (<code>LoggedInFromEndpointId</code>)</td><td><code>LOGGED_IN_FROM</code></td></tr><tr><td><code>ServerCommunicatedWithServerEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>Servers</code> (<code>CommunicatedWithEndpointId</code>)</td><td><code>COMMUNICATED_WITH</code></td></tr><tr><td><code>ServerCommunicatedWithWorkstationEdge</code></td><td><code>Servers</code></td><td><code>Servers</code> (<code>ServerId</code>)</td><td><code>Workstations</code> (<code>CommunicatedWithEndpointId</code>)</td><td><code>COMMUNICATED_WITH</code></td></tr><tr><td><code>WorkstationCommunicatedWithServerEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>Servers</code> (<code>CommunicatedWithEndpointId</code>)</td><td><code>COMMUNICATED_WITH</code></td></tr><tr><td><code>WorkstationCommunicatedWithWorkstationEdge</code></td><td><code>Workstations</code></td><td><code>Workstations</code> (<code>WorkstationId</code>)</td><td><code>Workstations</code> (<code>CommunicatedWithEndpointId</code>)</td><td><code>COMMUNICATED_WITH</code></td></tr><tr><td><code>ParentProcessOfEdge</code></td><td><code>SystemProcesses</code></td><td><code>SystemProcesses</code> (<code>SystemProcessId</code>)</td><td><code>SystemProcesses</code> (<code>ChildProcessId</code>)</td><td><code>PARENT_PROCESS_OF</code></td></tr><tr><td><code>ChildProcessOfEdge</code></td><td><code>SystemProcesses</code></td><td><code>SystemProcesses</code> (<code>ChildProcessId</code>)</td><td><code>SystemProcesses</code> (<code>SystemProcessId</code>)</td><td><code>CHILD_PROCESS_OF</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:hasIPAddress</code> &amp; <code>ex:ipBelongsTo</code><br><small style="color:var(--muted)">owl:inverseOf</small></td>
-          <td><code>Servers</code> / <code>Workstations</code> &harr; <code>IPAddresses</code></td>
-          <td><code>ServerHasIPAddressEdge</code>, <code>IPBelongsToServerEdge</code>, <code>WorkstationHasIPAddressEdge</code>, <code>IPBelongsToWorkstationEdge</code></td>
-          <td>
-            <span class="label-pill">:HAS_IP_ADDRESS</span>
-            <span class="label-pill">:IP_BELONGS_TO</span>
-          </td>
-          <td>Polymorphic domain (<code>Endpoint</code>) expanded to concrete tables; inverse pairs share physical FK storage.</td>
-        </tr>
-        <tr>
-          <td><code>ex:hasVulnerability</code></td>
-          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>Vulnerabilities</code></td>
-          <td><code>ServerHasVulnerabilityEdge</code>, <code>WorkstationHasVulnerabilityEdge</code></td>
-          <td><span class="label-pill">:HAS_VULNERABILITY</span></td>
-          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:exploits</code></td>
-          <td><code>ThreatActors</code> &rarr; <code>Vulnerabilities</code></td>
-          <td><code>ThreatActorExploitsEdge</code></td>
-          <td><span class="label-pill">:EXPLOITS</span></td>
-          <td>Direct FK-backed edge table.</td>
-        </tr>
-        <tr>
-          <td><code>ex:compromisedBy</code></td>
-          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>ThreatActors</code></td>
-          <td><code>ServerCompromisedByEdge</code>, <code>WorkstationCompromisedByEdge</code></td>
-          <td><span class="label-pill">:COMPROMISED_BY</span></td>
-          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:triggeredAlert</code></td>
-          <td><code>Servers</code> / <code>Workstations</code> &rarr; <code>SecurityAlerts</code></td>
-          <td><code>ServerTriggeredAlertEdge</code>, <code>WorkstationTriggeredAlertEdge</code></td>
-          <td><span class="label-pill">:TRIGGERED_ALERT</span></td>
-          <td>Polymorphic domain (<code>Endpoint</code>) expanded to <code>Servers</code> and <code>Workstations</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:loggedInFrom</code></td>
-          <td><code>UserAccounts</code> &rarr; <code>Servers</code> / <code>Workstations</code></td>
-          <td><code>UserLoggedInFromServerEdge</code>, <code>UserLoggedInFromWorkstationEdge</code></td>
-          <td><span class="label-pill">:LOGGED_IN_FROM</span></td>
-          <td>Polymorphic range (<code>Endpoint</code>) mapped via <code>LoggedInFromEndpointId</code> to both concrete endpoint tables.</td>
-        </tr>
-        <tr>
-          <td><code>ex:communicatedWith</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
-          <td><code>Endpoint</code> &harr; <code>Endpoint</code></td>
-          <td><code>ServerCommunicatedWithServerEdge</code>, <code>ServerCommunicatedWithWorkstationEdge</code>, <code>WorkstationCommunicatedWithServerEdge</code>, <code>WorkstationCommunicatedWithWorkstationEdge</code></td>
-          <td><span class="label-pill">:COMMUNICATED_WITH</span></td>
-          <td>4-way Cartesian expansion across concrete <code>Endpoint</code> subclasses; supports undirected GQL traversal.</td>
-        </tr>
-        <tr>
-          <td><code>ex:parentProcessOf</code> &amp; <code>ex:childProcessOf</code><br><small style="color:var(--muted)">owl:TransitiveProperty, owl:inverseOf</small></td>
-          <td><code>SystemProcesses</code> &harr; <code>SystemProcesses</code></td>
-          <td><code>ParentProcessOfEdge</code>, <code>ChildProcessOfEdge</code></td>
-          <td>
-            <span class="label-pill">:PARENT_PROCESS_OF</span>
-            <span class="label-pill">:CHILD_PROCESS_OF</span>
-          </td>
-          <td>Self-referential FK <code>ChildProcessId</code> reused for both forward and inverse edges; supports quantified path patterns.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -650,28 +492,29 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>Endpoint</code> label</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>Endpoint</code> label (matches both <code>Servers</code> and <code>Workstations</code>)</td>
+          <td>
+            <div class="query-box">GRAPH CybersecurityGraph
+MATCH (e:Endpoint)-[:HAS_VULNERABILITY]->(v:Vulnerability)
+RETURN e.MacAddress, v.CveId, v.CvssScore;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Equivalent Class Stored Column:</strong><br>Filter using <code>IsCriticalSeverityAlert</code> (<code>SeverityScore &gt;= 9</code>)</td>
           <td>
             <div class="query-box">GRAPH CybersecurityGraph
 MATCH (e:Endpoint)-[:TRIGGERED_ALERT]->(a:SecurityAlert)
 WHERE a.IsCriticalSeverityAlert = TRUE
-RETURN e.MacAddress, a.SeverityScore;</div>
+RETURN e.MacAddress, a.SecurityAlertId, a.SeverityScore;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Process Tree:</strong><br>Variable-length path traversal</td>
+          <td><strong>Symmetric &amp; Inverse Traversal:</strong><br>Traverse lateral movement and IP ownership</td>
           <td>
             <div class="query-box">GRAPH CybersecurityGraph
-MATCH (root:SystemProcess)-[:PARENT_PROCESS_OF]->{1,5}(child:SystemProcess)
-RETURN root.ProcessId AS parent_pid, child.ProcessId AS child_pid;</div>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>Symmetric Network Connection:</strong><br>Undirected edge traversal</td>
-          <td>
-            <div class="query-box">GRAPH CybersecurityGraph
-MATCH (a:Endpoint)-[:COMMUNICATED_WITH]-(b:Endpoint)
-RETURN a.MacAddress, b.MacAddress;</div>
+MATCH (s:Server)-[:COMMUNICATED_WITH]->(w:Workstation)
+      -[:HAS_IP_ADDRESS]->(ip:IPAddress)
+RETURN s.ServerId, w.WorkstationId, ip.IpString;</div>
           </td>
         </tr>
       </tbody>
@@ -679,12 +522,13 @@ RETURN a.MacAddress, b.MacAddress;</div>
 
     <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
-      <strong>Spanner Engine Invariant Verifications:</strong>
+      <strong>Spanner Engine Invariant Verifications (7-Dimension Audit Summary):</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Endpoint</code> exposes identical <code>PROPERTIES (MacAddress)</code> (<code>STRING(MAX)</code>) on both <code>Servers</code> and <code>Workstations</code>; <code>LABEL NetworkNode</code> uses <code>NO PROPERTIES</code> across all 3 concrete subclasses.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use plural names (<code>Servers</code>, <code>Gateways</code>, etc.) while explicit labels use singular names (<code>Server</code>, <code>Gateway</code>, etc.).</li>
-        <li><strong>Stored Generated Columns:</strong> <code>IsCriticalSeverityAlert BOOL AS (SeverityScore &gt;= 9) STORED</code> uses valid GoogleSQL syntax.</li>
-        <li><strong>Annotation Hygiene:</strong> All 9 node tables and 19 edge tables include <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> with clean single-word synonyms.</li>
+        <li><strong>Dialect &amp; Syntax:</strong> Valid GoogleSQL physical tables and Spanner Graph <code>CREATE OR REPLACE PROPERTY GRAPH</code> DDL.</li>
+        <li><strong>Class &amp; Property Coverage:</strong> 10/10 OWL leaf classes mapped (9 physical node tables + <code>IsCriticalSeverityAlert</code> stored generated column); 8/8 datatype properties propagated.</li>
+        <li><strong>SHACL Fidelity:</strong> <code>sh:minCount 1</code> on <code>ex:macAddress</code> (<code>Servers</code>, <code>Workstations</code>) and <code>ex:hasIPAddress</code> (<code>Servers</code>) enforced via <code>NOT NULL</code>.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared labels (<code>Endpoint</code>, <code>NetworkNode</code>, <code>HAS_IP_ADDRESS</code>, <code>COMMUNICATED_WITH</code>, etc.) expose identical property sets and types across all element tables.</li>
+        <li><strong>No Label Collisions:</strong> Plural table names (<code>Servers</code>, <code>Gateways</code>, etc.) avoid collision with singular <code>LABEL</code> names when <code>DEFAULT LABEL OPTIONS</code> is present.</li>
       </ul>
     </div>
   

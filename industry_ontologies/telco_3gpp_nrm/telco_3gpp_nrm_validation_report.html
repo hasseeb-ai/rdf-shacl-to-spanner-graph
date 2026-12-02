@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    
+
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,6 +62,7 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
+    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,6 +79,7 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
+    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,11 +89,12 @@
     }
     .meta-bar strong { color: var(--text); }
 
+    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-    
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -141,12 +144,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>3gpp-5g-nrm.ttl</code></div>
-          <div>SHACL: <code>3gpp-5g-nrm-shacl.ttl</code></div>
-          <div>Target DDL: <code>FiveGNRMGraph.sql</code></div>
+          <div>Ontology: <code>3GPP 5G NRM (nrm:)</code></div>
+          <div>SHACL: <code>Companion Shapes (minCount 9/9)</code></div>
+          <div>Target Graph: <code>FiveGNRMGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -160,7 +163,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">37</div>
+        <div class="num">14</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -412,7 +415,7 @@ flowchart TD
     SubNetworks[&quot;&lt;b&gt;SubNetworks&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SubNetworkId: STRING(36) [PK]&lt;br&gt;+ SubNetworkIdValue: STRING(MAX)&quot;]:::concrete
     ManagedElements[&quot;&lt;b&gt;ManagedElements&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ManagedElementId: STRING(36) [PK]&lt;br&gt;+ ElementName: STRING(MAX)&quot;]:::concrete
 
-    GNBCUCPFunctions[&quot;&lt;b&gt;GNBCUCPFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBCUCPFunctionId: STRING(36) [PK]&lt;br&gt;+ GNBId: INT64&lt;br&gt;+ Mcc / Mnc: STRING(MAX)&quot;]:::concrete
+    GNBCUCPFunctions[&quot;&lt;b&gt;GNBCUCPFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBCUCPFunctionId: STRING(36) [PK]&lt;br&gt;+ GNBId: INT64&lt;br&gt;+ Mcc: STRING(MAX)&lt;br&gt;+ Mnc: STRING(MAX)&quot;]:::concrete
     GNBCUUPFunctions[&quot;&lt;b&gt;GNBCUUPFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBCUUPFunctionId: STRING(36) [PK]&lt;br&gt;+ MaxThroughputGbps: FLOAT64&quot;]:::concrete
     GNBDUFunctions[&quot;&lt;b&gt;GNBDUFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ GNBDUFunctionId: STRING(36) [PK]&lt;br&gt;+ CellCount: INT64&quot;]:::concrete
 
@@ -420,13 +423,12 @@ flowchart TD
     SMFFunctions[&quot;&lt;b&gt;SMFFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SMFFunctionId: STRING(36) [PK]&quot;]:::concrete
     UPFFunctions[&quot;&lt;b&gt;UPFFunctions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UPFFunctionId: STRING(36) [PK]&quot;]:::concrete
 
-    NetworkSlices[&quot;&lt;b&gt;NetworkSlices&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NetworkSliceId: STRING(36) [PK]&lt;br&gt;+ SliceId: STRING(MAX)&lt;br&gt;+ Sst: INT64&lt;br&gt;+ GuaranteedLatencyMs: FLOAT64&quot;]:::concrete
+    NetworkSlices[&quot;&lt;b&gt;NetworkSlices&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NetworkSliceId: STRING(36) [PK]&lt;br&gt;+ SliceId: STRING(MAX)&lt;br&gt;+ Sst: INT64&lt;br&gt;+ Sd: STRING(MAX)&lt;br&gt;+ GuaranteedLatencyMs: FLOAT64&quot;]:::concrete
     NetworkSliceSubnets[&quot;&lt;b&gt;NetworkSliceSubnets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ NetworkSliceSubnetId: STRING(36) [PK]&quot;]:::concrete
 
     ManagedEntity -.-&gt;|Table-Per-Concrete| SubNetworks
     ManagedEntity -.-&gt;|Table-Per-Concrete| ManagedElements
-    ManagedEntity --&gt;|rdfs:subClassOf| ManagedFunction
-
+    ManagedEntity -.-&gt;|rdfs:subClassOf| ManagedFunction
     ManagedFunction -.-&gt;|Table-Per-Concrete| GNBCUCPFunctions
     ManagedFunction -.-&gt;|Table-Per-Concrete| GNBCUUPFunctions
     ManagedFunction -.-&gt;|Table-Per-Concrete| GNBDUFunctions
@@ -448,274 +450,24 @@ flowchart TD
     GNBCUCPFunctions --&gt;|XN_INTERFACE_WITH| GNBCUCPFunctions
     GNBCUCPFunctions --&gt;|CONNECTS_TO_AMF| AMFFunctions
     GNBCUUPFunctions --&gt;|CONNECTS_TO_UPF| UPFFunctions
-
+    NetworkSlices --&gt;|ALLOCATES_SLICE_SUBNET| NetworkSliceSubnets
     GNBCUCPFunctions --&gt;|SERVES_SLICE| NetworkSlices
     GNBCUUPFunctions --&gt;|SERVES_SLICE| NetworkSlices
     GNBDUFunctions --&gt;|SERVES_SLICE| NetworkSlices
     AMFFunctions --&gt;|SERVES_SLICE| NetworkSlices
     SMFFunctions --&gt;|SERVES_SLICE| NetworkSlices
     UPFFunctions --&gt;|SERVES_SLICE| NetworkSlices
-    NetworkSlices --&gt;|ALLOCATES_SLICE_SUBNET| NetworkSliceSubnets
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>nrm:SubNetwork</code><br><small style="color:var(--muted)">&sub; nrm:ManagedEntity</small></td>
-          <td><code>SubNetworks</code></td>
-          <td>
-            <span class="label-pill">:SubNetwork</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>SubNetworkId STRING(36) [PK]</code><br>
-            <code>ParentSubNetworkId STRING(36) [FK]</code><br>
-            <code>SubNetworkIdValue STRING(MAX)</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(32) NOT NULL</code><br>
-            <code>OperationalState STRING(32) NOT NULL</code>
-          </td>
-          <td>Inherits <code>ManagedEntity</code> SHACL <code>NOT NULL</code> &amp; <code>CHECK</code> constraints. Renames <code>nrm:subNetworkId</code> to <code>SubNetworkIdValue</code> to avoid PK collision.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:ManagedElement</code><br><small style="color:var(--muted)">&sub; nrm:ManagedEntity</small></td>
-          <td><code>ManagedElements</code></td>
-          <td>
-            <span class="label-pill">:ManagedElement</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>ManagedElementId STRING(36) [PK]</code><br>
-            <code>SubNetworkId STRING(36) [FK]</code><br>
-            <code>ElementName STRING(MAX)</code><br>
-            <code>Dn STRING(MAX) NOT NULL</code><br>
-            <code>AdministrativeState STRING(32) NOT NULL</code><br>
-            <code>OperationalState STRING(32) NOT NULL</code>
-          </td>
-          <td>Table-Per-Concrete-Class with <code>ManagedEntity</code> properties flattened and <code>CHECK</code> constraints enforced.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:GNBCUCPFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>GNBCUCPFunctions</code></td>
-          <td>
-            <span class="label-pill">:GNBCUCPFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>GNBCUCPFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>GNBId INT64 NOT NULL</code><br>
-            <code>Mcc STRING(MAX) NOT NULL</code><br>
-            <code>Mnc STRING(MAX) NOT NULL</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>Multi-label accumulation across 3-tier hierarchy. Enforces <code>GNBCUCPFunctionShape</code> <code>minCount 1</code> as <code>NOT NULL</code>.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:GNBCUUPFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>GNBCUUPFunctions</code></td>
-          <td>
-            <span class="label-pill">:GNBCUUPFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>GNBCUUPFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>MaxThroughputGbps FLOAT64</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>Maps <code>xsd:double</code> to <code>FLOAT64</code>. Bottom-up isolation prevents RAN CU-UP properties from leaking to sibling NFs.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:GNBDUFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>GNBDUFunctions</code></td>
-          <td>
-            <span class="label-pill">:GNBDUFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>GNBDUFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>CellCount INT64</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>Maps <code>xsd:integer</code> to <code>INT64</code>. Multi-label accumulation enables polymorphic <code>:ManagedFunction</code> queries.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:AMFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>AMFFunctions</code></td>
-          <td>
-            <span class="label-pill">:AMFFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>AMFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>5G Core AMF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:SMFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>SMFFunctions</code></td>
-          <td>
-            <span class="label-pill">:SMFFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>SMFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>5G Core SMF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:UPFFunction</code><br><small style="color:var(--muted)">&sub; nrm:ManagedFunction &sub; nrm:ManagedEntity</small></td>
-          <td><code>UPFFunctions</code></td>
-          <td>
-            <span class="label-pill">:UPFFunction</span>
-            <span class="label-pill">:ManagedFunction</span>
-            <span class="label-pill">:ManagedEntity</span>
-          </td>
-          <td>
-            <code>UPFFunctionId STRING(36) [PK]</code><br>
-            <code>ManagedElementId STRING(36) [FK]</code><br>
-            <code>Dn, AdministrativeState, OperationalState</code>
-          </td>
-          <td>5G Core UPF node table with inherited <code>ManagedEntity</code> columns and <code>CHECK</code> constraints.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:NetworkSlice</code><br><small style="color:var(--muted)">Independent Root Class</small></td>
-          <td><code>NetworkSlices</code></td>
-          <td>
-            <span class="label-pill">:NetworkSlice</span>
-          </td>
-          <td>
-            <code>NetworkSliceId STRING(36) [PK]</code><br>
-            <code>SliceId STRING(MAX) NOT NULL</code><br>
-            <code>Sst INT64 NOT NULL</code><br>
-            <code>Sd STRING(MAX)</code><br>
-            <code>GuaranteedLatencyMs FLOAT64 NOT NULL</code>
-          </td>
-          <td>Enforces <code>NetworkSliceShape</code> <code>minCount 1</code> on <code>SliceId</code>, <code>Sst</code>, <code>GuaranteedLatencyMs</code>; <code>Sd</code> remains nullable.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:NetworkSliceSubnet</code><br><small style="color:var(--muted)">Independent Root Class</small></td>
-          <td><code>NetworkSliceSubnets</code></td>
-          <td>
-            <span class="label-pill">:NetworkSliceSubnet</span>
-          </td>
-          <td>
-            <code>NetworkSliceSubnetId STRING(36) [PK]</code>
-          </td>
-          <td>Minimal concrete node table with surrogate PK and clean singular label.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>10 / 10 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>14 / 14 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>32 / 32 FKs (20 edges across 10 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 9/9, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>SubNetworks</code></td><td><code>SubNetworks</code></td><td>—</td><td><code>SubNetworks</code></td><td><code>(SubNetworkId)</code></td><td style='font-size:12px;'><code>SubNetworkId</code> (STRING NOT NULL), <code>ParentSubNetworkId</code> (STRING), <code>SubNetworkIdValue</code> (STRING), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>ManagedElements</code></td><td><code>ManagedElements</code></td><td>—</td><td><code>ManagedElements</code></td><td><code>(ManagedElementId)</code></td><td style='font-size:12px;'><code>ManagedElementId</code> (STRING NOT NULL), <code>SubNetworkId</code> (STRING), <code>ElementName</code> (STRING), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>GNBCUCPFunctions</code></td><td><code>GNBCUCPFunctions</code></td><td>—</td><td><code>GNBCUCPFunctions</code></td><td><code>(GNBCUCPFunctionId)</code></td><td style='font-size:12px;'><code>GNBCUCPFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>GNBId</code> (INT64 NOT NULL), <code>Mcc</code> (STRING NOT NULL), <code>Mnc</code> (STRING NOT NULL), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>GNBCUUPFunctions</code></td><td><code>GNBCUUPFunctions</code></td><td>—</td><td><code>GNBCUUPFunctions</code></td><td><code>(GNBCUUPFunctionId)</code></td><td style='font-size:12px;'><code>GNBCUUPFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>MaxThroughputGbps</code> (FLOAT64), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>GNBDUFunctions</code></td><td><code>GNBDUFunctions</code></td><td>—</td><td><code>GNBDUFunctions</code></td><td><code>(GNBDUFunctionId)</code></td><td style='font-size:12px;'><code>GNBDUFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>CellCount</code> (INT64), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>AMFFunctions</code></td><td><code>AMFFunctions</code></td><td>—</td><td><code>AMFFunctions</code></td><td><code>(AMFFunctionId)</code></td><td style='font-size:12px;'><code>AMFFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>SMFFunctions</code></td><td><code>SMFFunctions</code></td><td>—</td><td><code>SMFFunctions</code></td><td><code>(SMFFunctionId)</code></td><td style='font-size:12px;'><code>SMFFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>UPFFunctions</code></td><td><code>UPFFunctions</code></td><td>—</td><td><code>UPFFunctions</code></td><td><code>(UPFFunctionId)</code></td><td style='font-size:12px;'><code>UPFFunctionId</code> (STRING NOT NULL), <code>ManagedElementId</code> (STRING), <code>Dn</code> (STRING NOT NULL), <code>AdministrativeState</code> (STRING NOT NULL), <code>OperationalState</code> (STRING NOT NULL)</td></tr><tr><td><code>NetworkSlices</code></td><td><code>NetworkSlices</code></td><td>—</td><td><code>NetworkSlices</code></td><td><code>(NetworkSliceId)</code></td><td style='font-size:12px;'><code>NetworkSliceId</code> (STRING NOT NULL), <code>SliceId</code> (STRING NOT NULL), <code>Sst</code> (INT64 NOT NULL), <code>Sd</code> (STRING), <code>GuaranteedLatencyMs</code> (FLOAT64 NOT NULL)</td></tr><tr><td><code>NetworkSliceSubnets</code></td><td><code>NetworkSliceSubnets</code></td><td>—</td><td><code>NetworkSliceSubnets</code></td><td><code>(NetworkSliceSubnetId)</code></td><td style='font-size:12px;'><code>NetworkSliceSubnetId</code> (STRING NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>SubNetworkParentSubNetworks</code></td><td><code>SubNetworks</code></td><td><code>SubNetworks</code> (<code>SubNetworkId</code>)</td><td><code>SubNetworks</code> (<code>ParentSubNetworkId</code>)</td><td><code>PARENT_SUB_NETWORK</code></td></tr><tr><td><code>SubNetworkContainsManagedElements</code></td><td><code>ManagedElements</code></td><td><code>SubNetworks</code> (<code>SubNetworkId</code>)</td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>CONTAINS_MANAGED_ELEMENT</code></td></tr><tr><td><code>ManagedElementContainsGNBCUCPFunctions</code></td><td><code>GNBCUCPFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>GNBCUCPFunctions</code> (<code>GNBCUCPFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>ManagedElementContainsGNBCUUPFunctions</code></td><td><code>GNBCUUPFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>GNBCUUPFunctions</code> (<code>GNBCUUPFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>ManagedElementContainsGNBDUFunctions</code></td><td><code>GNBDUFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>GNBDUFunctions</code> (<code>GNBDUFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>ManagedElementContainsAMFFunctions</code></td><td><code>AMFFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>AMFFunctions</code> (<code>AMFFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>ManagedElementContainsSMFFunctions</code></td><td><code>SMFFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>SMFFunctions</code> (<code>SMFFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>ManagedElementContainsUPFFunctions</code></td><td><code>UPFFunctions</code></td><td><code>ManagedElements</code> (<code>ManagedElementId</code>)</td><td><code>UPFFunctions</code> (<code>UPFFunctionId</code>)</td><td><code>CONTAINS_MANAGED_FUNCTION</code></td></tr><tr><td><code>GNBCUCPControlsDUs</code></td><td><code>GNBCUCPControlsDUs</code></td><td><code>GNBCUCPFunctions</code> (<code>GNBCUCPFunctionId</code>)</td><td><code>GNBDUFunctions</code> (<code>GNBDUFunctionId</code>)</td><td><code>CONTROLS_DU</code></td></tr><tr><td><code>GNBCUCPControlsCUUPs</code></td><td><code>GNBCUCPControlsCUUPs</code></td><td><code>GNBCUCPFunctions</code> (<code>GNBCUCPFunctionId</code>)</td><td><code>GNBCUUPFunctions</code> (<code>GNBCUUPFunctionId</code>)</td><td><code>CONTROLS_CUUP</code></td></tr><tr><td><code>GNBCUCPXnInterfaces</code></td><td><code>GNBCUCPXnInterfaces</code></td><td><code>GNBCUCPFunctions</code> (<code>SourceGNBCUCPFunctionId</code>)</td><td><code>GNBCUCPFunctions</code> (<code>TargetGNBCUCPFunctionId</code>)</td><td><code>XN_INTERFACE_WITH</code></td></tr><tr><td><code>GNBCUCPConnectsToAMFs</code></td><td><code>GNBCUCPConnectsToAMFs</code></td><td><code>GNBCUCPFunctions</code> (<code>GNBCUCPFunctionId</code>)</td><td><code>AMFFunctions</code> (<code>AMFFunctionId</code>)</td><td><code>CONNECTS_TO_AMF</code></td></tr><tr><td><code>GNBCUUPConnectsToUPFs</code></td><td><code>GNBCUUPConnectsToUPFs</code></td><td><code>GNBCUUPFunctions</code> (<code>GNBCUUPFunctionId</code>)</td><td><code>UPFFunctions</code> (<code>UPFFunctionId</code>)</td><td><code>CONNECTS_TO_UPF</code></td></tr><tr><td><code>NetworkSliceAllocatesSubnets</code></td><td><code>NetworkSliceAllocatesSubnets</code></td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>NetworkSliceSubnets</code> (<code>NetworkSliceSubnetId</code>)</td><td><code>ALLOCATES_SLICE_SUBNET</code></td></tr><tr><td><code>GNBCUCPServesSlices</code></td><td><code>GNBCUCPServesSlices</code></td><td><code>GNBCUCPFunctions</code> (<code>GNBCUCPFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr><tr><td><code>GNBCUUPServesSlices</code></td><td><code>GNBCUUPServesSlices</code></td><td><code>GNBCUUPFunctions</code> (<code>GNBCUUPFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr><tr><td><code>GNBDUServesSlices</code></td><td><code>GNBDUServesSlices</code></td><td><code>GNBDUFunctions</code> (<code>GNBDUFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr><tr><td><code>AMFServesSlices</code></td><td><code>AMFServesSlices</code></td><td><code>AMFFunctions</code> (<code>AMFFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr><tr><td><code>SMFServesSlices</code></td><td><code>SMFServesSlices</code></td><td><code>SMFFunctions</code> (<code>SMFFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr><tr><td><code>UPFServesSlices</code></td><td><code>UPFServesSlices</code></td><td><code>UPFFunctions</code> (<code>UPFFunctionId</code>)</td><td><code>NetworkSlices</code> (<code>NetworkSliceId</code>)</td><td><code>SERVES_SLICE</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>nrm:parentSubNetwork</code><br><small style="color:var(--muted)">owl:TransitiveProperty</small></td>
-          <td><code>SubNetworks</code> &rarr; <code>SubNetworks</code></td>
-          <td><code>SubNetworks AS SubNetworkParentSubNetworks</code></td>
-          <td><span class="label-pill">:PARENT_SUB_NETWORK</span></td>
-          <td>Self-referential FK (<code>ParentSubNetworkId</code>) exposed as an aliased edge table; supports variable-length GQL path traversal.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:containsManagedElement</code></td>
-          <td><code>SubNetworks</code> &rarr; <code>ManagedElements</code></td>
-          <td><code>ManagedElements AS SubNetworkContainsManagedElements</code></td>
-          <td><span class="label-pill">:CONTAINS_MANAGED_ELEMENT</span></td>
-          <td>FK-backed edge table alias on <code>ManagedElements</code>.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:containsManagedFunction</code><br><small style="color:var(--muted)">Abstract Range: nrm:ManagedFunction</small></td>
-          <td><code>ManagedElements</code> &rarr; 6 Concrete NF Tables</td>
-          <td><code>ManagedElementContains*Functions</code> (6 aliases)</td>
-          <td><span class="label-pill">:CONTAINS_MANAGED_FUNCTION</span></td>
-          <td>Polymorphic range resolved via 6 separate aliased edge tables sharing uniform <code>:CONTAINS_MANAGED_FUNCTION</code> label.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:controlsDU</code></td>
-          <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBDUFunctions</code></td>
-          <td><code>GNBCUCPControlsDUs</code></td>
-          <td><span class="label-pill">:CONTROLS_DU</span></td>
-          <td>Dedicated many-to-many join table for F1-C interface.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:controlsCUUP</code></td>
-          <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBCUUPFunctions</code></td>
-          <td><code>GNBCUCPControlsCUUPs</code></td>
-          <td><span class="label-pill">:CONTROLS_CUUP</span></td>
-          <td>Dedicated many-to-many join table for E1 interface.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:xnInterfaceWith</code><br><small style="color:var(--muted)">owl:SymmetricProperty</small></td>
-          <td><code>GNBCUCPFunctions</code> &rarr; <code>GNBCUCPFunctions</code></td>
-          <td><code>GNBCUCPXnInterfaces</code></td>
-          <td><span class="label-pill">:XN_INTERFACE_WITH</span></td>
-          <td>Single self-referential join table supporting bidirectional GQL traversal (<code>-[:XN_INTERFACE_WITH]-</code>).</td>
-        </tr>
-        <tr>
-          <td><code>nrm:connectsToAMF</code></td>
-          <td><code>GNBCUCPFunctions</code> &rarr; <code>AMFFunctions</code></td>
-          <td><code>GNBCUCPConnectsToAMFs</code></td>
-          <td><span class="label-pill">:CONNECTS_TO_AMF</span></td>
-          <td>Dedicated join table for N2 control-plane interface.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:connectsToUPF</code></td>
-          <td><code>GNBCUUPFunctions</code> &rarr; <code>UPFFunctions</code></td>
-          <td><code>GNBCUUPConnectsToUPFs</code></td>
-          <td><span class="label-pill">:CONNECTS_TO_UPF</span></td>
-          <td>Dedicated join table for N3 user-plane interface.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:allocatesSliceSubnet</code></td>
-          <td><code>NetworkSlices</code> &rarr; <code>NetworkSliceSubnets</code></td>
-          <td><code>NetworkSliceAllocatesSubnets</code></td>
-          <td><span class="label-pill">:ALLOCATES_SLICE_SUBNET</span></td>
-          <td>Dedicated join table linking E2E Network Slices to NSSIs.</td>
-        </tr>
-        <tr>
-          <td><code>nrm:servesSlice</code><br><small style="color:var(--muted)">Abstract Domain: nrm:ManagedFunction</small></td>
-          <td>6 Concrete NF Tables &rarr; <code>NetworkSlices</code></td>
-          <td><code>*ServesSlices</code> (6 join tables)</td>
-          <td><span class="label-pill">:SERVES_SLICE</span></td>
-          <td>Polymorphic domain resolved via 6 join tables sharing uniform <code>:SERVES_SLICE</code> label.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -726,20 +478,31 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query all 5G Network Functions serving a URLLC slice (<code>Sst = 2</code>)</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across all concrete 5G Network Functions via abstract <code>ManagedFunction</code> &amp; <code>ManagedEntity</code> labels</td>
           <td>
             <div class="query-box">GRAPH FiveGNRMGraph
-MATCH (nf:ManagedFunction)-[:SERVES_SLICE]->(s:NetworkSlice)
-WHERE s.Sst = 2
-RETURN nf.Dn, nf.OperationalState, s.SliceId, s.GuaranteedLatencyMs;</div>
+MATCH (nf:ManagedFunction:ManagedEntity)
+WHERE nf.AdministrativeState = 'UNLOCKED'
+RETURN nf.Dn, nf.OperationalState;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric &amp; Multi-Hop Traversal:</strong><br>Find peer gNodeB-CU-CPs via Xn interface and their connected 5GC AMFs</td>
+          <td><strong>End-to-End 5G RAN-to-Core &amp; Slice Traversal:</strong><br>Traverse F1-C, E1, N2/N3 interfaces and <code>SERVES_SLICE</code> associations</td>
           <td>
             <div class="query-box">GRAPH FiveGNRMGraph
-MATCH (cucp1:GNBCUCPFunction)-[:XN_INTERFACE_WITH]-(cucp2:GNBCUCPFunction)-[:CONNECTS_TO_AMF]->(amf:AMFFunction)
-RETURN cucp1.GNBId AS SourceGNB, cucp2.GNBId AS PeerGNB, amf.Dn AS PeerAMF;</div>
+MATCH (cucp:GNBCUCPFunction)-[:CONTROLS_CUUP]->(cuup:GNBCUUPFunction)
+      -[:CONNECTS_TO_UPF]->(upf:UPFFunction)-[:SERVES_SLICE]->(slice:NetworkSlice)
+WHERE slice.Sst = 2
+RETURN cucp.GNBId, cuup.MaxThroughputGbps, upf.Dn, slice.SliceId, slice.GuaranteedLatencyMs;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Symmetric Xn Neighbor &amp; SubNetwork Hierarchy:</strong><br>Query peer gNodeB Xn interfaces and administrative containment</td>
+          <td>
+            <div class="query-box">GRAPH FiveGNRMGraph
+MATCH (sub:SubNetwork)-[:CONTAINS_MANAGED_ELEMENT]->(:ManagedElement)
+      -[:CONTAINS_MANAGED_FUNCTION]->(g1:GNBCUCPFunction)-[:XN_INTERFACE_WITH]-(g2:GNBCUCPFunction)
+RETURN sub.SubNetworkIdValue, g1.GNBId AS SourceGNB, g2.GNBId AS PeerGNB;</div>
           </td>
         </tr>
       </tbody>
@@ -747,11 +510,12 @@ RETURN cucp1.GNBId AS SourceGNB, cucp2.GNBId AS PeerGNB, amf.Dn AS PeerAMF;</div
 
     <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
-      <strong>Spanner Engine Invariant Verifications:</strong>
+      <strong>Spanner Engine Invariant Verifications (All 7 Dimensions Passed):</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>:ManagedEntity</code> exposes identical <code>(Dn, AdministrativeState, OperationalState)</code> types across all 8 tables; <code>:ManagedFunction</code>, <code>:CONTAINS_MANAGED_FUNCTION</code>, and <code>:SERVES_SLICE</code> expose <code>NO PROPERTIES</code> uniformly.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All physical tables use plural names (e.g., <code>SubNetworks</code>, <code>AMFFunctions</code>) while explicit labels use singular names (<code>SubNetwork</code>, <code>AMFFunction</code>).</li>
-        <li><strong>Annotation Hygiene:</strong> All <code>DEFAULT LABEL OPTIONS</code> use clean descriptions and single-word lowercase <code>synonyms</code> arrays with <code>NO PROPERTIES</code>.</li>
+        <li><strong>Schema &amp; Property Completeness:</strong> 10/10 concrete OWL leaf classes mapped to physical tables and <code>NODE TABLES</code>; 14/14 <code>owl:DatatypeProperty</code> definitions propagated with exact XSD-to-Spanner types; abstract classes (<code>ManagedEntity</code>, <code>ManagedFunction</code>) suppressed from physical tables.</li>
+        <li><strong>SHACL Constraint Fidelity:</strong> 9/9 <code>sh:minCount 1</code> constraints enforced as <code>NOT NULL</code>; <code>sh:in</code> enumerations on <code>AdministrativeState</code> and <code>OperationalState</code> enforced via GoogleSQL <code>CHECK</code> constraints.</li>
+        <li><strong>Edge &amp; FK Coverage:</strong> 32/32 foreign keys and all 20 <code>EDGE TABLES</code> declared, including polymorphic <code>CONTAINS_MANAGED_FUNCTION</code> and <code>SERVES_SLICE</code> edges.</li>
+        <li><strong>Label Uniformity &amp; Naming Hygiene:</strong> Shared labels (<code>ManagedEntity</code>, <code>ManagedFunction</code>, <code>CONTAINS_MANAGED_FUNCTION</code>, <code>SERVES_SLICE</code>) expose identical property signatures; no table/label name collisions; <code>DEFAULT LABEL OPTIONS</code> use clean single-word <code>synonyms</code> arrays.</li>
       </ul>
     </div>
   

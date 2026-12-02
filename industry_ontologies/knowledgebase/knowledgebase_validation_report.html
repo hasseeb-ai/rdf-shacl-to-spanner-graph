@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - KnowledgebaseOntology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - KnowledgebaseGraph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-
+    
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,12 +87,11 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-
+    
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -112,6 +109,7 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
 
     .label-pill {
@@ -144,26 +142,26 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>ex:KnowledgebaseOntology</code></div>
-          <div>SHACL: <code>4 NodeShapes (Article, Author, Category, Entity)</code></div>
+          <div>SHACL: <code>Companion Shapes (4 NodeShapes)</code></div>
           <div>Target Graph: <code>KnowledgebaseGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
-        <div class="label">Node Tables</div>
+        <div class="num">3 / 3</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">5</div>
-        <div class="label">Edge Mappings</div>
+        <div class="num">5 / 5</div>
+        <div class="label">Edge Mappings (100%)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">4</div>
-        <div class="label">Datatype Properties</div>
+        <div class="num">4 / 4</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,7 +169,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -408,10 +406,10 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Entity[&quot;&lt;b&gt;Entity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    Entity[&quot;&lt;b&gt;ex:Entity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&quot;]:::abstract
     Authors[&quot;&lt;b&gt;Authors&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ AuthorId: STRING(36) [PK]&lt;br&gt;+ Username: STRING(MAX)&quot;]:::concrete
-    Categories[&quot;&lt;b&gt;Categories&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CategoryId: STRING(36) [PK]&lt;br&gt;+ CategoryName: STRING(MAX)&quot;]:::concrete
-    Articles[&quot;&lt;b&gt;Articles&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ArticleId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ WordCount: INT64&quot;]:::concrete
+    Categories[&quot;&lt;b&gt;Categories&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CategoryId: STRING(36) [PK]&lt;br&gt;+ CategoryName: STRING(MAX)&lt;br&gt;+ ParentCategoryId: STRING(36)&quot;]:::concrete
+    Articles[&quot;&lt;b&gt;Articles&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ArticleId: STRING(36) [PK]&lt;br&gt;+ Title: STRING(MAX)&lt;br&gt;+ WordCount: INT64&lt;br&gt;+ AuthorId: STRING(36) [NOT NULL]&lt;br&gt;+ CategoryId: STRING(36) [NOT NULL]&lt;br&gt;+ ReferencedArticleId: STRING(36)&lt;br&gt;+ LinkedArticleId: STRING(36)&quot;]:::concrete
 
     Entity -.-&gt;|Table-Per-Concrete| Categories
     Entity -.-&gt;|Table-Per-Concrete| Articles
@@ -422,138 +420,15 @@ flowchart TD
     Categories --&gt;|SUB_CATEGORY_OF| Categories
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Entity</code><br><small style="color:var(--muted)"><code>ex:EntityShape</code></small></td>
-          <td><em>(Suppressed Abstract Class)</em></td>
-          <td><span class="label-pill">:Entity</span></td>
-          <td><em>None</em></td>
-          <td>Abstract superclass omitted from physical DDL; exposed as a shared <code>NO PROPERTIES</code> label on <code>Categories</code> and <code>Articles</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Author</code><br><small style="color:var(--muted)"><code>ex:AuthorShape</code></small></td>
-          <td><code>Authors</code></td>
-          <td><span class="label-pill">:Author</span></td>
-          <td>
-            <code>AuthorId STRING(36) NOT NULL [PK]</code><br>
-            <code>Username STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class with surrogate UUID primary key and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Category</code><br><small style="color:var(--muted)"><code>ex:CategoryShape</code></small></td>
-          <td><code>Categories</code></td>
-          <td>
-            <span class="label-pill">:Category</span>
-            <span class="label-pill">:Entity</span>
-          </td>
-          <td>
-            <code>CategoryId STRING(36) NOT NULL [PK]</code><br>
-            <code>CategoryName STRING(MAX)</code><br>
-            <code>ParentCategoryId STRING(36) [FK]</code>
-          </td>
-          <td>Inherits <code>:Entity</code> label; embeds self-referencing <code>ParentCategoryId</code> FK for <code>ex:subCategoryOf</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Article</code><br><small style="color:var(--muted)"><code>ex:ArticleShape</code></small></td>
-          <td><code>Articles</code></td>
-          <td>
-            <span class="label-pill">:Article</span>
-            <span class="label-pill">:Entity</span>
-          </td>
-          <td>
-            <code>ArticleId STRING(36) NOT NULL [PK]</code><br>
-            <code>Title STRING(MAX)</code><br>
-            <code>WordCount INT64</code><br>
-            <code>AuthorId STRING(36) NOT NULL [FK]</code><br>
-            <code>CategoryId STRING(36) NOT NULL [FK]</code><br>
-            <code>ReferencedArticleId STRING(36) [FK]</code><br>
-            <code>LinkedArticleId STRING(36) [FK]</code>
-          </td>
-          <td>Enforces SHACL <code>sh:minCount 1</code> on <code>AuthorId</code> and <code>CategoryId</code> via <code>NOT NULL</code>; inherits <code>:Entity</code> label.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 FKs (5 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 0/0, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Authors</code></td><td><code>Authors</code></td><td>—</td><td><code>Authors</code></td><td><code>(AuthorId)</code></td><td style='font-size:12px;'><code>AuthorId</code> (STRING NOT NULL), <code>Username</code> (STRING)</td></tr><tr><td><code>Categories</code></td><td><code>Categories</code></td><td>—</td><td><code>Categories</code></td><td><code>(CategoryId)</code></td><td style='font-size:12px;'><code>CategoryId</code> (STRING NOT NULL), <code>CategoryName</code> (STRING), <code>ParentCategoryId</code> (STRING)</td></tr><tr><td><code>Articles</code></td><td><code>Articles</code></td><td>—</td><td><code>Articles</code></td><td><code>(ArticleId)</code></td><td style='font-size:12px;'><code>ArticleId</code> (STRING NOT NULL), <code>Title</code> (STRING), <code>WordCount</code> (INT64), <code>AuthorId</code> (STRING NOT NULL), <code>CategoryId</code> (STRING NOT NULL), <code>ReferencedArticleId</code> (STRING), <code>LinkedArticleId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ArticleAuthors</code></td><td><code>Articles</code></td><td><code>Articles</code> (<code>ArticleId</code>)</td><td><code>Authors</code> (<code>AuthorId</code>)</td><td><code>HAS_AUTHOR</code></td></tr><tr><td><code>ArticleCategories</code></td><td><code>Articles</code></td><td><code>Articles</code> (<code>ArticleId</code>)</td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>CATEGORIZED_UNDER</code></td></tr><tr><td><code>ArticleReferences</code></td><td><code>Articles</code></td><td><code>Articles</code> (<code>ArticleId</code>)</td><td><code>Articles</code> (<code>ReferencedArticleId</code>)</td><td><code>REFERENCES</code></td></tr><tr><td><code>ArticleLinks</code></td><td><code>Articles</code></td><td><code>Articles</code> (<code>ArticleId</code>)</td><td><code>Articles</code> (<code>LinkedArticleId</code>)</td><td><code>LINKED_WITH</code></td></tr><tr><td><code>CategoryHierarchy</code></td><td><code>Categories</code></td><td><code>Categories</code> (<code>CategoryId</code>)</td><td><code>Categories</code> (<code>ParentCategoryId</code>)</td><td><code>SUB_CATEGORY_OF</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:hasAuthor</code><br>
-            <small style="color:var(--muted)">SHACL <code>minCount 1, maxCount 1</code></small>
-          </td>
-          <td><code>Articles</code> &rarr; <code>Authors</code></td>
-          <td><code>Articles AS ArticleAuthors</code></td>
-          <td><span class="label-pill">:HAS_AUTHOR</span></td>
-          <td>Zero-join FK-backed edge on <code>Articles(AuthorId)</code>; <code>NOT NULL</code> enforces existential restriction.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:categorizedUnder</code><br>
-            <small style="color:var(--muted)">SHACL <code>minCount 1, maxCount 1</code></small>
-          </td>
-          <td><code>Articles</code> &rarr; <code>Categories</code></td>
-          <td><code>Articles AS ArticleCategories</code></td>
-          <td><span class="label-pill">:CATEGORIZED_UNDER</span></td>
-          <td>Zero-join FK-backed edge on <code>Articles(CategoryId)</code>; <code>NOT NULL</code> enforces existential restriction.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:references</code><br>
-            <small style="color:var(--muted)">SHACL <code>maxCount 1</code></small>
-          </td>
-          <td><code>Articles</code> &rarr; <code>Articles</code></td>
-          <td><code>Articles AS ArticleReferences</code></td>
-          <td><span class="label-pill">:`REFERENCES`</span></td>
-          <td>Self-referencing FK on <code>Articles(ReferencedArticleId)</code>; reserved keyword <code>REFERENCES</code> properly backticked.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:linkedWith</code><br>
-            <small style="color:var(--muted)"><code>owl:SymmetricProperty</code>, <code>maxCount 1</code></small>
-          </td>
-          <td><code>Articles</code> &rarr; <code>Articles</code></td>
-          <td><code>Articles AS ArticleLinks</code></td>
-          <td><span class="label-pill">:LINKED_WITH</span></td>
-          <td>Self-referencing FK on <code>Articles(LinkedArticleId)</code>; supports undirected GQL pattern matching <code>-[:LINKED_WITH]-</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:subCategoryOf</code><br>
-            <small style="color:var(--muted)"><code>owl:TransitiveProperty</code>, <code>maxCount 1</code></small>
-          </td>
-          <td><code>Categories</code> &rarr; <code>Categories</code></td>
-          <td><code>Categories AS CategoryHierarchy</code></td>
-          <td><span class="label-pill">:SUB_CATEGORY_OF</span></td>
-          <td>Self-referencing FK on <code>Categories(ParentCategoryId)</code>; supports variable-length GQL path traversal <code>-[:SUB_CATEGORY_OF]-&gt;+</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -564,28 +439,37 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>ex:Entity</code> superclass</td>
+          <td><strong>Polymorphic Superclass Query:</strong><br>Query across <code>Entity</code> label shared by <code>Articles</code> and <code>Categories</code></td>
           <td>
             <div class="query-box">GRAPH KnowledgebaseGraph
 MATCH (e:Entity)
-RETURN LABELS(e) AS EntityType;</div>
+RETURN LABELS(e) AS entity_labels;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Hierarchy Traversal:</strong><br>Find all ancestor categories of an article</td>
+          <td><strong>Article Author &amp; Category Traversal:</strong><br>Navigate <code>HAS_AUTHOR</code> and <code>CATEGORIZED_UNDER</code> edges</td>
           <td>
             <div class="query-box">GRAPH KnowledgebaseGraph
-MATCH (a:Article)-[:CATEGORIZED_UNDER]->(c:Category)-[:SUB_CATEGORY_OF]->*(parent:Category)
-RETURN a.Title, c.CategoryName, parent.CategoryName;</div>
+MATCH (a:Article)-[:HAS_AUTHOR]->(au:Author),
+      (a)-[:CATEGORIZED_UNDER]->(c:Category)
+RETURN a.Title, a.WordCount, au.Username, c.CategoryName;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric &amp; Citation Traversal:</strong><br>Find linked or referenced articles</td>
+          <td><strong>Transitive Category Hierarchy:</strong><br>Variable-length path traversal over <code>SUB_CATEGORY_OF</code></td>
           <td>
             <div class="query-box">GRAPH KnowledgebaseGraph
-MATCH (a:Article)-[:`REFERENCES`]->(cited:Article),
-      (a)-[:LINKED_WITH]-(related:Article)
-RETURN a.Title, cited.Title AS CitedTitle, related.Title AS RelatedTitle;</div>
+MATCH (child:Category)-[:SUB_CATEGORY_OF]->{1,5}(parent:Category)
+RETURN child.CategoryName, parent.CategoryName;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Symmetric Article Linking &amp; Citations:</strong><br>Bidirectional <code>LINKED_WITH</code> and escaped <code>`REFERENCES`</code></td>
+          <td>
+            <div class="query-box">GRAPH KnowledgebaseGraph
+MATCH (a:Article)-[:LINKED_WITH]-(b:Article),
+      (a)-[:`REFERENCES`]->(cited:Article)
+RETURN a.Title, b.Title AS linked_title, cited.Title AS cited_title;</div>
           </td>
         </tr>
       </tbody>
@@ -595,10 +479,10 @@ RETURN a.Title, cited.Title AS CitedTitle, related.Title AS RelatedTitle;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> Shared label <code>Entity</code> consistently declares <code>NO PROPERTIES</code> across both <code>Categories</code> and <code>Articles</code>.</li>
-        <li><strong>Reserved Keyword Escaping:</strong> GoogleSQL reserved keyword <code>REFERENCES</code> is properly escaped with backticks (``LABEL `REFERENCES` NO PROPERTIES``).</li>
-        <li><strong>No Duplicate Label Collision:</strong> Pluralized table names (<code>Authors</code>, <code>Categories</code>, <code>Articles</code>) and distinct edge aliases (<code>ArticleAuthors</code>, etc.) avoid collisions with singular <code>LABEL</code> names when <code>DEFAULT LABEL OPTIONS</code> is used.</li>
-        <li><strong>Referential Integrity:</strong> All 5 edge tables are backed by explicit <code>FOREIGN KEY</code> constraints matching their <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> definitions.</li>
+        <li><strong>Uniform Label Signatures:</strong> The shared <code>Entity</code> label on <code>Categories</code> and <code>Articles</code> consistently declares <code>NO PROPERTIES</code>, satisfying Spanner Graph's uniform property signature rule.</li>
+        <li><strong>Reserved Keyword Escaping:</strong> The <code>REFERENCES</code> edge label is properly escaped with backticks (<code>LABEL `REFERENCES` NO PROPERTIES</code>).</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Physical tables use pluralized names (<code>Authors</code>, <code>Categories</code>, <code>Articles</code>) while explicit node labels use singular names (<code>Author</code>, <code>Category</code>, <code>Article</code>).</li>
+        <li><strong>SHACL Nullability &amp; Referential Integrity:</strong> <code>sh:minCount 1</code> on <code>ex:hasAuthor</code> and <code>ex:categorizedUnder</code> is enforced via <code>NOT NULL</code> on <code>Articles.AuthorId</code> and <code>Articles.CategoryId</code>, backed by 5/5 <code>FOREIGN KEY</code> constraints and corresponding <code>EDGE TABLES</code>.</li>
       </ul>
     </div>
   

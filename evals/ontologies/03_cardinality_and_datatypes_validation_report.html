@@ -49,7 +49,6 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -59,10 +58,6 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
-    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
-    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
-
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -78,8 +73,6 @@
     }
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
-
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -87,14 +80,10 @@
       color: var(--muted);
       margin-bottom: 20px;
     }
-    .meta-bar strong { color: var(--text); }
-
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -103,7 +92,6 @@
       border-radius: 4px;
       color: #0969da;
     }
-    pre code { background: none; color: inherit; }
     .query-box {
       background: #0f172a;
       color: #e2e8f0;
@@ -112,20 +100,8 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
+      white-space: pre;
     }
-
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
-    }
-
     .mermaid {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -138,20 +114,18 @@
 </head>
 <body>
   <div class="container">
-    <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>CardinalityAndDatatypesOntology</code></div>
-          <div>SHACL: <code>FinancialTransactionShape, UserProfileShape</code></div>
+          <div>SHACL: <code>2 NodeShapes (minCount 7/7)</code></div>
           <div>Target Graph: <code>CardinalityAndDatatypesGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
-    <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="num">2 / 2</div>
@@ -171,7 +145,6 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -406,88 +379,20 @@
     <details class="code-details" style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; background:var(--code-bg); overflow:hidden;"><summary style="padding:10px 14px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text);">View Static Mermaid Diagram Source</summary><div class="code-container" style="padding:14px; background:#0f172a; color:#f8fafc; overflow-x:auto;"><pre style="margin:0; font-size:12px;"><code>&lt;div class=&quot;mermaid&quot;&gt;
 flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
-    classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    FinancialTransactions[&quot;&lt;b&gt;FinancialTransactions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TransactionId: STRING(36) [PK, NOT NULL]&lt;br&gt;+ Amount: NUMERIC [NOT NULL]&lt;br&gt;+ ExchangeRate: FLOAT64&lt;br&gt;+ IsSettled: BOOL [NOT NULL]&lt;br&gt;+ TransactionTimestamp: TIMESTAMP [NOT NULL]&lt;br&gt;+ SettlementDate: DATE&lt;br&gt;+ RetryCount: INT64 [NOT NULL]&lt;br&gt;+ RiskScore: FLOAT64&lt;br&gt;+ AuditTags: ARRAY&amp;lt;STRING(MAX)&amp;gt;&quot;]:::concrete
+    FinancialTransactions[&quot;&lt;b&gt;FinancialTransactions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ TransactionId: STRING(36) [PK]&lt;br&gt;+ Amount: NUMERIC&lt;br&gt;+ ExchangeRate: FLOAT64&lt;br&gt;+ IsSettled: BOOL&lt;br&gt;+ TransactionTimestamp: TIMESTAMP&lt;br&gt;+ SettlementDate: DATE&lt;br&gt;+ RetryCount: INT64&lt;br&gt;+ RiskScore: FLOAT64&lt;br&gt;+ AuditTags: ARRAY&amp;lt;STRING(MAX)&amp;gt;&quot;]:::concrete
 
-    UserProfiles[&quot;&lt;b&gt;UserProfiles&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserProfileId: STRING(36) [PK, NOT NULL]&lt;br&gt;+ EmailAddress: STRING(255) [NOT NULL]&lt;br&gt;+ IsActive: BOOL [NOT NULL]&lt;br&gt;+ VerificationCodes: ARRAY&amp;lt;STRING(MAX)&amp;gt;&quot;]:::concrete
+    UserProfiles[&quot;&lt;b&gt;UserProfiles&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ UserProfileId: STRING(36) [PK]&lt;br&gt;+ EmailAddress: STRING(255)&lt;br&gt;+ IsActive: BOOL&lt;br&gt;+ VerificationCodes: ARRAY&amp;lt;STRING(MAX)&amp;gt;&quot;]:::concrete
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:FinancialTransaction</code><br><small style="color:var(--muted)"><code>ex:FinancialTransactionShape</code></small></td>
-          <td><code>FinancialTransactions</code></td>
-          <td>
-            <span class="label-pill">:FinancialTransaction</span>
-          </td>
-          <td>
-            <code>TransactionId STRING(36) NOT NULL [PK]</code><br>
-            <code>Amount NUMERIC NOT NULL</code><br>
-            <code>ExchangeRate FLOAT64</code><br>
-            <code>IsSettled BOOL NOT NULL</code><br>
-            <code>TransactionTimestamp TIMESTAMP NOT NULL</code><br>
-            <code>SettlementDate DATE</code><br>
-            <code>RetryCount INT64 NOT NULL</code><br>
-            <code>RiskScore FLOAT64</code><br>
-            <code>AuditTags ARRAY&lt;STRING(MAX)&gt;</code>
-          </td>
-          <td>
-            Pluralized table name avoids duplicate label collision with singular <code>LABEL FinancialTransaction</code>. SHACL <code>sh:minCount 1</code> enforced via <code>NOT NULL</code>; <code>sh:maxLength 36</code> enforced via <code>STRING(36)</code>; non-functional <code>ex:auditTag</code> mapped to <code>ARRAY&lt;STRING(MAX)&gt;</code>. <code>DEFAULT LABEL OPTIONS</code> preserves <code>rdfs:comment</code> and clean synonyms.
-          </td>
-        </tr>
-        <tr>
-          <td><code>ex:UserProfile</code><br><small style="color:var(--muted)"><code>ex:UserProfileShape</code></small></td>
-          <td><code>UserProfiles</code></td>
-          <td>
-            <span class="label-pill">:UserProfile</span>
-          </td>
-          <td>
-            <code>UserProfileId STRING(36) NOT NULL [PK]</code><br>
-            <code>EmailAddress STRING(255) NOT NULL</code><br>
-            <code>IsActive BOOL NOT NULL</code><br>
-            <code>VerificationCodes ARRAY&lt;STRING(MAX)&gt;</code>
-          </td>
-          <td>
-            Surrogate <code>UserProfileId STRING(36)</code> generated as primary key. SHACL <code>sh:maxLength 255</code> on <code>ex:emailAddress</code> mapped to <code>STRING(255) NOT NULL</code>; non-functional <code>ex:verificationCode</code> mapped to <code>ARRAY&lt;STRING(MAX)&gt;</code>.
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>12 / 12 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (0 edges across 2 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 7/7, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>FinancialTransaction</code></td><td><code>FinancialTransactions</code></td><td>—</td><td><code>FinancialTransaction</code></td><td><code>(TransactionId)</code></td><td style='font-size:12px;'><code>TransactionId</code> (STRING NOT NULL), <code>Amount</code> (NUMERIC NOT NULL), <code>ExchangeRate</code> (FLOAT64), <code>IsSettled</code> (BOOL NOT NULL), <code>TransactionTimestamp</code> (TIMESTAMP NOT NULL), <code>SettlementDate</code> (DATE), <code>RetryCount</code> (INT64 NOT NULL), <code>RiskScore</code> (FLOAT64), <code>AuditTags</code> (STRING)</td></tr><tr><td><code>UserProfile</code></td><td><code>UserProfiles</code></td><td>—</td><td><code>UserProfile</code></td><td><code>(UserProfileId)</code></td><td style='font-size:12px;'><code>UserProfileId</code> (STRING NOT NULL), <code>EmailAddress</code> (STRING NOT NULL), <code>IsActive</code> (BOOL NOT NULL), <code>VerificationCodes</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td colspan="5">No edge tables found.</td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="5" style="text-align:center; color:var(--muted); padding: 16px;">
-            No <code>owl:ObjectProperty</code> definitions are present in the source ontology. All 12 properties are <code>owl:DatatypeProperty</code> attributes mapped directly to node table columns.
-          </td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -498,33 +403,32 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Scalar &amp; Temporal Filtering:</strong><br>Filter transactions by NUMERIC, BOOL, and TIMESTAMP</td>
+          <td><strong>Scalar &amp; Temporal Filtering:</strong><br>Query settled transactions by amount and timestamp</td>
           <td>
             <div class="query-box">GRAPH CardinalityAndDatatypesGraph
-MATCH (t:FinancialTransaction)
-WHERE t.IsSettled = TRUE AND t.Amount &gt; 1000
-RETURN t.TransactionId, t.Amount, t.TransactionTimestamp;</div>
+MATCH (tx:FinancialTransaction)
+WHERE tx.IsSettled = TRUE AND tx.Amount &gt; 100.00
+RETURN tx.TransactionId, tx.Amount, tx.TransactionTimestamp;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Array Unnesting:</strong><br>Query multi-valued <code>ARRAY&lt;STRING(MAX)&gt;</code> tags</td>
+          <td><strong>Array Unnesting:</strong><br>Filter users by multi-valued verification codes</td>
           <td>
             <div class="query-box">GRAPH CardinalityAndDatatypesGraph
 MATCH (u:UserProfile)
-WHERE 'MFA_SMS' IN u.VerificationCodes
-RETURN u.UserProfileId, u.EmailAddress;</div>
+WHERE u.IsActive = TRUE AND ARRAY_LENGTH(u.VerificationCodes) &gt; 0
+RETURN u.EmailAddress, u.VerificationCodes;</div>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>No Duplicate Label Collision:</strong> Physical tables (<code>FinancialTransactions</code>, <code>UserProfiles</code>) are pluralized while explicit labels (<code>FinancialTransaction</code>, <code>UserProfile</code>) are singular, preventing collision with implicit <code>DEFAULT LABEL</code> names.</li>
-        <li><strong>Datatype &amp; Cardinality Fidelity:</strong> All XSD types (<code>xsd:string</code>, <code>xsd:decimal</code>, <code>xsd:double</code>, <code>xsd:boolean</code>, <code>xsd:dateTime</code>, <code>xsd:date</code>, <code>xsd:integer</code>) map accurately to GoogleSQL types (<code>STRING</code>, <code>NUMERIC</code>, <code>FLOAT64</code>, <code>BOOL</code>, <code>TIMESTAMP</code>, <code>DATE</code>, <code>INT64</code>) with <code>NOT NULL</code> and <code>ARRAY</code> cardinalities matching SHACL/OWL constraints.</li>
-        <li><strong>Annotation Hygiene:</strong> <code>DEFAULT LABEL OPTIONS</code> preserves <code>rdfs:comment</code> descriptions and single-word <code>synonyms</code> arrays with <code>NO PROPERTIES</code>.</li>
+        <li><strong>Datatype &amp; Cardinality Fidelity (12/12):</strong> All XSD types (<code>xsd:string</code>, <code>xsd:decimal</code>, <code>xsd:double</code>, <code>xsd:boolean</code>, <code>xsd:dateTime</code>, <code>xsd:date</code>, <code>xsd:integer</code>) map accurately to GoogleSQL <code>STRING(N)</code>, <code>NUMERIC</code>, <code>FLOAT64</code>, <code>BOOL</code>, <code>TIMESTAMP</code>, <code>DATE</code>, and <code>INT64</code>. Multi-valued properties without <code>owl:FunctionalProperty</code> or <code>sh:maxCount 1</code> map to <code>ARRAY&lt;STRING(MAX)&gt;</code>.</li>
+        <li><strong>SHACL Constraint Alignment (7/7):</strong> Every <code>sh:minCount 1</code> constraint is enforced via <code>NOT NULL</code>, and <code>sh:maxLength</code> bounds (36, 255) are enforced on <code>TransactionId</code> and <code>EmailAddress</code>.</li>
+        <li><strong>Label &amp; Metadata Hygiene:</strong> <code>DEFAULT LABEL OPTIONS (description = ..., synonyms = [...]) NO PROPERTIES</code> is cleanly applied to both node tables with no table-vs-label name collisions.</li>
       </ul>
     </div>
   

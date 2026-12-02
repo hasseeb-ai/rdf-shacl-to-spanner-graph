@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - FIBO Financial Ontology</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - FIBO Financial Graph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -59,6 +59,8 @@
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
     }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
+    .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
     .kpi-grid {
       display: grid;
@@ -139,12 +141,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>fibo:FiboOntology</code></div>
-          <div>SHACL: <code>11 NodeShapes</code></div>
+          <div>Ontology: <code>fibo:FiboOntology</code> (7/7 Leaf Classes)</div>
+          <div>SHACL: <code>Companion Shapes</code> (minCount 1/1)</div>
           <div>Target Graph: <code>FiboFinancialGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -158,7 +160,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">6</div>
+        <div class="num">6 / 6</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -167,7 +169,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -410,17 +412,16 @@ flowchart TD
     Security[&quot;&lt;b&gt;Security&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IsinCode: STRING(MAX)&quot;]:::abstract
 
     ContractualParties[&quot;&lt;b&gt;ContractualParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ContractualPartyId: STRING(36) [PK]&quot;]:::concrete
-    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporationId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
-    Partnerships[&quot;&lt;b&gt;Partnerships&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartnershipId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX)&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    Corporations[&quot;&lt;b&gt;Corporations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporationId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX) NOT NULL&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
+    Partnerships[&quot;&lt;b&gt;Partnerships&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PartnershipId: STRING(36) [PK]&lt;br&gt;+ LeiCode: STRING(MAX) NOT NULL&lt;br&gt;+ LegalName: STRING(MAX)&quot;]:::concrete
     Shares[&quot;&lt;b&gt;Shares&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShareId: STRING(36) [PK]&lt;br&gt;+ IsinCode: STRING(MAX)&lt;br&gt;+ SharesOutstanding: INT64&quot;]:::concrete
     DebtInstruments[&quot;&lt;b&gt;DebtInstruments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DebtInstrumentId: STRING(36) [PK]&lt;br&gt;+ IsinCode: STRING(MAX)&quot;]:::concrete
-    Loans[&quot;&lt;b&gt;Loans&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LoanId: STRING(36) [PK]&lt;br&gt;+ LoanAmount: NUMERIC&lt;br&gt;+ InterestRate: NUMERIC&lt;br&gt;+ IsSignificantCorporateLoan: BOOL&quot;]:::concrete
+    Loans[&quot;&lt;b&gt;Loans&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ LoanId: STRING(36) [PK]&lt;br&gt;+ LoanAmount: NUMERIC&lt;br&gt;+ InterestRate: NUMERIC&lt;br&gt;+ IsSignificantCorporateLoan: BOOL [STORED]&quot;]:::concrete
 
-    AutonomousAgent -.-&gt;|Table-Per-Concrete| ContractualParties
     AutonomousAgent --&gt;|rdfs:subClassOf| LegalEntity
+    AutonomousAgent -.-&gt;|Table-Per-Concrete| ContractualParties
     LegalEntity -.-&gt;|Table-Per-Concrete| Corporations
     LegalEntity -.-&gt;|Table-Per-Concrete| Partnerships
-
     FinancialInstrument --&gt;|rdfs:subClassOf| Security
     FinancialInstrument -.-&gt;|Table-Per-Concrete| Loans
     Security -.-&gt;|Table-Per-Concrete| Shares
@@ -436,172 +437,13 @@ flowchart TD
     Corporations --&gt;|CONTROLLED_BY / SHARES_GUARANTOR_RISK_WITH| Partnerships
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>fibo:ContractualParty</code></td>
-          <td><code>ContractualParties</code></td>
-          <td>
-            <span class="label-pill">:ContractualParty</span>
-            <span class="label-pill">:AutonomousAgent</span>
-          </td>
-          <td>
-            <code>ContractualPartyId STRING(36) [PK]</code>
-          </td>
-          <td>Concrete leaf of <code>fibo:AutonomousAgent</code>; target for loan lender/borrower foreign keys.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:Corporation</code></td>
-          <td><code>Corporations</code></td>
-          <td>
-            <span class="label-pill">:Corporation</span>
-            <span class="label-pill">:LegalEntity</span>
-            <span class="label-pill">:AutonomousAgent</span>
-          </td>
-          <td>
-            <code>CorporationId STRING(36) [PK]</code><br>
-            <code>LeiCode STRING(MAX) NOT NULL</code><br>
-            <code>LegalName STRING(MAX)</code>
-          </td>
-          <td>Inherits <code>leiCode</code> (<code>NOT NULL</code> per SHACL <code>sh:minCount 1</code>) and <code>legalName</code> from <code>fibo:LegalEntity</code>; aliases <code>CorporationId AS EntityId</code> for uniform <code>LegalEntity</code> label signature.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:Partnership</code></td>
-          <td><code>Partnerships</code></td>
-          <td>
-            <span class="label-pill">:Partnership</span>
-            <span class="label-pill">:LegalEntity</span>
-            <span class="label-pill">:AutonomousAgent</span>
-          </td>
-          <td>
-            <code>PartnershipId STRING(36) [PK]</code><br>
-            <code>LeiCode STRING(MAX) NOT NULL</code><br>
-            <code>LegalName STRING(MAX)</code>
-          </td>
-          <td>Disjoint sibling of <code>fibo:Corporation</code>; inherits <code>LegalEntity</code> properties and aliases <code>PartnershipId AS EntityId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:Share</code></td>
-          <td><code>Shares</code></td>
-          <td>
-            <span class="label-pill">:Share</span>
-            <span class="label-pill">:Security</span>
-            <span class="label-pill">:FinancialInstrument</span>
-          </td>
-          <td>
-            <code>ShareId STRING(36) [PK]</code><br>
-            <code>IsinCode STRING(MAX)</code><br>
-            <code>SharesOutstanding INT64</code>
-          </td>
-          <td>Inherits <code>isinCode</code> from <code>fibo:Security</code>; isolates <code>sharesOutstanding</code>; aliases <code>ShareId AS SecurityId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:DebtInstrument</code></td>
-          <td><code>DebtInstruments</code></td>
-          <td>
-            <span class="label-pill">:DebtInstrument</span>
-            <span class="label-pill">:Security</span>
-            <span class="label-pill">:FinancialInstrument</span>
-          </td>
-          <td>
-            <code>DebtInstrumentId STRING(36) [PK]</code><br>
-            <code>IsinCode STRING(MAX)</code>
-          </td>
-          <td>Disjoint sibling of <code>fibo:Share</code>; inherits <code>isinCode</code> and aliases <code>DebtInstrumentId AS SecurityId</code>.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:Loan</code><br><small style="color:var(--muted)">+ <code>fibo:SignificantCorporateLoan</code></small></td>
-          <td><code>Loans</code></td>
-          <td>
-            <span class="label-pill">:Loan</span>
-            <span class="label-pill">:FinancialInstrument</span>
-          </td>
-          <td>
-            <code>LoanId STRING(36) [PK]</code><br>
-            <code>LoanAmount NUMERIC</code><br>
-            <code>InterestRate NUMERIC</code><br>
-            <code>IsSignificantCorporateLoan BOOL [STORED]</code>
-          </td>
-          <td><code>fibo:SignificantCorporateLoan</code> equivalent class (<code>loanAmount &gt; 10000000.00</code>) materialized as a GoogleSQL <code>STORED</code> generated column.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>7 / 7 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>6 / 6 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 FKs (26 edges across 6 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 1/1, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>ContractualParty</code></td><td><code>ContractualParties</code></td><td><code>AutonomousAgent</code></td><td><code>ContractualParty</code>, <code>AutonomousAgent</code></td><td><code>(ContractualPartyId)</code></td><td style='font-size:12px;'><code>ContractualPartyId</code> (STRING NOT NULL)</td></tr><tr><td><code>Corporation</code></td><td><code>Corporations</code></td><td><code>LegalEntity</code></td><td><code>Corporation</code>, <code>LegalEntity</code>, <code>AutonomousAgent</code></td><td><code>(CorporationId)</code></td><td style='font-size:12px;'><code>CorporationId</code> (STRING NOT NULL), <code>LeiCode</code> (STRING NOT NULL), <code>LegalName</code> (STRING), <code>SharesGuarantorRiskWithId</code> (STRING), <code>ControlledById</code> (STRING)</td></tr><tr><td><code>Partnership</code></td><td><code>Partnerships</code></td><td><code>LegalEntity</code></td><td><code>Partnership</code>, <code>LegalEntity</code>, <code>AutonomousAgent</code></td><td><code>(PartnershipId)</code></td><td style='font-size:12px;'><code>PartnershipId</code> (STRING NOT NULL), <code>LeiCode</code> (STRING NOT NULL), <code>LegalName</code> (STRING), <code>SharesGuarantorRiskWithId</code> (STRING), <code>ControlledById</code> (STRING)</td></tr><tr><td><code>Share</code></td><td><code>Shares</code></td><td><code>Security</code></td><td><code>Share</code>, <code>Security</code>, <code>FinancialInstrument</code></td><td><code>(ShareId)</code></td><td style='font-size:12px;'><code>ShareId</code> (STRING NOT NULL), <code>IsinCode</code> (STRING), <code>SharesOutstanding</code> (INT64), <code>IssuedById</code> (STRING), <code>OwnedById</code> (STRING)</td></tr><tr><td><code>DebtInstrument</code></td><td><code>DebtInstruments</code></td><td><code>Security</code></td><td><code>DebtInstrument</code>, <code>Security</code>, <code>FinancialInstrument</code></td><td><code>(DebtInstrumentId)</code></td><td style='font-size:12px;'><code>DebtInstrumentId</code> (STRING NOT NULL), <code>IsinCode</code> (STRING), <code>IssuedById</code> (STRING)</td></tr><tr><td><code>Loan</code></td><td><code>Loans</code></td><td><code>FinancialInstrument</code></td><td><code>Loan</code>, <code>FinancialInstrument</code></td><td><code>(LoanId)</code></td><td style='font-size:12px;'><code>LoanId</code> (STRING NOT NULL), <code>LoanAmount</code> (NUMERIC), <code>InterestRate</code> (NUMERIC), <code>IsSignificantCorporateLoan</code> (BOOL), <code>LenderId</code> (STRING NOT NULL), <code>BorrowerId</code> (STRING), <code>GuaranteedById</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>LoanHasLenderEdge</code></td><td><code>Loans</code></td><td><code>Loans</code> (<code>LoanId</code>)</td><td><code>ContractualParties</code> (<code>LenderId</code>)</td><td><code>HAS_LENDER</code></td></tr><tr><td><code>LoanHasBorrowerEdge</code></td><td><code>Loans</code></td><td><code>Loans</code> (<code>LoanId</code>)</td><td><code>ContractualParties</code> (<code>BorrowerId</code>)</td><td><code>HAS_BORROWER</code></td></tr><tr><td><code>LoanGuaranteedByCorporationEdge</code></td><td><code>Loans</code></td><td><code>Loans</code> (<code>LoanId</code>)</td><td><code>Corporations</code> (<code>GuaranteedById</code>)</td><td><code>GUARANTEED_BY</code></td></tr><tr><td><code>LoanGuaranteedByPartnershipEdge</code></td><td><code>Loans</code></td><td><code>Loans</code> (<code>LoanId</code>)</td><td><code>Partnerships</code> (<code>GuaranteedById</code>)</td><td><code>GUARANTEED_BY</code></td></tr><tr><td><code>ShareIssuedByCorporationEdge</code></td><td><code>Shares</code></td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>Corporations</code> (<code>IssuedById</code>)</td><td><code>ISSUED_BY</code></td></tr><tr><td><code>CorporationIsIssuerOfShareEdge</code></td><td><code>Shares</code></td><td><code>Corporations</code> (<code>IssuedById</code>)</td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>IS_ISSUER_OF</code></td></tr><tr><td><code>ShareIssuedByPartnershipEdge</code></td><td><code>Shares</code></td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>Partnerships</code> (<code>IssuedById</code>)</td><td><code>ISSUED_BY</code></td></tr><tr><td><code>PartnershipIsIssuerOfShareEdge</code></td><td><code>Shares</code></td><td><code>Partnerships</code> (<code>IssuedById</code>)</td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>IS_ISSUER_OF</code></td></tr><tr><td><code>DebtIssuedByCorporationEdge</code></td><td><code>DebtInstruments</code></td><td><code>DebtInstruments</code> (<code>DebtInstrumentId</code>)</td><td><code>Corporations</code> (<code>IssuedById</code>)</td><td><code>ISSUED_BY</code></td></tr><tr><td><code>CorporationIsIssuerOfDebtEdge</code></td><td><code>DebtInstruments</code></td><td><code>Corporations</code> (<code>IssuedById</code>)</td><td><code>DebtInstruments</code> (<code>DebtInstrumentId</code>)</td><td><code>IS_ISSUER_OF</code></td></tr><tr><td><code>DebtIssuedByPartnershipEdge</code></td><td><code>DebtInstruments</code></td><td><code>DebtInstruments</code> (<code>DebtInstrumentId</code>)</td><td><code>Partnerships</code> (<code>IssuedById</code>)</td><td><code>ISSUED_BY</code></td></tr><tr><td><code>PartnershipIsIssuerOfDebtEdge</code></td><td><code>DebtInstruments</code></td><td><code>Partnerships</code> (<code>IssuedById</code>)</td><td><code>DebtInstruments</code> (<code>DebtInstrumentId</code>)</td><td><code>IS_ISSUER_OF</code></td></tr><tr><td><code>ShareOwnedByCorporationEdge</code></td><td><code>Shares</code></td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>Corporations</code> (<code>OwnedById</code>)</td><td><code>OWNED_BY</code></td></tr><tr><td><code>ShareOwnedByPartnershipEdge</code></td><td><code>Shares</code></td><td><code>Shares</code> (<code>ShareId</code>)</td><td><code>Partnerships</code> (<code>OwnedById</code>)</td><td><code>OWNED_BY</code></td></tr><tr><td><code>CorpSharesRiskWithCorpEdge</code></td><td><code>Corporations</code></td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>Corporations</code> (<code>SharesGuarantorRiskWithId</code>)</td><td><code>SHARES_GUARANTOR_RISK_WITH</code></td></tr><tr><td><code>CorpSharesRiskWithPartnershipEdge</code></td><td><code>Corporations</code></td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>Partnerships</code> (<code>SharesGuarantorRiskWithId</code>)</td><td><code>SHARES_GUARANTOR_RISK_WITH</code></td></tr><tr><td><code>PartnershipSharesRiskWithCorpEdge</code></td><td><code>Partnerships</code></td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>Corporations</code> (<code>SharesGuarantorRiskWithId</code>)</td><td><code>SHARES_GUARANTOR_RISK_WITH</code></td></tr><tr><td><code>PartnershipSharesRiskWithPartnershipEdge</code></td><td><code>Partnerships</code></td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>Partnerships</code> (<code>SharesGuarantorRiskWithId</code>)</td><td><code>SHARES_GUARANTOR_RISK_WITH</code></td></tr><tr><td><code>CorpControlledByCorpEdge</code></td><td><code>Corporations</code></td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>Corporations</code> (<code>ControlledById</code>)</td><td><code>CONTROLLED_BY</code></td></tr><tr><td><code>CorpControlsCorpEdge</code></td><td><code>Corporations</code></td><td><code>Corporations</code> (<code>ControlledById</code>)</td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>CONTROLS_LEGAL_ENTITY</code></td></tr><tr><td><code>CorpControlledByPartnershipEdge</code></td><td><code>Corporations</code></td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>Partnerships</code> (<code>ControlledById</code>)</td><td><code>CONTROLLED_BY</code></td></tr><tr><td><code>PartnershipControlsCorpEdge</code></td><td><code>Corporations</code></td><td><code>Partnerships</code> (<code>ControlledById</code>)</td><td><code>Corporations</code> (<code>CorporationId</code>)</td><td><code>CONTROLS_LEGAL_ENTITY</code></td></tr><tr><td><code>PartnershipControlledByCorpEdge</code></td><td><code>Partnerships</code></td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>Corporations</code> (<code>ControlledById</code>)</td><td><code>CONTROLLED_BY</code></td></tr><tr><td><code>CorpControlsPartnershipEdge</code></td><td><code>Partnerships</code></td><td><code>Corporations</code> (<code>ControlledById</code>)</td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>CONTROLS_LEGAL_ENTITY</code></td></tr><tr><td><code>PartnershipControlledByPartnershipEdge</code></td><td><code>Partnerships</code></td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>Partnerships</code> (<code>ControlledById</code>)</td><td><code>CONTROLLED_BY</code></td></tr><tr><td><code>PartnershipControlsPartnershipEdge</code></td><td><code>Partnerships</code></td><td><code>Partnerships</code> (<code>ControlledById</code>)</td><td><code>Partnerships</code> (<code>PartnershipId</code>)</td><td><code>CONTROLS_LEGAL_ENTITY</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>fibo:hasLender</code><br><small style="color:var(--muted)"><code>sh:minCount 1</code></small></td>
-          <td><code>Loans</code> &rarr; <code>ContractualParties</code></td>
-          <td><code>LoanHasLenderEdge</code></td>
-          <td><span class="label-pill">:HAS_LENDER</span></td>
-          <td>Enforced by <code>LenderId STRING(36) NOT NULL</code> and <code>FK_Loans_Lender</code>.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:hasBorrower</code></td>
-          <td><code>Loans</code> &rarr; <code>ContractualParties</code></td>
-          <td><code>LoanHasBorrowerEdge</code></td>
-          <td><span class="label-pill">:HAS_BORROWER</span></td>
-          <td>Enforced by <code>BorrowerId STRING(36)</code> and <code>FK_Loans_Borrower</code>.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:guaranteedBy</code><br><small style="color:var(--muted)">Abstract range: <code>LegalEntity</code></small></td>
-          <td><code>Loans</code> &rarr; <code>Corporations</code> / <code>Partnerships</code></td>
-          <td><code>LoanGuaranteedByCorporationEdge</code>, <code>LoanGuaranteedByPartnershipEdge</code></td>
-          <td><span class="label-pill">:GUARANTEED_BY</span></td>
-          <td>Polymorphic range expansion from <code>Loans.GuaranteedById</code> to both concrete <code>LegalEntity</code> tables.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:issuedBy</code> &amp; <code>fibo:isIssuerOf</code><br><small style="color:var(--muted)"><code>owl:inverseOf</code></small></td>
-          <td><code>Shares</code> / <code>DebtInstruments</code> &harr; <code>Corporations</code> / <code>Partnerships</code></td>
-          <td>8 edge aliases (4 <code>ISSUED_BY</code> + 4 <code>IS_ISSUER_OF</code>)</td>
-          <td><span class="label-pill">:ISSUED_BY</span> <span class="label-pill">:IS_ISSUER_OF</span></td>
-          <td>Inverse pairs share physical <code>IssuedById</code> storage on <code>Shares</code> and <code>DebtInstruments</code> with inverted source/destination keys.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:ownedBy</code><br><small style="color:var(--muted)">Abstract range: <code>LegalEntity</code></small></td>
-          <td><code>Shares</code> &rarr; <code>Corporations</code> / <code>Partnerships</code></td>
-          <td><code>ShareOwnedByCorporationEdge</code>, <code>ShareOwnedByPartnershipEdge</code></td>
-          <td><span class="label-pill">:OWNED_BY</span></td>
-          <td>Polymorphic range expansion from <code>Shares.OwnedById</code> to concrete <code>LegalEntity</code> tables.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:sharesGuarantorRiskWith</code><br><small style="color:var(--muted)"><code>owl:SymmetricProperty</code></small></td>
-          <td><code>LegalEntity</code> &harr; <code>LegalEntity</code></td>
-          <td>4 edge aliases across <code>Corporations</code> &amp; <code>Partnerships</code></td>
-          <td><span class="label-pill">:SHARES_GUARANTOR_RISK_WITH</span></td>
-          <td>Single physical column <code>SharesGuarantorRiskWithId</code> per table; bidirectional GQL traversal supported.</td>
-        </tr>
-        <tr>
-          <td><code>fibo:controlledBy</code> &amp; <code>fibo:controlsLegalEntity</code><br><small style="color:var(--muted)"><code>owl:TransitiveProperty</code> &amp; <code>owl:inverseOf</code></small></td>
-          <td><code>LegalEntity</code> &harr; <code>LegalEntity</code></td>
-          <td>8 edge aliases (4 <code>CONTROLLED_BY</code> + 4 <code>CONTROLS_LEGAL_ENTITY</code>)</td>
-          <td><span class="label-pill">:CONTROLLED_BY</span> <span class="label-pill">:CONTROLS_LEGAL_ENTITY</span></td>
-          <td>Inverse pairs share physical <code>ControlledById</code> storage; supports multi-hop transitive GQL path queries.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -614,29 +456,28 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>LegalEntity</code> label</td>
+          <td><strong>Polymorphic Superclass &amp; Stored Generated Column:</strong><br>Query significant corporate loans and their guarantors across <code>LegalEntity</code></td>
           <td>
             <div class="query-box">GRAPH FiboFinancialGraph
-MATCH (e:LegalEntity)
-RETURN e.EntityId, e.LeiCode, e.LegalName;</div>
+MATCH (l:Loan {IsSignificantCorporateLoan: TRUE})-[:GUARANTEED_BY]->(g:LegalEntity)
+RETURN l.LoanId, l.LoanAmount, g.LegalName, g.LeiCode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Transitive Control Chain:</strong><br>Multi-hop <code>CONTROLLED_BY</code> traversal</td>
+          <td><strong>Transitive Control Chain Traversal:</strong><br>Traverse multi-hop corporate/partnership ownership via <code>CONTROLLED_BY</code></td>
           <td>
             <div class="query-box">GRAPH FiboFinancialGraph
-MATCH (sub:LegalEntity)-[:CONTROLLED_BY]-&gt;{1,5}(parent:LegalEntity)
-WHERE sub.LeiCode = '5493001KJTIIGC8Y1R12'
+MATCH (sub:LegalEntity)-[:CONTROLLED_BY]->{1,5}(parent:LegalEntity)
 RETURN sub.LegalName AS Subsidiary, parent.LegalName AS UltimateParent;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Significant Corporate Loans:</strong><br>Filter using stored generated column</td>
+          <td><strong>Inverse &amp; Symmetric Relationships:</strong><br>Query securities issued by an entity and co-guarantor alliances</td>
           <td>
             <div class="query-box">GRAPH FiboFinancialGraph
-MATCH (l:Loan)-[:GUARANTEED_BY]-&gt;(g:LegalEntity)
-WHERE l.IsSignificantCorporateLoan = TRUE
-RETURN l.LoanId, l.LoanAmount, g.LegalName AS Guarantor;</div>
+MATCH (e:LegalEntity)-[:IS_ISSUER_OF]->(s:Security),
+      (e)-[:SHARES_GUARANTOR_RISK_WITH]-(ally:LegalEntity)
+RETURN e.LegalName, s.IsinCode, ally.LegalName AS CoGuarantor;</div>
           </td>
         </tr>
       </tbody>
@@ -646,9 +487,10 @@ RETURN l.LoanId, l.LoanAmount, g.LegalName AS Guarantor;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LegalEntity</code> exposes identical <code>(EntityId, LeiCode, LegalName)</code> across <code>Corporations</code> and <code>Partnerships</code>; <code>Security</code> exposes identical <code>(SecurityId, IsinCode)</code> across <code>Shares</code> and <code>DebtInstruments</code>.</li>
-        <li><strong>No Duplicate Label Collision:</strong> All physical table names are plural (e.g., <code>Corporations</code>, <code>Shares</code>) while explicit class labels are singular (e.g., <code>Corporation</code>, <code>Share</code>).</li>
-        <li><strong>Stored Generated Column:</strong> <code>IsSignificantCorporateLoan BOOL AS (LoanAmount &gt; 10000000.00) STORED</code> uses valid GoogleSQL syntax.</li>
+        <li><strong>Uniform Label Signatures:</strong> Shared labels <code>LegalEntity</code> (<code>EntityId</code>, <code>LeiCode</code>, <code>LegalName</code>) and <code>Security</code> (<code>SecurityId</code>, <code>IsinCode</code>) expose identical property names and types across all concrete node tables.</li>
+        <li><strong>Stored Generated Column:</strong> <code>fibo:SignificantCorporateLoan</code> is cleanly realized as <code>IsSignificantCorporateLoan BOOL AS (LoanAmount &gt; 10000000.00) STORED</code> on <code>Loans</code>.</li>
+        <li><strong>No Duplicate Label Collisions:</strong> Plural table names (<code>Corporations</code>, <code>Partnerships</code>, <code>Shares</code>, <code>DebtInstruments</code>, <code>Loans</code>, <code>ContractualParties</code>) avoid collisions with singular <code>LABEL</code> declarations under <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code>.</li>
+        <li><strong>Complete Edge Coverage:</strong> All 26 polymorphic, inverse (<code>IS_ISSUER_OF</code>, <code>CONTROLS_LEGAL_ENTITY</code>), and symmetric (<code>SHARES_GUARANTOR_RISK_WITH</code>) edge mappings are declared with valid <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> references.</li>
       </ul>
     </div>
   

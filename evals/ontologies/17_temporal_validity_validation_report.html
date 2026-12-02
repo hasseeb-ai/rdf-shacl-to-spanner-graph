@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - Temporal Validity &amp; Prescriptions</title>
+  <title>Semantic Validation (OWL/SHACL to Spanner LPG Mapping) - TemporalGraph</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>mermaid.initialize({startOnLoad: true, theme: 'neutral'});</script>
   <style>
@@ -62,7 +62,6 @@
     .status-badge.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(180,83,9,0.2); }
     .status-badge.fail { background: var(--fail-bg); color: var(--fail); border-color: rgba(207,34,46,0.2); }
 
-    /* Metric Cards Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -79,7 +78,6 @@
     .kpi-card .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 
-    /* Metadata Bar */
     .meta-bar {
       display: flex;
       gap: 24px;
@@ -89,7 +87,6 @@
     }
     .meta-bar strong { color: var(--text); }
 
-    /* Table Styles */
     table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
@@ -143,12 +140,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>temporal.ttl</code></div>
-          <div>SHACL: <code>temporal.shacl.ttl</code></div>
-          <div>Target DDL: <code>TemporalGraph.sql</code></div>
+          <div>Ontology: <code>http://example.org/temporal</code></div>
+          <div>SHACL: <code>ex:PrescriptionShape</code></div>
+          <div>Target Graph: <code>TemporalGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -162,7 +159,7 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">11</div>
+        <div class="num">9</div>
         <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
@@ -171,7 +168,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -416,104 +413,15 @@ flowchart TD
     Prescriptions --&gt;|DISPENSES_MEDICATION| Medications
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Patient</code></td>
-          <td><code>Patients</code></td>
-          <td>
-            <span class="label-pill">:Patient</span>
-          </td>
-          <td>
-            <code>PatientId STRING(36) NOT NULL [PK]</code><br>
-            <code>PatientName STRING(MAX)</code>
-          </td>
-          <td>Table-per-concrete-class; singular class mapped to plural table name; <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; clean single-word synonyms.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Medication</code></td>
-          <td><code>Medications</code></td>
-          <td>
-            <span class="label-pill">:Medication</span>
-          </td>
-          <td>
-            <code>MedicationId STRING(36) NOT NULL [PK]</code><br>
-            <code>MedicationName STRING(MAX)</code>
-          </td>
-          <td>Table-per-concrete-class; singular class mapped to plural table name; <code>DEFAULT LABEL OPTIONS</code> preserves description &amp; clean single-word synonyms.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Prescription</code><br><small style="color:var(--muted)"><code>ex:PrescriptionShape</code></small></td>
-          <td><code>Prescriptions</code></td>
-          <td>
-            <span class="label-pill">:Prescription</span>
-          </td>
-          <td>
-            <code>PrescriptionId STRING(36) NOT NULL [PK]</code><br>
-            <code>PatientId STRING(36) NOT NULL [FK]</code><br>
-            <code>MedicationId STRING(36) NOT NULL [FK]</code><br>
-            <code>DosageMg NUMERIC NOT NULL</code><br>
-            <code>ValidFrom TIMESTAMP NOT NULL</code><br>
-            <code>ValidTo TIMESTAMP</code><br>
-            <code>IsActive BOOL</code>
-          </td>
-          <td>SHACL <code>sh:minCount 1</code> constraints accurately enforced via <code>NOT NULL</code> on <code>PrescriptionId</code>, <code>PatientId</code>, <code>MedicationId</code>, <code>DosageMg</code>, and <code>ValidFrom</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>9 / 9 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 FKs (2 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 3/3, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Patient</code></td><td><code>Patients</code></td><td>—</td><td><code>Patient</code></td><td><code>(PatientId)</code></td><td style='font-size:12px;'><code>PatientId</code> (STRING NOT NULL), <code>PatientName</code> (STRING)</td></tr><tr><td><code>Medication</code></td><td><code>Medications</code></td><td>—</td><td><code>Medication</code></td><td><code>(MedicationId)</code></td><td style='font-size:12px;'><code>MedicationId</code> (STRING NOT NULL), <code>MedicationName</code> (STRING)</td></tr><tr><td><code>Prescription</code></td><td><code>Prescriptions</code></td><td>—</td><td><code>Prescription</code></td><td><code>(PrescriptionId)</code></td><td style='font-size:12px;'><code>PrescriptionId</code> (STRING NOT NULL), <code>PatientId</code> (STRING NOT NULL), <code>MedicationId</code> (STRING NOT NULL), <code>DosageMg</code> (NUMERIC NOT NULL), <code>ValidFrom</code> (TIMESTAMP NOT NULL), <code>ValidTo</code> (TIMESTAMP), <code>IsActive</code> (BOOL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>PrescriptionPrescribedForEdge</code></td><td><code>Prescriptions</code></td><td><code>Prescriptions</code> (<code>PrescriptionId</code>)</td><td><code>Patients</code> (<code>PatientId</code>)</td><td><code>PRESCRIBED_FOR</code></td></tr><tr><td><code>PrescriptionDispensesMedicationEdge</code></td><td><code>Prescriptions</code></td><td><code>Prescriptions</code> (<code>PrescriptionId</code>)</td><td><code>Medications</code> (<code>MedicationId</code>)</td><td><code>DISPENSES_MEDICATION</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:prescribedFor</code><br>
-            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>; SHACL <code>minCount 1, maxCount 1</code></small>
-          </td>
-          <td><code>Prescriptions</code> &rarr; <code>Patients</code></td>
-          <td><code>Prescriptions AS PrescriptionPrescribedForEdge</code></td>
-          <td>
-            <span class="label-pill">:PRESCRIBED_FOR</span>
-          </td>
-          <td>Zero-join foreign key edge backed by <code>Prescriptions(PatientId)</code> referencing <code>Patients(PatientId)</code> with <code>FK_Prescriptions_Patient</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:dispensesMedication</code><br>
-            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>; SHACL <code>minCount 1, maxCount 1</code></small>
-          </td>
-          <td><code>Prescriptions</code> &rarr; <code>Medications</code></td>
-          <td><code>Prescriptions AS PrescriptionDispensesMedicationEdge</code></td>
-          <td>
-            <span class="label-pill">:DISPENSES_MEDICATION</span>
-          </td>
-          <td>Zero-join foreign key edge backed by <code>Prescriptions(MedicationId)</code> referencing <code>Medications(MedicationId)</code> with <code>FK_Prescriptions_Medication</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -524,24 +432,20 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Temporal Validity Filter:</strong><br>Find active prescriptions for a patient within a valid time interval</td>
+          <td><strong>Active Prescription Lookup:</strong><br>Find active prescriptions for a patient with temporal validity</td>
           <td>
-            <div class="query-box">
-GRAPH TemporalGraph
+            <div class="query-box">GRAPH TemporalGraph
 MATCH (rx:Prescription)-[:PRESCRIBED_FOR]-&gt;(p:Patient)
 WHERE rx.IsActive = TRUE
-  AND rx.ValidFrom &lt;= CURRENT_TIMESTAMP()
-  AND (rx.ValidTo IS NULL OR rx.ValidTo &gt;= CURRENT_TIMESTAMP())
-RETURN p.PatientName, rx.PrescriptionId, rx.DosageMg, rx.ValidFrom, rx.ValidTo;</div>
+RETURN p.PatientName, rx.DosageMg, rx.ValidFrom, rx.ValidTo;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Relationship Traversal:</strong><br>Traverse from Patient through Prescription to dispensed Medication</td>
+          <td><strong>End-to-End Medication Traversal:</strong><br>Traverse from patient to dispensed medication via prescription</td>
           <td>
-            <div class="query-box">
-GRAPH TemporalGraph
+            <div class="query-box">GRAPH TemporalGraph
 MATCH (p:Patient)&lt;-[:PRESCRIBED_FOR]-(rx:Prescription)-[:DISPENSES_MEDICATION]-&gt;(m:Medication)
-RETURN p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom;</div>
+RETURN p.PatientName, m.MedicationName, rx.DosageMg;</div>
           </td>
         </tr>
       </tbody>
@@ -551,10 +455,10 @@ RETURN p.PatientName, m.MedicationName, rx.DosageMg, rx.ValidFrom;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li>All node and edge labels are unique and free of duplicate label collisions (plural tables <code>Patients</code>, <code>Medications</code>, <code>Prescriptions</code> vs. singular labels <code>Patient</code>, <code>Medication</code>, <code>Prescription</code>).</li>
-        <li>No GoogleSQL reserved keywords are used unescaped across table, column, label, or alias identifiers.</li>
-        <li>Referential integrity is strictly enforced via <code>PRIMARY KEY</code> and <code>FOREIGN KEY</code> constraints matching SHACL cardinality rules.</li>
-        <li><code>DEFAULT LABEL OPTIONS</code> metadata uses clean <code>description</code> strings and single-word <code>synonyms</code> arrays without QName prefixes, paired with <code>NO PROPERTIES</code>.</li>
+        <li><strong>Class &amp; Property Coverage (100%):</strong> All 3 concrete OWL classes (<code>Patient</code>, <code>Medication</code>, <code>Prescription</code>) and all 9 <code>owl:DatatypeProperty</code> definitions are mapped to physical tables and columns with exact XSD-to-GoogleSQL types (<code>NUMERIC</code>, <code>TIMESTAMP</code>, <code>BOOL</code>, <code>STRING</code>).</li>
+        <li><strong>SHACL Nullability Fidelity:</strong> All <code>sh:minCount 1</code> constraints on <code>PrescriptionShape</code> (<code>prescriptionId</code>, <code>prescribedFor</code>, <code>dispensesMedication</code>, <code>validFrom</code>, <code>dosageMg</code>) are enforced as <code>NOT NULL</code> columns.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Plural physical table names (<code>Patients</code>, <code>Medications</code>, <code>Prescriptions</code>) cleanly separate <code>DEFAULT LABEL OPTIONS (...) NO PROPERTIES</code> from singular explicit labels (<code>Patient</code>, <code>Medication</code>, <code>Prescription</code>).</li>
+        <li><strong>Edge &amp; FK Integrity:</strong> Both foreign keys on <code>Prescriptions</code> are exposed as <code>EDGE TABLES</code> (<code>PRESCRIBED_FOR</code>, <code>DISPENSES_MEDICATION</code>) with valid <code>SOURCE KEY</code> and <code>DESTINATION KEY</code> references.</li>
       </ul>
     </div>
   

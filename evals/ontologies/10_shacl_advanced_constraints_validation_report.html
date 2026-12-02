@@ -49,7 +49,7 @@
     }
     h1 { font-size: 22px; margin: 0; font-weight: 700; }
     h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-
+    
     .status-badge {
       padding: 6px 14px;
       font-weight: 700;
@@ -91,7 +91,7 @@
     th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
     th { background-color: var(--code-bg); font-weight: 600; color: #334155; }
     tr:nth-child(even) { background-color: #f8fafc; }
-
+    
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -140,12 +140,12 @@
       <div>
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:ShaclAdvancedConstraintsOntology</code></div>
-          <div>SHACL: <code>ex:PaymentAccountShape, ex:PostalAddressShape</code></div>
+          <div>Ontology: <code>ShaclAdvancedConstraintsOntology</code></div>
+          <div>SHACL: <code>PostalAddressShape, PaymentAccountShape</code></div>
           <div>Target Graph: <code>ShaclAdvancedConstraintsGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -159,8 +159,8 @@
         <div class="label">Edge Mappings</div>
       </div>
       <div class="kpi-card">
-        <div class="num">8</div>
-        <div class="label">Mapped Properties</div>
+        <div class="num">4</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -168,7 +168,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology -->
+    <!-- 2. Visual Topology (Diagram First!) -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -405,7 +405,7 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Party[&quot;&lt;b&gt;Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;(No Physical Table)&quot;]:::abstract
+    Party[&quot;&lt;b&gt;Party&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&quot;]:::abstract
     IndividualParties[&quot;&lt;b&gt;IndividualParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IndividualPartyId: STRING(36) [PK]&quot;]:::concrete
     CorporateParties[&quot;&lt;b&gt;CorporateParties&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CorporatePartyId: STRING(36) [PK]&quot;]:::concrete
     PaymentAccounts[&quot;&lt;b&gt;PaymentAccounts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PaymentAccountId: STRING(36) [PK]&lt;br&gt;+ AccountNumber: STRING(34)&lt;br&gt;+ AccountStatus: STRING(MAX)&lt;br&gt;+ TierLevel: STRING(MAX)&lt;br&gt;+ BillingAddress_*: STRING&lt;br&gt;+ OwnerPartyId: STRING(36)&quot;]:::concrete
@@ -416,103 +416,15 @@ flowchart TD
     PaymentAccounts --&gt;|HAS_OWNER_PARTY| CorporateParties
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Party</code></td>
-          <td><em>(Suppressed Abstract Class)</em></td>
-          <td><span class="label-pill">:Party</span></td>
-          <td><em>None</em></td>
-          <td>Abstract superclass omitted as a standalone physical table; preserved as <code>LABEL Party NO PROPERTIES</code> on concrete leaf node tables.</td>
-        </tr>
-        <tr>
-          <td><code>ex:IndividualParty</code></td>
-          <td><code>IndividualParties</code></td>
-          <td>
-            <span class="label-pill">:IndividualParty</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td><code>IndividualPartyId STRING(36) [PK]</code></td>
-          <td>Table-Per-Concrete-Class with multi-label accumulation (<code>IndividualParty</code> + <code>Party</code>) and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
-        </tr>
-        <tr>
-          <td><code>ex:CorporateParty</code></td>
-          <td><code>CorporateParties</code></td>
-          <td>
-            <span class="label-pill">:CorporateParty</span>
-            <span class="label-pill">:Party</span>
-          </td>
-          <td><code>CorporatePartyId STRING(36) [PK]</code></td>
-          <td>Table-Per-Concrete-Class with multi-label accumulation (<code>CorporateParty</code> + <code>Party</code>) and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
-        </tr>
-        <tr>
-          <td><code>ex:PaymentAccount</code><br><code>ex:PaymentAccountShape</code><br><code>ex:PostalAddressShape</code></td>
-          <td><code>PaymentAccounts</code></td>
-          <td><span class="label-pill">:PaymentAccount</span></td>
-          <td>
-            <code>PaymentAccountId STRING(36) [PK]</code><br>
-            <code>AccountNumber STRING(34) NOT NULL</code><br>
-            <code>AccountStatus STRING(MAX) NOT NULL</code><br>
-            <code>TierLevel STRING(MAX) NOT NULL DEFAULT ('STANDARD')</code><br>
-            <code>BillingAddress_StreetLine STRING(120)</code><br>
-            <code>BillingAddress_CityName STRING(80)</code><br>
-            <code>BillingAddress_PostalCode STRING(20)</code><br>
-            <code>BillingAddress_CountryIso STRING(2)</code><br>
-            <code>OwnerPartyId STRING(36) NOT NULL</code>
-          </td>
-          <td>SHACL <code>sh:in</code> mapped to <code>CK_PaymentAccounts_AccountStatus</code>; <code>sh:hasValue</code> mapped to <code>DEFAULT ('STANDARD')</code> + <code>CK_PaymentAccounts_TierLevel</code>; <code>sh:node ex:PostalAddressShape</code> flattened into nullable <code>BillingAddress_*</code> columns.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 / 0 FKs (2 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 3/3, pattern 0/0, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>IndividualParty</code></td><td><code>IndividualParties</code></td><td><code>Party</code></td><td><code>IndividualParty</code>, <code>Party</code></td><td><code>(IndividualPartyId)</code></td><td style='font-size:12px;'><code>IndividualPartyId</code> (STRING NOT NULL)</td></tr><tr><td><code>CorporateParty</code></td><td><code>CorporateParties</code></td><td><code>Party</code></td><td><code>CorporateParty</code>, <code>Party</code></td><td><code>(CorporatePartyId)</code></td><td style='font-size:12px;'><code>CorporatePartyId</code> (STRING NOT NULL)</td></tr><tr><td><code>PaymentAccount</code></td><td><code>PaymentAccounts</code></td><td>—</td><td><code>PaymentAccount</code></td><td><code>(PaymentAccountId)</code></td><td style='font-size:12px;'><code>PaymentAccountId</code> (STRING NOT NULL), <code>AccountNumber</code> (STRING NOT NULL), <code>AccountStatus</code> (STRING NOT NULL), <code>TierLevel</code> (STRING NOT NULL), <code>BillingAddress_StreetLine</code> (STRING), <code>BillingAddress_CityName</code> (STRING), <code>BillingAddress_PostalCode</code> (STRING), <code>BillingAddress_CountryIso</code> (STRING), <code>OwnerPartyId</code> (STRING NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>PaymentAccountHasIndividualOwner</code></td><td><code>PaymentAccounts</code></td><td><code>PaymentAccounts</code> (<code>PaymentAccountId</code>)</td><td><code>IndividualParties</code> (<code>OwnerPartyId</code>)</td><td><code>HAS_OWNER_PARTY</code></td></tr><tr><td><code>PaymentAccountHasCorporateOwner</code></td><td><code>PaymentAccounts</code></td><td><code>PaymentAccounts</code> (<code>PaymentAccountId</code>)</td><td><code>CorporateParties</code> (<code>OwnerPartyId</code>)</td><td><code>HAS_OWNER_PARTY</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:hasOwnerParty</code><br>
-            <small style="color:var(--muted)">Polymorphic range <code>ex:Party</code></small>
-          </td>
-          <td><code>PaymentAccounts</code> &rarr; <code>IndividualParties</code></td>
-          <td><code>PaymentAccountHasIndividualOwner</code></td>
-          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
-          <td>Polymorphic foreign key column <code>OwnerPartyId</code> (SQL FK omitted) wired as an edge table targeting <code>IndividualParties(IndividualPartyId)</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:hasOwnerParty</code><br>
-            <small style="color:var(--muted)">Polymorphic range <code>ex:Party</code></small>
-          </td>
-          <td><code>PaymentAccounts</code> &rarr; <code>CorporateParties</code></td>
-          <td><code>PaymentAccountHasCorporateOwner</code></td>
-          <td><span class="label-pill">:HAS_OWNER_PARTY</span></td>
-          <td>Polymorphic foreign key column <code>OwnerPartyId</code> (SQL FK omitted) wired as an edge table targeting <code>CorporateParties(CorporatePartyId)</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -523,22 +435,21 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Polymorphic Owner Traversal:</strong><br>Traverse from PaymentAccount to any Party subtype</td>
+          <td><strong>Polymorphic Party Traversal:</strong><br>Traverse from a PaymentAccount to any Party (Individual or Corporate) via the shared <code>:Party</code> and <code>:HAS_OWNER_PARTY</code> labels</td>
           <td>
-            <div class="query-box">
-GRAPH ShaclAdvancedConstraintsGraph
+            <div class="query-box">GRAPH ShaclAdvancedConstraintsGraph
 MATCH (a:PaymentAccount)-[:HAS_OWNER_PARTY]->(p:Party)
-RETURN a.AccountNumber, a.AccountStatus, LABELS(p) AS OwnerType;</div>
+WHERE a.AccountStatus = 'ACTIVE'
+RETURN a.AccountNumber, a.TierLevel, LABELS(p) AS OwnerType;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Flattened Nested Shape Query:</strong><br>Filter by embedded PostalAddressShape fields</td>
+          <td><strong>Nested Address &amp; Concrete Target Query:</strong><br>Filter on flattened <code>sh:node</code> billing address columns and match specific <code>CorporateParty</code> owners</td>
           <td>
-            <div class="query-box">
-GRAPH ShaclAdvancedConstraintsGraph
-MATCH (a:PaymentAccount)
-WHERE a.BillingAddress_CountryIso = 'US' AND a.AccountStatus = 'ACTIVE'
-RETURN a.AccountNumber, a.BillingAddress_CityName, a.TierLevel;</div>
+            <div class="query-box">GRAPH ShaclAdvancedConstraintsGraph
+MATCH (a:PaymentAccount)-[:HAS_OWNER_PARTY]->(c:CorporateParty)
+WHERE a.BillingAddress_CountryIso = 'US'
+RETURN a.AccountNumber, a.BillingAddress_CityName, c.CorporatePartyId;</div>
           </td>
         </tr>
       </tbody>
@@ -548,12 +459,14 @@ RETURN a.AccountNumber, a.BillingAddress_CityName, a.TierLevel;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li>All shared labels (<code>Party</code> across <code>IndividualParties</code>/<code>CorporateParties</code>, and <code>HAS_OWNER_PARTY</code> across both edge aliases) expose uniform <code>NO PROPERTIES</code> signatures.</li>
-        <li>No duplicate label collisions: physical table names are pluralized while explicit class labels are singular, and edge aliases differ from <code>HAS_OWNER_PARTY</code>.</li>
-        <li>SHACL constraints (<code>sh:in</code>, <code>sh:hasValue</code>, <code>sh:maxLength</code>, <code>sh:minCount</code>) are enforced via GoogleSQL <code>CHECK</code> constraints, <code>DEFAULT</code> clauses, <code>STRING(n)</code> bounds, and <code>NOT NULL</code>.</li>
+        <li><strong>Class &amp; Property Coverage (100%):</strong> All 3 concrete leaf classes (<code>IndividualParty</code>, <code>CorporateParty</code>, <code>PaymentAccount</code>) and 4/4 OWL datatype properties are mapped; abstract <code>ex:Party</code> is suppressed as a physical table and exposed as a shared <code>LABEL Party NO PROPERTIES</code>.</li>
+        <li><strong>SHACL Constraint Fidelity:</strong> <code>sh:in</code> maps to <code>CK_PaymentAccounts_AccountStatus</code>, <code>sh:hasValue "STANDARD"</code> maps to <code>DEFAULT ('STANDARD')</code> + <code>CK_PaymentAccounts_TierLevel</code>, <code>sh:maxLength</code> maps to bounded <code>STRING(n)</code>, and <code>sh:node ex:PostalAddressShape</code> flattens cleanly into <code>BillingAddress_*</code> columns.</li>
+        <li><strong>Polymorphic Edge Mapping &amp; Engine Invariants:</strong> <code>ex:hasOwnerParty</code> omits a physical SQL FK (since <code>ex:Party</code> is abstract) and maps 2 aliased <code>EDGE TABLES</code> (<code>PaymentAccountHasIndividualOwner</code>, <code>PaymentAccountHasCorporateOwner</code>) with uniform <code>LABEL HAS_OWNER_PARTY NO PROPERTIES</code> and zero label-name collisions.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

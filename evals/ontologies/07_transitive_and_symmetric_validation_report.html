@@ -112,7 +112,6 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-      white-space: pre;
     }
 
     .label-pill {
@@ -135,6 +134,42 @@
       margin: 16px 0;
       text-align: center;
     }
+
+    /* Collapsible Code Blocks */
+    .code-details {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .code-details summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .code-details summary:hover {
+      background: #cbd5e1;
+    }
+    .code-details .code-container {
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .code-details pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre;
+    }
   </style>
 </head>
 <body>
@@ -142,14 +177,14 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF/OWL to Spanner LPG Translation &amp; Validation</h1>
+        <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>ex:TransitiveAndSymmetricOntology</code></div>
+          <div>Ontology: <code>TransitiveAndSymmetricOntology</code></div>
           <div>SHACL: <code>None</code></div>
           <div>Target Graph: <code>TransitiveAndSymmetricGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -409,7 +444,7 @@ flowchart TD
     classDef concrete fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1;
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
 
-    Department[&quot;&lt;b&gt;ex:Department&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Superclass&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DepartmentName: STRING(MAX)&lt;br&gt;+ BudgetCode: STRING(MAX)&quot;]:::abstract
+    Department[&quot;&lt;b&gt;Department&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DepartmentName: STRING(MAX)&lt;br&gt;+ BudgetCode: STRING(MAX)&quot;]:::abstract
     Divisions[&quot;&lt;b&gt;Divisions&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DivisionId: STRING(36) [PK]&lt;br&gt;+ DepartmentName: STRING(MAX)&lt;br&gt;+ BudgetCode: STRING(MAX)&quot;]:::concrete
     Researchers[&quot;&lt;b&gt;Researchers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ResearcherId: STRING(36) [PK]&lt;br&gt;+ ResearcherName: STRING(MAX)&lt;br&gt;+ OrcidId: STRING(MAX)&quot;]:::concrete
 
@@ -419,100 +454,13 @@ flowchart TD
     Researchers --&gt;|MEMBER_OF_DEPARTMENT| Divisions
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Division</code><br><small style="color:var(--muted)">rdfs:subClassOf ex:Department</small></td>
-          <td><code>Divisions</code></td>
-          <td>
-            <span class="label-pill">:Division</span>
-            <span class="label-pill">:Department</span>
-          </td>
-          <td>
-            <code>DivisionId STRING(36) [PK]</code><br>
-            <code>DepartmentName STRING(MAX)</code><br>
-            <code>BudgetCode STRING(MAX)</code>
-          </td>
-          <td>Table-Per-Concrete-Class flattening: inherits <code>DepartmentName</code> and <code>BudgetCode</code> from abstract <code>ex:Department</code>; exposes both <code>:Division</code> and <code>:Department</code> labels with uniform property signatures.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Researcher</code></td>
-          <td><code>Researchers</code></td>
-          <td>
-            <span class="label-pill">:Researcher</span>
-          </td>
-          <td>
-            <code>ResearcherId STRING(36) [PK]</code><br>
-            <code>ResearcherName STRING(MAX)</code><br>
-            <code>OrcidId STRING(MAX)</code>
-          </td>
-          <td>Direct 1:1 concrete class mapping with surrogate <code>ResearcherId</code> primary key and <code>DEFAULT LABEL OPTIONS</code> metadata.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4 / 4 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>5 / 5 FKs (3 edges across 2 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SHACL provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Divisions</code></td><td><code>Divisions</code></td><td>—</td><td><code>Divisions</code></td><td><code>(DivisionId)</code></td><td style='font-size:12px;'><code>DivisionId</code> (STRING NOT NULL), <code>DepartmentName</code> (STRING), <code>BudgetCode</code> (STRING)</td></tr><tr><td><code>DivisionSubDepartments</code></td><td><code>DivisionSubDepartments</code></td><td>—</td><td><code>DivisionSubDepartments</code></td><td><code>(DivisionId, ParentDivisionId)</code></td><td style='font-size:12px;'><code>DivisionId</code> (STRING NOT NULL), <code>ParentDivisionId</code> (STRING NOT NULL)</td></tr><tr><td><code>Researchers</code></td><td><code>Researchers</code></td><td>—</td><td><code>Researchers</code></td><td><code>(ResearcherId)</code></td><td style='font-size:12px;'><code>ResearcherId</code> (STRING NOT NULL), <code>ResearcherName</code> (STRING), <code>OrcidId</code> (STRING)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>DivisionSubDepartments</code></td><td><code>DivisionSubDepartments</code></td><td><code>Divisions</code> (<code>DivisionId</code>)</td><td><code>Divisions</code> (<code>ParentDivisionId</code>)</td><td><code>SUB_DEPARTMENT_OF</code></td></tr><tr><td><code>ResearcherCollaborations</code></td><td><code>ResearcherCollaborations</code></td><td><code>Researchers</code> (<code>ResearcherId</code>)</td><td><code>Researchers</code> (<code>CollaboratorId</code>)</td><td><code>COLLABORATES_WITH</code></td></tr><tr><td><code>ResearcherDepartments</code></td><td><code>ResearcherDepartments</code></td><td><code>Researchers</code> (<code>ResearcherId</code>)</td><td><code>Divisions</code> (<code>DivisionId</code>)</td><td><code>MEMBER_OF_DEPARTMENT</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:subDepartmentOf</code><br>
-            <small style="color:var(--muted)">owl:TransitiveProperty</small>
-          </td>
-          <td><code>Divisions</code> &rarr; <code>Divisions</code></td>
-          <td><code>DivisionSubDepartments</code></td>
-          <td>
-            <span class="label-pill">:SUB_DEPARTMENT_OF</span>
-          </td>
-          <td>Interleaved child table (<code>INTERLEAVE IN PARENT Divisions ON DELETE CASCADE</code>) with aligned composite PK <code>(DivisionId, ParentDivisionId)</code>; supports recursive GQL path matching.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:collaboratesWith</code><br>
-            <small style="color:var(--muted)">owl:SymmetricProperty</small>
-          </td>
-          <td><code>Researchers</code> &rarr; <code>Researchers</code></td>
-          <td><code>ResearcherCollaborations</code></td>
-          <td>
-            <span class="label-pill">:COLLABORATES_WITH</span>
-          </td>
-          <td>Single physical edge table storing one row per collaboration pair; GQL undirected pattern <code>-[:COLLABORATES_WITH]-</code> enables bidirectional traversal.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:memberOfDepartment</code><br>
-            <small style="color:var(--muted)">owl:ObjectProperty</small>
-          </td>
-          <td><code>Researchers</code> &rarr; <code>Divisions</code></td>
-          <td><code>ResearcherDepartments</code></td>
-          <td>
-            <span class="label-pill">:MEMBER_OF_DEPARTMENT</span>
-          </td>
-          <td>Standard associative edge table connecting <code>Researchers(ResearcherId)</code> to concrete leaf <code>Divisions(DivisionId)</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
     <!-- 5. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
@@ -525,27 +473,39 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Transitive Hierarchy Traversal:</strong><br>Traverse variable-length <code>SUB_DEPARTMENT_OF</code> paths</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract superclass <code>Department</code> label</td>
           <td>
-            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
-MATCH (child:Division)-[:SUB_DEPARTMENT_OF]->{1,5}(ancestor:Department)
-RETURN child.DepartmentName AS ChildDept, ancestor.DepartmentName AS AncestorDept;</div>
+            <div class="query-box">
+GRAPH TransitiveAndSymmetricGraph
+MATCH (d:Department)
+RETURN d.DivisionId, d.DepartmentName, d.BudgetCode;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Symmetric Collaboration Query:</strong><br>Bidirectional traversal over single physical edge table</td>
+          <td><strong>Transitive Hierarchy Traversal:</strong><br>Recursive path matching over <code>owl:TransitiveProperty</code></td>
           <td>
-            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
+            <div class="query-box">
+GRAPH TransitiveAndSymmetricGraph
+MATCH (child:Division)-[:SUB_DEPARTMENT_OF]-&gt;{1,5}(ancestor:Department)
+RETURN child.DepartmentName AS Division, ancestor.DepartmentName AS AncestorDepartment;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Symmetric Relationship Traversal:</strong><br>Bidirectional GQL navigation over single-direction physical storage</td>
+          <td>
+            <div class="query-box">
+GRAPH TransitiveAndSymmetricGraph
 MATCH (r1:Researcher)-[:COLLABORATES_WITH]-(r2:Researcher)
-WHERE r1.ResearcherName = 'Alice'
+WHERE r1.ResearcherName = 'Ada Lovelace'
 RETURN r2.ResearcherName, r2.OrcidId;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Cross-Entity Membership:</strong><br>Find researchers and their departments</td>
+          <td><strong>Cross-Entity Membership:</strong><br>Traverse researcher-to-department affiliation</td>
           <td>
-            <div class="query-box">GRAPH TransitiveAndSymmetricGraph
-MATCH (r:Researcher)-[:MEMBER_OF_DEPARTMENT]->(d:Department)
+            <div class="query-box">
+GRAPH TransitiveAndSymmetricGraph
+MATCH (r:Researcher)-[:MEMBER_OF_DEPARTMENT]-&gt;(d:Division)
 RETURN r.ResearcherName, d.DepartmentName, d.BudgetCode;</div>
           </td>
         </tr>
@@ -556,13 +516,15 @@ RETURN r.ResearcherName, d.DepartmentName, d.BudgetCode;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Interleaved PK Alignment:</strong> <code>DivisionSubDepartments</code> declares <code>INTERLEAVE IN PARENT Divisions ON DELETE CASCADE</code> with <code>PRIMARY KEY (DivisionId, ParentDivisionId)</code>, matching <code>Divisions (DivisionId)</code>.</li>
-        <li><strong>Uniform Label Signatures:</strong> <code>:Division</code> and <code>:Department</code> on <code>Divisions</code> expose identical property names and types <code>(DivisionId, DepartmentName, BudgetCode)</code>.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Plural table names (<code>Divisions</code>, <code>Researchers</code>) are cleanly separated from singular graph labels (<code>:Division</code>, <code>:Researcher</code>).</li>
-        <li><strong>Annotation Hygiene:</strong> All <code>DEFAULT LABEL OPTIONS</code> use clean single-word <code>synonyms</code> arrays without QNames or property pollution.</li>
+        <li><strong>Interleaved PK Alignment:</strong> <code>DivisionSubDepartments</code> (<code>INTERLEAVE IN PARENT Divisions ON DELETE CASCADE</code>) begins its <code>PRIMARY KEY (DivisionId, ParentDivisionId)</code> with the exact parent key <code>DivisionId</code>.</li>
+        <li><strong>No Duplicate Label Collision:</strong> Physical tables use plural names (<code>Divisions</code>, <code>Researchers</code>) while explicit labels use singular names (<code>Division</code>, <code>Department</code>, <code>Researcher</code>), avoiding conflicts with <code>DEFAULT LABEL OPTIONS</code>.</li>
+        <li><strong>Uniform Label Property Signatures:</strong> All labels expose consistent column names and data types, and <code>DEFAULT LABEL OPTIONS</code> cleanly preserves OWL annotations with <code>NO PROPERTIES</code>.</li>
+        <li><strong>Referential Integrity &amp; Edge Coverage:</strong> All 5 physical foreign keys are backed by <code>SOURCE KEY</code> / <code>DESTINATION KEY</code> definitions across the 3 edge tables.</li>
       </ul>
     </div>
-  
+
+    <!-- 5. Raw Artifacts & DDL Inspector (Automatically Injected) -->
+
     <!-- 5. Raw Artifacts & DDL Inspector (Programmatically Injected for 100% Fidelity) -->
     <h2>5. Raw Artifacts &amp; DDL Inspector</h2>
     <p style="color:var(--muted); font-size:13px; margin-top:-4px;">Click any section below to expand and view the complete source RDF ontology, companion SHACL shapes, SKOS taxonomies, or generated Google Cloud Spanner DDL.</p>

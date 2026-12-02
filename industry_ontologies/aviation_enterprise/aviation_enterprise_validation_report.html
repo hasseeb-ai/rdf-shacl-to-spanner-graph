@@ -31,7 +31,7 @@
       padding: 24px;
     }
     .container {
-      max-width: 1180px;
+      max-width: 1100px;
       margin: 0 auto;
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -58,7 +58,6 @@
       background: var(--pass-bg);
       color: var(--pass);
       border: 1px solid rgba(21,128,61,0.2);
-      white-space: nowrap;
     }
 
     .kpi-grid {
@@ -79,8 +78,7 @@
 
     .meta-bar {
       display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
+      gap: 24px;
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 20px;
@@ -112,18 +110,6 @@
       white-space: pre;
     }
 
-    .label-pill {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      margin: 1px;
-    }
-
     .mermaid {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -131,7 +117,6 @@
       padding: 16px;
       margin: 16px 0;
       text-align: center;
-      overflow-x: auto;
     }
   </style>
 </head>
@@ -140,15 +125,15 @@
     <!-- 1. Header Banner & Health Matrix -->
     <div class="header">
       <div>
-        <h1>RDF / SHACL / SKOS to Spanner LPG Validation</h1>
+        <h1>RDF/SHACL/SKOS to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
-          <div>Ontology: <code>enterprise-aviation.ttl (v1.0.0)</code></div>
-          <div>SHACL: <code>enterprise-aviation-shapes.ttl</code></div>
-          <div>SKOS: <code>12 ConceptSchemes (78 Concepts)</code></div>
-          <div>Target Graph: <code>SkybridgeAviationGraph</code></div>
+          <div>Ontology: <code>Enterprise Aviation Group (v1.0.0)</code></div>
+          <div>SHACL: <code>avsh:EnterpriseShapes (107 minCount, 16 pattern)</code></div>
+          <div>SKOS: <code>12 Schemes, 78 Concepts</code></div>
+          <div>Graph: <code>SkybridgeAviationGraph</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED (8/8 DIMENSIONS)</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
@@ -158,12 +143,12 @@
         <div class="label">Node Tables (46 OWL + 2 SKOS)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">90</div>
-        <div class="label">Edge Mappings (86 OWL + 4 SKOS)</div>
+        <div class="num">92</div>
+        <div class="label">Edge Mappings (100/100 FKs)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">100%</div>
-        <div class="label">Class &amp; SKOS Coverage</div>
+        <div class="num">124 / 124</div>
+        <div class="label">Propagated Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -171,7 +156,7 @@
       </div>
     </div>
 
-    <!-- 2. Visual Topology (Diagram First!) -->
+    <!-- 2. Visual Topology -->
     <h2>1. Visual Graph Schema</h2>
     
     <div id="spanner-graph-wrapper" style="border:1px solid var(--border); border-radius:10px; background:#ffffff; margin:16px 0; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
@@ -412,207 +397,49 @@ flowchart TD
     classDef abstract fill:#f8fafc,stroke:#94a3b8,stroke-dasharray: 4 4,color:#64748b;
     classDef skos fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;
 
-    avupAgent[&quot;&lt;b&gt;avup:Agent&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
-    avupEvent[&quot;&lt;b&gt;avup:Event&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
-    avupDoc[&quot;&lt;b&gt;avup:AccountableDocument&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DocumentNumber: STRING(13)&lt;br&gt;+ IssuedDate: DATE&quot;]:::abstract
+    avup_Entity[&quot;&lt;b&gt;avup:Entity&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    avup_Event[&quot;&lt;b&gt;avup:Event&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    avup_Agent[&quot;&lt;b&gt;avup:Agent&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&quot;]:::abstract
+    avup_AccountableDoc[&quot;&lt;b&gt;avup:AccountableDocument&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Abstract Class&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DocumentNumber: STRING(13)&lt;br&gt;+ IssuedDate: DATE&quot;]:::abstract
 
-    Organisations[&quot;&lt;b&gt;Organisations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrganisationId [PK]&quot;]:::concrete
-    Airlines[&quot;&lt;b&gt;Airlines&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ IataAirlineCode: STRING(2)&quot;]:::concrete
-    Flights[&quot;&lt;b&gt;Flights&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FlightKey [PK]&quot;]:::concrete
-    Delays[&quot;&lt;b&gt;Delays&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DelayId [PK]&lt;br&gt;+ DelayCode: STRING(64)&quot;]:::concrete
-    Tickets[&quot;&lt;b&gt;Tickets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DocumentNumber [PK]&quot;]:::concrete
-    Observations[&quot;&lt;b&gt;Observations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ObservationId [PK]&quot;]:::concrete
-    Concepts[&quot;&lt;b&gt;Concepts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Unified SKOS Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode [PK]&lt;br&gt;+ ConceptCode [PK]&quot;]:::skos
-    ConceptSchemes[&quot;&lt;b&gt;ConceptSchemes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Unified SKOS Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode [PK]&quot;]:::skos
+    Flights[&quot;&lt;b&gt;Flights&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ FlightKey: STRING(64) [PK]&quot;]:::concrete
+    Delays[&quot;&lt;b&gt;Delays&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DelayId: STRING(64) [PK]&lt;br&gt;+ DelayCode: STRING(64)&quot;]:::concrete
+    Airlines[&quot;&lt;b&gt;Airlines&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ OrganisationId: STRING(64) [PK]&quot;]:::concrete
+    Bookings[&quot;&lt;b&gt;Bookings&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ BookingKey: STRING(64) [PK]&quot;]:::concrete
+    Passengers[&quot;&lt;b&gt;Passengers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ PassengerKey: STRING(64) [PK]&quot;]:::concrete
+    Tickets[&quot;&lt;b&gt;Tickets&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ DocumentNumber: STRING(13) [PK]&quot;]:::concrete
+    Observations[&quot;&lt;b&gt;Observations&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ObservationId: STRING(64) [PK]&quot;]:::concrete
+    RetailSales[&quot;&lt;b&gt;RetailSales&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SaleId: STRING(64) [PK]&quot;]:::concrete
 
-    avupAgent -.-&gt;|Table-Per-Concrete| Organisations
-    avupAgent -.-&gt;|Table-Per-Concrete| Airlines
-    avupEvent -.-&gt;|Table-Per-Concrete| Flights
-    avupEvent -.-&gt;|Table-Per-Concrete| Delays
-    avupEvent -.-&gt;|Table-Per-Concrete| Observations
-    avupDoc -.-&gt;|Table-Per-Concrete| Tickets
+    Concepts[&quot;&lt;b&gt;Concepts&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Concept Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&lt;br&gt;+ ConceptCode: STRING(64) [PK]&quot;]:::skos
+    ConceptSchemes[&quot;&lt;b&gt;ConceptSchemes&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;SKOS Scheme Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ SchemeCode: STRING(64) [PK]&quot;]:::skos
+
+    avup_Event -.-&gt;|Table-Per-Concrete| Flights
+    avup_Event -.-&gt;|Table-Per-Concrete| Delays
+    avup_Event -.-&gt;|Table-Per-Concrete| Observations
+    avup_Event -.-&gt;|Table-Per-Concrete| RetailSales
+    avup_Agent -.-&gt;|Table-Per-Concrete| Airlines
+    avup_AccountableDoc -.-&gt;|Table-Per-Concrete| Tickets
 
     Flights --&gt;|OPERATED_BY_AIRLINE| Airlines
     Flights --&gt;|HAS_DELAY| Delays
     Delays --&gt;|HAS_DELAY_CODE| Concepts
+    Tickets --&gt;|TICKET_FOR_BOOKING| Bookings
+    Tickets --&gt;|TICKET_FOR_PASSENGER| Passengers
     Observations --&gt;|PRIMARY_CATEGORY| Concepts
     Concepts --&gt;|IN_SCHEME| ConceptSchemes
-    Concepts --&gt;|BROADER / NARROWER| Concepts
+    Concepts --&gt;|BROADER| Concepts
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / SKOS Entity</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Key &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>skos:ConceptScheme</code></td>
-          <td><code>ConceptSchemes</code></td>
-          <td><span class="label-pill">:ConceptScheme</span></td>
-          <td><code>SchemeCode STRING(64) [PK]</code>, <code>SchemeIri</code>, <code>PrefLabel</code></td>
-          <td>Unified SKOS 4-table pattern; governs 12 controlled vocabularies.</td>
-        </tr>
-        <tr>
-          <td><code>skos:Concept</code></td>
-          <td><code>Concepts</code></td>
-          <td><span class="label-pill">:SkosConcept</span></td>
-          <td><code>SchemeCode, ConceptCode [PK]</code>, <code>IsAssignable BOOL</code>, <code>ExtraAttributes JSON</code></td>
-          <td>Named <code>SkosConcept</code> to avoid collision with abstract <code>avup:Concept</code>.</td>
-        </tr>
-        <tr>
-          <td><code>avcore:Country</code>, <code>City</code>, <code>Airport</code>, <code>avrtl:RetailOutlet</code></td>
-          <td><code>Countries</code>, <code>Cities</code>, <code>Airports</code>, <code>RetailOutlets</code></td>
-          <td><span class="label-pill">:Country / :City / :Airport / :RetailOutlet</span> <span class="label-pill">:Place</span> <span class="label-pill">:Entity</span></td>
-          <td><code>IsoCountryCode</code>, <code>IataCityCode</code>, <code>IataAirportCode</code>, <code>OutletCode</code></td>
-          <td>Concrete <code>avup:Place</code> subclasses; deprecated <code>isoCountryCode3</code> excluded.</td>
-        </tr>
-        <tr>
-          <td><code>avcore:Organisation</code>, <code>Alliance</code>, <code>Airline</code>, <code>avloy:LoyaltyPartner</code></td>
-          <td><code>Organisations</code>, <code>Alliances</code>, <code>Airlines</code>, <code>LoyaltyPartners</code></td>
-          <td><span class="label-pill">:Alliance / :Airline / :LoyaltyPartner</span> <span class="label-pill">:Organisation</span> <span class="label-pill">:Agent</span></td>
-          <td><code>OrganisationId [PK]</code>, <code>OrganisationName</code>, <code>OrganisationType</code></td>
-          <td>Uniform <code>Organisation</code> label property signature across all 4 tables; deprecated <code>allianceName</code>, <code>airlineName</code>, <code>partnerName</code> excluded.</td>
-        </tr>
-        <tr>
-          <td><code>avcore:Route</code>, <code>AircraftType</code>, <code>Aircraft</code>, <code>Person</code></td>
-          <td><code>Routes</code>, <code>AircraftTypes</code>, <code>Aircrafts</code>, <code>People</code></td>
-          <td><span class="label-pill">:Route / :AircraftType / :Aircraft / :Person</span> <span class="label-pill">:Entity / :Agent</span></td>
-          <td><code>RouteKey</code>, <code>IataAircraftTypeCode</code>, <code>RegistrationNumber</code>, <code>PersonId</code></td>
-          <td>Pluralized table names prevent Spanner <code>DEFAULT LABEL</code> name collision.</td>
-        </tr>
-        <tr>
-          <td><code>avops:Flight</code>, <code>Delay</code></td>
-          <td><code>Flights</code>, <code>Delays</code></td>
-          <td><span class="label-pill">:Flight / :Delay</span> <span class="label-pill">:Event</span></td>
-          <td><code>FlightKey [PK]</code>, <code>DelayId [PK]</code>, <code>DelayCode</code></td>
-          <td><code>Delays</code> enforces leaf-only SKOS assignment via 3-column FK <code>(DelayCodeScheme, DelayCode, DelayCodeAssignable)</code>.</td>
-        </tr>
-        <tr>
-          <td><code>avloy:LoyaltyProgramme</code>, <code>LoyaltyAccount</code>, <code>TierStatus</code>, <code>Accrual</code>, <code>Redemption</code></td>
-          <td><code>LoyaltyProgrammes</code>, <code>LoyaltyAccounts</code>, <code>TierStatuses</code>, <code>Accruals</code>, <code>Redemptions</code></td>
-          <td><span class="label-pill">:LoyaltyProgramme / :LoyaltyAccount / :TierStatus / :Accrual / :Redemption</span> <span class="label-pill">:Entity / :Event</span></td>
-          <td><code>ProgrammeCode</code>, <code>MemberProfileId</code>, <code>TierStatusId</code>, <code>AccrualId</code>, <code>RedemptionId</code></td>
-          <td><code>TierStatuses</code> enforces <code>EffectiveFrom &lt;= EffectiveTo</code> via GoogleSQL <code>CHECK</code>.</td>
-        </tr>
-        <tr>
-          <td><code>avres:Ticket</code>, <code>Emd</code></td>
-          <td><code>Tickets</code>, <code>Emds</code></td>
-          <td><span class="label-pill">:Ticket / :Emd</span> <span class="label-pill">:AccountableDocument</span> <span class="label-pill">:Document</span></td>
-          <td><code>DocumentNumber STRING(13) [PK]</code>, <code>IssuedDate DATE</code>, <code>TotalAmountUsd NUMERIC</code></td>
-          <td>Inherits uniform <code>AccountableDocument</code> signature; <code>DocumentNumber</code> validated via <code>REGEXP_CONTAINS</code>.</td>
-        </tr>
-        <tr>
-          <td><code>avres:Booking</code>, <code>Passenger</code>, <code>BookedSegment</code>, <code>Connection</code>, <code>SpecialServiceRequest</code>, etc. (14 classes)</td>
-          <td><code>Bookings</code>, <code>Passengers</code>, <code>BookedSegments</code>, <code>Connections</code>, <code>SpecialServiceRequests</code>, etc.</td>
-          <td><span class="label-pill">:Booking / :Passenger / :BookedSegment / ...</span> <span class="label-pill">:Document / :Role / :Entity / :Event</span></td>
-          <td><code>BookingKey</code>, <code>PassengerKey</code>, <code>BookedSegmentKey</code>, <code>SsrKey</code></td>
-          <td><code>SpecialServiceRequests</code> enforces <code>SsrTypeAssignable</code> 3-column FK; deprecated <code>issuingCountryCode</code> excluded.</td>
-        </tr>
-        <tr>
-          <td><code>avbag:Bag</code>, <code>BagEvent</code>, <code>MishandledBagCase</code></td>
-          <td><code>Bags</code>, <code>BagEvents</code>, <code>MishandledBagCases</code></td>
-          <td><span class="label-pill">:Bag / :BagEvent / :MishandledBagCase</span> <span class="label-pill">:Entity / :Event / :Document</span></td>
-          <td><code>BagTagNumber [PK]</code>, <code>BagEventId [PK]</code>, <code>CaseFileReference [PK]</code></td>
-          <td>10-digit IATA license plate regex enforced on <code>BagTagNumber</code>.</td>
-        </tr>
-        <tr>
-          <td><code>avcrew:CrewMember</code>, <code>CrewAssignment</code>, <code>VoyageReport</code>, <code>Observation</code>, <code>BriefingPack</code></td>
-          <td><code>CrewMembers</code>, <code>CrewAssignments</code>, <code>VoyageReports</code>, <code>Observations</code>, <code>BriefingPacks</code></td>
-          <td><span class="label-pill">:CrewMember / :CrewAssignment / :VoyageReport / :Observation / :BriefingPack</span></td>
-          <td><code>CrewMemberId</code>, <code>AssignmentId</code>, <code>VoyageReportId</code>, <code>ObservationId</code>, <code>BriefingPackId</code></td>
-          <td>Deprecated <code>baseCode</code>, <code>submittedAt</code>, <code>extractedAt</code>, <code>generatedAt</code> excluded.</td>
-        </tr>
-        <tr>
-          <td><code>avrtl:RetailProduct</code>, <code>RetailSale</code>, <code>RetailSaleLine</code></td>
-          <td><code>RetailProducts</code>, <code>RetailSales</code>, <code>RetailSaleLines</code></td>
-          <td><span class="label-pill">:RetailProduct / :RetailSale / :RetailSaleLine</span> <span class="label-pill">:Entity / :Event</span></td>
-          <td><code>SkuCode</code>, <code>SaleId</code>, <code>SaleLineId</code></td>
-          <td>Deprecated <code>storeName</code> and <code>terminalCode</code> excluded.</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>46 / 46 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>124 / 124 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>13 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>100 / 100 FKs (92 edges across 48 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 107/107, pattern 16/16, sparql 1 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>4/4 SKOS tables &amp; composite FKs verified</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>ConceptSchemes</code></td><td><code>ConceptSchemes</code></td><td>—</td><td><code>ConceptSchemes</code></td><td><code>(SchemeCode)</code></td><td style='font-size:12px;'><code>SchemeCode</code> (STRING NOT NULL), <code>SchemeIri</code> (STRING NOT NULL), <code>PrefLabel</code> (STRING NOT NULL), <code>Definition</code> (STRING), <code>Creator</code> (STRING), <code>ScopeNote</code> (STRING), <code>VersionInfo</code> (STRING)</td></tr><tr><td><code>Concepts</code></td><td><code>Concepts</code></td><td>—</td><td><code>Concepts</code></td><td><code>(SchemeCode, ConceptCode)</code></td><td style='font-size:12px;'><code>SchemeCode</code> (STRING NOT NULL), <code>ConceptCode</code> (STRING NOT NULL), <code>ConceptIri</code> (STRING NOT NULL), <code>PrefLabel</code> (STRING NOT NULL), <code>Notations</code> (STRING), <code>Definition</code> (STRING), <code>ScopeNote</code> (STRING), <code>IsTopConcept</code> (BOOL NOT NULL), <code>IsAssignable</code> (BOOL NOT NULL), <code>ExtraAttributes</code> (JSON)</td></tr><tr><td><code>Countries</code></td><td><code>Countries</code></td><td>—</td><td><code>Countries</code></td><td><code>(IsoCountryCode)</code></td><td style='font-size:12px;'><code>IsoCountryCode</code> (STRING NOT NULL), <code>IsoAlpha3CountryCode</code> (STRING), <code>CountryName</code> (STRING NOT NULL)</td></tr><tr><td><code>Cities</code></td><td><code>Cities</code></td><td>—</td><td><code>Cities</code></td><td><code>(IataCityCode)</code></td><td style='font-size:12px;'><code>IataCityCode</code> (STRING NOT NULL), <code>CityName</code> (STRING NOT NULL), <code>CountryCode</code> (STRING NOT NULL)</td></tr><tr><td><code>Airports</code></td><td><code>Airports</code></td><td>—</td><td><code>Airports</code></td><td><code>(IataAirportCode)</code></td><td style='font-size:12px;'><code>IataAirportCode</code> (STRING NOT NULL), <code>IcaoAirportCode</code> (STRING), <code>AirportName</code> (STRING NOT NULL), <code>TimeZoneId</code> (STRING NOT NULL), <code>CityCode</code> (STRING NOT NULL), <code>CountryCode</code> (STRING NOT NULL)</td></tr><tr><td><code>Routes</code></td><td><code>Routes</code></td><td>—</td><td><code>Routes</code></td><td><code>(RouteKey)</code></td><td style='font-size:12px;'><code>RouteKey</code> (STRING NOT NULL), <code>GreatCircleDistanceKm</code> (INT64), <code>OriginAirportCode</code> (STRING NOT NULL), <code>DestinationAirportCode</code> (STRING NOT NULL)</td></tr><tr><td><code>AircraftTypes</code></td><td><code>AircraftTypes</code></td><td>—</td><td><code>AircraftTypes</code></td><td><code>(IataAircraftTypeCode)</code></td><td style='font-size:12px;'><code>IataAircraftTypeCode</code> (STRING NOT NULL), <code>ManufacturerName</code> (STRING NOT NULL), <code>ModelName</code> (STRING NOT NULL), <code>BodyType</code> (STRING)</td></tr><tr><td><code>Organisations</code></td><td><code>Organisations</code></td><td>—</td><td><code>Organisations</code></td><td><code>(OrganisationId)</code></td><td style='font-size:12px;'><code>OrganisationId</code> (STRING NOT NULL), <code>OrganisationName</code> (STRING NOT NULL), <code>OrganisationType</code> (STRING), <code>SubsidiaryOfOrganisationId</code> (STRING)</td></tr><tr><td><code>Alliances</code></td><td><code>Alliances</code></td><td>—</td><td><code>Alliances</code></td><td><code>(OrganisationId)</code></td><td style='font-size:12px;'><code>OrganisationId</code> (STRING NOT NULL), <code>OrganisationName</code> (STRING NOT NULL), <code>OrganisationType</code> (STRING), <code>SubsidiaryOfOrganisationId</code> (STRING), <code>AllianceCode</code> (STRING NOT NULL)</td></tr><tr><td><code>Airlines</code></td><td><code>Airlines</code></td><td>—</td><td><code>Airlines</code></td><td><code>(OrganisationId)</code></td><td style='font-size:12px;'><code>OrganisationId</code> (STRING NOT NULL), <code>OrganisationName</code> (STRING NOT NULL), <code>OrganisationType</code> (STRING), <code>SubsidiaryOfOrganisationId</code> (STRING), <code>IataAirlineCode</code> (STRING NOT NULL), <code>IcaoAirlineCode</code> (STRING), <code>MemberOfAllianceId</code> (STRING)</td></tr><tr><td><code>Aircrafts</code></td><td><code>Aircrafts</code></td><td>—</td><td><code>Aircrafts</code></td><td><code>(RegistrationNumber)</code></td><td style='font-size:12px;'><code>RegistrationNumber</code> (STRING NOT NULL), <code>AircraftStatus</code> (STRING NOT NULL), <code>AircraftTypeCode</code> (STRING NOT NULL), <code>OwnedOrLeasedByOrganisationId</code> (STRING)</td></tr><tr><td><code>People</code></td><td><code>People</code></td><td>—</td><td><code>People</code></td><td><code>(PersonId)</code></td><td style='font-size:12px;'><code>PersonId</code> (STRING NOT NULL), <code>FullName</code> (STRING NOT NULL)</td></tr><tr><td><code>Flights</code></td><td><code>Flights</code></td><td>—</td><td><code>Flights</code></td><td><code>(FlightKey)</code></td><td style='font-size:12px;'><code>FlightKey</code> (STRING NOT NULL), <code>CarrierCode</code> (STRING NOT NULL), <code>FlightNumber</code> (INT64 NOT NULL), <code>ScheduledDepartureDateLocal</code> (DATE NOT NULL), <code>ScheduledDepartureTimeUtc</code> (TIMESTAMP NOT NULL), <code>ScheduledArrivalTimeUtc</code> (TIMESTAMP NOT NULL), <code>ActualDepartureTimeUtc</code> (TIMESTAMP), <code>ActualArrivalTimeUtc</code> (TIMESTAMP), <code>DepartureUtcOffsetMinutes</code> (INT64 NOT NULL), <code>ScheduledArrivalUtcOffsetMinutes</code> (INT64 NOT NULL), <code>ActualArrivalUtcOffsetMinutes</code> (INT64), <code>FlightStatus</code> (STRING NOT NULL) <span class='muted'>+5 more</span></td></tr><tr><td><code>Delays</code></td><td><code>Delays</code></td><td>—</td><td><code>Delays</code></td><td><code>(DelayId)</code></td><td style='font-size:12px;'><code>DelayId</code> (STRING NOT NULL), <code>DelayMinutes</code> (INT64 NOT NULL), <code>DelayPhase</code> (STRING NOT NULL), <code>DelayCode</code> (STRING NOT NULL), <code>DelayCodeScheme</code> (STRING NOT NULL), <code>DelayCodeAssignable</code> (BOOL NOT NULL)</td></tr><tr><td><code>LoyaltyProgrammes</code></td><td><code>LoyaltyProgrammes</code></td><td>—</td><td><code>LoyaltyProgrammes</code></td><td><code>(ProgrammeCode)</code></td><td style='font-size:12px;'><code>ProgrammeCode</code> (STRING NOT NULL), <code>ProgrammeName</code> (STRING NOT NULL), <code>OwnedByOrganisationId</code> (STRING NOT NULL)</td></tr><tr><td><code>LoyaltyPartners</code></td><td><code>LoyaltyPartners</code></td><td>—</td><td><code>LoyaltyPartners</code></td><td><code>(OrganisationId)</code></td><td style='font-size:12px;'><code>OrganisationId</code> (STRING NOT NULL), <code>OrganisationName</code> (STRING NOT NULL), <code>OrganisationType</code> (STRING), <code>SubsidiaryOfOrganisationId</code> (STRING), <code>PartnerCode</code> (STRING NOT NULL), <code>PartnerCategory</code> (STRING)</td></tr><tr><td><code>LoyaltyAccounts</code></td><td><code>LoyaltyAccounts</code></td><td>—</td><td><code>LoyaltyAccounts</code></td><td><code>(MemberProfileId)</code></td><td style='font-size:12px;'><code>MemberProfileId</code> (STRING NOT NULL), <code>MembershipNumber</code> (STRING NOT NULL), <code>RewardMilesBalance</code> (INT64 NOT NULL), <code>StatusPointsBalance</code> (INT64 NOT NULL), <code>EnrolledInProgrammeCode</code> (STRING NOT NULL), <code>TierCode</code> (STRING NOT NULL), <code>TierCodeScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>TierStatuses</code></td><td><code>TierStatuses</code></td><td>—</td><td><code>TierStatuses</code></td><td><code>(TierStatusId)</code></td><td style='font-size:12px;'><code>TierStatusId</code> (STRING NOT NULL), <code>EffectiveFrom</code> (DATE NOT NULL), <code>EffectiveTo</code> (DATE), <code>TierCode</code> (STRING NOT NULL), <code>TierCodeScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>Accruals</code></td><td><code>Accruals</code></td><td>—</td><td><code>Accruals</code></td><td><code>(AccrualId)</code></td><td style='font-size:12px;'><code>AccrualId</code> (STRING NOT NULL), <code>RewardMilesEarned</code> (INT64 NOT NULL), <code>PostedTimeUtc</code> (TIMESTAMP NOT NULL), <code>AccruedToAccountId</code> (STRING NOT NULL), <code>AccruedWithPartnerId</code> (STRING), <code>AccrualSourceTypeCode</code> (STRING NOT NULL), <code>AccrualSourceTypeScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>Redemptions</code></td><td><code>Redemptions</code></td><td>—</td><td><code>Redemptions</code></td><td><code>(RedemptionId)</code></td><td style='font-size:12px;'><code>RedemptionId</code> (STRING NOT NULL), <code>RewardMilesBurned</code> (INT64 NOT NULL), <code>RedeemedTimeUtc</code> (TIMESTAMP NOT NULL), <code>RedeemedFromAccountId</code> (STRING NOT NULL), <code>RedemptionTypeCode</code> (STRING NOT NULL), <code>RedemptionTypeScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>PointsOfSale</code></td><td><code>PointsOfSale</code></td><td>—</td><td><code>PointsOfSale</code></td><td><code>(PosCode)</code></td><td style='font-size:12px;'><code>PosCode</code> (STRING NOT NULL), <code>ChannelType</code> (STRING NOT NULL), <code>OwnedByOrganisationId</code> (STRING), <code>PosCountryCode</code> (STRING NOT NULL)</td></tr><tr><td><code>Bookings</code></td><td><code>Bookings</code></td><td>—</td><td><code>Bookings</code></td><td><code>(BookingKey)</code></td><td style='font-size:12px;'><code>BookingKey</code> (STRING NOT NULL), <code>RecordLocator</code> (STRING NOT NULL), <code>BookingStatus</code> (STRING NOT NULL), <code>BookedThroughPosCode</code> (STRING)</td></tr><tr><td><code>Passengers</code></td><td><code>Passengers</code></td><td>—</td><td><code>Passengers</code></td><td><code>(PassengerKey)</code></td><td style='font-size:12px;'><code>PassengerKey</code> (STRING NOT NULL), <code>PassengerTypeCode</code> (STRING NOT NULL), <code>PlayedByPersonId</code> (STRING NOT NULL), <code>CreditedToAccountId</code> (STRING)</td></tr><tr><td><code>Journeys</code></td><td><code>Journeys</code></td><td>—</td><td><code>Journeys</code></td><td><code>(JourneyKey)</code></td><td style='font-size:12px;'><code>JourneyKey</code> (STRING NOT NULL)</td></tr><tr><td><code>FlightSegments</code></td><td><code>FlightSegments</code></td><td>—</td><td><code>FlightSegments</code></td><td><code>(FlightSegmentKey)</code></td><td style='font-size:12px;'><code>FlightSegmentKey</code> (STRING NOT NULL)</td></tr><tr><td><code>BookedSegments</code></td><td><code>BookedSegments</code></td><td>—</td><td><code>BookedSegments</code></td><td><code>(BookedSegmentKey)</code></td><td style='font-size:12px;'><code>BookedSegmentKey</code> (STRING NOT NULL), <code>CabinCode</code> (STRING NOT NULL), <code>PartOfJourneyKey</code> (STRING NOT NULL), <code>OperatedAsFlightSegmentKey</code> (STRING NOT NULL), <code>TransportModeCode</code> (STRING NOT NULL), <code>TransportModeScheme</code> (STRING NOT NULL), <code>BookingClassCode</code> (STRING NOT NULL), <code>BookingClassScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>Connections</code></td><td><code>Connections</code></td><td>—</td><td><code>Connections</code></td><td><code>(ConnectionKey)</code></td><td style='font-size:12px;'><code>ConnectionKey</code> (STRING NOT NULL), <code>MinimumConnectMinutes</code> (INT64 NOT NULL), <code>ActualConnectMinutes</code> (INT64 NOT NULL), <code>InboundSegmentKey</code> (STRING NOT NULL), <code>OutboundSegmentKey</code> (STRING NOT NULL), <code>ConnectsAtAirportCode</code> (STRING NOT NULL)</td></tr><tr><td><code>SpecialServiceRequests</code></td><td><code>SpecialServiceRequests</code></td><td>—</td><td><code>SpecialServiceRequests</code></td><td><code>(SsrKey)</code></td><td style='font-size:12px;'><code>SsrKey</code> (STRING NOT NULL), <code>SsrCode</code> (STRING NOT NULL), <code>SsrFreeText</code> (STRING), <code>SsrForPassengerKey</code> (STRING NOT NULL), <code>SsrForSegmentKey</code> (STRING NOT NULL), <code>SsrTypeCode</code> (STRING NOT NULL), <code>SsrTypeScheme</code> (STRING NOT NULL), <code>SsrTypeAssignable</code> (BOOL NOT NULL)</td></tr><tr><td><code>SeatAssignments</code></td><td><code>SeatAssignments</code></td><td>—</td><td><code>SeatAssignments</code></td><td><code>(SeatAssignmentKey)</code></td><td style='font-size:12px;'><code>SeatAssignmentKey</code> (STRING NOT NULL), <code>SeatNumber</code> (STRING NOT NULL), <code>SeatForPassengerKey</code> (STRING NOT NULL), <code>SeatOnSegmentKey</code> (STRING NOT NULL)</td></tr><tr><td><code>BaggageAllowances</code></td><td><code>BaggageAllowances</code></td><td>—</td><td><code>BaggageAllowances</code></td><td><code>(AllowanceId)</code></td><td style='font-size:12px;'><code>AllowanceId</code> (STRING NOT NULL), <code>MaxPieces</code> (INT64), <code>MaxWeightKg</code> (INT64), <code>AllowanceForSegmentKey</code> (STRING NOT NULL)</td></tr><tr><td><code>Tickets</code></td><td><code>Tickets</code></td><td>—</td><td><code>Tickets</code></td><td><code>(DocumentNumber)</code></td><td style='font-size:12px;'><code>DocumentNumber</code> (STRING NOT NULL), <code>IssuedDate</code> (DATE NOT NULL), <code>TotalAmountUsd</code> (NUMERIC), <code>TicketForBookingKey</code> (STRING NOT NULL), <code>TicketForPassengerKey</code> (STRING NOT NULL)</td></tr><tr><td><code>Emds</code></td><td><code>Emds</code></td><td>—</td><td><code>Emds</code></td><td><code>(DocumentNumber)</code></td><td style='font-size:12px;'><code>DocumentNumber</code> (STRING NOT NULL), <code>IssuedDate</code> (DATE NOT NULL), <code>TotalAmountUsd</code> (NUMERIC), <code>EmdForBookingKey</code> (STRING NOT NULL)</td></tr><tr><td><code>Coupons</code></td><td><code>Coupons</code></td><td>—</td><td><code>Coupons</code></td><td><code>(CouponKey)</code></td><td style='font-size:12px;'><code>CouponKey</code> (STRING NOT NULL), <code>CouponStatus</code> (STRING NOT NULL), <code>CouponForSegmentKey</code> (STRING NOT NULL)</td></tr><tr><td><code>TravelDocuments</code></td><td><code>TravelDocuments</code></td><td>—</td><td><code>TravelDocuments</code></td><td><code>(TravelDocumentKey)</code></td><td style='font-size:12px;'><code>TravelDocumentKey</code> (STRING NOT NULL), <code>DocumentType</code> (STRING NOT NULL), <code>ExpiryDate</code> (DATE NOT NULL), <code>IssuedByCountryCode</code> (STRING NOT NULL)</td></tr><tr><td><code>CheckIns</code></td><td><code>CheckIns</code></td><td>—</td><td><code>CheckIns</code></td><td><code>(CheckInId)</code></td><td style='font-size:12px;'><code>CheckInId</code> (STRING NOT NULL), <code>CheckInTimeUtc</code> (TIMESTAMP NOT NULL), <code>CheckInForPassengerKey</code> (STRING NOT NULL), <code>CheckInForFlightKey</code> (STRING NOT NULL)</td></tr><tr><td><code>Boardings</code></td><td><code>Boardings</code></td><td>—</td><td><code>Boardings</code></td><td><code>(BoardingId)</code></td><td style='font-size:12px;'><code>BoardingId</code> (STRING NOT NULL), <code>BoardingTimeUtc</code> (TIMESTAMP NOT NULL), <code>BoardingForPassengerKey</code> (STRING NOT NULL), <code>BoardingForFlightKey</code> (STRING NOT NULL)</td></tr><tr><td><code>Bags</code></td><td><code>Bags</code></td><td>—</td><td><code>Bags</code></td><td><code>(BagTagNumber)</code></td><td style='font-size:12px;'><code>BagTagNumber</code> (STRING NOT NULL), <code>BagWeightKg</code> (FLOAT64), <code>CheckedByPassengerKey</code> (STRING NOT NULL)</td></tr><tr><td><code>BagEvents</code></td><td><code>BagEvents</code></td><td>—</td><td><code>BagEvents</code></td><td><code>(BagEventId)</code></td><td style='font-size:12px;'><code>BagEventId</code> (STRING NOT NULL), <code>EventTimeUtc</code> (TIMESTAMP NOT NULL), <code>EventForBagTagNumber</code> (STRING NOT NULL), <code>EventAtAirportCode</code> (STRING NOT NULL), <code>EventForFlightKey</code> (STRING), <code>BagEventTypeCode</code> (STRING NOT NULL), <code>BagEventTypeScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>MishandledBagCases</code></td><td><code>MishandledBagCases</code></td><td>—</td><td><code>MishandledBagCases</code></td><td><code>(CaseFileReference)</code></td><td style='font-size:12px;'><code>CaseFileReference</code> (STRING NOT NULL), <code>CaseStatus</code> (STRING NOT NULL)</td></tr><tr><td><code>CrewMembers</code></td><td><code>CrewMembers</code></td><td>—</td><td><code>CrewMembers</code></td><td><code>(CrewMemberId)</code></td><td style='font-size:12px;'><code>CrewMemberId</code> (STRING NOT NULL), <code>CrewRank</code> (STRING NOT NULL), <code>BasedAtAirportCode</code> (STRING NOT NULL)</td></tr><tr><td><code>CrewAssignments</code></td><td><code>CrewAssignments</code></td><td>—</td><td><code>CrewAssignments</code></td><td><code>(AssignmentId)</code></td><td style='font-size:12px;'><code>AssignmentId</code> (STRING NOT NULL), <code>DutyRole</code> (STRING NOT NULL), <code>AssignedCrewMemberId</code> (STRING NOT NULL), <code>AssignedToFlightKey</code> (STRING NOT NULL)</td></tr><tr><td><code>VoyageReports</code></td><td><code>VoyageReports</code></td><td>—</td><td><code>VoyageReports</code></td><td><code>(VoyageReportId)</code></td><td style='font-size:12px;'><code>VoyageReportId</code> (STRING NOT NULL), <code>SubmittedTimeUtc</code> (TIMESTAMP NOT NULL), <code>ReportForFlightKey</code> (STRING NOT NULL), <code>SubmittedByCrewMemberId</code> (STRING NOT NULL)</td></tr><tr><td><code>Observations</code></td><td><code>Observations</code></td><td>—</td><td><code>Observations</code></td><td><code>(ObservationId)</code></td><td style='font-size:12px;'><code>ObservationId</code> (STRING NOT NULL), <code>Summary</code> (STRING NOT NULL), <code>Confidence</code> (FLOAT64 NOT NULL), <code>OriginalExcerptRef</code> (STRING), <code>ExtractorVersion</code> (STRING NOT NULL), <code>PromptVersion</code> (STRING), <code>TaxonomyVersion</code> (STRING NOT NULL), <code>ModelId</code> (STRING NOT NULL), <code>ExtractedTimeUtc</code> (TIMESTAMP NOT NULL), <code>PrimaryCategoryCode</code> (STRING NOT NULL), <code>PrimaryCategoryScheme</code> (STRING NOT NULL), <code>PolarityCode</code> (STRING NOT NULL) <span class='muted'>+6 more</span></td></tr><tr><td><code>BriefingPacks</code></td><td><code>BriefingPacks</code></td><td>—</td><td><code>BriefingPacks</code></td><td><code>(BriefingPackId)</code></td><td style='font-size:12px;'><code>BriefingPackId</code> (STRING NOT NULL), <code>GeneratedTimeUtc</code> (TIMESTAMP NOT NULL), <code>BriefingForFlightKey</code> (STRING NOT NULL)</td></tr><tr><td><code>RetailOutlets</code></td><td><code>RetailOutlets</code></td><td>—</td><td><code>RetailOutlets</code></td><td><code>(OutletCode)</code></td><td style='font-size:12px;'><code>OutletCode</code> (STRING NOT NULL), <code>OutletName</code> (STRING NOT NULL), <code>TerminalArea</code> (STRING), <code>OutletAtAirportCode</code> (STRING NOT NULL)</td></tr><tr><td><code>RetailProducts</code></td><td><code>RetailProducts</code></td><td>—</td><td><code>RetailProducts</code></td><td><code>(SkuCode)</code></td><td style='font-size:12px;'><code>SkuCode</code> (STRING NOT NULL), <code>ProductName</code> (STRING NOT NULL), <code>CategoryCode</code> (STRING NOT NULL), <code>CategoryScheme</code> (STRING NOT NULL)</td></tr><tr><td><code>RetailSales</code></td><td><code>RetailSales</code></td><td>—</td><td><code>RetailSales</code></td><td><code>(SaleId)</code></td><td style='font-size:12px;'><code>SaleId</code> (STRING NOT NULL), <code>SaleTimeUtc</code> (TIMESTAMP NOT NULL), <code>AtOutletCode</code> (STRING NOT NULL), <code>EarnsAccrualId</code> (STRING), <code>PaidWithRedemptionId</code> (STRING), <code>BoardingPassFlightKey</code> (STRING)</td></tr><tr><td><code>RetailSaleLines</code></td><td><code>RetailSaleLines</code></td><td>—</td><td><code>RetailSaleLines</code></td><td><code>(SaleLineId)</code></td><td style='font-size:12px;'><code>SaleLineId</code> (STRING NOT NULL), <code>Quantity</code> (INT64 NOT NULL), <code>PaidAmountUsd</code> (NUMERIC NOT NULL), <code>ForProductSkuCode</code> (STRING NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ConceptInSchemeEdge</code></td><td><code>Concepts</code></td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>ConceptSchemes</code> (<code>SchemeCode</code>)</td><td><code>IN_SCHEME</code></td></tr><tr><td><code>ConceptBroaderEdge</code></td><td><code>ConceptBroaderEdges</code></td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>Concepts</code> (<code>SchemeCode, BroaderConceptCode</code>)</td><td><code>BROADER</code></td></tr><tr><td><code>ConceptNarrowerEdge</code></td><td><code>ConceptBroaderEdges</code></td><td><code>Concepts</code> (<code>SchemeCode, BroaderConceptCode</code>)</td><td><code>Concepts</code> (<code>SchemeCode, ConceptCode</code>)</td><td><code>NARROWER</code></td></tr><tr><td><code>ConceptRelatedEdge</code></td><td><code>ConceptRelatedEdges</code></td><td><code>Concepts</code> (<code>FromSchemeCode, FromConceptCode</code>)</td><td><code>Concepts</code> (<code>ToSchemeCode, ToConceptCode</code>)</td><td><code>RELATED</code></td></tr><tr><td><code>CityInCountryEdge</code></td><td><code>Cities</code></td><td><code>Cities</code> (<code>IataCityCode</code>)</td><td><code>Countries</code> (<code>CountryCode</code>)</td><td><code>CITY_IN_COUNTRY</code></td></tr><tr><td><code>AirportInCityEdge</code></td><td><code>Airports</code></td><td><code>Airports</code> (<code>IataAirportCode</code>)</td><td><code>Cities</code> (<code>CityCode</code>)</td><td><code>AIRPORT_IN_CITY</code></td></tr><tr><td><code>AirportInCountryEdge</code></td><td><code>Airports</code></td><td><code>Airports</code> (<code>IataAirportCode</code>)</td><td><code>Countries</code> (<code>CountryCode</code>)</td><td><code>AIRPORT_IN_COUNTRY</code></td></tr><tr><td><code>RouteOriginAirportEdge</code></td><td><code>Routes</code></td><td><code>Routes</code> (<code>RouteKey</code>)</td><td><code>Airports</code> (<code>OriginAirportCode</code>)</td><td><code>ORIGIN_AIRPORT</code></td></tr><tr><td><code>RouteDestinationAirportEdge</code></td><td><code>Routes</code></td><td><code>Routes</code> (<code>RouteKey</code>)</td><td><code>Airports</code> (<code>DestinationAirportCode</code>)</td><td><code>DESTINATION_AIRPORT</code></td></tr><tr><td><code>AircraftOfTypeEdge</code></td><td><code>Aircrafts</code></td><td><code>Aircrafts</code> (<code>RegistrationNumber</code>)</td><td><code>AircraftTypes</code> (<code>AircraftTypeCode</code>)</td><td><code>OF_TYPE</code></td></tr><tr><td><code>AircraftOwnedOrLeasedByEdge</code></td><td><code>Aircrafts</code></td><td><code>Aircrafts</code> (<code>RegistrationNumber</code>)</td><td><code>Organisations</code> (<code>OwnedOrLeasedByOrganisationId</code>)</td><td><code>OWNED_OR_LEASED_BY</code></td></tr><tr><td><code>AirlineMemberOfAllianceEdge</code></td><td><code>Airlines</code></td><td><code>Airlines</code> (<code>OrganisationId</code>)</td><td><code>Alliances</code> (<code>MemberOfAllianceId</code>)</td><td><code>MEMBER_OF</code></td></tr><tr><td><code>OrganisationSubsidiaryOfEdge</code></td><td><code>Organisations</code></td><td><code>Organisations</code> (<code>OrganisationId</code>)</td><td><code>Organisations</code> (<code>SubsidiaryOfOrganisationId</code>)</td><td><code>SUBSIDIARY_OF</code></td></tr><tr><td><code>FlightOperatedByAirlineEdge</code></td><td><code>Flights</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Airlines</code> (<code>OperatedByAirlineId</code>)</td><td><code>OPERATED_BY_AIRLINE</code></td></tr><tr><td><code>FlightOperatedByAircraftEdge</code></td><td><code>Flights</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Aircrafts</code> (<code>OperatedByAircraftReg</code>)</td><td><code>OPERATED_BY_AIRCRAFT</code></td></tr><tr><td><code>FlightDepartsFromEdge</code></td><td><code>Flights</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Airports</code> (<code>DepartsFromAirportCode</code>)</td><td><code>DEPARTS_FROM</code></td></tr><tr><td><code>FlightArrivesAtEdge</code></td><td><code>Flights</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Airports</code> (<code>ArrivesAtAirportCode</code>)</td><td><code>ARRIVES_AT</code></td></tr><tr><td><code>FlightFliesRouteEdge</code></td><td><code>Flights</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Routes</code> (<code>FliesRouteKey</code>)</td><td><code>FLIES_ROUTE</code></td></tr><tr><td><code>FlightDelays</code></td><td><code>FlightDelays</code></td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>Delays</code> (<code>DelayId</code>)</td><td><code>HAS_DELAY</code></td></tr><tr><td><code>DelayHasCodeEdge</code></td><td><code>Delays</code></td><td><code>Delays</code> (<code>DelayId</code>)</td><td><code>Concepts</code> (<code>DelayCodeScheme, DelayCode</code>)</td><td><code>HAS_DELAY_CODE</code></td></tr><tr><td><code>LoyaltyProgrammeOwnedByEdge</code></td><td><code>LoyaltyProgrammes</code></td><td><code>LoyaltyProgrammes</code> (<code>ProgrammeCode</code>)</td><td><code>Organisations</code> (<code>OwnedByOrganisationId</code>)</td><td><code>OWNED_BY</code></td></tr><tr><td><code>PersonLoyaltyAccounts</code></td><td><code>PersonLoyaltyAccounts</code></td><td><code>People</code> (<code>PersonId</code>)</td><td><code>LoyaltyAccounts</code> (<code>MemberProfileId</code>)</td><td><code>HOLDS_ACCOUNT</code></td></tr><tr><td><code>LoyaltyAccountEnrolledInEdge</code></td><td><code>LoyaltyAccounts</code></td><td><code>LoyaltyAccounts</code> (<code>MemberProfileId</code>)</td><td><code>LoyaltyProgrammes</code> (<code>EnrolledInProgrammeCode</code>)</td><td><code>ENROLLED_IN</code></td></tr><tr><td><code>LoyaltyAccountHasTierEdge</code></td><td><code>LoyaltyAccounts</code></td><td><code>LoyaltyAccounts</code> (<code>MemberProfileId</code>)</td><td><code>Concepts</code> (<code>TierCodeScheme, TierCode</code>)</td><td><code>HAS_TIER</code></td></tr><tr><td><code>LoyaltyAccountTierStatuses</code></td><td><code>LoyaltyAccountTierStatuses</code></td><td><code>LoyaltyAccounts</code> (<code>MemberProfileId</code>)</td><td><code>TierStatuses</code> (<code>TierStatusId</code>)</td><td><code>HAS_TIER_STATUS</code></td></tr><tr><td><code>TierStatusHasTierEdge</code></td><td><code>TierStatuses</code></td><td><code>TierStatuses</code> (<code>TierStatusId</code>)</td><td><code>Concepts</code> (<code>TierCodeScheme, TierCode</code>)</td><td><code>TIER_STATUS_HAS_TIER</code></td></tr><tr><td><code>AccrualAccruedToEdge</code></td><td><code>Accruals</code></td><td><code>Accruals</code> (<code>AccrualId</code>)</td><td><code>LoyaltyAccounts</code> (<code>AccruedToAccountId</code>)</td><td><code>ACCRUED_TO</code></td></tr><tr><td><code>AccrualWithPartnerEdge</code></td><td><code>Accruals</code></td><td><code>Accruals</code> (<code>AccrualId</code>)</td><td><code>LoyaltyPartners</code> (<code>AccruedWithPartnerId</code>)</td><td><code>ACCRUED_WITH_PARTNER</code></td></tr><tr><td><code>AccrualHasSourceTypeEdge</code></td><td><code>Accruals</code></td><td><code>Accruals</code> (<code>AccrualId</code>)</td><td><code>Concepts</code> (<code>AccrualSourceTypeScheme, AccrualSourceTypeCode</code>)</td><td><code>HAS_ACCRUAL_SOURCE_TYPE</code></td></tr><tr><td><code>RedemptionRedeemedFromEdge</code></td><td><code>Redemptions</code></td><td><code>Redemptions</code> (<code>RedemptionId</code>)</td><td><code>LoyaltyAccounts</code> (<code>RedeemedFromAccountId</code>)</td><td><code>REDEEMED_FROM</code></td></tr><tr><td><code>RedemptionHasTypeEdge</code></td><td><code>Redemptions</code></td><td><code>Redemptions</code> (<code>RedemptionId</code>)</td><td><code>Concepts</code> (<code>RedemptionTypeScheme, RedemptionTypeCode</code>)</td><td><code>HAS_REDEMPTION_TYPE</code></td></tr><tr><td><code>PosOwnedByEdge</code></td><td><code>PointsOfSale</code></td><td><code>PointsOfSale</code> (<code>PosCode</code>)</td><td><code>Organisations</code> (<code>OwnedByOrganisationId</code>)</td><td><code>OWNED_BY</code></td></tr><tr><td><code>PosCountryEdge</code></td><td><code>PointsOfSale</code></td><td><code>PointsOfSale</code> (<code>PosCode</code>)</td><td><code>Countries</code> (<code>PosCountryCode</code>)</td><td><code>POS_COUNTRY</code></td></tr><tr><td><code>BookingBookedThroughEdge</code></td><td><code>Bookings</code></td><td><code>Bookings</code> (<code>BookingKey</code>)</td><td><code>PointsOfSale</code> (<code>BookedThroughPosCode</code>)</td><td><code>BOOKED_THROUGH</code></td></tr><tr><td><code>BookingPassengers</code></td><td><code>BookingPassengers</code></td><td><code>Bookings</code> (<code>BookingKey</code>)</td><td><code>Passengers</code> (<code>PassengerKey</code>)</td><td><code>INCLUDES_PASSENGER</code></td></tr><tr><td><code>BookingJourneys</code></td><td><code>BookingJourneys</code></td><td><code>Bookings</code> (<code>BookingKey</code>)</td><td><code>Journeys</code> (<code>JourneyKey</code>)</td><td><code>HAS_JOURNEY</code></td></tr><tr><td><code>BookingSegments</code></td><td><code>BookingSegments</code></td><td><code>Bookings</code> (<code>BookingKey</code>)</td><td><code>BookedSegments</code> (<code>BookedSegmentKey</code>)</td><td><code>HAS_SEGMENT</code></td></tr><tr><td><code>PassengerPlayedByEdge</code></td><td><code>Passengers</code></td><td><code>Passengers</code> (<code>PassengerKey</code>)</td><td><code>People</code> (<code>PlayedByPersonId</code>)</td><td><code>PLAYED_BY</code></td></tr><tr><td><code>PassengerCreditedToEdge</code></td><td><code>Passengers</code></td><td><code>Passengers</code> (<code>PassengerKey</code>)</td><td><code>LoyaltyAccounts</code> (<code>CreditedToAccountId</code>)</td><td><code>CREDITED_TO</code></td></tr><tr><td><code>BookedSegmentPartOfJourneyEdge</code></td><td><code>BookedSegments</code></td><td><code>BookedSegments</code> (<code>BookedSegmentKey</code>)</td><td><code>Journeys</code> (<code>PartOfJourneyKey</code>)</td><td><code>PART_OF_JOURNEY</code></td></tr><tr><td><code>BookedSegmentOperatedAsEdge</code></td><td><code>BookedSegments</code></td><td><code>BookedSegments</code> (<code>BookedSegmentKey</code>)</td><td><code>FlightSegments</code> (<code>OperatedAsFlightSegmentKey</code>)</td><td><code>OPERATED_AS</code></td></tr><tr><td><code>FlightSegmentFlights</code></td><td><code>FlightSegmentFlights</code></td><td><code>FlightSegments</code> (<code>FlightSegmentKey</code>)</td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>OPERATED_VIA</code></td></tr><tr><td><code>BookedSegmentTransportModeEdge</code></td><td><code>BookedSegments</code></td><td><code>BookedSegments</code> (<code>BookedSegmentKey</code>)</td><td><code>Concepts</code> (<code>TransportModeScheme, TransportModeCode</code>)</td><td><code>HAS_TRANSPORT_MODE</code></td></tr><tr><td><code>BookedSegmentBookingClassEdge</code></td><td><code>BookedSegments</code></td><td><code>BookedSegments</code> (<code>BookedSegmentKey</code>)</td><td><code>Concepts</code> (<code>BookingClassScheme, BookingClassCode</code>)</td><td><code>HAS_BOOKING_CLASS</code></td></tr><tr><td><code>ConnectionInboundSegmentEdge</code></td><td><code>Connections</code></td><td><code>Connections</code> (<code>ConnectionKey</code>)</td><td><code>BookedSegments</code> (<code>InboundSegmentKey</code>)</td><td><code>INBOUND_SEGMENT</code></td></tr><tr><td><code>ConnectionOutboundSegmentEdge</code></td><td><code>Connections</code></td><td><code>Connections</code> (<code>ConnectionKey</code>)</td><td><code>BookedSegments</code> (<code>OutboundSegmentKey</code>)</td><td><code>OUTBOUND_SEGMENT</code></td></tr><tr><td><code>ConnectionConnectsAtEdge</code></td><td><code>Connections</code></td><td><code>Connections</code> (<code>ConnectionKey</code>)</td><td><code>Airports</code> (<code>ConnectsAtAirportCode</code>)</td><td><code>CONNECTS_AT</code></td></tr><tr><td><code>SsrForPassengerEdge</code></td><td><code>SpecialServiceRequests</code></td><td><code>SpecialServiceRequests</code> (<code>SsrKey</code>)</td><td><code>Passengers</code> (<code>SsrForPassengerKey</code>)</td><td><code>SSR_FOR_PASSENGER</code></td></tr><tr><td><code>SsrForSegmentEdge</code></td><td><code>SpecialServiceRequests</code></td><td><code>SpecialServiceRequests</code> (<code>SsrKey</code>)</td><td><code>BookedSegments</code> (<code>SsrForSegmentKey</code>)</td><td><code>SSR_FOR_SEGMENT</code></td></tr><tr><td><code>SsrHasTypeEdge</code></td><td><code>SpecialServiceRequests</code></td><td><code>SpecialServiceRequests</code> (<code>SsrKey</code>)</td><td><code>Concepts</code> (<code>SsrTypeScheme, SsrTypeCode</code>)</td><td><code>HAS_SSR_TYPE</code></td></tr><tr><td><code>SeatForPassengerEdge</code></td><td><code>SeatAssignments</code></td><td><code>SeatAssignments</code> (<code>SeatAssignmentKey</code>)</td><td><code>Passengers</code> (<code>SeatForPassengerKey</code>)</td><td><code>SEAT_FOR_PASSENGER</code></td></tr><tr><td><code>SeatOnSegmentEdge</code></td><td><code>SeatAssignments</code></td><td><code>SeatAssignments</code> (<code>SeatAssignmentKey</code>)</td><td><code>BookedSegments</code> (<code>SeatOnSegmentKey</code>)</td><td><code>SEAT_ON_SEGMENT</code></td></tr><tr><td><code>AllowanceForSegmentEdge</code></td><td><code>BaggageAllowances</code></td><td><code>BaggageAllowances</code> (<code>AllowanceId</code>)</td><td><code>BookedSegments</code> (<code>AllowanceForSegmentKey</code>)</td><td><code>ALLOWANCE_FOR_SEGMENT</code></td></tr><tr><td><code>TicketForBookingEdge</code></td><td><code>Tickets</code></td><td><code>Tickets</code> (<code>DocumentNumber</code>)</td><td><code>Bookings</code> (<code>TicketForBookingKey</code>)</td><td><code>TICKET_FOR_BOOKING</code></td></tr><tr><td><code>TicketForPassengerEdge</code></td><td><code>Tickets</code></td><td><code>Tickets</code> (<code>DocumentNumber</code>)</td><td><code>Passengers</code> (<code>TicketForPassengerKey</code>)</td><td><code>TICKET_FOR_PASSENGER</code></td></tr><tr><td><code>EmdForBookingEdge</code></td><td><code>Emds</code></td><td><code>Emds</code> (<code>DocumentNumber</code>)</td><td><code>Bookings</code> (<code>EmdForBookingKey</code>)</td><td><code>EMD_FOR_BOOKING</code></td></tr><tr><td><code>TicketCoupons</code></td><td><code>TicketCoupons</code></td><td><code>Tickets</code> (<code>DocumentNumber</code>)</td><td><code>Coupons</code> (<code>CouponKey</code>)</td><td><code>HAS_COUPON</code></td></tr><tr><td><code>CouponForSegmentEdge</code></td><td><code>Coupons</code></td><td><code>Coupons</code> (<code>CouponKey</code>)</td><td><code>BookedSegments</code> (<code>CouponForSegmentKey</code>)</td><td><code>COUPON_FOR_SEGMENT</code></td></tr><tr><td><code>PersonTravelDocuments</code></td><td><code>PersonTravelDocuments</code></td><td><code>People</code> (<code>PersonId</code>)</td><td><code>TravelDocuments</code> (<code>TravelDocumentKey</code>)</td><td><code>HOLDS_TRAVEL_DOCUMENT</code></td></tr><tr><td><code>TravelDocumentIssuedByCountryEdge</code></td><td><code>TravelDocuments</code></td><td><code>TravelDocuments</code> (<code>TravelDocumentKey</code>)</td><td><code>Countries</code> (<code>IssuedByCountryCode</code>)</td><td><code>ISSUED_BY_COUNTRY</code></td></tr><tr><td><code>CheckInForPassengerEdge</code></td><td><code>CheckIns</code></td><td><code>CheckIns</code> (<code>CheckInId</code>)</td><td><code>Passengers</code> (<code>CheckInForPassengerKey</code>)</td><td><code>CHECK_IN_FOR_PASSENGER</code></td></tr><tr><td><code>CheckInForFlightEdge</code></td><td><code>CheckIns</code></td><td><code>CheckIns</code> (<code>CheckInId</code>)</td><td><code>Flights</code> (<code>CheckInForFlightKey</code>)</td><td><code>CHECK_IN_FOR_FLIGHT</code></td></tr><tr><td><code>BoardingForPassengerEdge</code></td><td><code>Boardings</code></td><td><code>Boardings</code> (<code>BoardingId</code>)</td><td><code>Passengers</code> (<code>BoardingForPassengerKey</code>)</td><td><code>BOARDING_FOR_PASSENGER</code></td></tr><tr><td><code>BoardingForFlightEdge</code></td><td><code>Boardings</code></td><td><code>Boardings</code> (<code>BoardingId</code>)</td><td><code>Flights</code> (<code>BoardingForFlightKey</code>)</td><td><code>BOARDING_FOR_FLIGHT</code></td></tr><tr><td><code>BagCheckedByPassengerEdge</code></td><td><code>Bags</code></td><td><code>Bags</code> (<code>BagTagNumber</code>)</td><td><code>Passengers</code> (<code>CheckedByPassengerKey</code>)</td><td><code>CHECKED_BY_PASSENGER</code></td></tr><tr><td><code>BagEventForBagEdge</code></td><td><code>BagEvents</code></td><td><code>BagEvents</code> (<code>BagEventId</code>)</td><td><code>Bags</code> (<code>EventForBagTagNumber</code>)</td><td><code>EVENT_FOR_BAG</code></td></tr><tr><td><code>BagEventAtAirportEdge</code></td><td><code>BagEvents</code></td><td><code>BagEvents</code> (<code>BagEventId</code>)</td><td><code>Airports</code> (<code>EventAtAirportCode</code>)</td><td><code>EVENT_AT_AIRPORT</code></td></tr><tr><td><code>BagEventForFlightEdge</code></td><td><code>BagEvents</code></td><td><code>BagEvents</code> (<code>BagEventId</code>)</td><td><code>Flights</code> (<code>EventForFlightKey</code>)</td><td><code>EVENT_FOR_FLIGHT</code></td></tr><tr><td><code>BagEventHasTypeEdge</code></td><td><code>BagEvents</code></td><td><code>BagEvents</code> (<code>BagEventId</code>)</td><td><code>Concepts</code> (<code>BagEventTypeScheme, BagEventTypeCode</code>)</td><td><code>HAS_BAG_EVENT_TYPE</code></td></tr><tr><td><code>MishandledBagCaseBags</code></td><td><code>MishandledBagCaseBags</code></td><td><code>MishandledBagCases</code> (<code>CaseFileReference</code>)</td><td><code>Bags</code> (<code>BagTagNumber</code>)</td><td><code>CASE_COVERS_BAG</code></td></tr><tr><td><code>MishandledBagCaseReflights</code></td><td><code>MishandledBagCaseReflights</code></td><td><code>MishandledBagCases</code> (<code>CaseFileReference</code>)</td><td><code>Flights</code> (<code>FlightKey</code>)</td><td><code>REFLIGHTED_ON</code></td></tr><tr><td><code>CrewMemberBasedAtAirportEdge</code></td><td><code>CrewMembers</code></td><td><code>CrewMembers</code> (<code>CrewMemberId</code>)</td><td><code>Airports</code> (<code>BasedAtAirportCode</code>)</td><td><code>BASED_AT_AIRPORT</code></td></tr><tr><td><code>CrewAssignmentAssignedCrewEdge</code></td><td><code>CrewAssignments</code></td><td><code>CrewAssignments</code> (<code>AssignmentId</code>)</td><td><code>CrewMembers</code> (<code>AssignedCrewMemberId</code>)</td><td><code>ASSIGNED_CREW</code></td></tr><tr><td><code>CrewAssignmentToFlightEdge</code></td><td><code>CrewAssignments</code></td><td><code>CrewAssignments</code> (<code>AssignmentId</code>)</td><td><code>Flights</code> (<code>AssignedToFlightKey</code>)</td><td><code>ASSIGNED_TO_FLIGHT</code></td></tr><tr><td><code>VoyageReportForFlightEdge</code></td><td><code>VoyageReports</code></td><td><code>VoyageReports</code> (<code>VoyageReportId</code>)</td><td><code>Flights</code> (<code>ReportForFlightKey</code>)</td><td><code>REPORT_FOR_FLIGHT</code></td></tr><tr><td><code>VoyageReportSubmittedByCrewEdge</code></td><td><code>VoyageReports</code></td><td><code>VoyageReports</code> (<code>VoyageReportId</code>)</td><td><code>CrewMembers</code> (<code>SubmittedByCrewMemberId</code>)</td><td><code>SUBMITTED_BY_CREW</code></td></tr><tr><td><code>VoyageReportObservations</code></td><td><code>VoyageReportObservations</code></td><td><code>VoyageReports</code> (<code>VoyageReportId</code>)</td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>CONTAINS_OBSERVATION</code></td></tr><tr><td><code>ObservationPrimaryCategoryEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Concepts</code> (<code>PrimaryCategoryScheme, PrimaryCategoryCode</code>)</td><td><code>PRIMARY_CATEGORY</code></td></tr><tr><td><code>ObservationHasPolarityEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Concepts</code> (<code>PolarityScheme, PolarityCode</code>)</td><td><code>HAS_POLARITY</code></td></tr><tr><td><code>ObservationHasReviewStatusEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Concepts</code> (<code>ReviewStatusScheme, ReviewStatusCode</code>)</td><td><code>HAS_REVIEW_STATUS</code></td></tr><tr><td><code>ObservationAttributedToEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Organisations</code> (<code>AttributedToOrganisationId</code>)</td><td><code>ATTRIBUTED_TO</code></td></tr><tr><td><code>ObservationObservedAtStationEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Airports</code> (<code>ObservedAtStationAirportCode</code>)</td><td><code>OBSERVED_AT_STATION</code></td></tr><tr><td><code>ObservationSupersededByEdge</code></td><td><code>Observations</code></td><td><code>Observations</code> (<code>ObservationId</code>)</td><td><code>Observations</code> (<code>SupersededByObservationId</code>)</td><td><code>SUPERSEDED_BY</code></td></tr><tr><td><code>BriefingPackForFlightEdge</code></td><td><code>BriefingPacks</code></td><td><code>BriefingPacks</code> (<code>BriefingPackId</code>)</td><td><code>Flights</code> (<code>BriefingForFlightKey</code>)</td><td><code>BRIEFING_FOR_FLIGHT</code></td></tr><tr><td><code>RetailOutletAtAirportEdge</code></td><td><code>RetailOutlets</code></td><td><code>RetailOutlets</code> (<code>OutletCode</code>)</td><td><code>Airports</code> (<code>OutletAtAirportCode</code>)</td><td><code>OUTLET_AT_AIRPORT</code></td></tr><tr><td><code>RetailProductInCategoryEdge</code></td><td><code>RetailProducts</code></td><td><code>RetailProducts</code> (<code>SkuCode</code>)</td><td><code>Concepts</code> (<code>CategoryScheme, CategoryCode</code>)</td><td><code>IN_CATEGORY</code></td></tr><tr><td><code>RetailSaleAtOutletEdge</code></td><td><code>RetailSales</code></td><td><code>RetailSales</code> (<code>SaleId</code>)</td><td><code>RetailOutlets</code> (<code>AtOutletCode</code>)</td><td><code>AT_OUTLET</code></td></tr><tr><td><code>RetailSaleEarnsAccrualEdge</code></td><td><code>RetailSales</code></td><td><code>RetailSales</code> (<code>SaleId</code>)</td><td><code>Accruals</code> (<code>EarnsAccrualId</code>)</td><td><code>EARNS_ACCRUAL</code></td></tr><tr><td><code>RetailSalePaidWithRedemptionEdge</code></td><td><code>RetailSales</code></td><td><code>RetailSales</code> (<code>SaleId</code>)</td><td><code>Redemptions</code> (<code>PaidWithRedemptionId</code>)</td><td><code>PAID_WITH_REDEMPTION</code></td></tr><tr><td><code>RetailSaleBoardingPassFlightEdge</code></td><td><code>RetailSales</code></td><td><code>RetailSales</code> (<code>SaleId</code>)</td><td><code>Flights</code> (<code>BoardingPassFlightKey</code>)</td><td><code>BOARDING_PASS_FLIGHT</code></td></tr><tr><td><code>RetailSaleHasLines</code></td><td><code>RetailSaleHasLines</code></td><td><code>RetailSales</code> (<code>SaleId</code>)</td><td><code>RetailSaleLines</code> (<code>SaleLineId</code>)</td><td><code>HAS_LINE</code></td></tr><tr><td><code>RetailSaleLineForProductEdge</code></td><td><code>RetailSaleLines</code></td><td><code>RetailSaleLines</code> (<code>SaleLineId</code>)</td><td><code>RetailProducts</code> (<code>ForProductSkuCode</code>)</td><td><code>FOR_PRODUCT</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Domain &amp; Object Properties</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>SKOS Hierarchy &amp; Mapping</strong><br><code>skos:inScheme</code>, <code>skos:broader</code>, <code>skos:related</code></td>
-          <td><code>Concepts</code> &rarr; <code>ConceptSchemes</code> / <code>Concepts</code></td>
-          <td><code>ConceptInSchemeEdge</code>, <code>ConceptBroaderEdge</code>, <code>ConceptNarrowerEdge</code>, <code>ConceptRelatedEdge</code></td>
-          <td><span class="label-pill">:IN_SCHEME</span> <span class="label-pill">:BROADER</span> <span class="label-pill">:NARROWER</span> <span class="label-pill">:RELATED</span></td>
-          <td>Bidirectional <code>BROADER</code>/<code>NARROWER</code> aliases over <code>ConceptBroaderEdges</code>; <code>RELATED</code> exposes <code>RelationType</code>.</td>
-        </tr>
-        <tr>
-          <td><strong>Core Reference</strong><br><code>cityInCountry</code>, <code>airportInCity</code>, <code>originAirport</code>, <code>subsidiaryOf</code>, etc. (9 edges)</td>
-          <td><code>Cities</code>, <code>Airports</code>, <code>Routes</code>, <code>Aircrafts</code>, <code>Airlines</code>, <code>Organisations</code></td>
-          <td><code>CityInCountryEdge</code>, <code>OrganisationSubsidiaryOfEdge</code>, etc.</td>
-          <td><span class="label-pill">:CITY_IN_COUNTRY</span> <span class="label-pill">:SUBSIDIARY_OF</span> <span class="label-pill">:MEMBER_OF</span></td>
-          <td>Includes self-referencing <code>OrganisationSubsidiaryOfEdge</code> and <code>AircraftOwnedOrLeasedByEdge</code>.</td>
-        </tr>
-        <tr>
-          <td><strong>Flight Operations</strong><br><code>operatedByAirline</code>, <code>hasDelay</code>, <code>hasDelayCode</code>, etc. (7 edges)</td>
-          <td><code>Flights</code> &rarr; <code>Airlines</code>, <code>Aircrafts</code>, <code>Airports</code>, <code>Routes</code>, <code>Delays</code> &rarr; <code>Concepts</code></td>
-          <td><code>FlightOperatedByAirlineEdge</code>, <code>FlightDelays</code>, <code>DelayHasCodeEdge</code>, etc.</td>
-          <td><span class="label-pill">:OPERATED_BY_AIRLINE</span> <span class="label-pill">:HAS_DELAY</span> <span class="label-pill">:HAS_DELAY_CODE</span></td>
-          <td><code>DelayHasCodeEdge</code> links to <code>Concepts</code> via stored <code>DelayCodeScheme</code>.</td>
-        </tr>
-        <tr>
-          <td><strong>Loyalty</strong><br><code>holdsAccount</code>, <code>hasTier</code>, <code>accruedTo</code>, <code>redeemedFrom</code>, etc. (11 edges)</td>
-          <td><code>People</code>, <code>LoyaltyAccounts</code>, <code>TierStatuses</code>, <code>Accruals</code>, <code>Redemptions</code></td>
-          <td><code>PersonLoyaltyAccounts</code>, <code>LoyaltyAccountHasTierEdge</code>, etc.</td>
-          <td><span class="label-pill">:HOLDS_ACCOUNT</span> <span class="label-pill">:HAS_TIER</span> <span class="label-pill">:ACCRUED_TO</span></td>
-          <td>Many-to-many join tables (<code>PersonLoyaltyAccounts</code>, <code>LoyaltyAccountTierStatuses</code>) exposed as edges.</td>
-        </tr>
-        <tr>
-          <td><strong>Reservations &amp; Airport</strong><br><code>bookedThrough</code>, <code>includesPassenger</code>, <code>hasSsrType</code>, <code>checkInForFlight</code>, etc. (31 edges)</td>
-          <td><code>Bookings</code>, <code>Passengers</code>, <code>BookedSegments</code>, <code>Connections</code>, <code>Tickets</code>, etc.</td>
-          <td><code>BookingPassengers</code>, <code>SsrHasTypeEdge</code>, <code>CheckInForFlightEdge</code>, etc.</td>
-          <td><span class="label-pill">:INCLUDES_PASSENGER</span> <span class="label-pill">:HAS_SSR_TYPE</span> <span class="label-pill">:CHECK_IN_FOR_FLIGHT</span></td>
-          <td>All 31 object properties mapped; SKOS edges use composite <code>(SchemeCode, ConceptCode)</code> keys.</td>
-        </tr>
-        <tr>
-          <td><strong>Baggage</strong><br><code>checkedByPassenger</code>, <code>eventForBag</code>, <code>hasBagEventType</code>, <code>reflightedOn</code> (7 edges)</td>
-          <td><code>Bags</code>, <code>BagEvents</code>, <code>MishandledBagCases</code></td>
-          <td><code>BagCheckedByPassengerEdge</code>, <code>BagEventHasTypeEdge</code>, <code>MishandledBagCaseReflights</code></td>
-          <td><span class="label-pill">:CHECKED_BY_PASSENGER</span> <span class="label-pill">:HAS_BAG_EVENT_TYPE</span> <span class="label-pill">:REFLIGHTED_ON</span></td>
-          <td>Tracks bag lifecycle from check-in to mishandled recovery reflight.</td>
-        </tr>
-        <tr>
-          <td><strong>Crew &amp; Voyage Intelligence</strong><br><code>assignedCrew</code>, <code>containsObservation</code>, <code>primaryCategory</code>, <code>supersededBy</code> (13 edges)</td>
-          <td><code>CrewMembers</code>, <code>CrewAssignments</code>, <code>VoyageReports</code>, <code>Observations</code>, <code>BriefingPacks</code></td>
-          <td><code>VoyageReportObservations</code>, <code>ObservationPrimaryCategoryEdge</code>, <code>ObservationSupersededByEdge</code></td>
-          <td><span class="label-pill">:CONTAINS_OBSERVATION</span> <span class="label-pill">:PRIMARY_CATEGORY</span> <span class="label-pill">:SUPERSEDED_BY</span></td>
-          <td>Self-referencing <code>ObservationSupersededByEdge</code> and <code>ObservationAttributedToEdge</code> included.</td>
-        </tr>
-        <tr>
-          <td><strong>Airport Duty-Free Retail</strong><br><code>outletAtAirport</code>, <code>inCategory</code>, <code>earnsAccrual</code>, <code>hasLine</code> (8 edges)</td>
-          <td><code>RetailOutlets</code>, <code>RetailProducts</code>, <code>RetailSales</code>, <code>RetailSaleLines</code></td>
-          <td><code>RetailSaleAtOutletEdge</code>, <code>RetailSaleEarnsAccrualEdge</code>, <code>RetailSaleHasLines</code></td>
-          <td><span class="label-pill">:AT_OUTLET</span> <span class="label-pill">:EARNS_ACCRUAL</span> <span class="label-pill">:HAS_LINE</span></td>
-          <td>Connects retail transactions to Loyalty (<code>Accruals</code>/<code>Redemptions</code>) and FlightOps (<code>Flights</code>).</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -623,32 +450,43 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>SKOS Hierarchy Rollup:</strong><br>Aggregate flight delays by parent SKOS delay group</td>
+          <td><strong>Polymorphic Class Query:</strong><br>Query across abstract <code>AccountableDocument</code> superclass labels (<code>Tickets</code> &amp; <code>Emds</code>)</td>
           <td>
             <div class="query-box">GRAPH SkybridgeAviationGraph
-MATCH (f:Flight)-[:HAS_DELAY]->(d:Delay)-[:HAS_DELAY_CODE]->(c:SkosConcept)-[:BROADER*1..2]->(grp:SkosConcept)
-WHERE grp.IsTopConcept = TRUE
-RETURN grp.PrefLabel AS DelayGroup, COUNT(d) AS DelayCount, SUM(d.DelayMinutes) AS TotalMinutes;</div>
+MATCH (doc:AccountableDocument)
+WHERE doc.IssuedDate >= DATE '2025-01-01'
+RETURN doc.DocumentNumber, doc.TotalAmountUsd;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Cross-Scheme SKOS + Crew Intelligence:</strong><br>Link passenger SSRs to inflight catering observations</td>
+          <td><strong>SKOS Hierarchy &amp; Assignability Traversal:</strong><br>Find flights delayed by a concrete leaf IATA delay code under a parent group</td>
           <td>
             <div class="query-box">GRAPH SkybridgeAviationGraph
-MATCH (ssr:SpecialServiceRequest)-[:HAS_SSR_TYPE]->(sc:SkosConcept)-[:RELATED]->(oc:SkosConcept)&lt;-[:PRIMARY_CATEGORY]-(obs:Observation)
-RETURN sc.ConceptCode AS SsrType, oc.ConceptCode AS ObsCategory, obs.Summary;</div>
+MATCH (f:Flight)-[:HAS_DELAY]->(d:Delay)-[:HAS_DELAY_CODE]->(c:SkosConcept)-[:BROADER*1..2]->(grp:SkosConcept)
+WHERE grp.ConceptCode = 'GRP_PASSENGER_BAGGAGE'
+RETURN f.FlightKey, d.DelayMinutes, c.ConceptCode, c.PrefLabel;</div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Cross-Domain Multi-Hop Traversal:</strong><br>Connect Duty-Free Retail Sales to Loyalty Accruals and Operating Flights</td>
+          <td>
+            <div class="query-box">GRAPH SkybridgeAviationGraph
+MATCH (s:RetailSale)-[:AT_OUTLET]->(o:RetailOutlet)-[:OUTLET_AT_AIRPORT]->(a:Airport),
+      (s)-[:EARNS_ACCRUAL]->(acc:Accrual)-[:ACCRUED_TO]->(acct:LoyaltyAccount)
+RETURN a.IataAirportCode, o.OutletName, acct.MembershipNumber, acc.RewardMilesEarned;</div>
           </td>
         </tr>
       </tbody>
     </table>
 
+    <!-- Invariants Checklist -->
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
-      <strong>Spanner Engine Invariant Verifications:</strong>
+      <strong>Spanner Engine &amp; Semantic Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Uniform Label Signatures:</strong> <code>LABEL Organisation</code> and <code>LABEL AccountableDocument</code> expose identical property names and types across all implementing tables.</li>
-        <li><strong>No Duplicate Label Collisions:</strong> All 48 node tables use pluralized table names while class labels remain singular; <code>SkosConcept</code> avoids collision with <code>avup:Concept</code>.</li>
-        <li><strong>SKOS Helper Column Hygiene:</strong> Synthetic <code>*Scheme</code> and <code>*Assignable</code> generated columns are excluded from all <code>NODE TABLE ... PROPERTIES (...)</code> clauses.</li>
-        <li><strong>Deprecated Term Hygiene:</strong> All 13 deprecated OWL datatype properties are cleanly excluded from physical tables and graph labels.</li>
+        <li><strong>8-Dimension Audit:</strong> 46/46 OWL leaf classes mapped (100%), 124/124 DatatypeProperties propagated, 13 deprecated properties cleanly excluded (0 leaked), and 100/100 FKs wired to 92 Property Graph edges across 48 node tables.</li>
+        <li><strong>Label Property Signature Uniformity:</strong> Shared labels (<code>Organisation</code>, <code>AccountableDocument</code>, <code>Event</code>, <code>Entity</code>, <code>Agent</code>, <code>Document</code>, <code>Place</code>, <code>OWNED_BY</code>) expose identical property names and types.</li>
+        <li><strong>No Duplicate Label Collision:</strong> All physical table names are pluralized (e.g., <code>Airports</code>, <code>Flights</code>, <code>Tickets</code>) while explicit graph labels are singular (<code>Airport</code>, <code>Flight</code>, <code>Ticket</code>), avoiding Spanner's <code>DEFAULT LABEL</code> collision.</li>
+        <li><strong>Unified SKOS 4-Table Pattern:</strong> <code>ConceptSchemes</code>, <code>Concepts</code>, <code>ConceptBroaderEdges</code>, and <code>ConceptRelatedEdges</code> are wired with <code>STORED</code> generated <code>*Scheme</code> and <code>*Assignable</code> columns for composite FK enforcement, without leaking helper columns into LPG node properties.</li>
       </ul>
     </div>
   

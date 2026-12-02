@@ -109,7 +109,6 @@
       font-family: ui-monospace, monospace;
       font-size: 12px;
       overflow-x: auto;
-      white-space: pre;
     }
 
     .label-pill {
@@ -142,26 +141,26 @@
         <h1>RDF/SHACL to Spanner LPG Translation &amp; Validation</h1>
         <div class="meta-bar" style="margin-top: 6px; margin-bottom: 0;">
           <div>Ontology: <code>logistics.ttl</code></div>
-          <div>SHACL: <code>logistics_shacl.ttl</code></div>
-          <div>Target DDL: <code>logistics_spanner.sql</code> (<code>LogisticsGraph</code>)</div>
+          <div>SHACL: <code>logistics.shacl.ttl</code></div>
+          <div>Target DDL: <code>LogisticsGraph (GoogleSQL)</code></div>
         </div>
       </div>
-      <div class="status-badge">🟢 100% VALIDATED</div>
+      <div class="status-badge">ð¢ 100% VALIDATED</div>
     </div>
 
     <!-- Quick Metric Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="num">3</div>
-        <div class="label">Node Tables</div>
+        <div class="num">3 / 3</div>
+        <div class="label">Node Tables (100%)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">2</div>
-        <div class="label">Edge Mappings</div>
+        <div class="num">2 / 2</div>
+        <div class="label">Edge Mappings (100%)</div>
       </div>
       <div class="kpi-card">
-        <div class="num">12</div>
-        <div class="label">Propagated Properties</div>
+        <div class="num">12 / 12</div>
+        <div class="label">Datatype Properties</div>
       </div>
       <div class="kpi-card">
         <div class="num">0</div>
@@ -408,116 +407,21 @@ flowchart TD
 
     Warehouses[&quot;&lt;b&gt;Warehouses&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ WarehouseId: STRING(36) [PK]&lt;br&gt;+ WarehouseCode: STRING(12)&lt;br&gt;+ IsoCountryCode: STRING(2)&quot;]:::concrete
     Carriers[&quot;&lt;b&gt;Carriers&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ CarrierId: STRING(36) [PK]&lt;br&gt;+ CarrierCode: STRING(8)&lt;br&gt;+ CarrierName: STRING(128)&quot;]:::concrete
-    Shipments[&quot;&lt;b&gt;Shipments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShipmentId: STRING(36) [PK]&lt;br&gt;+ TrackingCode: STRING(16)&lt;br&gt;+ WeightKg: FLOAT64&lt;br&gt;+ PriorityTier: INT64&lt;br&gt;+ DispatchedDate: DATE&lt;br&gt;+ PromisedDeliveryDate: DATE&quot;]:::concrete
+    Shipments[&quot;&lt;b&gt;Shipments&lt;/b&gt;&lt;br&gt;&lt;i&gt;&amp;laquo;Spanner Table &amp;amp; Node&amp;raquo;&lt;/i&gt;&lt;br&gt;+ ShipmentId: STRING(36) [PK]&lt;br&gt;+ TrackingCode: STRING(16)&lt;br&gt;+ CustomsTariffCode: STRING(10)&lt;br&gt;+ WeightKg: FLOAT64&lt;br&gt;+ PriorityTier: INT64&lt;br&gt;+ DispatchedDate: DATE&lt;br&gt;+ PromisedDeliveryDate: DATE&lt;br&gt;+ QuotedPriceUsd: NUMERIC&lt;br&gt;+ MaxBudgetUsd: NUMERIC&quot;]:::concrete
 
     Shipments --&gt;|DISPATCHED_FROM| Warehouses
     Shipments --&gt;|HANDLED_BY| Carriers
     &lt;/div&gt;</code></pre></div></details>
 
-    <!-- 3. Node Table Mapping (Unified Class -> Node Mapping) -->
-    <h2>2. Node &amp; Class Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>OWL Class / Shape</th>
-          <th>Physical Spanner Table</th>
-          <th>Exposed GQL Labels</th>
-          <th>Flattened &amp; Inherited Columns</th>
-          <th>Mapping &amp; Optimization Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>ex:Warehouse</code><br><small style="color:var(--muted)"><code>ex:WarehouseShape</code></small></td>
-          <td><code>Warehouses</code></td>
-          <td>
-            <span class="label-pill">:Warehouse</span>
-          </td>
-          <td>
-            <code>WarehouseId STRING(36) [PK]</code><br>
-            <code>WarehouseCode STRING(12) NOT NULL</code><br>
-            <code>IsoCountryCode STRING(2) NOT NULL</code>
-          </td>
-          <td>Table-per-concrete-class with surrogate UUID PK. Enforces <code>sh:pattern</code> regexes via <code>REGEXP_CONTAINS</code> <code>CHECK</code> constraints. <code>rdfs:comment</code> mapped to <code>DEFAULT LABEL OPTIONS</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Carrier</code><br><small style="color:var(--muted)"><code>ex:CarrierShape</code></small></td>
-          <td><code>Carriers</code></td>
-          <td>
-            <span class="label-pill">:Carrier</span>
-          </td>
-          <td>
-            <code>CarrierId STRING(36) [PK]</code><br>
-            <code>CarrierCode STRING(8) NOT NULL</code><br>
-            <code>CarrierName STRING(128) NOT NULL</code>
-          </td>
-          <td>Table-per-concrete-class with surrogate UUID PK. Enforces <code>sh:maxLength</code> bounds and <code>sh:pattern</code> regex on <code>CarrierCode</code>.</td>
-        </tr>
-        <tr>
-          <td><code>ex:Shipment</code><br><small style="color:var(--muted)"><code>ex:ShipmentShape</code></small></td>
-          <td><code>Shipments</code></td>
-          <td>
-            <span class="label-pill">:Shipment</span>
-          </td>
-          <td>
-            <code>ShipmentId STRING(36) [PK]</code><br>
-            <code>TrackingCode STRING(16) NOT NULL</code><br>
-            <code>CustomsTariffCode STRING(10)</code><br>
-            <code>WeightKg FLOAT64 NOT NULL</code><br>
-            <code>PriorityTier INT64 NOT NULL</code><br>
-            <code>DispatchedDate DATE NOT NULL</code><br>
-            <code>PromisedDeliveryDate DATE NOT NULL</code><br>
-            <code>QuotedPriceUsd NUMERIC</code><br>
-            <code>MaxBudgetUsd NUMERIC</code><br>
-            <code>DispatchedFromWarehouseId STRING(36) NOT NULL</code><br>
-            <code>HandledByCarrierId STRING(36) NOT NULL</code>
-          </td>
-          <td>Table-per-concrete-class. Enforces <code>sh:minInclusive</code>/<code>maxInclusive</code>/<code>minExclusive</code> ranges, <code>sh:lessThanOrEquals</code> cross-column comparisons, and NULL-safe <code>IS NULL OR ...</code> guards on optional properties (<code>CustomsTariffCode</code>, <code>QuotedPriceUsd</code>, <code>MaxBudgetUsd</code>).</td>
-        </tr>
-      </tbody>
-    </table>
+    
+<section id='deterministic-audit' style='margin:20px 0 26px;padding:18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);'><h2 style='margin:0 0 6px;font-size:18px;color:#0f172a;'>Deterministic OWL / SHACL / SKOS &rarr; Spanner DDL Audit</h2><p style='margin:0 0 12px;font-size:13px;color:#475569;'>Computed deterministically via <code>rdflib</code> + Spanner DDL parser (exact coverage &amp; missing-item diff, independent of LLM summarization).</p><table style='width:100%;border-collapse:collapse;font-size:13px;text-align:left;'><thead><tr style='background:#f1f5f9;color:#334155;'><th style='padding:8px 12px;'>Audit Check</th><th style='padding:8px 12px;'>Scope</th><th style='padding:8px 12px;'>Coverage / Result</th><th style='padding:8px 12px;'>Missing / Flagged</th><th style='padding:8px 12px;'>Status</th></tr></thead><tbody><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL Leaf Classes → DDL &amp; Graph</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>3 / 3 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>OWL DatatypeProperties → Columns</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>12 / 12 (100.0%)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Deprecated Hygiene (owl:deprecated)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 excluded, 0 leaked</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Property Graph FK → Edge Coverage</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>2 / 2 FKs (2 edges across 3 node tables)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>Spanner Graph Engine Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Always On</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>0 issue(s)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SHACL → DDL Constraint Audit</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--shacl)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>minCount 9/9, pattern 5/5, sparql 0 (for generate-data)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;'>PASS</span></td></tr><tr><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;'>SKOS Taxonomy Invariants</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;'>Optional (--taxonomy)</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>N/A — No SKOS Taxonomy provided</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'>—</td><td style='padding:8px 12px;border-bottom:1px solid #e2e8f0;'><span style='display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;'>N/A</span></td></tr></tbody></table></section>
+<h2>2. Node &amp; Class Mapping Guide</h2>
+<table><thead><tr><th>OWL Class</th><th>Spanner Table</th><th>Superclasses</th><th>Graph Labels</th><th>Primary Key</th><th>Physical Columns</th></tr></thead><tbody><tr><td><code>Warehouses</code></td><td><code>Warehouses</code></td><td>—</td><td><code>Warehouses</code></td><td><code>(WarehouseId)</code></td><td style='font-size:12px;'><code>WarehouseId</code> (STRING NOT NULL), <code>WarehouseCode</code> (STRING NOT NULL), <code>IsoCountryCode</code> (STRING NOT NULL)</td></tr><tr><td><code>Carriers</code></td><td><code>Carriers</code></td><td>—</td><td><code>Carriers</code></td><td><code>(CarrierId)</code></td><td style='font-size:12px;'><code>CarrierId</code> (STRING NOT NULL), <code>CarrierCode</code> (STRING NOT NULL), <code>CarrierName</code> (STRING NOT NULL)</td></tr><tr><td><code>Shipments</code></td><td><code>Shipments</code></td><td>—</td><td><code>Shipments</code></td><td><code>(ShipmentId)</code></td><td style='font-size:12px;'><code>ShipmentId</code> (STRING NOT NULL), <code>TrackingCode</code> (STRING NOT NULL), <code>CustomsTariffCode</code> (STRING), <code>WeightKg</code> (FLOAT64 NOT NULL), <code>PriorityTier</code> (INT64 NOT NULL), <code>DispatchedDate</code> (DATE NOT NULL), <code>PromisedDeliveryDate</code> (DATE NOT NULL), <code>QuotedPriceUsd</code> (NUMERIC), <code>MaxBudgetUsd</code> (NUMERIC), <code>DispatchedFromWarehouseId</code> (STRING NOT NULL), <code>HandledByCarrierId</code> (STRING NOT NULL)</td></tr></tbody></table>
+<h2>3. Edge &amp; Relationship Mapping Guide</h2>
+<table><thead><tr><th>Edge Alias</th><th>Physical Table</th><th>Source Key &rarr; Node</th><th>Destination Key &rarr; Node</th><th>Graph Labels</th></tr></thead><tbody><tr><td><code>ShipmentDispatchedFromWarehouse</code></td><td><code>Shipments</code></td><td><code>Shipments</code> (<code>ShipmentId</code>)</td><td><code>Warehouses</code> (<code>DispatchedFromWarehouseId</code>)</td><td><code>DISPATCHED_FROM</code></td></tr><tr><td><code>ShipmentHandledByCarrier</code></td><td><code>Shipments</code></td><td><code>Shipments</code> (<code>ShipmentId</code>)</td><td><code>Carriers</code> (<code>HandledByCarrierId</code>)</td><td><code>HANDLED_BY</code></td></tr></tbody></table>
 
-    <!-- 4. Relationship & Edge Mapping -->
-    <h2>3. Relationship &amp; Edge Mapping</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Object Property &amp; Semantics</th>
-          <th>Source &rarr; Target</th>
-          <th>Edge Table / Alias</th>
-          <th>Exposed GQL Edge Labels</th>
-          <th>Implementation Strategy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <code>ex:dispatchedFrom</code><br>
-            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>, <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
-          </td>
-          <td><code>Shipments</code> &rarr; <code>Warehouses</code></td>
-          <td><code>Shipments AS ShipmentDispatchedFromWarehouse</code></td>
-          <td>
-            <span class="label-pill">:DISPATCHED_FROM</span>
-          </td>
-          <td>Embedded FK <code>DispatchedFromWarehouseId</code> on <code>Shipments</code> referencing <code>Warehouses(WarehouseId)</code>; exposed as a zero-join-overhead edge table in <code>LogisticsGraph</code>.</td>
-        </tr>
-        <tr>
-          <td>
-            <code>ex:handledBy</code><br>
-            <small style="color:var(--muted)"><code>owl:FunctionalProperty</code>, <code>sh:minCount 1</code>, <code>sh:maxCount 1</code></small>
-          </td>
-          <td><code>Shipments</code> &rarr; <code>Carriers</code></td>
-          <td><code>Shipments AS ShipmentHandledByCarrier</code></td>
-          <td>
-            <span class="label-pill">:HANDLED_BY</span>
-          </td>
-          <td>Embedded FK <code>HandledByCarrierId</code> on <code>Shipments</code> referencing <code>Carriers(CarrierId)</code>; exposed as a zero-join-overhead edge table in <code>LogisticsGraph</code>.</td>
-        </tr>
-      </tbody>
-    </table>
 
-    <!-- 5. Sample GQL Queries & Engine Invariants -->
+    <!-- 4. Sample GQL Queries & Engine Invariants -->
     <h2>4. GQL Query Cheatsheet &amp; Engine Invariants</h2>
     <table>
       <thead>
@@ -528,21 +432,22 @@ flowchart TD
       </thead>
       <tbody>
         <tr>
-          <td><strong>Shipment SLA &amp; Origin Query:</strong><br>Traverse from shipment to origin warehouse</td>
+          <td><strong>Shipment Routing Traversal:</strong><br>Find shipments dispatched from a specific country warehouse with their carrier</td>
           <td>
             <div class="query-box">GRAPH LogisticsGraph
-MATCH (s:Shipment)-[:DISPATCHED_FROM]->(w:Warehouse)
-WHERE s.PriorityTier = 1
-RETURN s.TrackingCode, s.PromisedDeliveryDate, w.WarehouseCode, w.IsoCountryCode;</div>
+MATCH (s:Shipment)-[:DISPATCHED_FROM]->(w:Warehouse),
+      (s)-[:HANDLED_BY]->(c:Carrier)
+WHERE w.IsoCountryCode = 'US' AND s.PriorityTier <= 2
+RETURN s.TrackingCode, w.WarehouseCode, c.CarrierName, s.PromisedDeliveryDate;</div>
           </td>
         </tr>
         <tr>
-          <td><strong>Multi-Hop Logistics Graph Traversal:</strong><br>Connect warehouse, shipment, and carrier</td>
+          <td><strong>SLA &amp; Budget Filtering:</strong><br>Inspect high-weight shipments with quoted pricing</td>
           <td>
             <div class="query-box">GRAPH LogisticsGraph
-MATCH (w:Warehouse)&lt;-[:DISPATCHED_FROM]-(s:Shipment)-[:HANDLED_BY]->(c:Carrier)
-WHERE s.WeightKg > 1000.0
-RETURN w.WarehouseCode, s.TrackingCode, c.CarrierName, s.QuotedPriceUsd;</div>
+MATCH (s:Shipment)-[:HANDLED_BY]->(c:Carrier)
+WHERE s.WeightKg > 1000.0 AND s.QuotedPriceUsd IS NOT NULL
+RETURN c.CarrierCode, s.TrackingCode, s.WeightKg, s.QuotedPriceUsd, s.MaxBudgetUsd;</div>
           </td>
         </tr>
       </tbody>
@@ -552,10 +457,10 @@ RETURN w.WarehouseCode, s.TrackingCode, c.CarrierName, s.QuotedPriceUsd;</div>
     <div style="background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 13px;">
       <strong>Spanner Engine Invariant Verifications:</strong>
       <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-        <li><strong>Label Property Signature Uniformity:</strong> All node labels (<code>Warehouse</code>, <code>Carrier</code>, <code>Shipment</code>) and edge labels (<code>DISPATCHED_FROM</code>, <code>HANDLED_BY</code>) have unique, non-conflicting property signatures.</li>
-        <li><strong>No Duplicate Label Collision:</strong> Physical table names are plural (<code>Warehouses</code>, <code>Carriers</code>, <code>Shipments</code>) while explicit <code>LABEL</code> names are singular, preventing <code>DEFAULT LABEL</code> collision.</li>
-        <li><strong>SHACL CHECK Constraint Fidelity:</strong> All <code>sh:pattern</code>, numeric/date range, and <code>sh:lessThanOrEquals</code> rules are enforced with GoogleSQL <code>REGEXP_CONTAINS</code> and NULL-safe guards.</li>
-        <li><strong>Referential Integrity:</strong> All object properties are strictly enforced via <code>NOT NULL</code> foreign keys.</li>
+        <li><strong>Dialect &amp; Syntax (Dim 1):</strong> Valid GoogleSQL <code>CREATE TABLE</code>, <code>PRIMARY KEY</code>, <code>FOREIGN KEY</code>, <code>CHECK</code> constraints, and <code>CREATE OR REPLACE PROPERTY GRAPH LogisticsGraph</code>.</li>
+        <li><strong>Class &amp; Property Coverage (Dim 2 &amp; 5):</strong> 3/3 concrete OWL classes mapped to physical tables and <code>NODE TABLES</code>; 12/12 <code>owl:DatatypeProperty</code> definitions mapped with exact XSD-to-Spanner types (<code>STRING</code>, <code>FLOAT64</code>, <code>INT64</code>, <code>DATE</code>, <code>NUMERIC</code>) and <code>NOT NULL</code> enforced for all 9 <code>sh:minCount 1</code> properties.</li>
+        <li><strong>SHACL CHECK Constraints (Dim 5):</strong> All 5 <code>sh:pattern</code> regexes enforced via <code>REGEXP_CONTAINS</code>, numeric/range bounds enforced (<code>WeightKg</code>, <code>PriorityTier</code>, <code>QuotedPriceUsd</code>, <code>MaxBudgetUsd</code>), and same-row comparisons (<code>DispatchedDate &lt;= PromisedDeliveryDate</code>, <code>QuotedPriceUsd &lt;= MaxBudgetUsd</code>) guarded against <code>NULL</code> where nullable.</li>
+        <li><strong>Metadata &amp; Graph Invariants (Dim 3, 6 &amp; 7):</strong> Clean <code>DEFAULT LABEL OPTIONS</code> with single-word <code>synonyms</code>, 2/2 foreign keys exposed as <code>EDGE TABLES</code> (<code>DISPATCHED_FROM</code>, <code>HANDLED_BY</code>), zero duplicate label collisions, and zero reserved-keyword conflicts.</li>
       </ul>
     </div>
   
